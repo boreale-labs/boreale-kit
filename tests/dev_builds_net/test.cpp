@@ -452,6 +452,32 @@ static void test_fetch()
         CHECK((*listed)[0].ci == dev_builds::Ci::Passed && (*listed)[0].title == "fix: a");
     }
 
+    // An open pull request whose build is older than the artifacts listed
+    // (they are the newest few hundred): found by its own commit.
+    const std::string psha(40, 'b');
+    put("pulls.json", R"([{"number": 5, "title": "chore(main): release 1.4.0", "body": "notes", "html_url": "https://github.com/o/r/pull/5",
+            "head": {"ref": "release-please--x", "sha": ")" + psha + R"(", "repo": {"id": 1}}, "base": {"repo": {"id": 1}}},
+           {"number": 6, "title": "from a fork", "html_url": "https://github.com/o/r/pull/6",
+            "head": {"ref": "fork", "sha": ")" + std::string(40, 'c') + R"(", "repo": {"id": 2}}, "base": {"repo": {"id": 1}}}])");
+    put("runs.json", R"({"workflow_runs": [{"id": 7, "head_sha": ")" + sha + R"(", "status": "completed",
+            "conclusion": "success", "display_title": "fix: a"}, {"id": 8, "head_sha": ")" + psha + R"(", "status": "completed",
+            "conclusion": "failure", "display_title": "chore(main): release 1.4.0"}]})");
+    put("run_artifacts.json",
+        R"({"artifacts": [{"name": "kittest-1.0.0-pr5-bbbbbbb-nro", "size_in_bytes": 10, "expired": false,
+            "created_at": "2026-10-01T12:00:00Z", "expires_at": "2027-01-01T12:00:00Z",
+            "archive_download_url": "https://api.github.com/y", "workflow_run": {"id": 8, "repository_id": 1,
+            "head_repository_id": 1, "head_branch": "release-please--x", "head_sha": ")" + psha + R"("}}]})");
+    listed = dev_builds::fetch(&needs_login, nullptr);
+    if (listed && CHECK(listed->size() == 2)) {
+        const dev_builds::Build* pr = nullptr;
+        for (const auto& b : *listed)
+            if (b.kind == dev_builds::Kind::PullRequest) pr = &b;
+        if (CHECK(pr != nullptr)) {
+            CHECK(pr->pr == 5 && pr->commit == "bbbbbbb" && pr->title == "chore(main): release 1.4.0");
+            CHECK(pr->ci == dev_builds::Ci::Failed && pr->artifact);   // red CI does not hide it
+        }
+    }
+
     // Signed out: the releases only (none here, so nothing to list).
     github_auth::forget_token();
     listed = dev_builds::fetch(&needs_login, nullptr);

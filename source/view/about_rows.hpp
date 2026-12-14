@@ -41,6 +41,10 @@ struct Hooks
     // The number of the release pull request this build comes from, 0 (or
     // unset) for any other build: the version line says "RC #n" after it.
     std::function<int()> release_pr;
+    // The version the line shows: the release a development build leads to
+    // (the open release pull request's, else the next patch), as the Developer
+    // section shows it. Unset: app::version(), the last release.
+    std::function<std::string()> display_version;
     // Developer mode saved on (the app's settings, a toast if it fails).
     std::function<void()> turn_dev_mode_on;
     // Help and diagnostics, and Developer: each a screen of its own, opened
@@ -81,7 +85,8 @@ class Rows
 };
 
 // "Version 1.2.3 · RC #7 · read-only · developer", the line under the name
-// ("RC #n" only for a build of release pull request `release_pr`, > 0).
-std::string version_text(int release_pr = 0);
+// ("RC #n" only for a build of release pull request `release_pr`, > 0);
+// `version` is the one shown, app::version() when empty.
+std::string version_text(int release_pr = 0, const std::string& version = "");
 
 }   // namespace about_rows

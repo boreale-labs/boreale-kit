@@ -14,9 +14,9 @@
 namespace about_rows
 {
 
-std::string version_text(int release_pr)
+std::string version_text(int release_pr, const std::string& shown)
 {
-    std::string version = app::version();
+    std::string version = shown.empty() ? app::version() : shown;
     // A build of the release pull request is not the release: say which one.
     if (release_pr > 0) version += " · " + kit_text::str("about/release_candidate", release_pr);
     if (!app::commit().empty()) version += " · " + app::commit();
@@ -197,7 +197,8 @@ void Rows::refresh()
     bool newer = false;
     const std::string status = this->hooks.newer_status ? this->hooks.newer_status(&newer) : std::string();
     klog::verbose("about", "refresh: newer release known {}", newer);
-    this->version_line->setText(newer && !status.empty() ? status : version_text(this->hooks.release_pr ? this->hooks.release_pr() : 0));
+    this->version_line->setText(newer && !status.empty() ? status : version_text(this->hooks.release_pr ? this->hooks.release_pr() : 0,
+                                                                          this->hooks.display_version ? this->hooks.display_version() : std::string()));
     this->version_line->setThemeColor("textColor", newer ? "cadran/amber" : "cadran/text2");
 }
 

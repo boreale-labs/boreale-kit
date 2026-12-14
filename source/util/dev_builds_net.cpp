@@ -1,5 +1,6 @@
 // The network half of dev_builds.hpp (the rest stays plain C++ for the host tests).
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -83,6 +84,45 @@ bool api_get(const std::string& path, const char* name, const std::string& token
     *body = std::move(got->body);
     return true;
 }
+
+// The newest build of the build workflow's runs of commit `sha` of this
+// repository (never a fork's run): the runs of that commit, then the artifacts
+// of the first one that has any. False when there is none (expired after 90
+// days, or never built); `err` says why when GitHub did not answer.
+bool build_of_commit(const std::string& sha, Kind kind, const std::string& token, Build* out, std::string* err)
+{
+    std::string body;
+    std::vector<Run> runs;
+    if (!api_get("/actions/workflows/build.yml/runs?per_page=20&head_sha=" + sha, "runs.json", token, &body, err,
+                 4 * 1024 * 1024) ||
+        !parse_runs(body, &runs)) {
+        if (err && err->empty()) *err = "unexpected answer from GitHub";
+        return false;
+    }
+    for (const Run& r : runs) {
+        if (r.sha != sha) continue;   // the simulated folder answers any commit
+        if (r.head_repo != r.repo) continue;   // a fork's run of the same commit
+        std::vector<Artifact> artifacts;
+        std::string           run_err;
+        if (!api_get("/actions/runs/" + std::to_string(r.id) + "/artifacts?per_page=100", "run_artifacts.json", token,
+                     &body, &run_err, 4 * 1024 * 1024) ||
+            !parse_artifacts(body, &artifacts))
+            continue;
+        Build b;
+        if (!newest_build(artifacts, kind, &b)) continue;
+        klog::debug("dev-builds", "run {} of {} gave {} artifact(s), build {}", r.id, sha.substr(0, 7), artifacts.size(), b.version);
+        b.ci = r.ci;
+        b.title = r.title;
+        b.notes = r.message;
+        *out = b;
+        return true;
+    }
+    return false;
+}
+
+// The open pull requests of this repository: how many are looked up by their
+// own commit when the newest artifacts do not reach them (two requests each).
+constexpr size_t MAX_PULL_LOOKUPS = 8;
 }   // namespace
 
 std::expected<std::vector<Build>, std::string> fetch(bool* needs_login, Progress progress)
@@ -187,6 +227,35 @@ std::expected<std::vector<Build>, std::string> fetch(bool* needs_login, Progress
         step(0.65f, Step::Pulls);
         reached |= artifacts_ok || pulls_lane.ok;
         std::vector<Build> builds = combine(artifacts, pulls);
+        // The artifacts listed are the newest few hundred: a pull request whose
+        // last build is older (the release pull request waits days for its
+        // release) is not among them. Each such pull request gets its own
+        // commit's build, newest pull request first, a few at most.
+        {
+            std::vector<Pull> missing;
+            for (const Pull& p : pulls) {
+                if (p.head_repo != p.repo) continue;   // a fork's: never installed
+                bool has = false;
+                for (const Build& b : builds) has |= b.kind == Kind::PullRequest && b.pr == p.number;
+                if (!has && !p.head_sha.empty()) missing.push_back(p);
+            }
+            std::sort(missing.begin(), missing.end(), [](const Pull& a, const Pull& b) { return a.number > b.number; });
+            if (missing.size() > MAX_PULL_LOOKUPS) missing.resize(MAX_PULL_LOOKUPS);
+            for (const Pull& p : missing) {
+                Build b;
+                std::string why;
+                if (!build_of_commit(p.head_sha, Kind::PullRequest, token, &b, &why)) {
+                    klog::debug("dev-builds", "#{}: no build of {} found ({})", p.number, p.head_sha.substr(0, 7), why.empty() ? "none left" : why);
+                    continue;
+                }
+                klog::debug("dev-builds", "#{}: build of {} found by its commit", p.number, p.head_sha.substr(0, 7));
+                b.pr = p.number;
+                b.title = p.title;
+                b.notes = p.body;
+                b.page = p.page;
+                builds.push_back(b);
+            }
+        }
         step(0.85f, Step::Runs);
         // The builds' own runs: more pages only while the last one read does not go back as far as they do.
         const int64_t oldest = oldest_run_needed(builds);
@@ -239,25 +308,10 @@ std::expected<Build, std::string> find(const Query& q)
         if (!parse_commit(body, &sha)) return fail("unexpected answer from GitHub");
     }
     // The build workflow's runs of that commit, then the newest one's artifact.
-    std::vector<Run> runs;
-    if (!api_get("/actions/workflows/build.yml/runs?per_page=20&head_sha=" + sha, "runs.json", token, &body, &err,
-                 4 * 1024 * 1024) ||
-        !parse_runs(body, &runs))
-        return fail(err.empty() ? "unexpected answer from GitHub" : err);
-    for (const Run& r : runs) {
-        if (r.sha != sha) continue;   // the simulated folder answers any commit
-        if (r.head_repo != r.repo) continue;   // a fork's run of the same commit
-        std::vector<Artifact> artifacts;
-        if (!api_get("/actions/runs/" + std::to_string(r.id) + "/artifacts?per_page=100", "run_artifacts.json", token,
-                     &body, &err, 4 * 1024 * 1024) ||
-            !parse_artifacts(body, &artifacts))
-            continue;
-        Build b;
-        if (!newest_build(artifacts, q.pr ? Kind::PullRequest : Kind::Commit, &b)) continue;
-        klog::debug("dev-builds", "find: run {} of {} gave {} artifact(s), build {}", r.id, sha.substr(0, 7), artifacts.size(), b.version);
-        b.ci = r.ci;
-        b.title = r.title;
-        b.notes = r.message;
+    Build b;
+    if (!build_of_commit(sha, q.pr ? Kind::PullRequest : Kind::Commit, token, &b, &err)) {
+        if (!err.empty()) return fail(err);
+    } else {
         if (q.pr) {
             b.pr = pull.number;
             b.title = pull.title;

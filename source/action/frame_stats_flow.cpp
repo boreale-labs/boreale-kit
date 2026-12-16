@@ -23,6 +23,7 @@
 #include "kit_app.hpp"
 #include "kit_text.hpp"
 #include "core/local_time.h"
+#include "core/sim_env.h"
 #include "ui/ui.hpp"
 #include "kit_settings.hpp"
 #include "util/perf.hpp"
@@ -169,8 +170,13 @@ void start()
 void apply()
 {
     caches_flow::apply();   // the caches counted for the report, in developer mode
-    perf::set_enabled(app::dev_mode());   // the timings of the diagnostic report: developer mode only
-    if (app::dev_mode()) perf::start_watch(on_freeze);   // from the UI thread: it is the one watched
+    // The freeze watch and the timings: developer mode, or a desktop simulator
+    // run that asks for them (<APP_ENV>_SIM_FREEZE_WATCH, read by the smoke
+    // scenarios, which then fail on perf::freeze_summary()). Unset, and always
+    // on the console (sim_env_flag is false there), nothing changes.
+    const bool watch = app::dev_mode() || sim_env_flag(APP_ENV "_SIM_FREEZE_WATCH");
+    perf::set_enabled(watch);   // the timings of the diagnostic report
+    if (watch) perf::start_watch(on_freeze);   // from the UI thread: it is the one watched
     else perf::stop_watch();
     if (app::dev_mode() && kit_settings::get().frame_stats) start();
     else stop();

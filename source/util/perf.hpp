@@ -68,7 +68,8 @@ struct FrameScopes
 };
 FrameScopes take_frame();
 
-// The freeze watch (developer mode only, a thread of its own started here and
+// The freeze watch (developer mode, or a desktop simulator run with
+// <APP_ENV>_SIM_FREEZE_WATCH set, for the smoke scenarios; a thread of its own started here and
 // stopped by stop_watch): the thread that calls start_watch is the UI's; its
 // timers publish their stack, the main loop beats once a frame, and a beat
 // missing for freeze_ms makes the watch name what the UI was in (the stack of

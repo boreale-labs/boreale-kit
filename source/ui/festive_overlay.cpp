@@ -209,12 +209,16 @@ struct Raster
         finish_subpath();
     }
 
+    int lo = 0, hi = 0;                              // the columns the fill has touched (cover to read and clear)
+
     void add_span(float xa, float xb)
     {
         xa = std::max(xa, 0.0f);
         xb = std::min(xb, (float)w);
         if (xb <= xa)
             return;
+        lo = std::min(lo, (int)xa);
+        hi = std::max(hi, std::min((int)xb, w - 1));
         const int ia = (int)xa;
         const int ib = std::min((int)xb, w - 1);
         const float k = 1.0f / (float)SUB;
@@ -252,6 +256,8 @@ struct Raster
         for (int row = 0; row < h; row++)
         {
             bool any = false;
+            lo       = w;
+            hi       = -1;
             for (int sub = 0; sub < SUB; sub++)
             {
                 auto& cr = crossings[(size_t)row * SUB + sub];
@@ -271,8 +277,8 @@ struct Raster
             }
             if (!any)
                 continue;
-            float* px = &rgba[(size_t)row * w * 4];
-            for (int x = 0; x < w; x++, px += 4)
+            float* px = &rgba[((size_t)row * w + (size_t)lo) * 4];
+            for (int x = lo; x <= hi; x++, px += 4)
             {
                 const float c = cover[x];
                 if (c <= 0.0f)
@@ -305,34 +311,160 @@ float cord_y(float x)
     return 2.0f + GARLAND_SAG * std::sin(3.14159265f * (std::fmod(x, GARLAND_SWAG) / GARLAND_SWAG));
 }
 
-void draw_garland(NVGcontext* vg, float width, double seconds, bool chase, bool dark)
+// The garland. Its cord and sockets never move, the glow and the bulb of each
+// light only change in strength, so they are painted once into three bitmaps
+// and drawn as one rectangle each (the cord and the sockets, then the glows,
+// then the bulbs) where the lights were three shapes a bulb. The lights are in
+// five phases (festive::bulb_light follows the index modulo 5): a bitmap holds
+// a row for each, painted at full strength, and a phase is drawn with its own
+// strength as the paint's alpha. The glow's strength is the alpha as it was;
+// the bulb's alpha too, its colour is the full-strength one (the original
+// whitens it by a quarter of its strength: a dim bulb is a little lighter in
+// its hue than it was, by a shade).
+constexpr int   LIGHT_PHASES    = 5;
+constexpr float CORD_HEIGHT     = 20.0f;   // the cord and its sockets, from the top edge
+constexpr float GLOW_ROW        = 36.0f;   // a glow row: from the top edge, the glow's radius (14) under the lowest bulb (22)
+constexpr float GLOW_SCALE      = 1.0f;    // a soft gradient needs no more
+constexpr float BULB_TOP        = 4.0f;    // a bulb row: the bulbs span 5 to 27
+constexpr float BULB_ROW        = 24.0f;
+constexpr float SPRITE_SCALE    = 2.0f;    // the cord and the bulbs, as the frieze (a 1080p screen shows them at 1.5)
+
+struct GarlandSprites
+{
+    float width = 0.0f;
+    bool dark   = false;
+    int cord    = 0;   // the cord and the sockets, in the theme's colours
+    int glows   = 0;   // LIGHT_PHASES rows
+    int bulbs   = 0;   // LIGHT_PHASES rows
+};
+GarlandSprites garland;
+
+unsigned char to_byte(float v)
+{
+    return (unsigned char)std::lround(std::min(std::max(v, 0.0f), 1.0f) * 255.0f);
+}
+
+void collect_pixels(const Raster& raster, std::vector<unsigned char>& pixels, size_t at)
+{
+    for (size_t i = 0; i < raster.rgba.size(); i++)
+        pixels[at + i] = to_byte(raster.rgba[i]);
+}
+
+void forget_garland(NVGcontext* vg)
+{
+    for (int image : { garland.cord, garland.glows, garland.bulbs })
+        if (image)
+            nvgDeleteImage(vg, image);
+    garland = GarlandSprites{};
+}
+
+void build_garland(NVGcontext* vg, float width, bool dark)
+{
+    const aurore::Time from = aurore::getCPUTimeUsec();
+    // The cord (a ribbon the stroke's width) and the sockets
+    {
+        Raster r;
+        r.init(0.0f, 0.0f, width, CORD_HEIGHT, SPRITE_SCALE);
+        r.begin();
+        for (float x = 0.0f; x <= width + 4.0f; x += 4.0f)
+            x == 0.0f ? r.move(x, cord_y(x) - 0.9f) : r.line(x, cord_y(x) - 0.9f);
+        for (float x = std::floor((width + 4.0f) / 4.0f) * 4.0f; x >= 0.0f; x -= 4.0f)
+            r.line(x, cord_y(x) + 0.9f);
+        r.finish_subpath();
+        r.color = dark ? nvgRGBA(86, 140, 104, 230) : nvgRGBA(24, 70, 48, 235);
+        r.fill();
+        r.begin();
+        for (float x = GARLAND_GAP / 2; x < width; x += GARLAND_GAP)
+            r.rect(x - 2.0f, cord_y(x), 4.0f, 3.5f);
+        r.color = dark ? nvgRGBA(150, 170, 150, 240) : nvgRGBA(18, 40, 30, 240);
+        r.fill();
+        std::vector<unsigned char> pixels(r.rgba.size());
+        collect_pixels(r, pixels, 0);
+        garland.cord = nvgCreateImageRGBA(vg, r.w, r.h, NVG_IMAGE_PREMULTIPLIED, pixels.data());
+    }
+    // The glows: nanovg's radial gradient from 1 to 14 (the colour at half the
+    // strength, to nothing), a row for each phase
+    {
+        const int w    = (int)std::ceil(width * GLOW_SCALE);
+        const int rowh = (int)std::ceil(GLOW_ROW * GLOW_SCALE);
+        std::vector<unsigned char> pixels((size_t)w * rowh * LIGHT_PHASES * 4, 0);
+        int index = 0;
+        for (float x = GARLAND_GAP / 2; x < width; x += GARLAND_GAP, index++)
+        {
+            const NVGcolor c = BULBS[index % 4];
+            const float cx = x * GLOW_SCALE, cy = (cord_y(x) + 8.0f) * GLOW_SCALE;
+            const int row0 = (index % LIGHT_PHASES) * rowh;
+            const int x0 = std::max(0, (int)std::floor(cx - 14.0f * GLOW_SCALE)), x1 = std::min(w - 1, (int)std::ceil(cx + 14.0f * GLOW_SCALE));
+            const int y0 = std::max(0, (int)std::floor(cy - 14.0f * GLOW_SCALE)), y1 = std::min(rowh - 1, (int)std::ceil(cy + 14.0f * GLOW_SCALE));
+            for (int py = y0; py <= y1; py++)
+                for (int px = x0; px <= x1; px++)
+                {
+                    const float dist = std::hypot(((float)px + 0.5f) - cx, ((float)py + 0.5f) - cy) / GLOW_SCALE;
+                    const float t    = std::min(std::max((dist - 1.0f) / 13.0f, 0.0f), 1.0f);
+                    const float a    = 0.5f * (1.0f - t);
+                    unsigned char* out = &pixels[((size_t)(row0 + py) * w + (size_t)px) * 4];
+                    out[0] = to_byte(c.r * a);
+                    out[1] = to_byte(c.g * a);
+                    out[2] = to_byte(c.b * a);
+                    out[3] = to_byte(a);
+                }
+        }
+        garland.glows = nvgCreateImageRGBA(vg, w, rowh * LIGHT_PHASES, NVG_IMAGE_PREMULTIPLIED, pixels.data());
+    }
+    // The bulbs at full strength, a row for each phase
+    {
+        Raster rows[LIGHT_PHASES];
+        for (int p = 0; p < LIGHT_PHASES; p++)
+            rows[p].init(0.0f, BULB_TOP, width, BULB_ROW, SPRITE_SCALE);
+        int index = 0;
+        for (float x = GARLAND_GAP / 2; x < width; x += GARLAND_GAP, index++)
+        {
+            Raster& r = rows[index % LIGHT_PHASES];
+            r.begin();
+            r.ellipse(x, cord_y(x) + 8.0f, 3.6f, 5.0f);
+            r.color = lighter(BULBS[index % 4], 0.25f);
+            r.fill();
+        }
+        std::vector<unsigned char> pixels(rows[0].rgba.size() * LIGHT_PHASES);
+        for (int p = 0; p < LIGHT_PHASES; p++)
+            collect_pixels(rows[p], pixels, rows[0].rgba.size() * (size_t)p);
+        garland.bulbs = nvgCreateImageRGBA(vg, rows[0].w, rows[0].h * LIGHT_PHASES, NVG_IMAGE_PREMULTIPLIED, pixels.data());
+    }
+    garland.width = width;
+    garland.dark  = dark;
+    klog::debug("festive", "garland sprites {} wide built in {} ms", (int)width, (long long)((aurore::getCPUTimeUsec() - from) / 1000));
+}
+
+// One row of a bitmap of LIGHT_PHASES rows, as a rectangle at the top edge
+void draw_row(NVGcontext* vg, int image, float width, float top, float row_height, float row_top, int row, float alpha)
 {
     nvgBeginPath(vg);
-    for (float x = 0.0f; x <= width + 4.0f; x += 4.0f)
-        x == 0.0f ? nvgMoveTo(vg, x, cord_y(x)) : nvgLineTo(vg, x, cord_y(x));
-    nvgStrokeColor(vg, dark ? nvgRGBA(86, 140, 104, 230) : nvgRGBA(24, 70, 48, 235));
-    nvgStrokeWidth(vg, 1.8f);
-    nvgStroke(vg);
+    nvgRect(vg, 0.0f, top, width, row_height);
+    nvgFillPaint(vg, nvgImagePattern(vg, 0.0f, row_top - (float)row * row_height, width, row_height * (float)LIGHT_PHASES, 0.0f, image, alpha));
+    nvgFill(vg);
+}
 
-    int index = 0;
-    for (float x = GARLAND_GAP / 2; x < width; x += GARLAND_GAP, index++)
+void draw_garland(NVGcontext* vg, float width, double seconds, bool chase, bool dark)
+{
+    if (garland.cord == 0 || garland.width != width || garland.dark != dark)
     {
-        const float y     = cord_y(x);
-        const float lit   = festive::bulb_light(index, seconds, chase);
-        const NVGcolor c  = BULBS[index % 4];
-        const float cy    = y + 8.0f;
-        nvgBeginPath(vg);
-        nvgRect(vg, x - 2.0f, y, 4.0f, 3.5f);
-        nvgFillColor(vg, dark ? nvgRGBA(150, 170, 150, 240) : nvgRGBA(18, 40, 30, 240));
-        nvgFill(vg);
-        nvgBeginPath(vg);
-        nvgCircle(vg, x, cy, 14.0f);
-        nvgFillPaint(vg, nvgRadialGradient(vg, x, cy, 1.0f, 14.0f, faded(c, 0.5f * lit), faded(c, 0.0f)));
-        nvgFill(vg);
-        nvgBeginPath(vg);
-        nvgEllipse(vg, x, cy, 3.6f, 5.0f);
-        nvgFillColor(vg, lighter(faded(c, 0.45f + 0.55f * lit), 0.25f * lit));
-        nvgFill(vg);
+        forget_garland(vg);
+        build_garland(vg, width, dark);
+    }
+    nvgBeginPath(vg);
+    nvgRect(vg, 0.0f, 0.0f, width, CORD_HEIGHT);
+    nvgFillPaint(vg, nvgImagePattern(vg, 0.0f, 0.0f, width, CORD_HEIGHT, 0.0f, garland.cord, 1.0f));
+    nvgFill(vg);
+    // The five phases' strength, as festive::bulb_light gives it for the index of their first light
+    for (int p = 0; p < LIGHT_PHASES; p++)
+    {
+        const float lit = festive::bulb_light(p, seconds, chase);
+        draw_row(vg, garland.glows, width, 0.0f, GLOW_ROW, 0.0f, p, lit);
+    }
+    for (int p = 0; p < LIGHT_PHASES; p++)
+    {
+        const float lit = festive::bulb_light(p, seconds, chase);
+        draw_row(vg, garland.bulbs, width, BULB_TOP, BULB_ROW, BULB_TOP, p, 0.45f + 0.55f * lit);
     }
 }
 

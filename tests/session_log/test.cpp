@@ -146,7 +146,11 @@ static void test_batches()
     sl::end("clean exit");
     std::string text = read(path);
     CHECK(count(text, line) == 40 && count(text, std::string(sl::PENDING_BYTES + 10, 'z')) == 1);
-    CHECK(text.find("I app last words\n=== end: clean exit ===\n") != std::string::npos);
+    // At Debug the cost of the journal comes just before the end line.
+    CHECK(text.find("I app last words\n") != std::string::npos);
+    CHECK(text.find(" D journal cost: ") != std::string::npos);
+    CHECK(text.find(" bytes in ") != std::string::npos && text.find(" writes (total ") != std::string::npos);
+    CHECK(text.find("=== end: clean exit ===\n") == text.size() - strlen("=== end: clean exit ===\n"));
     sl::reset();
 
     // A crash: the lines still waiting, then its end line.
@@ -373,6 +377,55 @@ static void test_crash_files()
     sl::reset();
 }
 
+// What the journal says it cost: lines by level, the ones kept in memory only,
+// bytes, writes, the time of both; none of it counted for a refused line.
+static void test_stats()
+{
+    sl::reset();
+    CHECK(sl::stats().writes == 0 && sl::stats().bytes == 0 && sl::stats().add_ns == 0);
+    sl::configure({ sl::INFO, 512, 3 });
+    const std::string dir = paths::logs_dir() + "/stats";
+    const std::string name = sl::start(dir, NOW, "h\n\n");
+    REQUIRE(!name.empty());
+    CHECK(sl::stats().writes == 1);   // the header and the lines before the file
+    sl::add(NOW, 1, 'I', "one");
+    sl::add(NOW, 2, 'D', "two");      // under the threshold, not kept in memory either
+    sl::add(NOW, 3, 'V', "three");
+    sl::add(NOW, 4, 'W', "four");     // at once: a write of its own
+    const sl::Stats s = sl::stats();
+    CHECK(s.lines[sl::INFO] == 1 && s.lines[sl::WARN] == 1 && s.lines[sl::DEBUG] == 0 && s.lines[sl::VERBOSE] == 0);
+    CHECK(s.memory_only == 0);
+    CHECK(s.bytes == sl::format(NOW, 1, 'I', "one").size() + sl::format(NOW, 4, 'W', "four").size());
+    CHECK(s.writes == 2);
+    CHECK(s.write_max_ns <= s.write_ns && s.add_max_ns <= s.add_ns && s.add_ns > 0);
+    // Lowered to Debug, the file takes Debug lines; Verbose is still refused.
+    sl::configure({ sl::DEBUG, 512, 3 });
+    sl::add(NOW, 5, 'D', "five");
+    sl::add(NOW, 6, 'V', "six");
+    CHECK(sl::stats().lines[sl::DEBUG] == 1 && sl::stats().lines[sl::VERBOSE] == 0);
+    // Raised to Error: an Info line is kept for the crash files only.
+    sl::configure({ sl::ERROR, 512, 3 });
+    sl::add(NOW, 7, 'I', "seven");
+    CHECK(sl::stats().memory_only == 1 && sl::stats().lines[sl::INFO] == 1);
+    // The text.
+    sl::Stats f;
+    f.lines[sl::WARN] = 2;
+    f.lines[sl::VERBOSE] = 5;
+    f.memory_only = 1;
+    f.bytes = 300;
+    f.writes = 4;
+    f.write_ns = 3'500'000;
+    f.write_max_ns = 2'000'000;
+    f.writes_over_16 = 1;
+    f.add_ns = 1'200'000;
+    f.add_max_ns = 40'000;
+    CHECK(sl::stats_text(f, 90) ==
+          "cost: 7 lines in 90 s (E 0, W 2, I 0, D 0, V 5; 1 kept in memory only), 300 bytes in 4 writes (total 3.5 ms, "
+          "longest 2.00 ms, 1 over 16 ms), add() 1.2 ms in all, longest 0.040 ms, 0 rotations");
+    sl::reset();
+    CHECK(sl::stats().writes == 0);
+}
+
 int main()
 {
     setenv("TZ", "UTC", 1);
@@ -382,6 +435,7 @@ int main()
     test_format();
     test_session();
     test_batches();
+    test_stats();
     test_memory();
     test_rotation();
     test_level();

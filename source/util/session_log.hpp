@@ -171,6 +171,31 @@ struct Unfinished
 };
 bool unfinished(const std::string& dir, const std::string& current, Unfinished* out);
 
+// What the journal cost this run, from start(): the lines it took, the bytes and
+// the writes that reached the card, and the time spent on them. The time of a
+// write is the whole open, write and close of the card (the part that can hold
+// a frame), the time of add() is all of it (format, lock, memory, a write that
+// came due). It is measured on the lines the file takes, so a refused line
+// stays one comparison. end() writes it as a Debug line, so a run's journal
+// says what it cost (read it on the console too: Preferences › Logs).
+struct Stats
+{
+    unsigned long long lines[5]        = {};   // taken by the file, by level (E, W, I, D, V)
+    unsigned long long memory_only     = 0;    // kept for the crash files only (under the threshold)
+    unsigned long long bytes           = 0;    // handed to the file
+    unsigned long long writes          = 0;    // opens of the file to write
+    unsigned long long write_ns        = 0;    // their total time
+    unsigned long long write_max_ns    = 0;    // the longest one
+    unsigned long long writes_over_16  = 0;    // those past 16 ms: a frame at 60 fps
+    unsigned long long add_ns          = 0;    // add(), in all
+    unsigned long long add_max_ns      = 0;    // the longest call
+    unsigned long long rotations       = 0;
+};
+Stats stats();
+
+// The line end() writes: "cost: ..." (the text of a Debug line, module journal).
+std::string stats_text(const Stats& s, long long uptime_s);
+
 // The memory and the file forgotten (no end line written): host tests only.
 void reset();
 

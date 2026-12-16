@@ -52,6 +52,15 @@ char                  g_pending[PENDING_BYTES];
 std::atomic<size_t>   g_pending_len{ 0 };
 std::atomic<long long> g_pending_since{ 0 };   // steady ms of the first of them
 
+Stats g_stats;   // under g_mutex
+
+unsigned long long steady_ns()
+{
+    return (unsigned long long)std::chrono::duration_cast<std::chrono::nanoseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+
 long long steady_ms()
 {
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch())
@@ -74,7 +83,13 @@ void write_pending()
 {
     const size_t n = g_pending_len.load(std::memory_order_acquire);
     if (n == 0) return;
+    const unsigned long long from = steady_ns();
     if (!append(g_path, g_pending, n)) g_bytes -= n;
+    const unsigned long long took = steady_ns() - from;
+    g_stats.writes++;
+    g_stats.write_ns += took;
+    g_stats.write_max_ns = std::max(g_stats.write_max_ns, took);
+    if (took >= 16'000'000ULL) g_stats.writes_over_16++;
     g_pending_len.store(0, std::memory_order_release);
 }
 
@@ -86,6 +101,7 @@ void rotate()
     write_pending();
     bl_log_rotate(g_path, g_keep.load(std::memory_order_relaxed));
     g_rotations++;
+    g_stats.rotations++;
     char note[96];
     const int n = std::snprintf(note, sizeof(note), "(continued: the lines before are in %s.1, file %u of this run)\n",
                                 g_name.c_str(), g_rotations + 1);
@@ -267,13 +283,44 @@ void add(std::time_t t, int ms, char level, const std::string& module, const std
     // The file keeps what the threshold says; the memory, up to Info.
     const bool to_disk = enabled(lv);
     if (!to_disk && lv > INFO) return;
+    const unsigned long long from = steady_ns();
     const std::string line = format(t, ms, level, module, text);
     std::lock_guard<std::mutex> lock(g_mutex);
     to_ring(line);
-    if (!to_disk) return;
-    to_file(line);
-    // A warning or an error may come just before a crash: on the card now.
-    if (g_path[0] && !g_ended && (lv <= WARN || due_now())) write_pending();
+    if (to_disk) {
+        g_stats.lines[lv]++;
+        g_stats.bytes += line.size();
+        to_file(line);
+        // A warning or an error may come just before a crash: on the card now.
+        if (g_path[0] && !g_ended && (lv <= WARN || due_now())) write_pending();
+    } else {
+        g_stats.memory_only++;
+    }
+    const unsigned long long took = steady_ns() - from;
+    g_stats.add_ns += took;
+    g_stats.add_max_ns = std::max(g_stats.add_max_ns, took);
+}
+
+Stats stats()
+{
+    std::lock_guard<std::mutex> lock(g_mutex);
+    return g_stats;
+}
+
+std::string stats_text(const Stats& s, long long uptime_s)
+{
+    unsigned long long lines = 0;
+    for (const auto n : s.lines) lines += n;
+    const auto ms = [](unsigned long long ns) { return (double)ns / 1e6; };
+    char out[400];
+    std::snprintf(out, sizeof(out),
+                  "cost: %llu lines in %llu s (E %llu, W %llu, I %llu, D %llu, V %llu; %llu kept in memory only), "
+                  "%llu bytes in %llu writes (total %.1f ms, longest %.2f ms, %llu over 16 ms), add() %.1f ms in all, "
+                  "longest %.3f ms, %llu rotations",
+                  lines, (unsigned long long)std::max(0LL, uptime_s), s.lines[ERROR], s.lines[WARN], s.lines[INFO],
+                  s.lines[DEBUG], s.lines[VERBOSE], s.memory_only, s.bytes, s.writes, ms(s.write_ns), ms(s.write_max_ns),
+                  s.writes_over_16, ms(s.add_ns), ms(s.add_max_ns), s.rotations);
+    return out;
 }
 
 void add(std::time_t t, int ms, char level, const std::string& text)
@@ -303,7 +350,16 @@ void end(const std::string& reason)
     }
     write_pending();   // before the end line: nothing logged is lost
     if (g_ended.exchange(true)) return;
-    const std::string line = std::string(END) + reason + " ===\n";
+    // What the journal cost, when the file takes Debug (a line of its own, in
+    // the format of the others, written with the end line).
+    std::string line;
+    if (enabled(DEBUG) && g_has_start) {
+        const auto up = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - g_started).count();
+        const auto now = std::chrono::system_clock::now().time_since_epoch();
+        const long long msec = std::chrono::duration_cast<std::chrono::milliseconds>(now).count();
+        line = format((std::time_t)(msec / 1000), (int)(msec % 1000), 'D', "journal", stats_text(g_stats, up));
+    }
+    line += std::string(END) + reason + " ===\n";
     append(g_path, line.data(), line.size());
 }
 
@@ -436,6 +492,7 @@ void reset()
     g_has_start = false;
     g_count = 0;
     g_pending_len = 0;
+    g_stats = Stats{};
 }
 
 }   // namespace session_log

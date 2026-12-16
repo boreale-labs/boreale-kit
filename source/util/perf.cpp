@@ -215,6 +215,12 @@ int freeze_count()
     return s_freezes;
 }
 
+std::string freeze_summary()
+{
+    std::lock_guard<std::mutex> lock(s_lock);
+    return std::format("freezes: {} longest_ms: {:.0f} limit_ms: {}", s_freezes, s_freeze_max_ms, s_freeze_limit_ms);
+}
+
 void start_watch(FreezeHook hook, int freeze_ms, int poll_ms)
 {
     if (g_watching.exchange(true)) return;
@@ -253,7 +259,10 @@ void start_watch(FreezeHook hook, int freeze_ms, int poll_ms)
                 }
                 Slow ev{ 0.0, 0, gap, gap, std::move(stack), "", "FROZEN (UI thread, no frame yet)" };
                 if (s_origin_set) ev.at_ms = std::chrono::duration<double, std::milli>(Clock::now() - s_origin).count();
-                const std::string text = std::format("frozen for {:.0f} ms and counting, in: {}", gap, ev.stack);
+                // "[counted]" or "[loading]": the desktop smoke tests fail on the
+                // first and read nothing in the second.
+                const std::string text = std::format("frozen for {:.0f} ms and counting [{}], in: {}", gap,
+                                                     g_loading.load(std::memory_order_relaxed) ? "loading" : "counted", ev.stack);
                 if (s_slow.size() < MAX_SLOW) s_slow.push_back(std::move(ev));
                 else {
                     s_slow[s_slow_next] = std::move(ev);

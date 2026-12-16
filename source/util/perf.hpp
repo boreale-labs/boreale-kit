@@ -83,6 +83,9 @@ void set_loading(bool on);
 // Freezes counted since the watch began (the report says them: "freezes: N"),
 // so a run is read without opening the journal.
 int freeze_count();
+// One line a script reads: "freezes: <n> longest_ms: <ms> limit_ms: <ms>"
+// (the loading scene apart). The desktop smoke tests fail when n is not 0.
+std::string freeze_summary();
 void stop_watch();
 void beat();   // once a frame, from the UI thread
 

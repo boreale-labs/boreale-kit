@@ -78,9 +78,11 @@ static void test_watch()
     {
         std::lock_guard<std::mutex> l(g_text_lock);
         CHECK(g_text.find("in: tab refresh > games check") != std::string::npos);
+        CHECK(g_text.find("[counted]") != std::string::npos);
     }
     CHECK(perf::report().find("FROZEN") != std::string::npos);
     CHECK(perf::freeze_count() == 1);
+    CHECK(perf::freeze_summary().find("freezes: 1 longest_ms: ") == 0);
     CHECK(perf::report().find("loading scene apart): 1, longest seen") != std::string::npos);
     // A hang in no timer: says so.
     perf::beat();
@@ -97,6 +99,7 @@ static void test_watch()
     {
         std::lock_guard<std::mutex> l(g_text_lock);
         CHECK(g_text.find("in: no timed scope") != std::string::npos);
+        CHECK(g_text.find("[loading]") != std::string::npos);   // the last one told
     }
     perf::stop_watch();
     perf::stop_watch();   // twice is harmless

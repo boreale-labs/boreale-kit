@@ -2,6 +2,7 @@
 #include "sysinfo.h"
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 
 static SysInfo s_info;
 static bool    s_cached = false;
@@ -54,7 +55,15 @@ void sysinfo_get(SysInfo *out)
                 s_info.serial[sizeof(s_info.serial) - 1] = '\0';
                 s_info.serial_valid = true;
             }
+            SetSysProductModel model = SetSysProductModel_Invalid;
+            if (R_SUCCEEDED(setsysGetProductModel(&model))) s_info.product_model = (u32)model;
             setsysExit();
+        }
+        // kaiHEN keeps its files in sdmc:/kaihen; only read where Atmosphère
+        // is not (a Switch 1 may carry the folder on its card).
+        if (!s_info.is_atmosphere) {
+            struct stat st;
+            s_info.kaihen_marker = stat("sdmc:/kaihen", &st) == 0 && S_ISDIR(st.st_mode);
         }
         // Older Atmosphère without 65005: the blanked serial gives it away.
         if (!s_info.blank_valid && s_info.is_atmosphere && s_info.serial_valid) {

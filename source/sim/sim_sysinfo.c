@@ -22,7 +22,10 @@ void sysinfo_get(SysInfo *out)
     const char *fw = sim_env(APP_ENV "_SIM_FW");
     if (fw) sscanf(fw, "%u.%u.%u", &major, &minor, &micro);
     out->hos_version = s_hos ? s_hos() : MAKEHOSVERSION(major, minor, micro);
-    out->is_atmosphere = !sim_env_flag(APP_ENV "_SIM_NO_CFW");
+    out->is_atmosphere = !sim_env_flag(APP_ENV "_SIM_NO_CFW") && !sim_env_flag(APP_ENV "_SIM_KAIHEN");
+    // <APP>_SIM_KAIHEN=1: a Switch 2 under kaiHEN (no Atmosphère), model unknown.
+    out->kaihen_marker = !out->is_atmosphere && sim_env_flag(APP_ENV "_SIM_KAIHEN");
+    out->product_model = out->kaihen_marker ? 9 : 1;
     out->ams_valid = out->is_atmosphere;
     out->ams_major = 1; out->ams_minor = 12; out->ams_micro = 0;
     out->emummc_valid = out->is_atmosphere;

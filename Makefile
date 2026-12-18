@@ -61,6 +61,8 @@ sysmodule_nx_CSRC := source/sim/sim_sysmodule.c
 sysmodule_nx_CFLAGS := -std=gnu11 -Isource/core -Itests/stub
 date_SRC := source/util/date.cpp tests/date/test.cpp
 festive_SRC := source/util/festive.cpp tests/festive/test.cpp
+sys_platform_SRC := source/core/sys_platform.c tests/sys_platform/test.c
+sys_platform_FLAGS := -std=gnu11 -Isource/core
 startup_SRC := source/util/startup.c tests/startup/test.c
 startup_FLAGS := -std=gnu11 -Isource/util
 crash_dump_FLAGS := -std=c11 -Isource/util

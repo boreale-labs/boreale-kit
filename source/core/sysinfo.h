@@ -30,6 +30,9 @@ typedef struct {
     bool serial_valid;   // set:sys GetSerialNumber succeeded
     bool device_id_valid; // spl DeviceId read (Atmosphère running)
     u64  device_id;       // names the console in its PRODINFO backups
+    bool kaihen_marker;  // sdmc:/kaihen exists and Atmosphère is absent: a heuristic until a
+                         // libkaihen probe is proved on a console (workbench#1048); see core/sys_platform.h
+    u32  product_model;  // setsysGetProductModel; 0 when not read. Values libnx does not list are kept
     char serial[0x19];   // as the system reports it; NUL-terminated. Never written to reports.
 } SysInfo;
 

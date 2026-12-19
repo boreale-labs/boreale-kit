@@ -16,6 +16,7 @@
 #include "ui/app_hooks.hpp"
 #include "ui/ui.hpp"
 #include "util/log_files.hpp"
+#include "util/date.hpp"
 #include "util/log_tail.hpp"
 #include "util/paths.hpp"
 #include "util/perf.hpp"
@@ -498,9 +499,7 @@ void LogActivity::export_shown()
     }
     // No table export in the app: the lines as the journal writes them.
     const std::string dir = paths::logs_dir() + "/exports";
-    char stamp[32];
-    const std::time_t now = std::time(nullptr);
-    std::strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", std::localtime(&now));
+    const std::string stamp = date::local_time(std::time(nullptr), "%Y%m%d-%H%M%S");   // thread-safe localtime_r
     const std::string path = dir + "/journal-" + stamp + ".txt";
     std::string text;
     for (const log_logic::Line& l : this->shown) text += log_logic::render(l) + "\n";

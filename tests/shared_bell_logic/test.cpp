@@ -4,6 +4,10 @@
 #include <cstdlib>
 #include <string>
 
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
 #include "action/shared_bell_logic.hpp"
 #include "check.h"
 #include "temp_dir.hpp"
@@ -83,7 +87,8 @@ static void test_bounds()
 static void put(const std::string& path, const std::string& text)
 {
     CHECK(std::system(("mkdir -p '" + path.substr(0, path.rfind('/')) + "'").c_str()) == 0);
-    std::FILE* f = std::fopen(path.c_str(), "wb");
+    const int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR);   // owner-only, not 0666
+    std::FILE* f = fd < 0 ? nullptr : ::fdopen(fd, "wb");
     if (!CHECK(f)) return;
     std::fputs(text.c_str(), f);
     std::fclose(f);

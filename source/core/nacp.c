@@ -71,14 +71,31 @@ static bool title_used(const u8 *t)
     return t[0] != 0 || t[TITLE_NAME] != 0;   // a name or a publisher
 }
 
+// The entry's name when it is a usable one: terminated inside its field, valid
+// UTF-8 and, with `strict`, free of control characters (a block read without
+// knowing its format must look like text).
+static bool title_name(const u8 *t, bool strict, char *out, size_t out_size)
+{
+    if (!title_used(t)) return false;
+    const char *name = (const char *)t;
+    const size_t len = strnlen(name, TITLE_NAME);
+    if (len == 0 || len >= TITLE_NAME || !nacp_utf8_valid(name, len)) return false;
+    if (strict)
+        for (size_t i = 0; i < len; i++)
+            if ((unsigned char)name[i] < 0x20 || name[i] == 0x7F) return false;
+    nacp_copy_utf8(out, out_size, name);
+    return out[0] != '\0';
+}
+
 bool nacp_name(const void *nacp, size_t size, u32 lang, char *out, size_t out_size)
 {
     out[0] = '\0';
-    if (size < NACP_SIZE) return false;
+    if (size < NACP_SIZE) return false;   // a longer one (a newer revision) is read as far as NACP_SIZE
     const u8 *bytes = (const u8 *)nacp;
     const u8 *titles = bytes;
     u32 count = TITLES_PLAIN;
     u8 *inflated = NULL;
+    bool strict = false;
     switch (bytes[NACP_TITLES_FORMAT]) {
         case 0:
             break;
@@ -88,20 +105,15 @@ bool nacp_name(const void *nacp, size_t size, u32 lang, char *out, size_t out_si
             count  = inflate_titles(bytes, inflated);
             titles = inflated;
             break;
-        default:   // a format this code does not know: no guess
-            return false;
+        default:   // a format newer than this code: read the block as plain entries, and keep only what looks like text
+            strict = true;
+            break;
     }
-    const u8 *t = lang < count ? titles + (size_t)lang * TITLE_SIZE : NULL;
-    for (u32 i = 0; (!t || !title_used(t)) && i < count; i++) t = titles + (size_t)i * TITLE_SIZE;
-    bool ok = false;
-    if (t && title_used(t)) {
-        const char *name = (const char *)t;
-        const size_t len = strnlen(name, TITLE_NAME);
-        if (len > 0 && len < TITLE_NAME && nacp_utf8_valid(name, len)) {
-            nacp_copy_utf8(out, out_size, name);
-            ok = out[0] != '\0';
-        }
-    }
+    // The entry of `lang` first, then the others in order: one entry whose name is
+    // broken does not hide the name of the next one.
+    bool ok = lang < count && title_name(titles + (size_t)lang * TITLE_SIZE, strict, out, out_size);
+    for (u32 i = 0; !ok && i < count; i++) ok = title_name(titles + (size_t)i * TITLE_SIZE, strict, out, out_size);
+    if (!ok) out[0] = '\0';
     free(inflated);
     return ok;
 }

@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.8.0](https://github.com/boreale-labs/boreale-kit/compare/v0.7.0...v0.8.0) (2026-12-19)
+
+
+### 🚀 Features
+
+* **core:** detect the system platform (Atmosphère, kaiHEN) and the Switch 2 ([#108](https://github.com/boreale-labs/boreale-kit/issues/108)) ([48a9b6c](https://github.com/boreale-labs/boreale-kit/commit/48a9b6c0c27cb61bf3a0134f933f3c5a9a888a36))
+* **log:** write what the journal costs as its last Debug line ([#103](https://github.com/boreale-labs/boreale-kit/issues/103)) ([900c219](https://github.com/boreale-labs/boreale-kit/commit/900c219e83e3c8a6691f684797bdbcc30f65fc68))
+* **perf:** let the desktop smokes turn the freeze watch on ([#104](https://github.com/boreale-labs/boreale-kit/issues/104)) ([b5cca82](https://github.com/boreale-labs/boreale-kit/commit/b5cca82c465042dbc938c2351f072cbbf6a11653))
+* **perf:** tell counted freezes from loading ones, expose a summary ([#101](https://github.com/boreale-labs/boreale-kit/issues/101)) ([085fa07](https://github.com/boreale-labs/boreale-kit/commit/085fa0735d2774b157a7be160fdead1d7baa18fc))
+
+
+### 🐞 Bug Fixes
+
+* **core:** read NACP titles tolerantly ([#109](https://github.com/boreale-labs/boreale-kit/issues/109)) ([ea44c76](https://github.com/boreale-labs/boreale-kit/commit/ea44c761acce6467cc6d6d793e15cfce9adec0f3))
+* **security:** resolve CodeQL alerts ([#110](https://github.com/boreale-labs/boreale-kit/issues/110)) ([6dce9d2](https://github.com/boreale-labs/boreale-kit/commit/6dce9d2057867a8e82703075be68477f28d78876))
+
+
+### ✨ Polish
+
+* **festive:** draw the garland's lights from three bitmaps ([#105](https://github.com/boreale-labs/boreale-kit/issues/105)) ([bf55386](https://github.com/boreale-labs/boreale-kit/commit/bf55386fb951370a2fc5890a046a5967be93ad78))
+* **festive:** paint the firs', tree's and lamps' lights from bitmaps ([#106](https://github.com/boreale-labs/boreale-kit/issues/106)) ([83ac74a](https://github.com/boreale-labs/boreale-kit/commit/83ac74a37f982eba0fb3989605f7c21514a2470b))
+
 ## [0.7.0](https://github.com/boreale-labs/boreale-kit/compare/v0.6.0...v0.7.0) (2026-12-15)
 
 

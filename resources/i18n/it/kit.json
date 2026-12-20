@@ -433,6 +433,7 @@
             "auto": "Automatico: completi sulla TV",
             "reduced": "Meno movimento"
         },
+        "haptics": "Feedback aptico (vibrazione del controller)",
         "help": "Aiuto e diagnostica",
         "intro": "Mostra l'intro per 2 secondi",
         "look_shared": "Stesso aspetto degli altri homebrew Boréale",

@@ -16,6 +16,9 @@ int main()
     CHECK(fresh.log_level == "info" && fresh.log_max_kb == 512 && fresh.log_keep_files == 3);
     CHECK(fresh.logs_keep == 20 && fresh.logs_keep_days == 0 && fresh.logs_keep_mb == 0);
 
+    // Haptic feedback is off until the user turns it on.
+    CHECK(!fresh.haptics);
+
     kit_settings::Settings saved;
     saved.look.effects = "auto";   // what an existing config.json holds
     CHECK(saved.look.effects == "auto");

@@ -433,6 +433,7 @@
             "auto": "Automatisch: volledig op de tv",
             "reduced": "Minder beweging"
         },
+        "haptics": "Haptische feedback (trilling van de controller)",
         "help": "Hulp en diagnose",
         "intro": "De intro 2 seconden tonen",
         "look_shared": "Hetzelfde uiterlijk als de andere Boréale-homebrews",

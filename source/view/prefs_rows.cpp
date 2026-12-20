@@ -6,6 +6,7 @@
 #include "kit_settings.hpp"
 #include "kit_text.hpp"
 #include "ui/festive_overlay.hpp"
+#include "ui/haptics.hpp"
 #include "ui/ui.hpp"
 #include "util/klog.hpp"
 
@@ -97,6 +98,14 @@ void Rows::add_reminders(aurore::Box* column)
         kit_settings::get().festive = on;
         ui::save_config();
     });
+    // A short vibration of the controller at a confirmation, a task done or an
+    // error (ui/haptics); off until turned on, and it shows what it does once.
+    this->haptics = toggle(column, ID_HAPTICS, kit_text::str("prefs/haptics"), kit_settings::get().haptics, [](bool on) {
+        kit_settings::get().haptics = on;
+        klog::info("prefs", "haptic feedback: {}", on ? "on" : "off");
+        ui::save_config();
+        if (on) ui::haptic(haptics::Event::CONFIRM);
+    });
     // The app once a month at start-up (action/support_flow).
     this->support = toggle(column, ID_SUPPORT, kit_text::str("prefs/support_reminder"), kit_settings::get().support_reminder, [](bool on) {
         kit_settings::get().support_reminder = on;
@@ -107,7 +116,7 @@ void Rows::add_reminders(aurore::Box* column)
 void Rows::refresh()
 {
     const auto& cfg = kit_settings::get();
-    klog::verbose("prefs", "refresh: effects {}, festive {}, support reminder {}", cfg.look.effects, cfg.festive, cfg.support_reminder);
+    klog::verbose("prefs", "refresh: effects {}, festive {}, haptics {}, support reminder {}", cfg.look.effects, cfg.festive, cfg.haptics, cfg.support_reminder);
     if (this->language) this->language->setDetailText(ui::language_name(true));
     if (this->theme) this->theme->setDetailText(ui::theme_name(true));
     if (this->palette) this->palette->setDetailText(ui::palette_name());
@@ -116,6 +125,7 @@ void Rows::refresh()
     if (this->look_shared && this->hooks.look_shared) this->look_shared->setOn(this->hooks.look_shared(), false);
     if (this->intro && this->hooks.intro) this->intro->setOn(this->hooks.intro(), false);
     if (this->festive) this->festive->setOn(cfg.festive, false);
+    if (this->haptics) this->haptics->setOn(cfg.haptics, false);
     if (this->support) this->support->setOn(cfg.support_reminder, false);
 }
 

@@ -15,6 +15,7 @@
 #include "kit_app.hpp"
 #include "kit_text.hpp"
 #include "ui/app_hooks.hpp"
+#include "ui/haptics.hpp"
 #include "ui/ui.hpp"
 #include "kit_settings.hpp"
 #include "util/diagnostics.hpp"
@@ -142,11 +143,13 @@ void send_gist(const Parts& parts, const Kind& kind)
                     return;
                 }
                 if (!r.ok) {
+                    ui::haptic(haptics::Event::ERROR);
                     ui::error(kit_text::str(kind.report ? "upload/failed" : "upload/failed_list",
                                           r.error));
                     return;
                 }
                 remember(r);
+                ui::haptic(haptics::Event::DONE);
                 show_link(r, kind.report);
                 // A report's link stays in the app's notifications, for later.
                 if (!kind.report || !ui::app_hooks::get().notice_set) return;

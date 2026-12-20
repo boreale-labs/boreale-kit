@@ -61,6 +61,7 @@ sysmodule_nx_CSRC := source/sim/sim_sysmodule.c
 sysmodule_nx_CFLAGS := -std=gnu11 -Isource/core -Itests/stub
 date_SRC := source/util/date.cpp tests/date/test.cpp
 festive_SRC := source/util/festive.cpp tests/festive/test.cpp
+haptics_SRC := source/util/haptics.cpp tests/haptics/test.cpp
 nacp_SRC := source/core/nacp.c tests/nacp/test.c
 nacp_FLAGS := -std=gnu11 -Isource/core
 nacp_LIBS := -lz

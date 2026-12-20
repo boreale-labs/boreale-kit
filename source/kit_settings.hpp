@@ -31,6 +31,9 @@ struct Settings
     // holidays (ui/festive_overlay, kit text festive/setting). On by default;
     // off draws and says nothing of them, whatever the day.
     bool        festive = true;
+    // Preferences › Haptic feedback: a short vibration of the controller for
+    // a confirmation, a task done or an error (ui/haptics). Off by default.
+    bool        haptics = false;
     std::string crypto = "auto";       // Developer › Encryption: auto, software or hardware (util/crypto_backend)
     bool        frame_stats = false;   // Developer › frame statistics (action/frame_stats_flow)
     // How an update is installed: "" (not chosen yet: asked on the first

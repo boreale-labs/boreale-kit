@@ -56,6 +56,19 @@ const char* hint_key(uint32_t rc)
         case 0x12CB2: return "pdm_unavailable";
         default: break;
     }
+    // fs (module 2), the SD card (switchbrew Error_codes):
+    if ((rc & 0x1FF) == 2) {
+        const uint32_t desc = (rc >> 9) & 0x1FFF;
+        // 2002-0039 ResultUsableSpaceNotEnoughSdCard.
+        if (desc == 39) return "sd_full";
+        // 2002-2001 PortSdCardNoDevice: no card in the console.
+        if (desc == 2001) return "sd_absent";
+        // 2002-4058: what the installers of other homebrews (and the apps'
+        // own reports) show when the signature checks are not patched out.
+        if (desc == 4058) return "sigpatches";
+        // 2002-2000 to 2499 ResultSdCardAccessFailed: the card, its contacts or its format.
+        if (desc >= 2000 && desc <= 2499) return "sd_access";
+    }
     if ((rc & 0x1FF) == 142) return "pctl_refused";   // pctl module
     return "";
 }

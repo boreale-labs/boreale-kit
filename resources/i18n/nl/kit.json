@@ -437,6 +437,7 @@
             "auto": "Automatisch: volledig op de tv",
             "reduced": "Minder beweging"
         },
+        "haptics": "Haptische feedback (trilling van de controller)",
         "help": "Hulp en diagnose",
         "intro": "De intro 2 seconden tonen",
         "keep_awake": "Console wakker houden (gebruikt meer batterij)",

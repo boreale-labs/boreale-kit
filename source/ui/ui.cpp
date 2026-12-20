@@ -41,6 +41,7 @@ static std::string hint_for(Result rc)
 std::string rc_text(Result rc, bool next_step)
 {
     std::string hint = hint_for(rc);
+    klog::verbose("error", "0x{:08X}: {}", (unsigned)rc, hint.empty() ? "no hint, code alone" : "hint found");
     if (NXM_IS_APP_RESULT(rc) && !hint.empty()) {
         if (hint[0] >= 'a' && hint[0] <= 'z') hint[0] = (char)(hint[0] - 'a' + 'A');
         return hint;

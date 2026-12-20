@@ -266,8 +266,12 @@
         "read_only": "la modalità sola lettura è attiva, non è stato cambiato nulla: disattivala in Informazioni › Aiuto e diagnostica › Sviluppatore › Modalità sola lettura",
         "read_only_fw": "la modalità sola lettura è attiva perché questo firmware non è ancora verificato: non è stato cambiato nulla. Console › Compatibilità apre la schermata del firmware, dove si può disattivare",
         "relock_failed": "la console è stata sbloccata ma non è stato possibile riattivare il filtro famiglia: fallo ora (Oggi › Riattiva)",
+        "sd_absent": "nessuna scheda microSD rilevata: reinseriscila e riprova",
+        "sd_access": "la scheda microSD non risponde: reinseriscila, pulisci i contatti o controllala su un computer",
+        "sd_full": "la scheda microSD è piena: libera spazio e riprova",
         "service_denied": "il sistema ha negato a {0} l'accesso a uno dei suoi servizi; {0} richiede una console con Atmosphère",
         "session_closed": "il sistema ha chiuso la sessione; riprova",
+        "sigpatches": "la console rifiuta questo file: le sigpatch mancano o non corrispondono a questo firmware; aggiornale con il tuo pacchetto Atmosphère e riavvia",
         "state_unknown": "impossibile leggere lo stato attuale del tempo di gioco, quindi non è stato scritto nulla",
         "unlock_not_effective": "il sistema non ha confermato lo sblocco temporaneo; usa l'icona del filtro famiglia nel menu HOME, quindi riprova",
         "write_gated": "il conteggio del tempo di gioco è in corso; sblocca prima temporaneamente il filtro famiglia",
@@ -436,6 +440,7 @@
         "haptics": "Feedback aptico (vibrazione del controller)",
         "help": "Aiuto e diagnostica",
         "intro": "Mostra l'intro per 2 secondi",
+        "keep_awake": "Tieni la console sveglia (consuma più batteria)",
         "look_shared": "Stesso aspetto degli altri homebrew Boréale",
         "section_app": "Applicazione",
         "support_reminder": "Ricordami una volta al mese di sostenere {0}",
@@ -451,6 +456,7 @@
         "save_err": "Impossibile salvare una modifica sulla scheda SD; verrà salvata alla prossima"
     },
     "tools": {
+        "restart_needed": "Riavvia la console: l'Atmosphère sulla scheda SD non è quello in esecuzione.",
         "section_update": "Aggiornamenti",
         "sphaira_entry": "Voce nel menu GitHub di sphaira",
         "storage_emummc": "Copia sulla scheda SD (emuMMC)",

@@ -32,6 +32,7 @@ boreale-kit is the library the [Boréale](https://boreale.dev/?utm_source=github
 - 🩺 **Diagnostics**: the report an app attaches to an issue, with the newest crash file, and its QR code and upload.
 - 🐙 **GitHub**: the sign-in on the console, shared.
 - 🧩 **Sysmodules**: install, update with a rollback, and remove an app's sysmodules.
+- 🌙 **Keep awake**: the console does not fall asleep in the middle of a long job (a download, an install, a sysmodule update) and, on request, as long as the app runs (Preferences, off by default); the app keeps drawing when a TV's backlight is off.
 - ♻️ **Partial restore**: the screen of a backup's items, each with what it would change, and the choice of which to write back (the app lists the items and writes them).
 - 🔔 **The shared bell**, the agent's screen and flow, and the broker settings screen.
 - 🎄 **Screens and flows in common**: About, Preferences, Help, What's new, seasonal decor, optional haptic feedback (a short controller vibration for a confirmation, a task done or an error; off by default).

@@ -55,6 +55,13 @@ static void test_system()
     // Any other pctl code: the module's hint.
     CHECK(is((142 | (100 << 9)), "pctl_refused"));
     CHECK(is(0x1188E, "pctl_refused"));   // 1406, cause unknown (docs/parental-controls.md)
+    CHECK(is(0x4E02, "sd_full"));         // 2002-0039
+    CHECK(is(0xFA202, "sd_absent"));      // 2002-2001
+    CHECK(is(0x1FB402, "sigpatches"));    // 2002-4058
+    CHECK(is(0xFA002, "sd_access"));      // 2002-2000
+    CHECK(is(0x138602, "sd_access"));     // 2002-2499
+    CHECK(is((2 | (2500 << 9)), ""));     // past the SD card range
+    CHECK(is((2 | (4059 << 9)), ""));     // 2002-4059: not documented
     // Meaning unknown, or not one the app acts on: the code alone.
     CHECK(is(0x0C15, ""));                // sm InvalidServiceName
     CHECK(is((178 | (200 << 9)), ""));    // pdm "File storage failure"

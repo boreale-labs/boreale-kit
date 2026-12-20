@@ -266,8 +266,12 @@
         "read_only": "o modo só de leitura está ativo, nada foi alterado: desative-o em Sobre › Ajuda e diagnóstico › Programador › Modo só de leitura",
         "read_only_fw": "o modo só de leitura está ativo porque este firmware ainda não foi verificado: nada foi alterado. Consola › Compatibilidade abre o ecrã do firmware, onde pode ser desativado",
         "relock_failed": "a consola foi desbloqueada mas não foi possível reativar o controlo parental: faça-o agora (Hoje › Reativar)",
+        "sd_absent": "nenhum cartão microSD detetado: volte a inseri-lo e tente novamente",
+        "sd_access": "o cartão microSD não responde: volte a inseri-lo, limpe os contactos ou verifique-o num computador",
+        "sd_full": "o cartão microSD está cheio: liberte espaço e tente novamente",
         "service_denied": "o sistema recusou ao {0} o acesso a um dos seus serviços; o {0} precisa de uma consola com Atmosphère",
         "session_closed": "o sistema fechou a sessão; tente novamente",
+        "sigpatches": "a consola recusa este ficheiro: os sigpatches faltam ou não correspondem a este firmware; atualize-os com o seu pacote Atmosphère e reinicie",
         "state_unknown": "não foi possível ler o estado atual do temporizador de jogo, por isso nada foi escrito",
         "unlock_not_effective": "o sistema não confirmou o desbloqueio temporário; use o ícone do controlo parental no menu HOME e tente novamente",
         "write_gated": "o temporizador de jogo está em contagem; desbloqueie primeiro o controlo parental temporariamente",
@@ -436,6 +440,7 @@
         "haptics": "Resposta háptica (vibração do comando)",
         "help": "Ajuda e diagnóstico",
         "intro": "Mostrar a introdução durante 2 segundos",
+        "keep_awake": "Manter a consola acordada (gasta mais bateria)",
         "look_shared": "Mesmo aspeto que os outros homebrews Boréale",
         "section_app": "Aplicação",
         "support_reminder": "Lembrar-me todos os meses de apoiar o {0}",
@@ -451,6 +456,7 @@
         "save_err": "Não foi possível guardar uma alteração no cartão SD; será guardada na próxima"
     },
     "tools": {
+        "restart_needed": "Reinicia a consola: o Atmosphère do cartão SD não é o que está a funcionar.",
         "section_update": "Atualizações",
         "sphaira_entry": "Entrada no menu GitHub do sphaira",
         "storage_emummc": "Cópia no cartão SD (emuMMC)",

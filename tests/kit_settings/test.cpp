@@ -19,6 +19,9 @@ int main()
     // Haptic feedback is off until the user turns it on.
     CHECK(!fresh.haptics);
 
+    // Keep the console awake: off on a fresh install (the long jobs hold it on their own).
+    CHECK(!fresh.keep_awake);
+
     kit_settings::Settings saved;
     saved.look.effects = "auto";   // what an existing config.json holds
     CHECK(saved.look.effects == "auto");

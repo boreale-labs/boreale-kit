@@ -24,6 +24,12 @@ void sysinfo_get(SysInfo *out)
                 s_info.ams_micro = (u8)((v >> 40) & 0xFF);
                 s_info.ams_valid = true;
             }
+            // 65003 == ExosphereGitCommitHash: the revision the package3 on the SD carries too.
+            u64 git = 0;
+            if (R_SUCCEEDED(splGetConfig((SplConfigItem)65003, &git))) {
+                s_info.ams_git       = git;
+                s_info.ams_git_valid = true;
+            }
             // 65007 == ExosphereEmummcType (0 == sysMMC).
             u64 emu = 0;
             if (R_SUCCEEDED(splGetConfig((SplConfigItem)65007, &emu))) {

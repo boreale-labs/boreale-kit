@@ -266,8 +266,12 @@
         "read_only": "der Schreibschutzmodus ist aktiv, nichts wurde geändert: unter Info › Hilfe & Diagnose › Entwickler › Schreibschutzmodus ausschalten",
         "read_only_fw": "der Schreibschutzmodus ist aktiv, weil diese Firmware noch nicht geprüft ist: Nichts wurde geändert. Konsole › Kompatibilität öffnet den Firmware-Bildschirm, wo er ausgeschaltet werden kann",
         "relock_failed": "die Konsole wurde entsperrt, die Altersbeschränkungen konnten aber nicht wieder aktiviert werden: Holen Sie das jetzt nach (Heute › Wieder aktivieren)",
+        "sd_absent": "keine microSD-Karte erkannt: setzen Sie sie neu ein, dann versuchen Sie es erneut",
+        "sd_access": "die microSD-Karte antwortet nicht: setzen Sie sie neu ein, reinigen Sie die Kontakte oder prüfen Sie sie an einem Computer",
+        "sd_full": "die microSD-Karte ist voll: schaffen Sie Platz, dann versuchen Sie es erneut",
         "service_denied": "das System hat {0} den Zugriff auf einen seiner Dienste verweigert; {0} benötigt eine Konsole mit Atmosphère",
         "session_closed": "das System hat die Sitzung geschlossen; versuche es erneut",
+        "sigpatches": "die Konsole lehnt diese Datei ab: die Sigpatches fehlen oder passen nicht zu dieser Firmware; aktualisieren Sie sie mit Ihrem Atmosphère-Paket und starten Sie neu",
         "state_unknown": "der aktuelle Spielzeitstatus konnte nicht gelesen werden, daher wurde nichts geschrieben",
         "unlock_not_effective": "das System hat die vorübergehende Aufhebung nicht bestätigt; nutzen Sie das Symbol der Altersbeschränkungen im HOME-Menü und versuchen Sie es dann erneut",
         "write_gated": "die Spielzeit wird gerade gezählt; heben Sie die Altersbeschränkungen zuerst vorübergehend auf",
@@ -436,6 +440,7 @@
         "haptics": "Haptisches Feedback (Vibration des Controllers)",
         "help": "Hilfe & Diagnose",
         "intro": "Intro 2 Sekunden lang zeigen",
+        "keep_awake": "Konsole wach halten (verbraucht mehr Akku)",
         "look_shared": "Gleiches Aussehen wie die anderen Boréale-Homebrews",
         "section_app": "App",
         "support_reminder": "Einmal im Monat daran erinnern, {0} zu unterstützen",
@@ -451,6 +456,7 @@
         "save_err": "Eine Änderung konnte nicht auf der SD-Karte gespeichert werden; sie wird bei der nächsten gespeichert"
     },
     "tools": {
+        "restart_needed": "Konsole neu starten: Das Atmosphère auf der SD-Karte ist nicht das laufende.",
         "section_update": "Updates",
         "sphaira_entry": "Eintrag im GitHub-Menü von sphaira",
         "storage_emummc": "Kopie auf der SD-Karte (emuMMC)",

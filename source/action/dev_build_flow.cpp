@@ -1,6 +1,7 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "action/dev_build_flow.hpp"
 
+#include "util/critical_section.hpp"
 #include "util/keep_awake.hpp"
 
 #include <algorithm>
@@ -307,6 +308,7 @@ void install(const dev_builds::Build& b)
                 // resources), and the SD card will not rename an open file:
                 // released for the two renames, here on the UI thread so that
                 // nothing reads romfs:/ meanwhile, then mounted again.
+                critical_section::Guard critical("build swap");   // not cut halfway through the two renames
                 platform_romfs_release();
                 const auto replaced = dev_builds::replace(target, fresh, rollback::previous_file(target));
                 platform_romfs_mount();

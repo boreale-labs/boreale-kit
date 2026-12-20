@@ -26,6 +26,14 @@ bool platform_set_auto_sleep_disabled(bool disabled)
     return true;
 }
 
+// What the update holds too: the HOME button, blocked for its duration.
+static int s_home_blocked, s_home_free;
+bool platform_set_home_blocked(bool blocked)
+{
+    (blocked ? s_home_blocked : s_home_free)++;
+    return true;
+}
+
 static std::string g_base;
 static int g_n = 0;
 

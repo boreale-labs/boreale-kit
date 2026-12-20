@@ -60,6 +60,13 @@ bool platform_boot_choice(const char *text);
 //   <APP>_SIM_KEEP_AWAKE_FAIL=1  the console refuses (older system)
 bool platform_set_auto_sleep_disabled(bool disabled);
 
+// The HOME button blocked or let go (appletBeginBlockingHomeButton(0) /
+// appletEndBlockingHomeButton): pressing it does nothing while blocked. False
+// when the console refuses (applet mode). Only util/critical_section calls it:
+// it counts who needs it.
+//   <APP>_SIM_HOME_BLOCK_FAIL=1  the console refuses
+bool platform_set_home_blocked(bool blocked);
+
 // The console region (SetRegion: 0 Japan, 1 Americas, 2 Europe,
 // 3 Australia / New Zealand, 4 Hong Kong / Taiwan / Korea, 5 China).
 bool platform_region(int *region);

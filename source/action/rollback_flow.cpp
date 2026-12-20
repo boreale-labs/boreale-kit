@@ -11,6 +11,7 @@
 #include "core/platform.h"
 #include "ui/app_hooks.hpp"
 #include "ui/ui.hpp"
+#include "util/critical_section.hpp"
 #include "util/klog.hpp"
 #include "util/launcher.hpp"
 #include "util/migrations.hpp"
@@ -85,6 +86,7 @@ bool swap(const std::string& nro, std::string* error, bool crashed)
     else migrations::earlier_build_next(paths::migrations_file(), log_migration);
     klog::debug("rollback", "swap: {} (crashed: {}), previous level {}", nro, crashed, previous_level());
     platform_romfs_release();
+    critical_section::Guard critical("rollback swap");   // not cut halfway through the renames
     const bool ok = rollback::swap(nro, error);
     platform_romfs_mount();
     if (!ok) {

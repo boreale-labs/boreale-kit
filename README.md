@@ -33,6 +33,7 @@ boreale-kit is the library the [Boréale](https://boreale.dev/?utm_source=github
 - 🐙 **GitHub**: the sign-in on the console, shared.
 - 🧩 **Sysmodules**: install, update with a rollback, and remove an app's sysmodules.
 - 🌙 **Keep awake**: the console does not fall asleep in the middle of a long job (a download, an install, a sysmodule update) and, on request, as long as the app runs (Preferences, off by default); the app keeps drawing when a TV's backlight is off.
+- 🔒 **Critical section**: while a restore, a build swap, a rollback or a sysmodule update writes to the SD card, the HOME button is blocked and a close request is held back until the end (`critical_section_flow::install()` wires it to Aurore); a console that refuses the block still gets the held-back exit.
 - ♻️ **Partial restore**: the screen of a backup's items, each with what it would change, and the choice of which to write back (the app lists the items and writes them).
 - 💡 **Controller light**: the HOME light of a right Joy-Con or a Pro Controller as a status (work, done, error, restart needed), bounded and renewed so it never stays stuck; a setting in Preferences, off by default until tested on a console.
 - 🔔 **The shared bell**, the agent's screen and flow, and the broker settings screen.

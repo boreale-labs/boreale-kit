@@ -439,6 +439,7 @@
         },
         "help": "도움말 및 진단",
         "intro": "인트로를 2초 동안 표시",
+        "keep_awake": "콘솔 절전 모드 방지 (배터리를 더 사용함)",
         "look_shared": "다른 Boréale 홈브류와 같은 모양",
         "section_app": "앱",
         "support_reminder": "한 달에 한 번 {0} 후원 알림 표시",

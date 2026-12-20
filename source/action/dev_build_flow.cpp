@@ -1,6 +1,8 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "action/dev_build_flow.hpp"
 
+#include "util/keep_awake.hpp"
+
 #include <algorithm>
 #include <atomic>
 #include <format>
@@ -267,6 +269,7 @@ void install(const dev_builds::Build& b)
                                                        kit_text::str("dev_build/replacing", rollback_flow::running_label()));
     // Not behind the play log or the game icons (ui::in_background).
     ui::in_background("dev build download", [b, target, progress]() {
+        keep_awake::Guard awake("dev build download");   // not asleep halfway through the download
         const std::string fresh = target + ".new";
         const auto        got = dev_builds::download(b, fresh, [progress](uint64_t done, uint64_t total) {
             progress->received(done, total);

@@ -22,6 +22,7 @@ inline constexpr const char* ID_LOOK      = "pf_look_shared";
 inline constexpr const char* ID_INTRO     = "pf_intro";
 inline constexpr const char* ID_FESTIVE   = "pf_festive";
 inline constexpr const char* ID_SUPPORT   = "pf_support_reminder";
+inline constexpr const char* ID_AWAKE     = "pf_keep_awake";
 
 struct Icon
 {
@@ -32,7 +33,7 @@ struct Icon
 inline constexpr Icon TILES[] = { { ID_LANGUAGE, "language" }, { ID_THEME, "contrast" }, { ID_PALETTE, "palette" },
                                   { ID_TEXT_SIZE, "eye" } };
 inline constexpr Icon ICONS[] = { { ID_EFFECTS, "sparkle" }, { ID_LOOK, "palette" }, { ID_INTRO, "bolt" },
-                                  { ID_FESTIVE, "sparkle" }, { ID_SUPPORT, "heart" } };
+                                  { ID_FESTIVE, "sparkle" }, { ID_SUPPORT, "heart" }, { ID_AWAKE, "bolt" } };
 
 // Two switches live in the app's own settings.
 struct Hooks
@@ -50,7 +51,7 @@ class Rows
 
     // Header "App", language, theme, palette, text size, effects, shared look.
     void add_look(aurore::Box* column);
-    // Intro, seasonal decor, the monthly support reminder.
+    // Intro, seasonal decor, the monthly support reminder, keep the console awake.
     void add_reminders(aurore::Box* column);
 
     // Reads the settings again; `then` (the screen's own refresh) runs after
@@ -70,6 +71,7 @@ class Rows
     aurore::BooleanCell*  intro = nullptr;
     aurore::BooleanCell*  festive = nullptr;
     aurore::BooleanCell*  support = nullptr;
+    aurore::BooleanCell*  awake = nullptr;
 };
 
 }   // namespace prefs_rows

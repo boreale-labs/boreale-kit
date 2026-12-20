@@ -54,6 +54,12 @@ void platform_romfs_mount(void);
 // ASCII: the console's font has nothing else.
 bool platform_boot_choice(const char *text);
 
+// The console's automatic sleep (and screen dimming) turned off or back on
+// (appletSetAutoSleepDisabled, system 5.0.0 and later). False when it
+// failed. Only util/keep_awake calls it: it counts who needs it.
+//   <APP>_SIM_KEEP_AWAKE_FAIL=1  the console refuses (older system)
+bool platform_set_auto_sleep_disabled(bool disabled);
+
 // The console region (SetRegion: 0 Japan, 1 Americas, 2 Europe,
 // 3 Australia / New Zealand, 4 Hong Kong / Taiwan / Korea, 5 China).
 bool platform_region(int *region);

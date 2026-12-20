@@ -439,6 +439,7 @@
         },
         "help": "Ajuda e diagnóstico",
         "intro": "Mostrar a introdução por 2 segundos",
+        "keep_awake": "Manter o console acordado (gasta mais bateria)",
         "look_shared": "Mesma aparência dos outros homebrews Boréale",
         "section_app": "App",
         "support_reminder": "Lembrar uma vez por mês de apoiar o {0}",

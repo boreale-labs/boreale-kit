@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "core/platform.h"
 #include "action/sysmodule_flow.hpp"
 #include "util/paths.hpp"
 #include "util/sha256.hpp"
@@ -16,6 +17,14 @@
 using namespace sysmodule;
 using sysmodule_flow::Answer;
 using sysmodule_flow::Outcome;
+
+// What the update holds: the console's automatic sleep, off for its duration.
+static int s_sleep_off, s_sleep_on;
+bool platform_set_auto_sleep_disabled(bool disabled)
+{
+    (disabled ? s_sleep_off : s_sleep_on)++;
+    return true;
+}
 
 static std::string g_base;
 static int g_n = 0;
@@ -146,6 +155,7 @@ static void test_first_install()
     CHECK(f.launched == 1 && f.terminated == 0 && f.left == 0 && f.started_with == std::vector<std::string>({ "NSP v1" }));
     CHECK(f.history == std::vector<std::string>({ "installed" }));
     CHECK(f.held_ever && !f.held && f.link_back);   // the link left it alone, then took it back
+    CHECK(s_sleep_off == 1 && s_sleep_on == 1);     // the console stayed awake for the update, then free to sleep
 }
 
 static void test_update_while_running()

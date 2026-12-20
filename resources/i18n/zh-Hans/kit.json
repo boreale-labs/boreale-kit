@@ -439,6 +439,7 @@
         },
         "help": "帮助与诊断",
         "intro": "显示开场画面 2 秒",
+        "keep_awake": "保持主机唤醒（更耗电）",
         "look_shared": "与其他 Boréale 自制软件外观相同",
         "section_app": "应用",
         "support_reminder": "每月提醒一次支持 {0}",

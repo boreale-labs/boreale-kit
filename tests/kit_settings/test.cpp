@@ -16,6 +16,9 @@ int main()
     CHECK(fresh.log_level == "info" && fresh.log_max_kb == 512 && fresh.log_keep_files == 3);
     CHECK(fresh.logs_keep == 20 && fresh.logs_keep_days == 0 && fresh.logs_keep_mb == 0);
 
+    // Keep the console awake: off on a fresh install (the long jobs hold it on their own).
+    CHECK(!fresh.keep_awake);
+
     kit_settings::Settings saved;
     saved.look.effects = "auto";   // what an existing config.json holds
     CHECK(saved.look.effects == "auto");

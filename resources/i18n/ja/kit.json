@@ -439,6 +439,7 @@
         },
         "help": "ヘルプと診断",
         "intro": "イントロを2秒間表示する",
+        "keep_awake": "本体をスリープさせない（バッテリーを多く消費します）",
         "look_shared": "ほかの Boréale のHomebrewと同じ見た目",
         "section_app": "アプリ",
         "support_reminder": "月に一度、{0}の応援についてお知らせする",

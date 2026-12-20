@@ -3,6 +3,7 @@
 
 #include <optional>
 
+#include "util/critical_section.hpp"
 #include "util/keep_awake.hpp"
 
 #include <memory>
@@ -24,6 +25,7 @@ struct Run
     Outcome           out;
     std::function<void(const Outcome&)> done;
     std::optional<keep_awake::Guard> awake;   // the console stays awake until finish()
+    std::optional<critical_section::Guard> critical;   // HOME blocked and the exit held back until finish()
 };
 
 bool s_running = false;
@@ -42,6 +44,7 @@ void finish(const std::shared_ptr<Run>& r)
 {
     s_running = false;
     r->awake.reset();
+    r->critical.reset();
     r->out.end = r->step;
     klog::info("sysmodule", "{}: {}{}", r->module.name, sysmodule::step_name(r->step), r->out.why.empty() ? "" : " - " + r->out.why);
     log(*r, std::string("update: ") + sysmodule::step_name(r->step) + (r->out.why.empty() ? "" : " — " + r->out.why));
@@ -182,6 +185,7 @@ void run(const Host& host, const sysmodule::Module& m, const sysmodule::Bundle& 
     }
     s_running = true;
     r->awake.emplace("sysmodule update");
+    r->critical.emplace("sysmodule update");
     r->out.update = sysmodule::state(host.sd_root, m).installed;
     r->was_running = r->out.update && host.running && host.running(m.tid);
     r->step = sysmodule::first_step(r->was_running);

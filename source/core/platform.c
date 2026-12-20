@@ -57,6 +57,11 @@ bool platform_set_auto_sleep_disabled(bool disabled)
     return R_SUCCEEDED(appletSetAutoSleepDisabled(disabled));
 }
 
+bool platform_set_home_blocked(bool blocked)
+{
+    return R_SUCCEEDED(blocked ? appletBeginBlockingHomeButton(0) : appletEndBlockingHomeButton());
+}
+
 bool platform_region(int *region)
 {
     SetRegion r;

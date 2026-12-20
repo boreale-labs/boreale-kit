@@ -8,6 +8,7 @@
 #include "kit_text.hpp"
 #include "ui/haptics.hpp"
 #include "ui/ui.hpp"
+#include "util/critical_section.hpp"
 #include "util/klog.hpp"
 
 namespace partial_restore_flow
@@ -43,6 +44,8 @@ void confirm(const std::shared_ptr<State>& st)
             const auto ids = st->plan.chosen_ids();
             klog::info("restore", "restoring {} item(s)", ids.size());
             ui::haptic(haptics::Event::CONFIRM);
+            // Not closed from the HOME menu while the values are written.
+            critical_section::Guard critical("partial restore");
             if (st->request.apply) st->request.apply(ids);
         },
         [st]() { show(st); }, true);

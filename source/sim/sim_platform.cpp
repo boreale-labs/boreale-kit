@@ -70,6 +70,14 @@ bool platform_set_auto_sleep_disabled(bool disabled)
     return true;
 }
 
+bool platform_set_home_blocked(bool blocked)
+{
+    if (sim_env_flag(APP_ENV "_SIM_HOME_BLOCK_FAIL")) return false;
+    std::printf("HOME button: %s\n", blocked ? "blocked" : "free");
+    std::fflush(stdout);
+    return true;
+}
+
 bool platform_region(int* region)
 {
     const long long r = sim_env_int(APP_ENV "_SIM_REGION", -1, 0, 255);

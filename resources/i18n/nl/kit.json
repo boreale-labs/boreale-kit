@@ -435,6 +435,7 @@
         },
         "help": "Hulp en diagnose",
         "intro": "De intro 2 seconden tonen",
+        "keep_awake": "Console wakker houden (gebruikt meer batterij)",
         "look_shared": "Hetzelfde uiterlijk als de andere Boréale-homebrews",
         "section_app": "App",
         "support_reminder": "Herinner me één keer per maand om {0} te steunen",

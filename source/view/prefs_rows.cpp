@@ -6,6 +6,7 @@
 #include "kit_settings.hpp"
 #include "kit_text.hpp"
 #include "ui/festive_overlay.hpp"
+#include "util/keep_awake.hpp"
 #include "ui/ui.hpp"
 #include "util/klog.hpp"
 
@@ -102,12 +103,19 @@ void Rows::add_reminders(aurore::Box* column)
         kit_settings::get().support_reminder = on;
         ui::save_config();
     });
+    // The console's automatic sleep off for as long as the app runs (the long
+    // jobs hold it on their own, util/keep_awake).
+    this->awake = toggle(column, ID_AWAKE, kit_text::str("prefs/keep_awake"), kit_settings::get().keep_awake, [](bool on) {
+        kit_settings::get().keep_awake = on;
+        keep_awake::set_always(on);
+        ui::save_config();
+    });
 }
 
 void Rows::refresh()
 {
     const auto& cfg = kit_settings::get();
-    klog::verbose("prefs", "refresh: effects {}, festive {}, support reminder {}", cfg.look.effects, cfg.festive, cfg.support_reminder);
+    klog::verbose("prefs", "refresh: effects {}, festive {}, support reminder {}, keep awake {}", cfg.look.effects, cfg.festive, cfg.support_reminder, cfg.keep_awake);
     if (this->language) this->language->setDetailText(ui::language_name(true));
     if (this->theme) this->theme->setDetailText(ui::theme_name(true));
     if (this->palette) this->palette->setDetailText(ui::palette_name());
@@ -117,6 +125,7 @@ void Rows::refresh()
     if (this->intro && this->hooks.intro) this->intro->setOn(this->hooks.intro(), false);
     if (this->festive) this->festive->setOn(cfg.festive, false);
     if (this->support) this->support->setOn(cfg.support_reminder, false);
+    if (this->awake) this->awake->setOn(cfg.keep_awake, false);
 }
 
 }   // namespace prefs_rows

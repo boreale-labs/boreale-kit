@@ -435,6 +435,7 @@
         },
         "help": "Help & diagnostics",
         "intro": "Show the intro for 2 seconds",
+        "keep_awake": "Keep the console awake (uses more battery)",
         "look_shared": "Same look as the other Boréale homebrews",
         "section_app": "App",
         "support_reminder": "Remind me once a month to support {0}",

@@ -62,6 +62,14 @@ bool platform_boot_choice(const char* text)
 void platform_romfs_release(void) {}
 void platform_romfs_mount(void) {}
 
+bool platform_set_auto_sleep_disabled(bool disabled)
+{
+    if (sim_env_flag(APP_ENV "_SIM_KEEP_AWAKE_FAIL")) return false;
+    std::printf("auto sleep: %s\n", disabled ? "disabled" : "enabled");
+    std::fflush(stdout);
+    return true;
+}
+
 bool platform_region(int* region)
 {
     const long long r = sim_env_int(APP_ENV "_SIM_REGION", -1, 0, 255);

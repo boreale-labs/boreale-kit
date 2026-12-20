@@ -33,6 +33,7 @@ CALENDAR_C      := source/core/calendar.c
 CALENDAR_CFLAGS := -std=gnu11 -Isource/core
 
 migrations_SRC := source/util/paths.cpp source/util/date.cpp source/util/update.cpp source/util/migrations.cpp tests/migrations/test.cpp
+keep_awake_SRC := source/util/keep_awake.cpp tests/keep_awake/test.cpp
 write_guard_SRC := source/core/write_guard.c tests/write_guard/test.c
 write_guard_FLAGS := -std=gnu11 -Isource/core
 dev_builds_SRC := source/util/paths.cpp source/util/sha256.cpp source/util/date.cpp source/util/update.cpp library/aurore/library/lib/cadran/util/safe_text.cpp source/util/dev_builds.cpp source/util/zip_read.cpp source/util/github_auth.cpp source/util/secret_box.cpp source/util/aes.cpp source/sim/sim_device_key.cpp tests/dev_builds/test.cpp
@@ -50,7 +51,7 @@ update_SRC := source/util/date.cpp source/util/update.cpp tests/update/test.cpp
 frame_stats_SRC := source/util/paths.cpp source/util/frame_stats.cpp tests/frame_stats/test.cpp
 rollback_SRC := source/util/paths.cpp source/util/rollback.cpp tests/rollback/test.cpp
 sysmodule_SRC := source/util/paths.cpp source/util/sha256.cpp source/util/sysmodule.cpp tests/sysmodule/test.cpp
-sysmodule_flow_SRC := source/util/paths.cpp source/util/sha256.cpp source/util/sysmodule.cpp source/action/sysmodule_flow.cpp tests/sysmodule_flow/test.cpp
+sysmodule_flow_SRC := source/util/paths.cpp source/util/sha256.cpp source/util/sysmodule.cpp source/action/sysmodule_flow.cpp source/util/keep_awake.cpp tests/sysmodule_flow/test.cpp
 agent_release_SRC := source/util/agent_release.cpp source/util/update.cpp source/util/date.cpp tests/agent_release/test.cpp
 agent_manage_logic_SRC := source/util/paths.cpp source/util/sha256.cpp source/util/sysmodule.cpp source/action/agent_manage_logic.cpp tests/agent_manage_logic/test.cpp
 link_conf_logic_SRC := source/util/paths.cpp source/action/link_conf_logic.cpp tests/link_conf_logic/test.cpp

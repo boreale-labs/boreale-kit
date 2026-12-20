@@ -32,6 +32,10 @@ struct Settings
     // off draws and says nothing of them, whatever the day.
     bool        festive = true;
     std::string crypto = "auto";       // Developer › Encryption: auto, software or hardware (util/crypto_backend)
+    // Preferences › Keep the console awake (util/keep_awake): the automatic
+    // sleep stays off while the app runs. Off by default; long jobs hold it
+    // on their own whatever this says.
+    bool        keep_awake = false;
     bool        frame_stats = false;   // Developer › frame statistics (action/frame_stats_flow)
     // How an update is installed: "" (not chosen yet: asked on the first
     // update), "inplace" (the app downloads it and replaces itself), "auto",

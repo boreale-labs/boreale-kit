@@ -431,6 +431,7 @@
         "whats_new": "Wat is er nieuw"
     },
     "prefs": {
+        "controller_led": "Controllerlampje (HOME-knop)",
         "effects": "Visuele effecten",
         "effects_values": {
             "full": "Altijd volledig",

@@ -31,6 +31,10 @@ struct Settings
     // holidays (ui/festive_overlay, kit text festive/setting). On by default;
     // off draws and says nothing of them, whatever the day.
     bool        festive = true;
+    // Preferences › Controller light: the HOME light of a right Joy-Con or a
+    // Pro Controller as a status (work, done, error, restart; core/led,
+    // action/led_flow). Off until the console test shows it works everywhere.
+    bool        controller_led = false;
     // Preferences › Haptic feedback: a short vibration of the controller for
     // a confirmation, a task done or an error (ui/haptics). Off by default.
     bool        haptics = false;

@@ -431,6 +431,7 @@
         "whats_new": "新機能"
     },
     "prefs": {
+        "controller_led": "コントローラーのライト（HOMEボタン）",
         "effects": "視覚効果",
         "effects_values": {
             "full": "常にすべて",

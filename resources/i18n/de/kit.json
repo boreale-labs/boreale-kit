@@ -431,6 +431,7 @@
         "whats_new": "Neuigkeiten"
     },
     "prefs": {
+        "controller_led": "Controller-Licht (HOME-Taste)",
         "effects": "Visuelle Effekte",
         "effects_values": {
             "full": "Immer vollständig",

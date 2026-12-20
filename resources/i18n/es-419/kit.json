@@ -431,6 +431,7 @@
         "whats_new": "Novedades"
     },
     "prefs": {
+        "controller_led": "Luz de los controles (botón HOME)",
         "effects": "Efectos visuales",
         "effects_values": {
             "full": "Siempre completos",

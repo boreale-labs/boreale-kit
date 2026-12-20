@@ -431,6 +431,7 @@
         "whats_new": "새로운 기능"
     },
     "prefs": {
+        "controller_led": "컨트롤러 조명(HOME 버튼)",
         "effects": "시각 효과",
         "effects_values": {
             "full": "항상 전체",

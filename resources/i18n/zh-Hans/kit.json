@@ -431,6 +431,7 @@
         "whats_new": "新功能"
     },
     "prefs": {
+        "controller_led": "手柄指示灯（HOME 键）",
         "effects": "视觉效果",
         "effects_values": {
             "full": "始终完整",

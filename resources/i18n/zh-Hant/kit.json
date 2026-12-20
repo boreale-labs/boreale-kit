@@ -266,8 +266,12 @@
         "read_only": "唯讀模式已開啟，未做任何變更：請在 關於 › 說明與診斷 › 開發者 › 唯讀模式 中關閉",
         "read_only_fw": "此韌體尚未經過檢查，因此唯讀模式已開啟，未做任何變更：主機 › 相容性 可開啟韌體畫面，在那裡關閉",
         "relock_failed": "主機已解鎖，但無法重新啟用家長監護：請立即啟用（今天 › 重新啟用）",
+        "sd_absent": "未偵測到 microSD 卡：請重新插入後重試",
+        "sd_access": "microSD 卡無回應：請重新插入、清潔接點，或在電腦上檢查",
+        "sd_full": "microSD 卡已滿：請釋出空間後重試",
         "service_denied": "系統拒絕{0}存取其中一項服務；{0}需要執行Atmosphère的主機",
         "session_closed": "系統關閉了工作階段，請再試一次",
+        "sigpatches": "主機拒絕了此檔案：缺少 sigpatches 或與此韌體不相符；請用你的 Atmosphère 套件更新後重新啟動",
         "state_unknown": "無法讀取目前的遊玩時間狀態，因此未寫入任何資料",
         "unlock_not_effective": "系統未確認暫時解除；請使用HOME選單中的家長監護圖示，然後再試一次",
         "write_gated": "遊玩時間正在計時，請先暫時解除家長監護",
@@ -436,6 +440,7 @@
         },
         "help": "說明與診斷",
         "intro": "顯示開場畫面 2 秒",
+        "keep_awake": "保持主機喚醒（更耗電）",
         "look_shared": "與其他 Boréale 自製軟體外觀相同",
         "section_app": "應用程式",
         "support_reminder": "每月提醒一次支持 {0}",
@@ -451,6 +456,7 @@
         "save_err": "無法將變更儲存至SD卡；將於下次變更時儲存"
     },
     "tools": {
+        "restart_needed": "請重新啟動主機：SD 卡上的 Atmosphère 與正在執行的不是同一個版本。",
         "section_update": "更新",
         "sphaira_entry": "在 sphaira 的 GitHub 選單中顯示",
         "storage_emummc": "SD卡上的副本（emuMMC）",

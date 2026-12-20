@@ -52,6 +52,11 @@ void platform_exit_to_home(void)
     if (appletGetAppletType() == AppletType_Application) __nx_applet_exit_mode = 1;
 }
 
+bool platform_set_auto_sleep_disabled(bool disabled)
+{
+    return R_SUCCEEDED(appletSetAutoSleepDisabled(disabled));
+}
+
 bool platform_region(int *region)
 {
     SetRegion r;

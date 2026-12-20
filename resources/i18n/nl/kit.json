@@ -266,8 +266,12 @@
         "read_only": "de alleen-lezenmodus staat aan, er is niets gewijzigd: zet hem uit via Info › Hulp en diagnose › Ontwikkelaar › Alleen-lezenmodus",
         "read_only_fw": "de alleen-lezenmodus staat aan omdat deze firmware nog niet gecontroleerd is: er is niets gewijzigd. Console › Compatibiliteit opent het firmwarescherm, waar hij uit kan",
         "relock_failed": "de console is ontgrendeld maar ouderlijk toezicht kon niet weer worden ingeschakeld: doe het nu (Vandaag › Weer inschakelen)",
+        "sd_absent": "geen microSD-kaart gevonden: plaats hem opnieuw en probeer het opnieuw",
+        "sd_access": "de microSD-kaart reageert niet: plaats hem opnieuw, reinig de contacten of controleer hem op een computer",
+        "sd_full": "de microSD-kaart is vol: maak ruimte vrij en probeer het opnieuw",
         "service_denied": "het systeem weigerde {0} toegang tot een van zijn diensten; {0} heeft een console met Atmosphère nodig",
         "session_closed": "het systeem heeft de sessie gesloten; probeer het opnieuw",
+        "sigpatches": "de console weigert dit bestand: de sigpatches ontbreken of passen niet bij deze firmware; werk ze bij met je Atmosphère-pakket en start opnieuw op",
         "state_unknown": "de huidige status van de speeltijdtimer kon niet worden gelezen, dus er is niets weggeschreven",
         "unlock_not_effective": "het systeem heeft de tijdelijke ontgrendeling niet bevestigd; gebruik het pictogram voor ouderlijk toezicht in het HOME-menu en probeer het opnieuw",
         "write_gated": "de speeltijdtimer loopt; ontgrendel eerst tijdelijk het ouderlijk toezicht",
@@ -436,6 +440,7 @@
         },
         "help": "Hulp en diagnose",
         "intro": "De intro 2 seconden tonen",
+        "keep_awake": "Console wakker houden (gebruikt meer batterij)",
         "look_shared": "Hetzelfde uiterlijk als de andere Boréale-homebrews",
         "section_app": "App",
         "support_reminder": "Herinner me één keer per maand om {0} te steunen",
@@ -451,6 +456,7 @@
         "save_err": "Een wijziging kon niet op de SD-kaart worden opgeslagen; bij de volgende wordt ze opgeslagen"
     },
     "tools": {
+        "restart_needed": "Start de console opnieuw: de Atmosphère op de SD-kaart is niet degene die draait.",
         "section_update": "Updates",
         "sphaira_entry": "Vermelding in het GitHub-menu van sphaira",
         "storage_emummc": "Kopie op de SD-kaart (emuMMC)",

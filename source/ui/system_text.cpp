@@ -7,6 +7,7 @@
 #include <aurore/cadran/ui/cadran_kit.hpp>
 
 #include "util/diagnostics.hpp"
+#include "util/package3.hpp"
 #include "util/paths.hpp"
 
 #include <format>
@@ -29,6 +30,14 @@ std::string fw_text(const SysInfo& info)
     std::string ams = info.ams_valid ? std::format("{}.{}.{}", info.ams_major, info.ams_minor, info.ams_micro)
                                      : std::string("?");
     return std::format("{} · Atmosphère {}", fw, ams);
+}
+
+std::string restart_needed_text()
+{
+    SysInfo si;
+    sysinfo_get(&si);
+    if (package3::check(paths::sd_root(), si) != package3::Restart::Needed) return {};
+    return kit_text::str("tools/restart_needed");
 }
 
 std::string storage_text(const SysInfo& info)

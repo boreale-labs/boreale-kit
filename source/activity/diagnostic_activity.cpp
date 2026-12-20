@@ -39,6 +39,17 @@ void DiagnosticActivity::onContentAvailable()
 
 void DiagnosticActivity::fill()
 {
+    // First, apart from the report (English, for the bug trackers): a restart
+    // the console needs is for the person, in their language.
+    if (const std::string restart = ui::restart_needed_text(); !restart.empty()) {
+        auto* label = new aurore::Label();
+        label->setText(restart);
+        label->setFontSize(20);
+        label->setSingleLine(false);
+        label->setFocusable(true);
+        label->setMarginBottom(12);
+        this->list->addView(label);
+    }
     std::istringstream in(this->report);
     std::string line, chunk;
     int lines = 0;

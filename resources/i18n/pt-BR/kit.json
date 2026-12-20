@@ -455,6 +455,7 @@
         "save_err": "Não foi possível salvar uma alteração no cartão SD; ela será salva na próxima"
     },
     "tools": {
+        "restart_needed": "Reinicie o console: o Atmosphère do cartão SD não é o que está em execução.",
         "section_update": "Atualizações",
         "sphaira_entry": "Entrada no menu GitHub do sphaira",
         "storage_emummc": "Cópia no cartão SD (emuMMC)",

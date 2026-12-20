@@ -455,6 +455,7 @@
         "save_err": "Не удалось сохранить изменение на SD-карту; оно сохранится при следующем"
     },
     "tools": {
+        "restart_needed": "Перезагрузите консоль: Atmosphère на SD-карте не тот, что запущен.",
         "section_update": "Обновления",
         "sphaira_entry": "Запись в меню GitHub в sphaira",
         "storage_emummc": "Копия на SD-карте (emuMMC)",

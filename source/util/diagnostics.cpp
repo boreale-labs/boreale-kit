@@ -11,6 +11,7 @@
 #include "app_id.h"
 #include "util/log_files.hpp"
 #include "util/patches.hpp"
+#include "util/package3.hpp"
 #include "util/paths.hpp"
 #include "util/perf.hpp"
 #include "util/session_log.hpp"
@@ -113,6 +114,15 @@ std::string build_report(const Snapshot& snap)
         patches_text = patch_line(patches::detect(paths::sd_root(), fw, si.emummc));
     }
 
+    // Whether the Atmosphère on the SD card is the one that runs (util/package3.hpp).
+    std::string restart_text;
+    {
+        perf::Timed timed("report: package3");
+        std::string detail;
+        const package3::Restart restart = package3::check(paths::sd_root(), si, &detail);
+        restart_text = std::format("{} ({})", package3::restart_name(restart), detail);
+    }
+
     // The serial number itself is never written: reports are attached to
     // public bug reports.
     const char* storage = storage_name(sysinfo_storage(&si));
@@ -122,6 +132,7 @@ std::string build_report(const Snapshot& snap)
         "modes       : read_only={} dev={} platform={}\n"
         "firmware    : {}\n"
         "atmosphere  : {} ({})\n"
+        "restart     : {}\n"
         "launch mode : {}\n"
         "storage     : {}\n"
         "prodinfo    : {}\n"
@@ -136,6 +147,7 @@ std::string build_report(const Snapshot& snap)
         fw,
         si.ams_valid ? std::format("{}.{}.{}", si.ams_major, si.ams_minor, si.ams_micro) : std::string("unknown"),
         si.is_atmosphere ? "detected" : "not detected",
+        restart_text,
         si.applet_mode ? "applet (album)" : "application (over a game)",
         std::format("{} (data: nand/{})", storage ? storage : "unknown", paths::nand_key()),
         !si.blank_valid ? "unknown" : (si.blank ? "blanked" : "not blanked"),

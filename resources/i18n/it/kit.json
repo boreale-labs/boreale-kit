@@ -455,6 +455,7 @@
         "save_err": "Impossibile salvare una modifica sulla scheda SD; verrà salvata alla prossima"
     },
     "tools": {
+        "restart_needed": "Riavvia la console: l'Atmosphère sulla scheda SD non è quello in esecuzione.",
         "section_update": "Aggiornamenti",
         "sphaira_entry": "Voce nel menu GitHub di sphaira",
         "storage_emummc": "Copia sulla scheda SD (emuMMC)",

@@ -65,6 +65,7 @@ festive_SRC := source/util/festive.cpp tests/festive/test.cpp
 nacp_SRC := source/core/nacp.c tests/nacp/test.c
 nacp_FLAGS := -std=gnu11 -Isource/core
 nacp_LIBS := -lz
+package3_SRC := source/util/package3.cpp tests/package3/test.cpp
 sys_platform_SRC := source/core/sys_platform.c tests/sys_platform/test.c
 sys_platform_FLAGS := -std=gnu11 -Isource/core
 startup_SRC := source/util/startup.c tests/startup/test.c

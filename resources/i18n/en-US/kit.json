@@ -455,6 +455,7 @@
         "save_err": "A change could not be saved on the SD card; it is saved again at the next one"
     },
     "tools": {
+        "restart_needed": "Restart the console: the Atmosphère on the SD card is not the one that is running.",
         "section_update": "Updates",
         "sphaira_entry": "Entry in sphaira's GitHub menu",
         "storage_emummc": "A copy on the SD card (emuMMC)",

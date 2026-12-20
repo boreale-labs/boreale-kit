@@ -20,6 +20,8 @@ typedef struct {
     bool is_atmosphere;
     bool ams_valid;
     u8   ams_major, ams_minor, ams_micro;
+    bool ams_git_valid;  // spl item 65003 (ExosphereGitCommitHash) was read
+    u64  ams_git;        // the running build's git revision; compare its low 32 bits with the package3's
     bool applet_mode;    // running as a library applet (album launch): reduced memory
     bool forwarder;      // an application started from a forwarder's HOME menu icon
                          // (SYSINFO_FWD_ID_PREFIX), not over a game

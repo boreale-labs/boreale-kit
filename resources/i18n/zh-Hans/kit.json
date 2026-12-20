@@ -450,6 +450,7 @@
         "save_err": "无法将更改保存到SD卡；将在下次更改时保存"
     },
     "tools": {
+        "restart_needed": "请重启主机：SD 卡上的 Atmosphère 与正在运行的不是同一个版本。",
         "section_update": "更新",
         "sphaira_entry": "在 sphaira 的 GitHub 菜单中显示",
         "storage_emummc": "SD卡上的副本（emuMMC）",

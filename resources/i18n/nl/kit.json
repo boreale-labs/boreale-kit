@@ -450,6 +450,7 @@
         "save_err": "Een wijziging kon niet op de SD-kaart worden opgeslagen; bij de volgende wordt ze opgeslagen"
     },
     "tools": {
+        "restart_needed": "Start de console opnieuw: de Atmosphère op de SD-kaart is niet degene die draait.",
         "section_update": "Updates",
         "sphaira_entry": "Vermelding in het GitHub-menu van sphaira",
         "storage_emummc": "Kopie op de SD-kaart (emuMMC)",

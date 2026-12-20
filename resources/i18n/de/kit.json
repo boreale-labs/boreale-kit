@@ -450,6 +450,7 @@
         "save_err": "Eine Änderung konnte nicht auf der SD-Karte gespeichert werden; sie wird bei der nächsten gespeichert"
     },
     "tools": {
+        "restart_needed": "Konsole neu starten: Das Atmosphère auf der SD-Karte ist nicht das laufende.",
         "section_update": "Updates",
         "sphaira_entry": "Eintrag im GitHub-Menü von sphaira",
         "storage_emummc": "Kopie auf der SD-Karte (emuMMC)",

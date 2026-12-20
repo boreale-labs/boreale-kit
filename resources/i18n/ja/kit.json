@@ -450,6 +450,7 @@
         "save_err": "変更をSDカードに保存できませんでした。次の変更時に保存されます"
     },
     "tools": {
+        "restart_needed": "本体を再起動してください。SDカードのAtmosphèreは、実行中のものと異なります。",
         "section_update": "アップデート",
         "sphaira_entry": "sphairaのGitHubメニューに登録",
         "storage_emummc": "SDカード上のコピー（emuMMC）",

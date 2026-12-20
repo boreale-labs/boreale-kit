@@ -130,6 +130,11 @@ private:
 std::string hos_text(u32 version);                        // "23.0.1" (MAKEHOSVERSION), "?" for 0
 std::string fw_text(const SysInfo& info);                 // "23.0.1 · Atmosphère 1.12.0"
 
+// "Restart the console: the Atmosphère on the SD card is not the one that runs"
+// (translated), or an empty text when it is, or when it cannot be told
+// (util/package3.hpp). The SD card is read at each call (64 bytes).
+std::string restart_needed_text();
+
 std::string storage_text(const SysInfo& info);             // "emuMMC (Atmosphère)"
 std::string storage_short(const SysInfo& info);            // "emuMMC" / "sysMMC" / "—"
 // The game-patch report of this boot, read from the SD card once per run (it

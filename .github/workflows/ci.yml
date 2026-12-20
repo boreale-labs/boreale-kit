@@ -3,26 +3,121 @@ name: ci
 # The host tests under gcc and clang with the sanitizers, and the layer rules
 # (tools/check_sources.py), and the files that stand on libnx built for the
 # Switch in devkitPro's image, as the apps build them.
+#
+# The shape follows workbench's docs/ci.md: `changes` reads the diff and skips
+# the jobs it does not touch, `ci-ok` is the only required check. A pull request
+# runs one compiler per job (gcc, which is devkitPro's too); both compilers run
+# on a pull request that carries the `ci-full` label or touches .github/, the
+# Makefile or a submodule pointer, on a tag, by hand and every night.
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
+    types: [ opened, synchronize, reopened, labeled ]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
 
 permissions:
   contents: read
 
+# A new push cancels the older run of a pull request, never a run of main or a tag.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    outputs:
+      tests: ${{ steps.plan.outputs.tests }}
+      screens: ${{ steps.plan.outputs.screens }}
+      sources: ${{ steps.plan.outputs.sources }}
+      switch: ${{ steps.plan.outputs.switch }}
+      cc: ${{ steps.plan.outputs.cc }}
+      cxx: ${{ steps.plan.outputs.cxx }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        with:
+          filters: |
+            tests:
+              - '.github/workflows/ci.yml'
+              - 'source/**'
+              - 'tests/**'
+              - 'Makefile'
+              - 'library/**'
+            screens:
+              - '.github/workflows/ci.yml'
+              - 'source/**'
+              - 'tests/stub/**'
+              - 'library/**'
+            sources:
+              - '.github/workflows/ci.yml'
+              - 'source/**'
+              - 'resources/**'
+              - 'tools/**'
+              - 'tests/stub/**'
+              - 'library/**'
+            switch:
+              - '.github/workflows/ci.yml'
+              - 'source/core/**'
+              - 'tests/stub/**'
+              - 'library/boreale-link'
+            # What changes the CI itself, or every build at once.
+            wide:
+              - '.github/**'
+              - 'Makefile'
+              - 'library/**'
+      - name: Plan
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          FULL_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'ci-full') }}
+          F_TESTS: ${{ steps.filter.outputs.tests }}
+          F_SCREENS: ${{ steps.filter.outputs.screens }}
+          F_SOURCES: ${{ steps.filter.outputs.sources }}
+          F_SWITCH: ${{ steps.filter.outputs.switch }}
+          F_WIDE: ${{ steps.filter.outputs.wide }}
+        run: |
+          # Nothing to diff by hand, nightly or on a tag: run everything, both compilers.
+          every=false
+          case "$EVENT:$REF" in
+            workflow_dispatch:*|schedule:*|push:refs/tags/*) every=true ;;
+          esac
+          full=$every
+          [ "$FULL_LABEL" = true ] && full=true
+          [ "$F_WIDE" = true ] && full=true
+          pick() { if [ "$every" = true ] || [ "$1" = true ]; then echo true; else echo false; fi; }
+          {
+            echo "tests=$(pick "$F_TESTS")"
+            echo "screens=$(pick "$F_SCREENS")"
+            echo "sources=$(pick "$F_SOURCES")"
+            echo "switch=$(pick "$F_SWITCH")"
+            if [ "$full" = true ]; then
+              echo 'cc=["gcc","clang"]'
+              echo 'cxx=["g++","clang++"]'
+            else
+              echo 'cc=["gcc"]'
+              echo 'cxx=["g++"]'
+            fi
+          } >> "$GITHUB_OUTPUT"
+
   host-tests:
+    needs: changes
+    if: needs.changes.outputs.tests == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
-        cc: [ gcc, clang ]
+        cc: ${{ fromJSON(needs.changes.outputs.cc) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,12 +133,14 @@ jobs:
     # (source/action/*_flow.cpp) are built the same way, and with gcc as well as
     # clang: devkitPro's gcc builds the Switch apps, and only gcc flags a lambda
     # local that shadows an outer one.
+    needs: changes
+    if: needs.changes.outputs.screens == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
-        cxx: [clang++, g++]
+        cxx: ${{ fromJSON(needs.changes.outputs.cxx) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,6 +159,8 @@ jobs:
           done
 
   sources:
+    needs: changes
+    if: needs.changes.outputs.sources == 'true'
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
@@ -78,6 +177,8 @@ jobs:
         run: python3 tools/check_resources.py .
 
   switch:
+    needs: changes
+    if: needs.changes.outputs.switch == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     container:
@@ -99,3 +200,20 @@ jobs:
               -c "$f" -o "build/switch/$(basename "$f" .c).o"
           done
           ls -l build/switch
+
+  # The one required check: red if a job that ran failed or was cancelled, green
+  # when the jobs the diff does not touch were skipped.
+  ci-ok:
+    if: always()
+    needs: [ changes, host-tests, screens, sources, switch ]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - name: Every job that ran passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          case " $RESULTS " in
+            *" failure "*|*" cancelled "*) exit 1 ;;
+          esac

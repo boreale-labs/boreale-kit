@@ -427,6 +427,7 @@
         "whats_new": "Novità"
     },
     "prefs": {
+        "controller_led": "Luce dei controller (tasto HOME)",
         "effects": "Effetti visivi",
         "effects_values": {
             "full": "Sempre completi",

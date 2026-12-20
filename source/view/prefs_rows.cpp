@@ -3,6 +3,7 @@
 
 #include <aurore/cadran/ui/prefs.hpp>
 
+#include "action/led_flow.hpp"
 #include "kit_settings.hpp"
 #include "kit_text.hpp"
 #include "ui/festive_overlay.hpp"
@@ -97,6 +98,13 @@ void Rows::add_reminders(aurore::Box* column)
         kit_settings::get().festive = on;
         ui::save_config();
     });
+    // The HOME light of the controllers as a status; turned on, it flashes once.
+    this->controller_led = toggle(column, ID_LED, kit_text::str("prefs/controller_led"), kit_settings::get().controller_led, [](bool on) {
+        klog::info("prefs", "controller light: {} -> {}", kit_settings::get().controller_led, on);
+        kit_settings::get().controller_led = on;
+        led_flow::set_enabled(on, true);
+        ui::save_config();
+    });
     // The app once a month at start-up (action/support_flow).
     this->support = toggle(column, ID_SUPPORT, kit_text::str("prefs/support_reminder"), kit_settings::get().support_reminder, [](bool on) {
         kit_settings::get().support_reminder = on;
@@ -107,7 +115,8 @@ void Rows::add_reminders(aurore::Box* column)
 void Rows::refresh()
 {
     const auto& cfg = kit_settings::get();
-    klog::verbose("prefs", "refresh: effects {}, festive {}, support reminder {}", cfg.look.effects, cfg.festive, cfg.support_reminder);
+    klog::verbose("prefs", "refresh: effects {}, festive {}, controller light {}, support reminder {}", cfg.look.effects, cfg.festive,
+                  cfg.controller_led, cfg.support_reminder);
     if (this->language) this->language->setDetailText(ui::language_name(true));
     if (this->theme) this->theme->setDetailText(ui::theme_name(true));
     if (this->palette) this->palette->setDetailText(ui::palette_name());
@@ -116,6 +125,7 @@ void Rows::refresh()
     if (this->look_shared && this->hooks.look_shared) this->look_shared->setOn(this->hooks.look_shared(), false);
     if (this->intro && this->hooks.intro) this->intro->setOn(this->hooks.intro(), false);
     if (this->festive) this->festive->setOn(cfg.festive, false);
+    if (this->controller_led) this->controller_led->setOn(cfg.controller_led, false);
     if (this->support) this->support->setOn(cfg.support_reminder, false);
 }
 

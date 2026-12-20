@@ -33,6 +33,7 @@ boreale-kit is the library the [Boréale](https://boreale.dev/?utm_source=github
 - 🐙 **GitHub**: the sign-in on the console, shared.
 - 🧩 **Sysmodules**: install, update with a rollback, and remove an app's sysmodules.
 - ♻️ **Partial restore**: the screen of a backup's items, each with what it would change, and the choice of which to write back (the app lists the items and writes them).
+- 💡 **Controller light**: the HOME light of a right Joy-Con or a Pro Controller as a status (work, done, error, restart needed), bounded and renewed so it never stays stuck; a setting in Preferences, off by default until tested on a console.
 - 🔔 **The shared bell**, the agent's screen and flow, and the broker settings screen.
 - 🎄 **Screens and flows in common**: About, Preferences, Help, What's new, seasonal decor.
 - 🌍 **15 languages**: the kit's own texts, in `resources/i18n/<lang>/kit.json`.

@@ -64,6 +64,10 @@ festive_SRC := source/util/festive.cpp tests/festive/test.cpp
 nacp_SRC := source/core/nacp.c tests/nacp/test.c
 nacp_FLAGS := -std=gnu11 -Isource/core
 nacp_LIBS := -lz
+led_pattern_SRC := source/util/led_pattern.c tests/led_pattern/test.c
+led_pattern_FLAGS := -std=gnu11 -Isource/util
+led_SRC := source/core/led.c source/util/led_pattern.c tests/led/test.c
+led_FLAGS := -std=gnu11 -Isource -Isource/core
 sys_platform_SRC := source/core/sys_platform.c tests/sys_platform/test.c
 sys_platform_FLAGS := -std=gnu11 -Isource/core
 startup_SRC := source/util/startup.c tests/startup/test.c

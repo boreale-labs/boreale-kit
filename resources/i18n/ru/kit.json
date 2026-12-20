@@ -427,6 +427,7 @@
         "whats_new": "Что нового"
     },
     "prefs": {
+        "controller_led": "Подсветка контроллеров (кнопка HOME)",
         "effects": "Визуальные эффекты",
         "effects_values": {
             "full": "Всегда полные",

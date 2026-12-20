@@ -1,7 +1,7 @@
 // The general preferences every app shows, in two blocks the app strings
 // together with its own rows: "App" (language, theme, palette, text size,
 // visual effects, the look shared with the other Boréale homebrews) and the
-// start-up and reminder switches (intro, seasonal decor, the monthly support
+// start-up and reminder switches (intro, seasonal decor, controller light, the monthly support
 // reminder). The same words, order and ids in every app: the app puts its own
 // rows (start tab, week start, sidebar) between the two.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
@@ -21,6 +21,7 @@ inline constexpr const char* ID_EFFECTS   = "pf_effects";
 inline constexpr const char* ID_LOOK      = "pf_look_shared";
 inline constexpr const char* ID_INTRO     = "pf_intro";
 inline constexpr const char* ID_FESTIVE   = "pf_festive";
+inline constexpr const char* ID_LED       = "pf_controller_led";
 inline constexpr const char* ID_SUPPORT   = "pf_support_reminder";
 
 struct Icon
@@ -32,7 +33,7 @@ struct Icon
 inline constexpr Icon TILES[] = { { ID_LANGUAGE, "language" }, { ID_THEME, "contrast" }, { ID_PALETTE, "palette" },
                                   { ID_TEXT_SIZE, "eye" } };
 inline constexpr Icon ICONS[] = { { ID_EFFECTS, "sparkle" }, { ID_LOOK, "palette" }, { ID_INTRO, "bolt" },
-                                  { ID_FESTIVE, "sparkle" }, { ID_SUPPORT, "heart" } };
+                                  { ID_FESTIVE, "sparkle" }, { ID_LED, "bolt" }, { ID_SUPPORT, "heart" } };
 
 // Two switches live in the app's own settings.
 struct Hooks
@@ -50,7 +51,7 @@ class Rows
 
     // Header "App", language, theme, palette, text size, effects, shared look.
     void add_look(aurore::Box* column);
-    // Intro, seasonal decor, the monthly support reminder.
+    // Intro, seasonal decor, controller light, the monthly support reminder.
     void add_reminders(aurore::Box* column);
 
     // Reads the settings again; `then` (the screen's own refresh) runs after
@@ -69,6 +70,7 @@ class Rows
     aurore::BooleanCell*  look_shared = nullptr;
     aurore::BooleanCell*  intro = nullptr;
     aurore::BooleanCell*  festive = nullptr;
+    aurore::BooleanCell*  controller_led = nullptr;
     aurore::BooleanCell*  support = nullptr;
 };
 

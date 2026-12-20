@@ -427,6 +427,7 @@
         "whats_new": "新功能"
     },
     "prefs": {
+        "controller_led": "手把指示燈（HOME 鍵）",
         "effects": "視覺效果",
         "effects_values": {
             "full": "始終完整",

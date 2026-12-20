@@ -427,6 +427,7 @@
         "whats_new": "Nouveautés"
     },
     "prefs": {
+        "controller_led": "Lumière des manettes (bouton HOME)",
         "effects": "Effets visuels",
         "effects_values": {
             "full": "Toujours complets",

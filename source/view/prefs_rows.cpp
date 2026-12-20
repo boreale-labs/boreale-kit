@@ -7,6 +7,7 @@
 #include "kit_settings.hpp"
 #include "kit_text.hpp"
 #include "ui/festive_overlay.hpp"
+#include "ui/haptics.hpp"
 #include "util/keep_awake.hpp"
 #include "ui/ui.hpp"
 #include "util/klog.hpp"
@@ -106,6 +107,14 @@ void Rows::add_reminders(aurore::Box* column)
         led_flow::set_enabled(on, true);
         ui::save_config();
     });
+    // A short vibration of the controller at a confirmation, a task done or an
+    // error (ui/haptics); off until turned on, and it shows what it does once.
+    this->haptics = toggle(column, ID_HAPTICS, kit_text::str("prefs/haptics"), kit_settings::get().haptics, [](bool on) {
+        kit_settings::get().haptics = on;
+        klog::info("prefs", "haptic feedback: {}", on ? "on" : "off");
+        ui::save_config();
+        if (on) ui::haptic(haptics::Event::CONFIRM);
+    });
     // The app once a month at start-up (action/support_flow).
     this->support = toggle(column, ID_SUPPORT, kit_text::str("prefs/support_reminder"), kit_settings::get().support_reminder, [](bool on) {
         kit_settings::get().support_reminder = on;
@@ -123,8 +132,8 @@ void Rows::add_reminders(aurore::Box* column)
 void Rows::refresh()
 {
     const auto& cfg = kit_settings::get();
-    klog::verbose("prefs", "refresh: effects {}, festive {}, controller light {}, support reminder {}, keep awake {}", cfg.look.effects, cfg.festive,
-                  cfg.controller_led, cfg.support_reminder, cfg.keep_awake);
+    klog::verbose("prefs", "refresh: effects {}, festive {}, controller light {}, haptics {}, support reminder {}, keep awake {}", cfg.look.effects,
+                  cfg.festive, cfg.controller_led, cfg.haptics, cfg.support_reminder, cfg.keep_awake);
     if (this->language) this->language->setDetailText(ui::language_name(true));
     if (this->theme) this->theme->setDetailText(ui::theme_name(true));
     if (this->palette) this->palette->setDetailText(ui::palette_name());
@@ -134,6 +143,7 @@ void Rows::refresh()
     if (this->intro && this->hooks.intro) this->intro->setOn(this->hooks.intro(), false);
     if (this->festive) this->festive->setOn(cfg.festive, false);
     if (this->controller_led) this->controller_led->setOn(cfg.controller_led, false);
+    if (this->haptics) this->haptics->setOn(cfg.haptics, false);
     if (this->support) this->support->setOn(cfg.support_reminder, false);
     if (this->awake) this->awake->setOn(cfg.keep_awake, false);
 }

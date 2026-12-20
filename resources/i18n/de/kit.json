@@ -438,6 +438,7 @@
             "auto": "Automatisch: vollständig am Fernseher",
             "reduced": "Weniger Bewegung"
         },
+        "haptics": "Haptisches Feedback (Vibration des Controllers)",
         "help": "Hilfe & Diagnose",
         "intro": "Intro 2 Sekunden lang zeigen",
         "keep_awake": "Konsole wach halten (verbraucht mehr Akku)",

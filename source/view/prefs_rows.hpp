@@ -22,6 +22,7 @@ inline constexpr const char* ID_LOOK      = "pf_look_shared";
 inline constexpr const char* ID_INTRO     = "pf_intro";
 inline constexpr const char* ID_FESTIVE   = "pf_festive";
 inline constexpr const char* ID_LED       = "pf_controller_led";
+inline constexpr const char* ID_HAPTICS   = "pf_haptics";
 inline constexpr const char* ID_SUPPORT   = "pf_support_reminder";
 inline constexpr const char* ID_AWAKE     = "pf_keep_awake";
 
@@ -34,7 +35,8 @@ struct Icon
 inline constexpr Icon TILES[] = { { ID_LANGUAGE, "language" }, { ID_THEME, "contrast" }, { ID_PALETTE, "palette" },
                                   { ID_TEXT_SIZE, "eye" } };
 inline constexpr Icon ICONS[] = { { ID_EFFECTS, "sparkle" }, { ID_LOOK, "palette" }, { ID_INTRO, "bolt" },
-                                  { ID_FESTIVE, "sparkle" }, { ID_LED, "bolt" }, { ID_SUPPORT, "heart" }, { ID_AWAKE, "bolt" } };
+                                  { ID_FESTIVE, "sparkle" }, { ID_HAPTICS, "bolt" }, { ID_LED, "bolt" }, { ID_SUPPORT, "heart" },
+                                  { ID_AWAKE, "bolt" } };
 
 // Two switches live in the app's own settings.
 struct Hooks
@@ -72,6 +74,7 @@ class Rows
     aurore::BooleanCell*  intro = nullptr;
     aurore::BooleanCell*  festive = nullptr;
     aurore::BooleanCell*  controller_led = nullptr;
+    aurore::BooleanCell*  haptics = nullptr;
     aurore::BooleanCell*  support = nullptr;
     aurore::BooleanCell*  awake = nullptr;
 };

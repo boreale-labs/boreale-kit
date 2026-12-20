@@ -35,6 +35,9 @@ struct Settings
     // Pro Controller as a status (work, done, error, restart; core/led,
     // action/led_flow). Off until the console test shows it works everywhere.
     bool        controller_led = false;
+    // Preferences › Haptic feedback: a short vibration of the controller for
+    // a confirmation, a task done or an error (ui/haptics). Off by default.
+    bool        haptics = false;
     std::string crypto = "auto";       // Developer › Encryption: auto, software or hardware (util/crypto_backend)
     // Preferences › Keep the console awake (util/keep_awake): the automatic
     // sleep stays off while the app runs. Off by default; long jobs hold it

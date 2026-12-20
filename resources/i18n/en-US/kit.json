@@ -438,6 +438,7 @@
             "auto": "Automatic: full on the TV",
             "reduced": "Reduced motion"
         },
+        "haptics": "Haptic feedback (controller vibration)",
         "help": "Help & diagnostics",
         "intro": "Show the intro for 2 seconds",
         "keep_awake": "Keep the console awake (uses more battery)",

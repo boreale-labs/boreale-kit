@@ -565,5 +565,17 @@
         "confirm_body": "次の項目を書き戻し、現在の値を置き換えます：\n\n{2}\n\nそれ以外は変更されません。",
         "confirm_button": "復元",
         "none_chosen": "何も選択されていません。変更を1つ以上選んでください。"
+    },
+    "loading": {
+        "step_console": "本体を確認しています…",
+        "step_settings": "設定を読み込んでいます…",
+        "step_screen": "{0}を開いています…",
+        "step_closing": "HOME メニューに戻ります…",
+        "skip": "スキップ"
+    },
+    "init_error": {
+        "headline": "{0} に必要な機能を本体で開けませんでした。",
+        "body": "{0} はカスタムファームウェア（Atmosphère）で動作する本体でのみ使えます。",
+        "firmware": "ファームウェア {2} · Atmosphère {3} · {4}"
     }
 }

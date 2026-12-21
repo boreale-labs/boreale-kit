@@ -565,5 +565,17 @@
         "confirm_body": "Estes valores serão gravados de volta e substituirão os atuais:\n\n{2}\n\nTodo o resto fica como está.",
         "confirm_button": "Restaurar",
         "none_chosen": "Nada selecionado: marque pelo menos uma alteração."
+    },
+    "loading": {
+        "step_console": "Verificando o console…",
+        "step_settings": "Lendo as configurações…",
+        "step_screen": "Abrindo o {0}…",
+        "step_closing": "Voltando ao menu HOME…",
+        "skip": "Pular"
+    },
+    "init_error": {
+        "headline": "Não foi possível abrir o que o {0} precisa no console.",
+        "body": "O {0} só funciona em um console com firmware personalizado (Atmosphère).",
+        "firmware": "Firmware {2} · Atmosphère {3} · {4}"
     }
 }

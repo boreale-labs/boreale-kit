@@ -565,5 +565,17 @@
         "confirm_body": "Diese Werte werden zurückgeschrieben und ersetzen die aktuellen:\n\n{2}\n\nAlles andere bleibt, wie es ist.",
         "confirm_button": "Wiederherstellen",
         "none_chosen": "Nichts ausgewählt: Wähle mindestens eine Änderung aus."
+    },
+    "loading": {
+        "step_console": "Konsole wird geprüft…",
+        "step_settings": "Einstellungen werden gelesen…",
+        "step_screen": "{0} wird geöffnet…",
+        "step_closing": "Zurück zum HOME-Menü…",
+        "skip": "Überspringen"
+    },
+    "init_error": {
+        "headline": "{0} konnte nicht öffnen, was es auf der Konsole braucht.",
+        "body": "{0} funktioniert nur auf einer Konsole mit Custom Firmware (Atmosphère).",
+        "firmware": "Firmware {2} · Atmosphère {3} · {4}"
     }
 }

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include <cstdio>
 #include <cstring>
+#include <fcntl.h>
 #include <string>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -51,7 +52,10 @@ static void test_file()
     Header h;
     CHECK(read_file(file, &h) == Read::Absent);
     auto write = [&](const std::vector<unsigned char>& b) {
-        std::FILE* f = std::fopen(file.c_str(), "wb");
+        // Owner-only, like every file the program writes (fopen would ask for 0666).
+        const int fd = ::open(file.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
+        REQUIRE(fd >= 0);
+        std::FILE* f = ::fdopen(fd, "wb");
         REQUIRE(f != nullptr);
         std::fwrite(b.data(), 1, b.size(), f);
         std::fclose(f);

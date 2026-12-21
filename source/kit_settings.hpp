@@ -31,6 +31,11 @@ struct Settings
     // holidays (ui/festive_overlay, kit text festive/setting). On by default;
     // off draws and says nothing of them, whatever the day.
     bool        festive = true;
+    // Preferences › Appearance: the platform profile of Aurore the app wears
+    // (util/appearance, action/appearance_flow): "aurore" (the app's own look,
+    // the default) or "native" (the system's, when Aurore has one). An id of
+    // a profile is kept as it is. Saved by the app; an unreadable value is "aurore".
+    std::string appearance = "aurore";
     // Preferences › Controller light: the HOME light of a right Joy-Con or a
     // Pro Controller as a status (work, done, error, restart; core/led,
     // action/led_flow). Off until the console test shows it works everywhere.

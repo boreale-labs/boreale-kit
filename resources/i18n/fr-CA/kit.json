@@ -431,6 +431,20 @@
         "whats_new": "Nouveautés"
     },
     "prefs": {
+        "appearance": "Apparence",
+        "appearance_profiles": {
+            "android": "Android",
+            "gnome": "GNOME",
+            "ios": "iOS",
+            "kde": "KDE Plasma",
+            "macos": "macOS",
+            "web": "Web",
+            "windows": "Windows"
+        },
+        "appearance_values": {
+            "aurore": "Boréale",
+            "native": "Natif : {2}"
+        },
         "controller_led": "Lumière des manettes (bouton HOME)",
         "effects": "Effets visuels",
         "effects_values": {

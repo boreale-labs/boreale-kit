@@ -431,6 +431,20 @@
         "whats_new": "Что нового"
     },
     "prefs": {
+        "appearance": "Внешний вид",
+        "appearance_profiles": {
+            "android": "Android",
+            "gnome": "GNOME",
+            "ios": "iOS",
+            "kde": "KDE Plasma",
+            "macos": "macOS",
+            "web": "Web",
+            "windows": "Windows"
+        },
+        "appearance_values": {
+            "aurore": "Boréale",
+            "native": "Системный: {2}"
+        },
         "controller_led": "Подсветка контроллеров (кнопка HOME)",
         "effects": "Визуальные эффекты",
         "effects_values": {

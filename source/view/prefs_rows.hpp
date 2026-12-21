@@ -1,6 +1,6 @@
 // The general preferences every app shows, in two blocks the app strings
 // together with its own rows: "App" (language, theme, palette, text size,
-// visual effects, the look shared with the other Boréale homebrews) and the
+// visual effects, appearance (where the system has a profile), the look shared with the other Boréale homebrews) and the
 // start-up and reminder switches (intro, seasonal decor, controller light, the monthly support
 // reminder). The same words, order and ids in every app: the app puts its own
 // rows (start tab, week start, sidebar) between the two.
@@ -18,6 +18,7 @@ inline constexpr const char* ID_THEME     = "pf_theme";
 inline constexpr const char* ID_PALETTE   = "pf_palette";
 inline constexpr const char* ID_TEXT_SIZE = "pf_text_size";
 inline constexpr const char* ID_EFFECTS   = "pf_effects";
+inline constexpr const char* ID_APPEARANCE = "pf_appearance";
 inline constexpr const char* ID_LOOK      = "pf_look_shared";
 inline constexpr const char* ID_INTRO     = "pf_intro";
 inline constexpr const char* ID_FESTIVE   = "pf_festive";
@@ -34,7 +35,7 @@ struct Icon
 // The four pickers as tiles (cadran::List::tiles), the rest as lines (apply).
 inline constexpr Icon TILES[] = { { ID_LANGUAGE, "language" }, { ID_THEME, "contrast" }, { ID_PALETTE, "palette" },
                                   { ID_TEXT_SIZE, "eye" } };
-inline constexpr Icon ICONS[] = { { ID_EFFECTS, "sparkle" }, { ID_LOOK, "palette" }, { ID_INTRO, "bolt" },
+inline constexpr Icon ICONS[] = { { ID_EFFECTS, "sparkle" }, { ID_APPEARANCE, "palette" }, { ID_LOOK, "palette" }, { ID_INTRO, "bolt" },
                                   { ID_FESTIVE, "sparkle" }, { ID_HAPTICS, "bolt" }, { ID_LED, "bolt" }, { ID_SUPPORT, "heart" },
                                   { ID_AWAKE, "bolt" } };
 
@@ -70,6 +71,7 @@ class Rows
     aurore::DetailCell*   palette = nullptr;
     aurore::DetailCell*   text_size = nullptr;
     aurore::DetailCell*   effects = nullptr;
+    aurore::DetailCell*   appearance = nullptr;   // only where the system has a profile of its own
     aurore::BooleanCell*  look_shared = nullptr;
     aurore::BooleanCell*  intro = nullptr;
     aurore::BooleanCell*  festive = nullptr;

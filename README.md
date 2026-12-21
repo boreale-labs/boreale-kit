@@ -36,6 +36,7 @@ boreale-kit is the library the [Boréale](https://boreale.dev/?utm_source=github
 - 🔒 **Critical section**: while a restore, a build swap, a rollback or a sysmodule update writes to the SD card, the HOME button is blocked and a close request is held back until the end (`critical_section_flow::install()` wires it to Aurore); a console that refuses the block still gets the held-back exit.
 - ♻️ **Partial restore**: the screen of a backup's items, each with what it would change, and the choice of which to write back (the app lists the items and writes them).
 - 💡 **Controller light**: the HOME light of a right Joy-Con or a Pro Controller as a status (work, done, error, restart needed), bounded and renewed so it never stays stuck; a setting in Preferences, off by default until tested on a console.
+- 🎨 **Appearance**: Preferences › Appearance picks the Aurore profile the app wears: its own look (the default) or, on a desktop with a profile of its own (Windows, macOS, GNOME…), the system's; not shown on a console (`appearance_flow::apply()` hands the saved `Settings::appearance` to Aurore).
 - 🔔 **The shared bell**, the agent's screen and flow, and the broker settings screen.
 - 🎄 **Screens and flows in common**: About, Preferences, Help, What's new, seasonal decor, optional haptic feedback (a short controller vibration for a confirmation, a task done or an error; off by default).
 - 🌍 **15 languages**: the kit's own texts, in `resources/i18n/<lang>/kit.json`.

@@ -565,5 +565,17 @@
         "confirm_body": "다음 항목을 다시 기록하고 현재 값을 대체합니다:\n\n{2}\n\n나머지는 그대로 유지됩니다.",
         "confirm_button": "복원",
         "none_chosen": "선택한 항목이 없습니다. 변경 사항을 하나 이상 선택하세요."
+    },
+    "loading": {
+        "step_console": "본체 확인 중…",
+        "step_settings": "설정 읽는 중…",
+        "step_screen": "{0} 여는 중…",
+        "step_closing": "HOME 메뉴로 돌아가는 중…",
+        "skip": "건너뛰기"
+    },
+    "init_error": {
+        "headline": "{0}에 필요한 기능을 콘솔에서 열 수 없습니다.",
+        "body": "{0}는 커스텀 펌웨어(Atmosphère)를 실행하는 콘솔에서만 작동합니다.",
+        "firmware": "펌웨어 {2} · Atmosphère {3} · {4}"
     }
 }

@@ -565,5 +565,17 @@
         "confirm_body": "Deze waarden worden teruggeschreven en vervangen de huidige:\n\n{2}\n\nAlles anders blijft zoals het is.",
         "confirm_button": "Herstellen",
         "none_chosen": "Niets geselecteerd: vink minstens één wijziging aan."
+    },
+    "loading": {
+        "step_console": "Console controleren…",
+        "step_settings": "Instellingen lezen…",
+        "step_screen": "{0} openen…",
+        "step_closing": "Terug naar het HOME-menu…",
+        "skip": "Overslaan"
+    },
+    "init_error": {
+        "headline": "Kon niet openen wat {0} op de console nodig heeft.",
+        "body": "{0} werkt alleen op een console met custom firmware (Atmosphère).",
+        "firmware": "Firmware {2} · Atmosphère {3} · {4}"
     }
 }

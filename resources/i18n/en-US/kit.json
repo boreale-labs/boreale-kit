@@ -565,5 +565,17 @@
         "confirm_body": "These will be written back and replace the current values:\n\n{2}\n\nEverything else stays as it is.",
         "confirm_button": "Restore",
         "none_chosen": "Nothing is selected: tick at least one change."
+    },
+    "loading": {
+        "step_console": "Checking the console…",
+        "step_settings": "Reading the settings…",
+        "step_screen": "Opening {0}…",
+        "step_closing": "Back to the HOME menu…",
+        "skip": "Skip"
+    },
+    "init_error": {
+        "headline": "Could not open what {0} needs on the console.",
+        "body": "{0} only works on a console running custom firmware (Atmosphère).",
+        "firmware": "Firmware {2} · Atmosphère {3} · {4}"
     }
 }

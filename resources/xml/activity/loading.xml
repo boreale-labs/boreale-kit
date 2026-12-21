@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- The loading screen (activity/loading_activity.hpp), in the theme's
+     colours (the brand's navy of the store banner on the dark one), the
+     dial on the right (the light theme: the wordmark and the bar in its inks,
+     LoadingActivity::takeTheme): the icon over
+     Aurore's aurora glow, breathing, the wordmark, the tagline, and a
+     progress bar over the start-up steps. Over a theme's background
+     picture, the root is transparent (LoadingActivity::takeTheme). The frame
+     is only for the hints at the bottom (Ⓐ Skip, Ⓑ Quit): no header. The app
+     brings the pictures, the tagline and the three registered views
+     (activity/loading_activity.hpp). -->
+
+<aurore:AppletFrame
+    headerHidden="true">
+
+<aurore:Box
+    grow="1.0"
+    id="loading_root"
+    width="auto"
+    height="auto"
+    axis="column"
+    justifyContent="center"
+    alignItems="center"
+    backgroundColor="@theme/aurore/background">
+
+    <!-- The dial on the right, behind the rest: Aurore's or the app's own. -->
+    <LoadingDial
+        id="loading_dial"
+        width="1280"
+        height="720"
+        positionType="absolute"
+        positionTop="0"
+        positionLeft="0"/>
+
+    <LoadingMark
+        width="168"
+        height="168"
+        marginBottom="40"/>
+
+    <aurore:Image
+        id="loading_wordmark"
+        image="@res/img/wordmark.png"
+        width="360"
+        height="88"/>
+
+    <aurore:Label
+        id="loading_tagline"
+        text=""
+        fontSize="22"
+        horizontalAlign="center"
+        textColor="@theme/cadran/text2"
+        marginBottom="64"/>
+
+    <LoadingBar
+        id="loading_bar"
+        width="420"
+        height="8"
+        marginBottom="18"/>
+
+    <aurore:Label
+        id="loading_step"
+        text=" "
+        fontSize="18"
+        horizontalAlign="center"
+        textColor="@theme/cadran/text2"/>
+
+    <!-- Holds the focus while this screen is the top one (nothing to press
+         here): pushed over it, the first screen hands it back to a view of
+         this screen, which outlives every other start screen. -->
+    <aurore:Rectangle
+        id="loading_anchor"
+        width="1"
+        height="1"
+        color="@theme/cadran/none"
+        focusable="true"
+        hideHighlight="true"/>
+
+</aurore:Box>
+
+</aurore:AppletFrame>

@@ -565,5 +565,17 @@
         "confirm_body": "以下內容將被寫回並取代目前的值：\n\n{2}\n\n其餘內容保持不變。",
         "confirm_button": "還原",
         "none_chosen": "尚未選取：請至少勾選一項變更。"
+    },
+    "loading": {
+        "step_console": "正在檢查主機…",
+        "step_settings": "正在讀取設定…",
+        "step_screen": "正在開啟 {0}…",
+        "step_closing": "正在返回 HOME 選單…",
+        "skip": "略過"
+    },
+    "init_error": {
+        "headline": "無法在主機上開啟 {0} 所需的功能。",
+        "body": "{0} 僅適用於執行自訂韌體（Atmosphère）的主機。",
+        "firmware": "韌體{2} · Atmosphère {3} · {4}"
     }
 }

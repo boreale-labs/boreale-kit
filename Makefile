@@ -74,6 +74,10 @@ led_FLAGS := -std=gnu11 -Isource -Isource/core
 package3_SRC := source/util/package3.cpp tests/package3/test.cpp
 sys_platform_SRC := source/core/sys_platform.c tests/sys_platform/test.c
 sys_platform_FLAGS := -std=gnu11 -Isource/core
+title_id_SRC := source/util/title_id.c tests/title_id/test.c
+title_id_FLAGS := -std=gnu11 -Isource/util
+capabilities_SRC := source/core/capabilities.c source/core/sys_platform.c tests/capabilities/test.c
+capabilities_FLAGS := -std=gnu11 -Isource/core
 startup_SRC := source/util/startup.c tests/startup/test.c
 startup_FLAGS := -std=gnu11 -Isource/util
 crash_dump_FLAGS := -std=c11 -Isource/util

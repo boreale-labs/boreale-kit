@@ -53,6 +53,7 @@ enum class Poll
     SlowDown,  // too fast: the interval grows by 5 s
     Expired,   // the code expired: start again
     Denied,    // the developer refused
+    Offline,   // no answer from GitHub (*error set)
     Failed,    // anything else (*error set)
 };
 
@@ -83,9 +84,10 @@ std::string api_url(const std::string& path);
 // http::get; only the media type without a token.
 std::vector<std::string> api_headers(const std::string& token);
 
-// Asks GitHub for a code. Blocking (network). On the desktop build
-// <APP>_SIM_GITHUB_LOGIN ("ok", "denied" or "offline") replaces it.
-[[nodiscard]] bool start(DeviceCode* out, std::string* error);
+// Asks GitHub for a code: Pending with `out` set, else Offline or Failed.
+// Blocking (network). On the desktop build <APP>_SIM_GITHUB_LOGIN ("ok",
+// "pending", "denied", "expired" or "offline") replaces it.
+[[nodiscard]] Poll start(DeviceCode* out, std::string* error);
 // Asks whether the code was authorised. Blocking.
 Poll poll(const DeviceCode& code, std::string* token, std::string* error);
 

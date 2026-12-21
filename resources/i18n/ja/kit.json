@@ -602,5 +602,17 @@
         "use_code": "スマートフォンを使う",
         "waiting": "承認を待っています… 残り {2} 分",
         "waiting_last": "承認を待っています… 残り 1 分未満"
+    },
+    "loading": {
+        "step_console": "本体を確認しています…",
+        "step_settings": "設定を読み込んでいます…",
+        "step_screen": "{0}を開いています…",
+        "step_closing": "HOME メニューに戻ります…",
+        "skip": "スキップ"
+    },
+    "init_error": {
+        "headline": "{0} に必要な機能を本体で開けませんでした。",
+        "body": "{0} はカスタムファームウェア（Atmosphère）で動作する本体でのみ使えます。",
+        "firmware": "ファームウェア {2} · Atmosphère {3} · {4}"
     }
 }

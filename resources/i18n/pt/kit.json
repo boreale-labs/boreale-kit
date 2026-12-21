@@ -602,5 +602,17 @@
         "use_code": "Usar um telemóvel",
         "waiting": "À espera da sua aprovação… faltam {2} min",
         "waiting_last": "À espera da sua aprovação… falta menos de um minuto"
+    },
+    "loading": {
+        "step_console": "A verificar a consola…",
+        "step_settings": "A ler as definições…",
+        "step_screen": "A abrir o {0}…",
+        "step_closing": "A voltar ao menu HOME…",
+        "skip": "Saltar"
+    },
+    "init_error": {
+        "headline": "Não foi possível abrir o que o {0} precisa na consola.",
+        "body": "O {0} só funciona numa consola com firmware personalizado (Atmosphère).",
+        "firmware": "Firmware {2} · Atmosphère {3} · {4}"
     }
 }

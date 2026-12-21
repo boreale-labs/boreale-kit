@@ -602,5 +602,17 @@
         "use_code": "Usar um celular",
         "waiting": "Aguardando sua aprovação… faltam {2} min",
         "waiting_last": "Aguardando sua aprovação… falta menos de um minuto"
+    },
+    "loading": {
+        "step_console": "Verificando o console…",
+        "step_settings": "Lendo as configurações…",
+        "step_screen": "Abrindo o {0}…",
+        "step_closing": "Voltando ao menu HOME…",
+        "skip": "Pular"
+    },
+    "init_error": {
+        "headline": "Não foi possível abrir o que o {0} precisa no console.",
+        "body": "O {0} só funciona em um console com firmware personalizado (Atmosphère).",
+        "firmware": "Firmware {2} · Atmosphère {3} · {4}"
     }
 }

@@ -602,5 +602,17 @@
         "use_code": "Een telefoon gebruiken",
         "waiting": "Wachten op je goedkeuring… nog {2} min",
         "waiting_last": "Wachten op je goedkeuring… minder dan een minuut"
+    },
+    "loading": {
+        "step_console": "Console controleren…",
+        "step_settings": "Instellingen lezen…",
+        "step_screen": "{0} openen…",
+        "step_closing": "Terug naar het HOME-menu…",
+        "skip": "Overslaan"
+    },
+    "init_error": {
+        "headline": "Kon niet openen wat {0} op de console nodig heeft.",
+        "body": "{0} werkt alleen op een console met custom firmware (Atmosphère).",
+        "firmware": "Firmware {2} · Atmosphère {3} · {4}"
     }
 }

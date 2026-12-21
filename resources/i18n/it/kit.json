@@ -602,5 +602,17 @@
         "use_code": "Usa un telefono",
         "waiting": "In attesa della tua approvazione… ancora {2} min",
         "waiting_last": "In attesa della tua approvazione… meno di un minuto"
+    },
+    "loading": {
+        "step_console": "Verifica della console…",
+        "step_settings": "Lettura delle impostazioni…",
+        "step_screen": "Apertura di {0}…",
+        "step_closing": "Ritorno al menu HOME…",
+        "skip": "Salta"
+    },
+    "init_error": {
+        "headline": "Impossibile aprire ciò di cui {0} ha bisogno sulla console.",
+        "body": "{0} funziona solo su una console con firmware personalizzato (Atmosphère).",
+        "firmware": "Firmware {2} · Atmosphère {3} · {4}"
     }
 }

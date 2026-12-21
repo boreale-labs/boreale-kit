@@ -602,5 +602,17 @@
         "use_code": "휴대폰 사용하기",
         "waiting": "승인을 기다리는 중… {2}분 남음",
         "waiting_last": "승인을 기다리는 중… 1분 미만 남음"
+    },
+    "loading": {
+        "step_console": "본체 확인 중…",
+        "step_settings": "설정 읽는 중…",
+        "step_screen": "{0} 여는 중…",
+        "step_closing": "HOME 메뉴로 돌아가는 중…",
+        "skip": "건너뛰기"
+    },
+    "init_error": {
+        "headline": "{0}에 필요한 기능을 콘솔에서 열 수 없습니다.",
+        "body": "{0}는 커스텀 펌웨어(Atmosphère)를 실행하는 콘솔에서만 작동합니다.",
+        "firmware": "펌웨어 {2} · Atmosphère {3} · {4}"
     }
 }

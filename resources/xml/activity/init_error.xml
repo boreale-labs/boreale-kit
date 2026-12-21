@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Shown when what the app needs from the console cannot be opened
+     (typically: no custom firmware). B exits. The title and the texts are set by
+     activity/init_error_activity.cpp. -->
+
+<aurore:AppletFrame
+    iconInterpolation="linear">
+
+    <aurore:Box
+        icon="@res/img/app_icon.png"
+        width="auto"
+        height="auto"
+        axis="column"
+        justifyContent="center"
+        alignItems="center"
+        grow="1.0"
+        paddingLeft="60"
+        paddingRight="60">
+
+        <aurore:Label
+            id="error_headline"
+            text=""
+            fontSize="28"
+            horizontalAlign="center"
+            marginBottom="20"/>
+
+        <aurore:Label
+            id="error_code"
+            text="—"
+            fontSize="20"
+            horizontalAlign="center"
+            marginBottom="12"
+            textColor="@theme/cadran/text3"/>
+
+        <aurore:Label
+            id="error_fw"
+            text=""
+            fontSize="20"
+            horizontalAlign="center"
+            marginBottom="32"
+            textColor="@theme/cadran/text3"/>
+
+        <aurore:Label
+            id="error_body"
+            text=""
+            horizontalAlign="center"/>
+
+    </aurore:Box>
+
+</aurore:AppletFrame>

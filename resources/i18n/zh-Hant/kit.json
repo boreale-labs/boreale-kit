@@ -602,5 +602,17 @@
         "use_code": "改用手機",
         "waiting": "正在等待你的核准… 剩餘 {2} 分鐘",
         "waiting_last": "正在等待你的核准… 剩餘不到一分鐘"
+    },
+    "loading": {
+        "step_console": "正在檢查主機…",
+        "step_settings": "正在讀取設定…",
+        "step_screen": "正在開啟 {0}…",
+        "step_closing": "正在返回 HOME 選單…",
+        "skip": "略過"
+    },
+    "init_error": {
+        "headline": "無法在主機上開啟 {0} 所需的功能。",
+        "body": "{0} 僅適用於執行自訂韌體（Atmosphère）的主機。",
+        "firmware": "韌體{2} · Atmosphère {3} · {4}"
     }
 }

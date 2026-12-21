@@ -602,5 +602,17 @@
         "use_code": "Stattdessen ein Handy verwenden",
         "waiting": "Warten auf Zustimmung… noch {2} Min.",
         "waiting_last": "Warten auf Zustimmung… unter einer Minute"
+    },
+    "loading": {
+        "step_console": "Konsole wird geprüft…",
+        "step_settings": "Einstellungen werden gelesen…",
+        "step_screen": "{0} wird geöffnet…",
+        "step_closing": "Zurück zum HOME-Menü…",
+        "skip": "Überspringen"
+    },
+    "init_error": {
+        "headline": "{0} konnte nicht öffnen, was es auf der Konsole braucht.",
+        "body": "{0} funktioniert nur auf einer Konsole mit Custom Firmware (Atmosphère).",
+        "firmware": "Firmware {2} · Atmosphère {3} · {4}"
     }
 }

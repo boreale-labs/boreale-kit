@@ -57,7 +57,7 @@ make check   # the tests, the layer rules and the string catalogs
 
 ## 📖 Documentation
 
-The code is the reference: `source/<layer>/` (util, core, sim, action, activity, view, ui) with the layer rules in `tools/check_sources.py`, the host tests in `tests/<suite>/`, and the string catalogs checked by `tools/check_resources.py`. What each app does with it is described on its own page: [PlayGuard](https://guard.boreale.dev/?utm_source=github&utm_medium=readme) and [PlayShelf](https://github.com/boreale-labs/PlayShelf).
+The code is the reference: `source/<layer>/` (util, core, sim, action, activity, view, ui) with the layer rules in `tools/check_sources.py`, the host tests in `tests/<suite>/`, and the string catalogs checked by `tools/check_resources.py`. The apps also share its [tools](tools/README.md) (visual check, draw budget, web simulator) and its test headers. What each app does with it is described on its own page: [PlayGuard](https://guard.boreale.dev/?utm_source=github&utm_medium=readme) and [PlayShelf](https://github.com/boreale-labs/PlayShelf).
 
 ## 🤝 Contributing
 

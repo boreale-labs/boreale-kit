@@ -1,4 +1,5 @@
-/* Test checks shared by the host suites (C and C++).
+/* Test checks shared by the host suites (C and C++), the kit's and the apps'
+ * (-Ilibrary/boreale-kit/tests).
  *
  * CHECK(expr) always evaluates expr, unlike assert() it does not vanish under
  * -DNDEBUG (some checks call the code under test), and a failure is counted and

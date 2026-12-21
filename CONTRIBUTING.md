@@ -7,7 +7,7 @@ Thanks for helping! For what the kit is, see the [README](README.md). Everyone t
 ```sh
 git clone --recursive https://github.com/boreale-labs/boreale-kit && cd boreale-kit
 make test    # the host tests, gcc or clang, with the sanitizers: no devkitPro
-make check   # the tests, then the layer rules and the string catalogs
+make check   # the tests, then the layer rules, the string catalogs and the shared tools
 ```
 
 Then a pull request with a conventional title and a scope (`fix(update): …`, `feat(festive): …`), squash-merged; the [template](.github/pull_request_template.md) has the checklist.
@@ -19,6 +19,7 @@ Then a pull request with a conventional title and a scope (`fix(update): …`, `
 | `source/{util,core,sim,action,activity,view,ui}` | The kit, in layers: a layer only includes the ones below it (`tools/check_sources.py`). The app is seen only through `app_id.h`, `kit_app.hpp`, `kit_settings.hpp`, the `sim_*_set_*` hooks and `ui::app_hooks`. |
 | `resources/i18n/<lang>/kit.json` | The kit's texts, in 15 languages (`tools/check_resources.py` checks the keys, the languages and the arguments). |
 | `tests/<suite>/` | The host tests, one suite per folder; `tests/stub/` holds the app stand-ins. |
+| `tools/` | The kit's checks, and the tools the apps share ([their list](tools/README.md)), tested in `tests/tools/`. The apps' host tests also use `tests/*.h` and `tests/*.hpp`. |
 | `library/aurore`, `library/boreale-link` | Submodules: the interface and the remote link. |
 
 ## Pull requests and releases

@@ -431,6 +431,20 @@
         "whats_new": "새로운 기능"
     },
     "prefs": {
+        "appearance": "외관",
+        "appearance_profiles": {
+            "android": "Android",
+            "gnome": "GNOME",
+            "ios": "iOS",
+            "kde": "KDE Plasma",
+            "macos": "macOS",
+            "web": "Web",
+            "windows": "Windows"
+        },
+        "appearance_values": {
+            "aurore": "Boréale",
+            "native": "기본: {2}"
+        },
         "controller_led": "컨트롤러 조명(HOME 버튼)",
         "effects": "시각 효과",
         "effects_values": {

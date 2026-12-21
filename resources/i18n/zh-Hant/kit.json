@@ -431,6 +431,20 @@
         "whats_new": "新功能"
     },
     "prefs": {
+        "appearance": "外觀",
+        "appearance_profiles": {
+            "android": "Android",
+            "gnome": "GNOME",
+            "ios": "iOS",
+            "kde": "KDE Plasma",
+            "macos": "macOS",
+            "web": "Web",
+            "windows": "Windows"
+        },
+        "appearance_values": {
+            "aurore": "Boréale",
+            "native": "原生：{2}"
+        },
         "controller_led": "手把指示燈（HOME 鍵）",
         "effects": "視覺效果",
         "effects_values": {

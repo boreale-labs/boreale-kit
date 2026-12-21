@@ -431,6 +431,20 @@
         "whats_new": "What's new"
     },
     "prefs": {
+        "appearance": "Appearance",
+        "appearance_profiles": {
+            "android": "Android",
+            "gnome": "GNOME",
+            "ios": "iOS",
+            "kde": "KDE Plasma",
+            "macos": "macOS",
+            "web": "Web",
+            "windows": "Windows"
+        },
+        "appearance_values": {
+            "aurore": "Boréale",
+            "native": "Native: {2}"
+        },
         "controller_led": "Controller light (HOME button)",
         "effects": "Visual effects",
         "effects_values": {

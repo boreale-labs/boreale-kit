@@ -3,11 +3,13 @@
 
 #include <aurore/cadran/ui/prefs.hpp>
 
+#include "action/appearance_flow.hpp"
 #include "action/led_flow.hpp"
 #include "kit_settings.hpp"
 #include "kit_text.hpp"
 #include "ui/festive_overlay.hpp"
 #include "ui/haptics.hpp"
+#include "util/appearance.hpp"
 #include "util/keep_awake.hpp"
 #include "ui/ui.hpp"
 #include "util/klog.hpp"
@@ -82,6 +84,28 @@ void Rows::add_look(aurore::Box* column)
             again();
         }, true, {}, icons);
     });
+    // Appearance: the app's own look or the system's profile (action/appearance_flow);
+    // only where Aurore has a profile for the system, so never on a console.
+    const auto choices = appearance_flow::choices();
+    if (choices.size() > 1)
+    {
+        this->appearance = picker(column, ID_APPEARANCE, kit_text::str("prefs/appearance"), [again, choices]() {
+            std::vector<std::string> labels;
+            for (const auto& c : choices) labels.push_back(appearance_flow::label(c));
+            int current = 0;
+            const std::string saved = appearance::normalize(kit_settings::get().appearance);
+            for (size_t i = 0; i < choices.size(); i++)
+                if (choices[i] == saved) current = static_cast<int>(i);
+            ui::pick(kit_text::str("prefs/appearance"), labels, current, [again, choices](int i) {
+                klog::info("prefs", "appearance: {} -> {}", kit_settings::get().appearance, choices[i]);
+                kit_settings::get().appearance = choices[i];
+                appearance_flow::apply(true);
+                ui::save_config();
+                again();
+            });
+        });
+    }
+    else klog::debug("prefs", "appearance: the system has no profile of its own, row not shown");
     // The language, theme, text size and effects shared with the other Boréale
     // homebrews: turned on, the app's become theirs at its next start.
     this->look_shared = toggle(column, ID_LOOK, kit_text::str("prefs/look_shared"),
@@ -132,13 +156,14 @@ void Rows::add_reminders(aurore::Box* column)
 void Rows::refresh()
 {
     const auto& cfg = kit_settings::get();
-    klog::verbose("prefs", "refresh: effects {}, festive {}, controller light {}, haptics {}, support reminder {}, keep awake {}", cfg.look.effects,
-                  cfg.festive, cfg.controller_led, cfg.haptics, cfg.support_reminder, cfg.keep_awake);
+    klog::verbose("prefs", "refresh: effects {}, appearance {}, festive {}, controller light {}, haptics {}, support reminder {}, keep awake {}", cfg.look.effects,
+                  cfg.appearance, cfg.festive, cfg.controller_led, cfg.haptics, cfg.support_reminder, cfg.keep_awake);
     if (this->language) this->language->setDetailText(ui::language_name(true));
     if (this->theme) this->theme->setDetailText(ui::theme_name(true));
     if (this->palette) this->palette->setDetailText(ui::palette_name());
     if (this->text_size) this->text_size->setDetailText(ui::text_size_name(true));
     if (this->effects) this->effects->setDetailText(kit_text::str(std::string("prefs/effects_values/") + ui::EFFECTS[effects_index(cfg.look.effects)]));
+    if (this->appearance) this->appearance->setDetailText(appearance_flow::label(appearance::normalize(cfg.appearance)));
     if (this->look_shared && this->hooks.look_shared) this->look_shared->setOn(this->hooks.look_shared(), false);
     if (this->intro && this->hooks.intro) this->intro->setOn(this->hooks.intro(), false);
     if (this->festive) this->festive->setOn(cfg.festive, false);

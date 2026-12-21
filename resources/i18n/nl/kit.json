@@ -431,6 +431,20 @@
         "whats_new": "Wat is er nieuw"
     },
     "prefs": {
+        "appearance": "Uiterlijk",
+        "appearance_profiles": {
+            "android": "Android",
+            "gnome": "GNOME",
+            "ios": "iOS",
+            "kde": "KDE Plasma",
+            "macos": "macOS",
+            "web": "Web",
+            "windows": "Windows"
+        },
+        "appearance_values": {
+            "aurore": "Boréale",
+            "native": "Native: {2}"
+        },
         "controller_led": "Controllerlampje (HOME-knop)",
         "effects": "Visuele effecten",
         "effects_values": {

@@ -1,0 +1,143 @@
+// sign_in — signing this console in to a server as on a web site, without a
+// password typed on it: the server gives a code, the person approves it on a
+// phone (a QR code) or gives an invitation's code, and the app asks until it
+// is settled. This is the part without a screen: what a server answers, the
+// states the shared screen shows (activity/sign_in_activity) and the wait
+// between two questions. It knows no protocol: the app gives what starts an
+// attempt and what asks about it (a Lantern pairing, GitHub's device flow…).
+//
+// Plain C++ for the host tests (tests/sign_in).
+// Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#pragma once
+
+#include <cstdint>
+#include <functional>
+#include <string>
+
+namespace sign_in
+{
+
+// What starting an attempt, or asking about it, gave.
+enum class Outcome
+{
+    PENDING,       // not settled yet: the code is to be shown, or asked about again
+    SLOW_DOWN,     // asked too often: Reply::wait seconds, or 5 s more than before
+    APPROVED,      // accepted: the app holds the access, not kept yet (Started::keep)
+    DENIED,        // the person said no
+    EXPIRED,       // the code is too old
+    GONE,          // the server knows the code no longer, without saying why (Lantern's 410):
+                   // a refusal before the code's end, else its expiry
+    UNREACHABLE,   // no answer: tried again a few times while a code is waiting
+    INSECURE,      // no TLS (http://), or a connection that cannot be trusted at all
+    KEY_CHANGED,   // the server's key is not the one kept for it
+    FAILED,        // anything else (Reply::detail says what)
+};
+
+struct Reply
+{
+    Outcome     outcome = Outcome::FAILED;
+    std::string detail{};         // the reason, for UNREACHABLE and FAILED: shown small, never a secret
+    int         wait = 0;       // seconds before the next question, 0: as before
+    std::string known_key{};      // KEY_CHANGED: the short fingerprint kept…
+    std::string seen_key{};       // …and the one seen now
+};
+
+// What to show while the person approves elsewhere.
+struct Offer
+{
+    std::string code{};          // "KQ4M-7TXD"
+    std::string address{};       // "https://shelf.example.org/pair", to type
+    std::string qr{};            // the same with the code in it; empty: `address`
+    std::string fingerprint{};   // "3F9A 1C07 B2E4 55D0", to compare; empty: nothing to compare
+    int         interval = 5;  // seconds between two questions
+    int         expires_in = 600;
+};
+
+// Writes the access an attempt was given to the SD card; false, with why.
+using Keep = std::function<bool(std::string* why)>;
+
+// An attempt just started. `ask` and `keep` belong to this attempt alone (they
+// capture what it needs): one given up may still be asking while the next one
+// starts, on another thread.
+struct Started
+{
+    Reply                  reply;   // PENDING: the rest is set
+    Offer                  offer;
+    std::function<Reply()> ask;     // blocking
+    Keep                   keep;    // once approved, on the UI thread, and only if the
+                                    // screen is still there: `ask` itself keeps nothing
+};
+
+struct Request
+{
+    std::string device{};       // what the server's list calls this console
+    std::string invitation{};   // "MZ7Q-4KHP-XW2N-8TRD", or empty. A secret: never logged
+};
+
+enum class Phase
+{
+    CONNECTING,
+    CHECKING_INVITATION,
+    WAITING,
+    APPROVED,
+    DENIED,
+    EXPIRED,
+    INVITATION_REFUSED,
+    UNREACHABLE,
+    INSECURE,
+    KEY_CHANGED,
+    FAILED,
+};
+const char* name(Phase phase);   // for the journal
+// Nothing more will happen without the person.
+bool settled(Phase phase);
+
+struct State
+{
+    Phase       phase = Phase::CONNECTING;
+    Offer       offer;             // from WAITING on
+    int64_t     deadline = 0;      // WAITING: when the code ends, by Clock::now
+    bool        retrying = false;  // WAITING: the last question got no answer
+    std::string detail{}, known_key{}, seen_key{};
+    Keep        keep{};            // APPROVED: the attempt's
+};
+
+struct Clock
+{
+    std::function<int64_t()>        now;     // seconds, never going back
+    std::function<bool(int seconds)> sleep;  // false: given up (the screen closed)
+};
+
+// One attempt from start to end, on the thread that calls it. `publish` gets
+// each new state. Returns the last one; when it was given up, the one it was
+// at.
+State run(const std::function<Started(const Request&)>& start, const Request& request, const Clock& clock,
+          const std::function<void(const State&)>& publish);
+
+// Questions without an answer, one after the other, before giving up.
+constexpr int MAX_SILENT = 3;
+
+// A server's offer made safe to show: clean texts of a sane length, times in
+// bounds. False when it cannot be shown (no code, no https:// address).
+bool sanitize(Offer* offer);
+
+// An invitation's code as typed ("mz7q 4khp-xw2n 8trd") to its written form
+// ("MZ7Q-4KHP-XW2N-8TRD"): case, spaces and dashes do not count. Empty when it
+// is none: 16 to 32 symbols of 23456789ABCDEFGHJKLMNPQRSTUVWXYZ.
+std::string invitation_code(const std::string& typed);
+// The longest one typed with its dashes.
+constexpr int INVITATION_MAX_TYPED = 39;
+
+// A console's name as typed, on one line, without the spaces around it; empty
+// when nothing is left.
+constexpr int DEVICE_MAX = 32;
+std::string device_name(const std::string& typed);
+
+// The first letter of `name`, a capital when it is of the ASCII ones ("?" for
+// none): what stands for a server without a picture.
+std::string initial(const std::string& name);
+
+// Whole minutes left to say, rounded up; 0 for less than one.
+int minutes_left(int64_t deadline, int64_t now);
+
+}   // namespace sign_in

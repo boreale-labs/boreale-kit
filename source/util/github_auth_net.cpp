@@ -28,12 +28,15 @@ const char* sim()
 #endif
 }   // namespace
 
-bool start(DeviceCode* out, std::string* error)
+Poll start(DeviceCode* out, std::string* error)
 {
     std::string body;
 #ifndef __SWITCH__
     if (const char* s = sim()) {
-        if (std::strcmp(s, "offline") == 0) return sim_net::offline(error);
+        if (std::strcmp(s, "offline") == 0) {
+            sim_net::offline(error);
+            return Poll::Offline;
+        }
         body = R"({"device_code": "sim", "user_code": "SIMU-1234", "verification_uri": "https://github.com/login/device",
                    "interval": 1, "expires_in": 900})";
     } else
@@ -43,17 +46,17 @@ bool start(DeviceCode* out, std::string* error)
                               "application/x-www-form-urlencoded", 8 * 1024, 30, JSON);
         if (!got) {
             if (error) *error = got.error().error;
-            return false;
+            return got.error().status == 0 ? Poll::Offline : Poll::Failed;
         }
         body = std::move(got->body);
     }
     if (!parse_device_code(body, out)) {
         klog::warn("github", "device code answer not understood ({} B)", body.size());
         if (error) *error = "unexpected answer from GitHub";
-        return false;
+        return Poll::Failed;
     }
     klog::debug("github", "device code obtained: interval {} s, expires in {} s", out->interval, out->expires_in);
-    return true;
+    return Poll::Pending;
 }
 
 Poll poll(const DeviceCode& code, std::string* token, std::string* error)
@@ -61,8 +64,10 @@ Poll poll(const DeviceCode& code, std::string* token, std::string* error)
     std::string body;
 #ifndef __SWITCH__
     if (const char* s = sim()) {
-        body = std::strcmp(s, "denied") == 0 ? R"({"error": "access_denied"})"
-                                             : R"({"access_token": "ghu_simulated", "token_type": "bearer"})";
+        body = std::strcmp(s, "denied") == 0    ? R"({"error": "access_denied"})"
+               : std::strcmp(s, "expired") == 0 ? R"({"error": "expired_token"})"
+               : std::strcmp(s, "pending") == 0 ? R"({"error": "authorization_pending"})"
+                                                : R"({"access_token": "ghu_simulated", "token_type": "bearer"})";
     } else
 #endif
     {
@@ -72,7 +77,7 @@ Poll poll(const DeviceCode& code, std::string* token, std::string* error)
                               "application/x-www-form-urlencoded", 8 * 1024, 30, JSON);
         if (!got) {
             if (error) *error = got.error().error;
-            return Poll::Failed;
+            return got.error().status == 0 ? Poll::Offline : Poll::Failed;
         }
         body = std::move(got->body);
     }

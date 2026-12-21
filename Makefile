@@ -36,6 +36,7 @@ migrations_SRC := source/util/paths.cpp source/util/date.cpp source/util/update.
 critical_section_SRC := source/util/critical_section.cpp tests/critical_section/test.cpp
 keep_awake_SRC := source/util/keep_awake.cpp tests/keep_awake/test.cpp
 appearance_SRC := source/util/appearance.cpp tests/appearance/test.cpp
+sign_in_SRC := library/aurore/library/lib/cadran/util/safe_text.cpp source/util/sign_in.cpp tests/sign_in/test.cpp
 write_guard_SRC := source/core/write_guard.c tests/write_guard/test.c
 write_guard_FLAGS := -std=gnu11 -Isource/core
 dev_builds_SRC := source/util/paths.cpp source/util/sha256.cpp source/util/date.cpp source/util/update.cpp library/aurore/library/lib/cadran/util/safe_text.cpp source/util/dev_builds.cpp source/util/zip_read.cpp source/util/github_auth.cpp source/util/secret_box.cpp source/util/aes.cpp source/sim/sim_device_key.cpp tests/dev_builds/test.cpp

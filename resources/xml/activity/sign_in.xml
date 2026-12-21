@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Signing in to a server, as on a web site: who it is, then what goes on (a
+     QR code and a code to approve on a phone, or how it ended) beside what can
+     be done. Filled by activity/sign_in_activity.cpp. -->
+
+<aurore:AppletFrame
+    iconInterpolation="linear">
+
+    <ScrollView
+        title="@i18n/kit/signin/title"
+        icon="@res/img/app_icon.png"
+        width="auto"
+        height="auto"
+        axis="column"
+        alignItems="stretch"
+        grow="1.0">
+
+        <aurore:Box
+            width="auto"
+            height="auto"
+            axis="column"
+            alignItems="stretch"
+            paddingTop="20"
+            paddingRight="72"
+            paddingBottom="28"
+            paddingLeft="72">
+
+            <aurore:Box id="si_head" width="auto" height="auto" axis="row" alignItems="center" marginBottom="20"/>
+
+            <aurore:Box width="auto" height="auto" axis="row" alignItems="flexStart">
+                <aurore:Box id="si_state" width="0" height="auto" grow="1.0" axis="column" alignItems="stretch" marginRight="24"/>
+                <aurore:Box id="si_side" width="390" height="auto" axis="column" alignItems="stretch"/>
+            </aurore:Box>
+
+        </aurore:Box>
+
+    </ScrollView>
+
+</aurore:AppletFrame>

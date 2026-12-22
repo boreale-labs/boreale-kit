@@ -1,0 +1,156 @@
+// Host tests for util/component: the sheets the kit gives (the app, the agent,
+// the probe for each console) and one an app writes for a module that acts at
+// boot; which artifact is whose; which channels are open, and which ask for a
+// warning; the manifest, as boreale-link's builds write it, from before "files",
+// and each way it can be wrong.
+#include "check.h"
+
+#include <string>
+
+#include "util/component.hpp"
+
+using component::Channel;
+using component::Component;
+using component::Manifest;
+
+static const std::string SHA_A(64, 'a'), SHA_B(64, 'b'), COMMIT(40, 'c');
+
+// A recovery module as an app describes its own.
+static Component rescue()
+{
+    Component c;
+    c.id = "rescue";
+    c.workflow = "build.yml";
+    c.artifact_head = "kittest";
+    c.artifact_tail = "rescue";
+    c.file = "kittest-rescue.nsp";
+    c.manifest = "kittest-rescue.json";
+    c.format = component::Format::Nsp;
+    c.max_size = 4 * 1024 * 1024;
+    c.contract = 2;
+    c.source = "kittest";
+    c.place = component::Place::Module;
+    c.module = { "rescue", 0x4200000000505247ULL, false, "Test rescue" };
+    c.at_boot = true;
+    return c;
+}
+
+static void test_artifacts()
+{
+    const Component agent = component::agent(1), sw1 = component::probe(false), sw2 = component::probe(true), boot = rescue();
+    struct
+    {
+        const char*      name;
+        const Component* of;
+    } const names[] = {
+        { "boreale-link-0.3.0-pr101-1f0a059-agent", &agent },
+        { "boreale-link-0.3.0-main-2bd4996-agent", &agent },
+        { "boreale-link-0.3.0-pr101-1f0a059-probe-switch", &sw1 },
+        { "boreale-link-0.3.0-pr101-1f0a059-probe-switch2", &sw2 },
+        { "kittest-1.4.0-pr92-1f0a059-rescue", &boot },
+        { "kittest-1.4.0-pr92-1f0a059-nro", &component::app() },
+        { "kittest_release", &component::app() },
+        // Nobody's: the names from before, a whole release, the app for the other console, an empty middle.
+        { "boreale-link-agent", nullptr },
+        { "boreale-probe-switch2", nullptr },
+        { "boreale-link-0.4.0-release-2bd4996-release", nullptr },
+        { "kittest-1.4.0-pr92-1f0a059-switch2-nro", nullptr },
+        { "kittest-nro", nullptr },
+        { "", nullptr },
+    };
+    for (const auto& n : names)
+        for (const Component* c : { &agent, &sw1, &sw2, &boot, &component::app() })
+            if (!CHECK(component::is_artifact(n.name, *c) == (c == n.of))) fprintf(stderr, "  %s / %s\n", n.name, c->id.c_str());
+}
+
+static void test_channels()
+{
+    const Component agent = component::agent(1), probe = component::probe(false);
+    Component boot = rescue();
+    using component::channel_open;
+    // The agent's releases for everyone, the rest for developers.
+    CHECK(channel_open(agent, Channel::Release, false) && !channel_open(agent, Channel::Main, false) &&
+          !channel_open(agent, Channel::PullRequest, false));
+    CHECK(channel_open(agent, Channel::Main, true) && channel_open(agent, Channel::PullRequest, true));
+    // The probe, all of it for developers.
+    CHECK(!channel_open(probe, Channel::Release, false) && channel_open(probe, Channel::Release, true));
+    // The boot module's main and pull requests only once the app opens them, with a warning.
+    CHECK(channel_open(boot, Channel::Release, false) && !channel_open(boot, Channel::Main, true) &&
+          !channel_open(boot, Channel::PullRequest, true));
+    boot.test_builds = true;
+    CHECK(channel_open(boot, Channel::Main, true) && channel_open(boot, Channel::PullRequest, true));
+    CHECK(!channel_open(boot, Channel::Main, false));
+    using component::needs_warning;
+    CHECK(needs_warning(boot, Channel::Main) && needs_warning(boot, Channel::PullRequest) && !needs_warning(boot, Channel::Release));
+    CHECK(!needs_warning(agent, Channel::Main) && !needs_warning(probe, Channel::PullRequest));
+    // What to remove on a PC, written on the screen.
+    CHECK(component::folder_on_card(boot) == "atmosphere/contents/4200000000505247");
+    CHECK(component::folder_on_card(agent) == "atmosphere/contents/4200000000504741");
+    CHECK(component::folder_on_card(probe) == "switch/boreale-probe.nro");
+    CHECK(component::folder_on_card(component::app()).empty());
+    // The app's list keeps its file.
+    CHECK(component::cache_name(component::app()) == "dev_builds.json" && component::cache_name(agent) == "dev_builds_agent.json");
+}
+
+static std::string entry(const std::string& platform, const std::string& name, const std::string& size, const std::string& sha)
+{
+    return R"({"platform": ")" + platform + R"(", "name": ")" + name + R"(", "size": )" + size + R"(, "sha256": ")" + sha + R"("})";
+}
+
+static std::string doc(const std::string& name, const std::string& fields, const std::string& files)
+{
+    return R"({"schema": 1, "name": ")" + name + R"(", "version": "0.3.0", "kit": "k", "commit": ")" + COMMIT + "\"" + fields +
+           (files.empty() ? "" : ", \"files\": [" + files + "]") + "}";
+}
+
+static void test_manifest()
+{
+    using component::parse_manifest;
+    const Component agent = component::agent(1), sw1 = component::probe(false), sw2 = component::probe(true);
+    const std::string top = R"(, "protocol": 1, "sha256": ")" + SHA_A + "\"", nsp = entry("switch", "boreale-link.nsp", "10", SHA_A);
+    Manifest m;
+    CHECK(parse_manifest(doc("boreale-link", top, nsp), agent, &m));
+    CHECK(m.version == "0.3.0" && m.protocol == 1 && m.sha256 == SHA_A && m.size == 10 && m.commit == COMMIT && m.kit == "k");
+    // From before "files" and "commit" (0.3.0): no size, no commit.
+    CHECK(parse_manifest(R"({"schema": 1, "name": "boreale-link", "version": "0.3.0", "protocol": 1, "sha256": ")" + SHA_A + "\"}", agent, &m));
+    CHECK(m.size == 0 && m.commit.empty() && m.sha256 == SHA_A);
+
+    // The probe: one entry per console, no protocol, no digest at the top.
+    const std::string one = entry("switch", "boreale-probe.nro", "20", SHA_A), two = entry("switch2", "boreale-probe-switch2.nro", "30", SHA_B);
+    CHECK(parse_manifest(doc("boreale-probe", "", one + ", " + two), sw1, &m) && m.size == 20 && m.sha256 == SHA_A && m.protocol == 0);
+    CHECK(parse_manifest(doc("boreale-probe", "", one + ", " + two), sw2, &m) && m.size == 30 && m.sha256 == SHA_B);
+    CHECK(component::compatible(sw2, m));
+    // Not built for this console.
+    CHECK(!parse_manifest(doc("boreale-probe", "", one), sw2, &m) && !parse_manifest(doc("boreale-probe", "", two), sw1, &m));
+
+    const std::string bad[] = {
+        "", "[]", "not json", "{}",
+        doc("boreale-probe", top, nsp),                                                  // another component's
+        doc("boreale-link", top, entry("switch", "other.nsp", "10", SHA_A)),            // another file
+        doc("boreale-link", top, entry("switch", "boreale-link.nsp", "10", SHA_B)),     // the two digests differ
+        doc("boreale-link", top, entry("switch", "boreale-link.nsp", "0", SHA_A)),      // no size
+        doc("boreale-link", top, entry("switch", "boreale-link.nsp", "\"10\"", SHA_A)),
+        doc("boreale-link", R"(, "protocol": 1)", entry("switch", "boreale-link.nsp", "10", "abc")),
+        doc("boreale-link", R"(, "sha256": ")" + SHA_A + "\"", nsp),                    // no contract
+        doc("boreale-link", R"(, "protocol": 1)", ""),                                  // no digest at all
+        doc("boreale-link", top + ", \"files\": []", ""),
+    };
+    for (const std::string& text : bad)
+        if (!CHECK(!parse_manifest(text, agent, &m))) fprintf(stderr, "  %s\n", text.c_str());
+    // A newer schema is as good as absent; a key nobody knows changes nothing.
+    std::string text = doc("boreale-link", top + R"(, "later": {"a": [1]})", nsp);
+    CHECK(parse_manifest(text, agent, &m));
+    text.replace(text.find("\"schema\": 1"), 11, "\"schema\": 2");
+    CHECK(!parse_manifest(text, agent, &m));
+
+    m.protocol = 2;
+    CHECK(!component::compatible(agent, m) && component::compatible(component::agent(2), m));
+}
+
+int main()
+{
+    test_artifacts();
+    test_channels();
+    test_manifest();
+    return CHECK_DONE("component: the sheets, whose artifact, the channels and the manifest");
+}

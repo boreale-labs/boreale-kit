@@ -9,9 +9,11 @@
 // version.txt is "key=value" lines: version, commit, sha256 (of the exefs.nsp it
 // is about, nothing in it counts for another file), and since the versions are
 // compared: source, whose numbers `version` follows (AGENT_SOURCE, or the id of
-// the app that built the copy), and channel ("release", "main" or "pr"). A
-// reader skips the keys it does not know. One without a source is from before:
-// its version is known, not whose it is.
+// the app that built the copy), channel ("release", "main", "pr" or "commit"),
+// and left, the SHA-256 of the build this one was put back in place of (on
+// purpose, or because that one did not start), which is not proposed again unless
+// asked for (unasked()). A reader skips the keys it does not know. One without a
+// source is from before: its version is known, not whose it is.
 // No UI and no console calls: host-tested (tests/sysmodule) on a fake SD
 // card; starting and stopping a module is the app's (its console service).
 // The app describes its modules (`Module`); the kit knows the shared agent's
@@ -53,6 +55,8 @@ struct Bundle
     std::string nsp;       // its path
     std::string version, commit, sha256;
     std::string source, channel;
+    bool        back = false;   // previous(): installing it goes back, on purpose
+    std::string left;           // version_txt(): see State::left
 };
 // The copy the app carries: <bundle_dir>/<name>/exefs.nsp and version.txt. One
 // that names no source was built by the app, with its version (APP_ID); one that
@@ -68,8 +72,13 @@ struct State
     std::string sha256;              // of exefs.nsp, "" when not installed
     std::string version;             // from version.txt ("" when installed by hand)
     std::string source, channel;     // the same ("" too when an app from before them installed it)
+    std::string commit;              // the same
+    std::string left;                // the same: the SHA-256 of the build left for this one, "" when none was
 };
 State state(const std::string& sd_root, const Module& m);
+// Fills what a version.txt says of the file `s` is about (s.sha256): nothing when
+// there is none, or when it is about another file.
+void read_note(const std::string& path, State* s);
 
 // The version the last update replaced (exefs.nsp.previous, version.txt.previous),
 // as a copy to install: the one in place then becomes the previous one. Not
@@ -77,9 +86,9 @@ State state(const std::string& sd_root, const Module& m);
 // were not known.
 Bundle previous(const std::string& sd_root, const Module& m);
 
-// Whether its version is one of the agent's own releases, so that it compares
-// with another of them.
-bool numbered_by_releases(const std::string& source, const std::string& channel);
+// Whether a channel is the releases' (one from before the line is): its version
+// compares with another of the same source.
+bool is_release(const std::string& channel);
 
 // What the screen offers.
 enum class Offer
@@ -96,6 +105,10 @@ enum class Offer
 // card without a source (from before, or by hand) is not compared: the carried
 // copy is offered, once, since installing it writes its source.
 Offer offer(const State& s, const Bundle& b);
+// Whether the app may propose `b` by itself (at start-up, in the bell): what
+// offer() says, but never the build this one was put back in place of. A screen
+// opened to choose a version goes on showing it.
+bool unasked(const State& s, const Bundle& b);
 
 // Applied, or why not.
 using Applied = std::expected<void, std::string>;
@@ -113,13 +126,15 @@ struct Installed
 // version.txt.bak), the new one in place; toolbox.json and version.txt written;
 // boot2.flag created on a first install (an update keeps the choice). With
 // `keep_backup` the .bak stays until confirm() or rollback() (the agent: until
-// it is seen running); without, it is confirmed at once.
+// it is seen running); without, it is confirmed at once. Installing previous()
+// notes the build it leaves (State::left).
 [[nodiscard]] std::expected<Installed, std::string> install(const std::string& sd_root, const Module& m, const Bundle& b,
                                                             bool keep_backup);
 // The new module works: the backup becomes the previous version (see previous()),
 // in place of the one kept before; the same build installed again keeps that one.
 void confirm(const std::string& sd_root, const Module& m);
-// Puts exefs.nsp.bak back in place, with its version.txt. An error when there is none.
+// Puts exefs.nsp.bak back in place, with its version.txt, where the build that
+// did not work is noted (State::left). An error when there is none.
 [[nodiscard]] Applied rollback(const std::string& sd_root, const Module& m);
 
 [[nodiscard]] Applied set_at_boot(const std::string& sd_root, const Module& m, bool on);

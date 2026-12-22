@@ -160,13 +160,18 @@ State state(const std::string& sd_root, const Module& m)
     s.installed = file_sha256(d + "/exefs.nsp", &s.sha256);
     s.at_boot = paths::file_exists(d + "/flags/boot2.flag");
     s.backup = paths::file_exists(d + "/exefs.nsp.bak");
-    if (s.installed) {
-        const std::string note = note_about(d + "/version.txt", s.sha256);
-        s.version = value_of(note, "version");
-        s.source = value_of(note, "source");
-        s.channel = value_of(note, "channel");
-    }
+    if (s.installed) read_note(d + "/version.txt", &s);
     return s;
+}
+
+void read_note(const std::string& path, State* s)
+{
+    const std::string note = note_about(path, s->sha256);
+    s->version = value_of(note, "version");
+    s->source = value_of(note, "source");
+    s->channel = value_of(note, "channel");
+    s->commit = value_of(note, "commit");
+    s->left = value_of(note, "left");
 }
 
 Bundle previous(const std::string& sd_root, const Module& m)
@@ -176,6 +181,7 @@ Bundle previous(const std::string& sd_root, const Module& m)
     b.nsp = d + "/exefs.nsp.previous";
     b.present = file_sha256(b.nsp, &b.sha256);
     if (!b.present) return b;
+    b.back = true;
     const std::string note = note_about(d + "/version.txt.previous", b.sha256);
     b.version = value_of(note, "version");
     b.commit = value_of(note, "commit");
@@ -184,9 +190,9 @@ Bundle previous(const std::string& sd_root, const Module& m)
     return b;
 }
 
-bool numbered_by_releases(const std::string& source, const std::string& channel)
+bool is_release(const std::string& channel)
 {
-    return source == AGENT_SOURCE && (channel.empty() || channel == CHANNEL_RELEASE);
+    return channel.empty() || channel == CHANNEL_RELEASE;
 }
 
 Offer offer(const State& s, const Bundle& b)
@@ -194,7 +200,7 @@ Offer offer(const State& s, const Bundle& b)
     if (!b.present) return Offer::None;
     if (!s.installed) return Offer::Install;
     if (s.sha256 == b.sha256) return Offer::None;
-    if (!s.channel.empty() && s.channel != CHANNEL_RELEASE) return Offer::None;
+    if (!is_release(s.channel)) return Offer::None;
     if (s.source.empty()) return Offer::Update;
     if (s.source != b.source) return b.source == AGENT_SOURCE ? Offer::Update : Offer::None;
     const int newer = update::compare_versions(b.version, s.version);
@@ -202,11 +208,17 @@ Offer offer(const State& s, const Bundle& b)
     return newer > 0 ? Offer::Update : Offer::None;
 }
 
+bool unasked(const State& s, const Bundle& b)
+{
+    return offer(s, b) != Offer::None && (s.left.empty() || s.left != b.sha256);
+}
+
 std::string version_txt(const Bundle& b)
 {
     std::string text = "version=" + b.version + "\ncommit=" + b.commit + "\nsha256=" + b.sha256 + "\n";
     if (!b.source.empty()) text += "source=" + b.source + "\n";
     if (!b.channel.empty()) text += "channel=" + b.channel + "\n";
+    if (!b.left.empty()) text += "left=" + b.left + "\n";
     return text;
 }
 
@@ -240,6 +252,10 @@ std::expected<Installed, std::string> install(const std::string& sd_root, const 
     }
     const bool first = !paths::file_exists(target);
     const std::string note = d + "/version.txt", old_note = note + ".bak";
+    // Going back on purpose: the build left is not proposed again unasked.
+    Bundle about = b;
+    about.left.clear();
+    if (std::string leaving; b.back && !first && file_sha256(target, &leaving) && leaving != b.sha256) about.left = leaving;
     if (!first) {
         // What the installed one is goes with it (without: it is only not known any more).
         std::string text;
@@ -263,7 +279,7 @@ std::expected<Installed, std::string> install(const std::string& sd_root, const 
     // read about it follows, its failure said (`warning`), not undoing the install.
     std::string listed_why, noted_why;
     const bool listed = paths::atomic_write(d + "/toolbox.json", toolbox_json(m), &listed_why);
-    const bool noted = paths::atomic_write(note, version_txt(b), &noted_why);
+    const bool noted = paths::atomic_write(note, version_txt(about), &noted_why);
     Installed done;
     if (!noted) done.warning = "version.txt not written: " + noted_why;
     else if (!listed) done.warning = "toolbox.json not written: " + listed_why;
@@ -298,6 +314,8 @@ Applied rollback(const std::string& sd_root, const Module& m)
     const std::string d = dir(sd_root, m), target = d + "/exefs.nsp", old = target + ".bak";
     if (!paths::file_exists(old)) return fail("no previous module to put back");
     const std::string failed = target + ".failed";
+    std::string bad, back;   // the SHA-256 of the build that did not work, and of the one put back
+    file_sha256(target, &bad);
     std::remove(failed.c_str());
     std::rename(target.c_str(), failed.c_str());
     if (std::rename(old.c_str(), target.c_str()) != 0) {
@@ -310,6 +328,23 @@ Applied rollback(const std::string& sd_root, const Module& m)
     // What it is comes back with it (not known when its version.txt was not kept).
     if (!move_over(d + "/version.txt.bak", d + "/version.txt"))
         klog::debug("sysmodule", "{}: put back without its version.txt", m.name);
+    s_seen.clear();
+    if (!bad.empty() && file_sha256(target, &back) && bad != back) {
+        // What it says of itself is kept as it is (an unknown version stays unknown).
+        const std::string note = d + "/version.txt";
+        Bundle            about;
+        about.sha256 = back;
+        const std::string text = note_about(note, back);
+        about.version = value_of(text, "version");
+        about.commit = value_of(text, "commit");
+        about.source = value_of(text, "source");
+        about.channel = value_of(text, "channel");
+        about.left = bad;
+        if (std::string why; !paths::atomic_write(note, version_txt(about), &why))
+            klog::warn("sysmodule", "{}: the build that did not work is not noted, it will be proposed again: {}", m.name, why);
+        else
+            klog::debug("sysmodule", "{}: {} did not work, not proposed again unasked", m.name, bad.substr(0, 12));
+    }
     return {};
 }
 

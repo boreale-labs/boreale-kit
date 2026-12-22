@@ -11,6 +11,7 @@
 #include "core/sysmodule_nx.h"
 #include "kit_text.hpp"
 #include "ui/ui.hpp"
+#include "util/component.hpp"
 #include "util/klog.hpp"
 #include "util/paths.hpp"
 
@@ -171,7 +172,7 @@ Hooks& hooks()
 
 const sysmodule::Module& module()
 {
-    static const sysmodule::Module m{ "agent", sysmodule::AGENT_TID, true, "Boreale Link" };
+    static const sysmodule::Module m = component::agent(BL_RELAY_PROTOCOL).module;
     return m;
 }
 
@@ -273,7 +274,7 @@ void check_release(std::function<void(const agent_release::Check&)> done)
 {
     const Status s = status();
     ui::in_background("agent release", [installed = s.state, carried = s.bundle, done]() {
-        const agent_release::Check c = agent_release::check(BL_RELAY_PROTOCOL, installed, carried);
+        const agent_release::Check c = agent_release::check(component::agent(BL_RELAY_PROTOCOL), installed, carried);
         klog::debug("agent", "release {} (protocol {}) against the card's {} (source \"{}\", channel \"{}\") and the carried {} (source \"{}\"): verdict {}",
                     c.release.version, c.release.protocol, installed.version, installed.source, installed.channel,
                     carried.version, carried.source, std::to_underlying(c.verdict));
@@ -290,7 +291,7 @@ void install_release(const agent_release::Manifest& release, std::function<void(
     ui::notify(kit_text::str("agent/release/downloading"));
     const std::string dir = paths::data_dir() + "/agent_release";
     ui::in_background("agent release download", [release, dir, end]() {
-        const std::string why = agent_release::download(release, dir);
+        const std::string why = agent_release::download(component::agent(BL_RELAY_PROTOCOL), release, dir);
         aurore::sync([why, dir, end]() {
             if (!why.empty()) {
                 ui::error(kit_text::str("agent/release/failed", why));

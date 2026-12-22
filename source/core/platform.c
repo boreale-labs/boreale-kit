@@ -11,6 +11,17 @@ bool platform_in_focus(void)
     return appletGetFocusState() == AppletFocusState_InFocus;
 }
 
+bool platform_in_focus_now(void)
+{
+    // appletGetFocusState() is a copy that appletMainLoop() refreshes: it does
+    // not move while the main thread waits for a library applet to close.
+    // ICommonStateGetter::GetCurrentFocusState, which libnx keeps to itself.
+    Service *const srv = appletGetServiceSession_CommonStateGetter();
+    u8 state = 0;
+    if (R_FAILED(serviceDispatchOut(srv, 9, state))) return platform_in_focus();
+    return state == AppletFocusState_InFocus;
+}
+
 bool platform_run_ahead_of_main(void)
 {
     s32 priority = 0;   // the lower, the sooner it runs

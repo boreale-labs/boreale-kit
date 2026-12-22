@@ -1,6 +1,7 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "util/secret_box.hpp"
 
+#include <algorithm>
 #include <cstring>
 #include <random>
 #include <vector>
@@ -18,11 +19,29 @@ const char PREFIX[] = "v1:";
 
 // Each key the HMAC of the console's with the app and its purpose
 // ("the app secret box: encrypt"): one to encrypt, one to authenticate.
-void derive(const Key& key, Key* enc, std::array<uint8_t, 32>* mac)
+void derive(const std::string& id, const Key& key, Key* enc, std::array<uint8_t, 32>* mac)
 {
-    const auto e = hmac_sha256(key, APP_ID " secret box: encrypt");
+    const auto e = hmac_sha256(key, id + " secret box: encrypt");
     std::memcpy(enc->data(), e.data(), 16);
-    *mac = hmac_sha256(key, APP_ID " secret box: authenticate");
+    *mac = hmac_sha256(key, id + " secret box: authenticate");
+}
+
+std::vector<std::string>& former_ids()
+{
+    static std::vector<std::string> ids;
+    return ids;
+}
+
+std::optional<std::string> open_former(const std::string& box, const Key& key)
+{
+    for (const std::string& id : former_ids())
+        if (auto secret = open_as(id, box, key)) return secret;
+    return std::nullopt;
+}
+
+bool b64_char(char c)
+{
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '+' || c == '/' || c == '=';
 }
 
 std::string b64(const std::vector<uint8_t>& d)
@@ -96,9 +115,14 @@ bool is_sealed(const std::string& text) { return text.compare(0, 3, PREFIX) == 0
 
 std::string seal(const std::string& secret, const Key& key, const std::array<uint8_t, 16>& nonce)
 {
+    return seal_as(APP_ID, secret, key, nonce);
+}
+
+std::string seal_as(const std::string& id, const std::string& secret, const Key& key, const std::array<uint8_t, 16>& nonce)
+{
     Key                     enc;
     std::array<uint8_t, 32> mac;
-    derive(key, &enc, &mac);
+    derive(id, key, &enc, &mac);
     std::vector<uint8_t> body(nonce.begin(), nonce.end());
     body.insert(body.end(), secret.begin(), secret.end());
     aes::Aes128Ctr(enc.data(), nonce.data()).crypt(std::span(body).subspan(16), 0);
@@ -107,14 +131,16 @@ std::string seal(const std::string& secret, const Key& key, const std::array<uin
     return PREFIX + b64(body);
 }
 
-std::optional<std::string> open(const std::string& box, const Key& key)
+std::optional<std::string> open(const std::string& box, const Key& key) { return open_as(APP_ID, box, key); }
+
+std::optional<std::string> open_as(const std::string& id, const std::string& box, const Key& key)
 {
     if (!is_sealed(box)) return std::nullopt;
     const auto body = unb64(box.substr(3));
     if (!body || body->size() < 16 + 32) return std::nullopt;
     Key                     enc;
     std::array<uint8_t, 32> mac;
-    derive(key, &enc, &mac);
+    derive(id, key, &enc, &mac);
     const size_t n = body->size() - 48;
     const auto   tag = tag_of(mac, body->data(), body->data() + 16, n);
     // Compared in constant time: how much of the tag matched says nothing.
@@ -142,7 +168,55 @@ std::optional<std::string> open(const std::string& box)
 {
     const auto key = console_key();
     if (!key) return std::nullopt;
-    return open(box, *key);
+    if (auto secret = open(box, *key)) return secret;
+    return open_former(box, *key);
+}
+
+void add_former_id(const std::string& id)
+{
+    auto& ids = former_ids();
+    if (!id.empty() && id != APP_ID && std::find(ids.begin(), ids.end(), id) == ids.end()) ids.push_back(id);
+}
+
+Resealed reseal(const std::string& text)
+{
+    Resealed r;
+    if (text.find(PREFIX) == std::string::npos) {
+        r.text = text;
+        return r;
+    }
+    const auto key = console_key();
+    if (!key) {
+        r.text   = text;
+        r.no_key = true;
+        return r;
+    }
+    size_t from = 0;   // copied up to here
+    for (size_t at = text.find(PREFIX); at != std::string::npos; at = text.find(PREFIX, at)) {
+        size_t end = at + sizeof(PREFIX) - 1;
+        while (end < text.size() && b64_char(text[end])) end++;
+        // Inside a word ("rev1:…"): no box starts there.
+        if (at > 0 && b64_char(text[at - 1])) {
+            at = end;
+            continue;
+        }
+        const std::string box = text.substr(at, end - at);
+        if (open(box, *key))
+            r.current++;
+        else if (const auto secret = open_former(box, *key)) {
+            const auto again = seal(*secret);
+            if (again) {
+                r.text.append(text, from, at - from).append(*again);
+                from = end;
+                r.done++;
+            } else
+                r.unreadable++;
+        } else
+            r.unreadable++;
+        at = end;
+    }
+    r.text.append(text, from);
+    return r;
 }
 
 }   // namespace secret_box

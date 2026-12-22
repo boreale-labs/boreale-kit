@@ -17,14 +17,26 @@
 namespace paths
 {
 
-std::string data_dir()
+std::string data_dir_of(const std::string& id)
 {
 #ifdef __SWITCH__
-    return "/config/" APP_ID;
+    return "/config/" + id;
 #else
-    return "./" APP_ID "_data";
+    return "./" + id + "_data";
 #endif
 }
+
+namespace
+{
+std::string& data_id()
+{
+    static std::string id = APP_ID;
+    return id;
+}
+}   // namespace
+
+void        set_data_id(const std::string& id) { data_id() = id; }
+std::string data_dir()     { return data_dir_of(data_id()); }
 
 std::string logs_dir()     { return data_dir() + "/logs"; }
 std::string exports_dir()  { return data_dir() + "/exports"; }
@@ -52,7 +64,7 @@ std::string sd_root()
 #ifdef __SWITCH__
     return "/";
 #else
-    return "./" APP_ID "_data/sd";
+    return data_dir() + "/sd";
 #endif
 }
 

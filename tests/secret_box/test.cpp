@@ -65,11 +65,38 @@ void test_console_key()
     // Two seals of the same secret differ (random nonces).
     CHECK(secret_box::seal("ghu_token") != box);
 }
+
+// Sealed under an earlier id of the app: opened once the id is told, and
+// sealed again in place.
+void test_former_id()
+{
+    TempDir         tmp("secret_box", TempDir::Enter);
+    secret_box::Key key;
+    CHECK(device_key(key.data()) == 0);
+    const std::string old = secret_box::seal_as("elder", "ghu_token", key, NONCE);
+    CHECK(secret_box::seal_as(APP_ID, "x", KEY, NONCE) == secret_box::seal("x", KEY, NONCE));
+    CHECK(!secret_box::open(old));
+    CHECK(secret_box::reseal(old).unreadable == 1 && secret_box::reseal(old).text == old);
+    secret_box::add_former_id("elder");
+    CHECK(secret_box::open(old) == std::string("ghu_token"));
+    CHECK(!secret_box::open(old, key));
+
+    const std::string text = "{\"rev1:a\": \"v1:\", \"t\": \"" + old + "\", \"n\": 1}";
+    const auto        r    = secret_box::reseal(text);
+    CHECK(r.done == 1 && r.current == 0 && r.unreadable == 1 && !r.no_key);
+    const size_t at = std::string("{\"rev1:a\": \"v1:\", \"t\": \"").size();
+    CHECK(r.text.size() == text.size() && r.text.substr(0, at) == text.substr(0, at) && r.text.ends_with("\", \"n\": 1}"));
+    CHECK(secret_box::open(r.text.substr(at, old.size()), key) == std::string("ghu_token"));
+    const auto again = secret_box::reseal(r.text);
+    CHECK(again.done == 0 && again.current == 1 && again.text == r.text);
+    CHECK(secret_box::reseal("").text.empty() && secret_box::reseal("no box").text == "no box");
+}
 }   // namespace
 
 int main()
 {
     test_known();
+    test_former_id();
     test_console_key();
-    return CHECK_DONE("secret box: known answer, wrong key, changed and cut boxes, the console's key passed");
+    return CHECK_DONE("secret box: known answer, wrong key, changed and cut boxes, the console's key, a former id passed");
 }

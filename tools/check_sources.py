@@ -102,8 +102,6 @@ CONSOLE_ONLY = {
     "device_key.c": "sim_device_key.cpp",
     "led_nx.c": "sim_led.c",
     "local_time.c": "sim_local_time.c",
-    "nacp.c": "a homebrew's control data, read on the console only for now",
-    "nacp_read.c": "the same",
     "platform.c": "sim_platform.cpp",
     "startup_hook.c": "libnx's userAppInit",
     "sysinfo.c": "sim_sysinfo.c",

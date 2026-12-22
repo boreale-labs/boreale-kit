@@ -72,13 +72,6 @@ void Rows::add_hero(aurore::Box* column)
         this->press();
         return true;
     }, true, false, aurore::SOUND_CLICK);
-#if !defined(__SWITCH__) && !defined(__EMSCRIPTEN__)
-    // The desktop build: the keyboard has no Ⓨ, so the Y key (smoke test).
-    hero->registerAction(aurore::AuroreKeyCombination(aurore::AURORE_KBD_KEY_Y), [this](aurore::View*) {
-        this->press();
-        return true;
-    });
-#endif
 
     auto* badge = new aurore::Box(aurore::Axis::ROW);
     badge->setWidth(84);

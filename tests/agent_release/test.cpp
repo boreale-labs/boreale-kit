@@ -179,6 +179,8 @@ static void test_files()
     r.kit = "abc123";
     CHECK(component_install::version_txt(AGENT, r, "release") == std::string("version=1.2.0\ncommit=abc123\nsha256=") + SHA_A +
                                              "\nsource=boreale-link\nchannel=release\n");
+    // When it was built, for the builds a version does not tell apart.
+    CHECK(component_install::version_txt(AGENT, r, "main", "2026-12-22T09:00:31Z").ends_with("\nchannel=main\ndate=2026-12-22T09:00:31Z\n"));
     CHECK(agent_release::manifest_url(AGENT) == "https://github.com/boreale-labs/boreale-link/releases/latest/download/boreale-link.json");
     CHECK(agent_release::file_url(AGENT, "1.2.0") == "https://github.com/boreale-labs/boreale-link/releases/download/v1.2.0/boreale-link.nsp");
 }

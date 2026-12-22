@@ -162,6 +162,7 @@ static Build publish(const Component& c, Kind kind, const Made& m)
 {
     Build b;
     b.kind = kind;
+    b.date = "2026-12-22T09:00:31Z";
     if (kind == Kind::Release) {
         const std::string base = "https://github.com/" + c.repo + "/releases/download/v" + m.version + "/";
         b.version = m.version;
@@ -243,6 +244,8 @@ static void test_each_component_and_channel()
             CHECK(install(c, *copy));
             const sysmodule::State s = component_install::state("sd", c);
             CHECK(s.installed && s.sha256 == sha(m.content) && s.version == "0.3.0" && s.channel == channel && s.commit == COMMIT);
+            // When it was built: what places it among other builds of main.
+            CHECK(!b.date.empty() && copy->date == b.date && there && there->date == b.date && s.date == b.date);
         }
     }
     CHECK(std::string(component_install::channel_of(Kind::PullRequest)) == "pr" && std::string(component_install::channel_of(Kind::Commit)) == "commit");

@@ -148,7 +148,7 @@ View view(const Facts& f)
         v.version = check.release.version;
     } else if (f.carried.present && sysmodule::offer(on_card, f.carried) != sysmodule::Offer::None) {
         v.from = From::Carried;
-        v.version = f.carried.version;
+        v.version = version_label(f.carried.version, f.carried.channel, f.carried.commit);
     }
     const bool by_itself = on_card.installed && (v.from == From::Release   ? agent_release::unasked(on_card, check)
                                                  : v.from == From::Carried ? sysmodule::unasked(on_card, f.carried)
@@ -166,8 +166,8 @@ View view(const Facts& f)
         v.status = Status::Restart;
         v.main = Main::Restart;
         v.attention = true;
-    } else if (on_card.installed && !released) {
-        // Left alone until another is picked: the releases are a line of their own.
+    } else if (on_card.installed && !released && v.from != From::Carried) {
+        // Left alone until another is picked, or the app comes with a newer one: the releases are a line of their own.
         v.status = Status::TestBuild;
         v.main = Main::Check;
         v.to_releases = v.from == From::Release;
@@ -214,9 +214,9 @@ bool installed_answer(const Facts& f, compat::Answer* out)
 compat::Answer offered_answer(const Facts& f, const View& v)
 {
     if (v.from == From::Release) return say(f, v.release);
-    // The copy the app carries was made for it; that release may have been tried too.
+    // The copy the app carries was made for it; that release may have been tried too (a build of main only has its number).
     const component::Component& c = f.component;
-    return compat::say(c, f.known.compat, c.contract, c.ipc, f.carried.source == c.source ? f.carried.version : "", f.app_version);
+    return compat::say(c, f.known.compat, c.contract, c.ipc, f.carried.source == c.source && sysmodule::is_release(f.carried.channel) ? f.carried.version : "", f.app_version);
 }
 
 std::vector<Release> releases(const Facts& f, size_t limit)

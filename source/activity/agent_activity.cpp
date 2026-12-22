@@ -4,6 +4,7 @@
 #include <memory>
 
 #include "action/agent_manage_flow.hpp"
+#include "action/component_logic.hpp"
 #include "kit_text.hpp"
 #include "ui/ui.hpp"
 #include "util/paths.hpp"
@@ -33,6 +34,16 @@ const char* color_of(Summary s)
     return s == Summary::Update ? "cadran/amber" : s == Summary::Installed ? "cadran/teal" : "cadran/text2";
 }
 
+std::string installed_name(const agent_manage_flow::Status& s)
+{
+    return component_logic::version_label(s.state.version, s.state.channel, s.state.commit);
+}
+
+std::string carried_name(const agent_manage_flow::Status& s)
+{
+    return component_logic::version_label(s.bundle.version, s.bundle.channel, s.bundle.commit);
+}
+
 // The state, a line, and its detail on A: where it lives, which build is on
 // the card and which one this app carries.
 std::string details(const agent_manage_flow::Status& s)
@@ -41,9 +52,9 @@ std::string details(const agent_manage_flow::Status& s)
     text += "\n" + kit_text::str("agent/where", sysmodule::dir(paths::sd_root(), agent_manage_flow::module()));
     if (s.state.installed)
         text += "\n" + kit_text::str("agent/installed_version",
-                                     s.state.version.empty() ? kit_text::str("agent/by_hand") : s.state.version,
+                                     s.state.version.empty() ? kit_text::str("agent/by_hand") : installed_name(s),
                                      agent_manage_logic::short_sha(s.state.sha256));
-    text += "\n" + (s.bundle.present ? kit_text::str("agent/bundled_version", s.bundle.version,
+    text += "\n" + (s.bundle.present ? kit_text::str("agent/bundled_version", carried_name(s),
                                                       agent_manage_logic::short_sha(s.bundle.sha256))
                                      : kit_text::str("agent/not_bundled"));
     return text;
@@ -94,7 +105,7 @@ void AgentActivity::build()
     if (s.summary == Summary::NotInstalled || s.summary == Summary::Update) {
         const bool update = s.summary == Summary::Update;
         this->list->addView(row(kit_text::str(update ? "agent/update" : "agent/install"),
-                                s.bundle.version, [again, update]() {
+                                carried_name(s), [again, update]() {
             ui::confirm(kit_text::str(update ? "agent/confirm_update" : "agent/confirm_install"),
                         kit_text::str(update ? "agent/update" : "agent/install"),
                         [again]() { agent_manage_flow::install(again); }, nullptr);

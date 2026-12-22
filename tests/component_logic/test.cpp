@@ -63,6 +63,25 @@ static sysmodule::Bundle carried(const char* version, const std::string& sha)
     return b;
 }
 
+// boreale-link's document, for this app: 0.7.0 asks for a version that is not out,
+// 0.6.0 for 1.6.0, the others go with this one.
+static compat::Matrix matrix(const std::string& tried = "")
+{
+    const auto agent = [](const std::string& version, int relay, const std::string& app) {
+        return R"({"version": ")" + version + R"(", "protocols": {"relay": )" + std::to_string(relay) + R"(, "ipc": 3}, "apps": {"kittest": )" + app + "}}";
+    };
+    compat::Matrix m;
+    CHECK(compat::parse(R"({"schema": 1, "agents": [)" + agent("0.7.0", 3, "null") + "," + agent("0.6.0", 2, "\"1.6.0\"") + "," + agent("0.5.0", 1, "\"1.4.0\"") +
+                            "," + agent("0.4.0", 1, "\"1.4.0\"") + "," + agent("0.3.0", 1, "\"1.4.0\"") + "], \"tried\": [" + tried + "]}",
+                        "kittest", &m));
+    return m;
+}
+
+static std::string pair(const char* agent, const char* result)
+{
+    return std::string(R"({"app": "kittest", "version": "1.5.0", "date": "2026-12-20", "agent": ")") + agent + R"(", "result": ")" + result + "\"}";
+}
+
 static void test_view()
 {
     // Nothing on the card, nothing known: only a check to do.
@@ -120,6 +139,42 @@ static void test_view()
     f.known = {};
     CHECK(!component_logic::view(f).to_releases);
 
+    // The app comes with a later one of main: an update, named by its commit as once installed.
+    f = on_card("0.4.0", SHA_A, "main");
+    f.installed.commit = "2702a6640ba358d2793bb2700138a2d3e5e3b810";
+    f.installed.date = "2026-12-21T10:00:00Z";
+    f.carried = carried("0.4.0", SHA_B);
+    f.carried.channel = "main";
+    f.carried.commit = COMMIT;
+    f.carried.date = "2026-12-22T10:00:00Z";
+    v = component_logic::view(f);
+    CHECK(v.status == Status::Update && v.main == Main::Update && v.from == From::Carried && v.version == "main 9c20e4d" && v.attention && !v.to_releases);
+    // The release both name is behind them: not offered instead.
+    releases(&f, manifest("0.4.0", SHA_C));
+    CHECK(component_logic::view(f).from == From::Carried);
+    // What was tried with that release says nothing of it.
+    f.app_version = "1.5.0";
+    f.known.compat = matrix(pair("0.4.0", "works"));
+    v = component_logic::view(f);
+    CHECK(component_logic::offered_answer(f, v).word != Word::Works);
+    f.known.compat = {};
+    // Left for the one there: offered, said by nobody.
+    f.installed.left = SHA_B;
+    CHECK(component_logic::view(f).set_aside && !component_logic::view(f).attention);
+    f.installed.left.clear();
+    // An earlier one, or one that cannot be placed: what is there stays.
+    for (const char* date : { "2026-12-20T10:00:00Z", "" }) {
+        f.carried.date = date;
+        v = component_logic::view(f);
+        CHECK(v.status == Status::TestBuild && v.from != From::Carried && !v.attention);
+    }
+    // Before the first install, the same name; the release behind it does not go first.
+    f.installed = {};
+    v = component_logic::view(f);
+    CHECK(v.status == Status::NotInstalled && v.main == Main::Install && v.from == From::Carried && v.version == "main 9c20e4d");
+    releases(&f, manifest("0.5.0", SHA_C));
+    CHECK(component_logic::view(f).from == From::Release && component_logic::view(f).version == "0.5.0");
+
     // In place, not started yet: before anything else, and worth a word.
     f = on_card("0.5.0", SHA_B);
     f.restart_pending = true;
@@ -133,25 +188,6 @@ static void test_view()
     f = on_card("0.4.0", SHA_A);
     f.known.none = true;
     CHECK(component_logic::view(f).status == Status::Installed);
-}
-
-// boreale-link's document, for this app: 0.7.0 asks for a version that is not out,
-// 0.6.0 for 1.6.0, the others go with this one.
-static compat::Matrix matrix(const std::string& tried = "")
-{
-    const auto agent = [](const std::string& version, int relay, const std::string& app) {
-        return R"({"version": ")" + version + R"(", "protocols": {"relay": )" + std::to_string(relay) + R"(, "ipc": 3}, "apps": {"kittest": )" + app + "}}";
-    };
-    compat::Matrix m;
-    CHECK(compat::parse(R"({"schema": 1, "agents": [)" + agent("0.7.0", 3, "null") + "," + agent("0.6.0", 2, "\"1.6.0\"") + "," + agent("0.5.0", 1, "\"1.4.0\"") +
-                            "," + agent("0.4.0", 1, "\"1.4.0\"") + "," + agent("0.3.0", 1, "\"1.4.0\"") + "], \"tried\": [" + tried + "]}",
-                        "kittest", &m));
-    return m;
-}
-
-static std::string pair(const char* agent, const char* result)
-{
-    return std::string(R"({"app": "kittest", "version": "1.5.0", "date": "2026-12-20", "agent": ")") + agent + R"(", "result": ")" + result + "\"}";
 }
 
 static void test_compat()

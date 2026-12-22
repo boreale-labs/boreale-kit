@@ -593,8 +593,9 @@ Facts facts(const Entry& e)
     }
     f.restart_pending = e.restart_pending ? e.restart_pending(&active) : s_placed.contains(e.component.id);
     if (const auto it = cache().found.find(component::key(f.component)); it != cache().found.end()) f.known = it->second;
-    klog::verbose("component", "{}: card {} ({}), carried {}, kept {}, known {}, running {}, restart {}", component::key(f.component),
-                  f.installed.version, f.installed.channel, f.carried.version, f.previous.version, f.known.release.version, f.running,
+    klog::verbose("component", "{}: card {} ({} {} {}), carried {} ({} {} {}), kept {}, known {}, running {}, restart {}", component::key(f.component),
+                  f.installed.version, f.installed.channel, f.installed.commit, f.installed.date, f.carried.version, f.carried.channel,
+                  f.carried.commit, f.carried.date, f.previous.version, f.known.release.version, f.running,
                   f.restart_pending);
     return f;
 }

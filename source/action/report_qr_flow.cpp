@@ -43,6 +43,7 @@ void show(const Pieces& pieces, size_t page)
     note->setText(kit_text::str("dev/qr_note"));
     note->setFontSize(16);
     note->setSingleLine(false);
+    note->setMarginTop(16);   // clear of the last row's numbers
     grid->addView(note);
 
     auto* dialog = ui::dialog(kit_text::str("dev/qr_title", page + 1, pages), grid);

@@ -31,6 +31,7 @@ boreale-kit is the library the [Boréale](https://boreale.dev/?utm_source=github
 - 📜 **Logs**: one journal for the app and its agent, five levels, rotated files, a viewer screen.
 - 🩺 **Diagnostics**: the report an app attaches to an issue, with the newest crash file, and its QR code and upload.
 - 🔑 **Signing in**: one screen for any server, as on a web site: a QR code to approve on a phone or an invitation's code, never a password on the console. The GitHub sign-in uses it.
+- 🏠 **A server's screens**: who provides it (its logo, name, address, software and key), the person's account there (devices, recent activity, sign-out) and their messages with the people who run it. The app fills plain structures (`util/server_space.hpp`); nothing of its protocol is in the kit, and what a server sends is cleaned, bounded and never read as mark-up.
 - 🧩 **Sysmodules**: install, update with a rollback, and remove an app's sysmodules.
 - 🌙 **Keep awake**: the console does not fall asleep in the middle of a long job (a download, an install, a sysmodule update) and, on request, as long as the app runs (Preferences, off by default); the app keeps drawing when a TV's backlight is off.
 - 🔒 **Critical section**: while a restore, a build swap, a rollback or a sysmodule update writes to the SD card, the HOME button is blocked and a close request is held back until the end (`critical_section_flow::install()` wires it to Aurore); a console that refuses the block still gets the held-back exit.

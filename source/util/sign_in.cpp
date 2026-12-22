@@ -5,8 +5,8 @@
 
 #include <aurore/cadran/util/safe_text.hpp>
 #include <aurore/cadran/util/text.hpp>
-#include <aurore/cadran/util/utf8.hpp>
 
+#include "util/https_url.hpp"
 #include "util/klog.hpp"
 
 namespace sign_in
@@ -14,14 +14,7 @@ namespace sign_in
 
 namespace
 {
-constexpr size_t MAX_URL = 512;   // a QR code still read from a sofa
 constexpr const char* ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-
-bool is_https(const std::string& url)
-{
-    return url.size() > 8 && url.size() <= MAX_URL && url.starts_with("https://") &&
-           std::all_of(url.begin(), url.end(), [](unsigned char c) { return c > 0x20 && c < 0x7F; });
-}
 
 // The phase an answer leads to; `early`: the code had time left.
 Phase phase_of(Outcome outcome, bool invited, bool early)
@@ -147,8 +140,8 @@ bool sanitize(Offer* offer)
     offer->fingerprint = safe_text::clean(offer->fingerprint, 40, false);
     offer->interval    = std::clamp(offer->interval, 1, 60);
     offer->expires_in  = std::clamp(offer->expires_in, 1, 3600);
-    if (offer->code.empty() || !is_https(offer->address)) return false;
-    if (!is_https(offer->qr)) offer->qr = offer->address;
+    if (offer->code.empty() || !https_url::is(offer->address)) return false;
+    if (!https_url::is(offer->qr)) offer->qr = offer->address;
     return true;
 }
 
@@ -173,15 +166,6 @@ std::string invitation_code(const std::string& typed)
 std::string device_name(const std::string& typed)
 {
     return text::trim_space(safe_text::clean(text::trim_space(typed), DEVICE_MAX, false));
-}
-
-std::string initial(const std::string& name)
-{
-    const std::string clean = text::trim_space(safe_text::clean(name, 128, false));
-    if (clean.empty()) return "?";
-    uint32_t     cp = 0;
-    const size_t n = utf8::decode(clean, 0, &cp);
-    return text::capitalise_ascii(clean.substr(0, n));
 }
 
 int minutes_left(int64_t deadline, int64_t now)

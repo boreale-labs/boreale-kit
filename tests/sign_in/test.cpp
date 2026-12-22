@@ -151,10 +151,9 @@ int main()
     CHECK(invitation_code("").empty() && invitation_code(std::string(33, 'A')).empty());
     CHECK(invitation_code(std::string(32, 'a')).size() == (size_t)INVITATION_MAX_TYPED);
 
-    // The console's name, a server's letter, the time left.
+    // The console's name, the time left.
     CHECK(device_name("  Salon \n") == "Salon" && device_name(" \t ").empty());
     CHECK(device_name(std::string(31, 'a') + "é") == std::string(31, 'a'));
-    CHECK(initial("shelf") == "S" && initial("étagère") == "é" && initial("  ") == "?");
     CHECK(minutes_left(1600, 1000) == 10 && minutes_left(1599, 1000) == 10 && minutes_left(1060, 1000) == 1);
     CHECK(minutes_left(1059, 1000) == 0 && minutes_left(900, 1000) == 0);
 

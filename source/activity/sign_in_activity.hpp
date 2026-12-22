@@ -13,9 +13,11 @@
 
 #include <atomic>
 #include <aurore.hpp>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include <aurore/cadran/ui/guarded.hpp>
 
@@ -32,6 +34,7 @@ class SignInActivity : public aurore::Activity
         std::string address;    // under it: "shelf.example.org"; may be empty
         std::string provider;   // who runs it, when it says; may be empty
         std::string icon;       // a Cadran icon in place of the name's first letter; may be empty
+        std::vector<uint8_t> logo;   // the server's picture, PNG or JPEG (server_space::logo_ok), without `icon`
         std::string note;       // what the access allows, in place of the kit's words; may be empty
         std::string device;     // this console's name, sent with each request
         // The person types the code on the page (GitHub); otherwise the page

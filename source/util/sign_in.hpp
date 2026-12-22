@@ -133,10 +133,6 @@ constexpr int INVITATION_MAX_TYPED = 39;
 constexpr int DEVICE_MAX = 32;
 std::string device_name(const std::string& typed);
 
-// The first letter of `name`, a capital when it is of the ASCII ones ("?" for
-// none): what stands for a server without a picture.
-std::string initial(const std::string& name);
-
 // Whole minutes left to say, rounded up; 0 for less than one.
 int minutes_left(int64_t deadline, int64_t now);
 

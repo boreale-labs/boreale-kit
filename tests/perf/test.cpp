@@ -59,6 +59,13 @@ static void on_freeze(const std::string& line)
     g_told++;
 }
 
+// The frame that ends a freeze, and the time for the watch to see it.
+static void end_freeze()
+{
+    perf::beat();
+    sleep_ms(40);
+}
+
 static void test_watch()
 {
     perf::reset();
@@ -71,32 +78,40 @@ static void test_watch()
         sleep_ms(10);
     }
     CHECK(g_told == 0);
-    // A hang inside two timers: told once, with the stack, while it lasts.
+    // A hang inside two timers: counted while it lasts, told once it is over,
+    // with the stack it was seen in.
     perf::beat();
     {
         perf::Timed a("tab refresh");
         perf::Timed b("games check");
         sleep_ms(200);
+        CHECK(g_told == 0);
+        CHECK(perf::freeze_count() == 1);
+        CHECK(perf::report().find("tab refresh > games check > FROZEN (UI thread, no frame yet)") != std::string::npos);
     }
+    end_freeze();
     CHECK(g_told == 1);
     {
         std::lock_guard<std::mutex> l(g_text_lock);
         CHECK(g_text.find("in: tab refresh > games check") != std::string::npos);
         CHECK(g_text.find("[counted]") != std::string::npos);
     }
-    CHECK(perf::report().find("FROZEN") != std::string::npos);
+    CHECK(perf::report().find("tab refresh > games check > FROZEN (UI thread)") != std::string::npos);
+    CHECK(perf::report().find("no frame yet") == std::string::npos);
     CHECK(perf::freeze_count() == 1);
     CHECK(perf::freeze_summary().find("freezes: 1 longest_ms: ") == 0);
     CHECK(perf::report().find("loading scene apart): 1, longest seen") != std::string::npos);
     // A hang in no timer: says so.
     perf::beat();
     sleep_ms(200);
+    end_freeze();
     CHECK(g_told == 2);
     CHECK(perf::freeze_count() == 2);
     // A freeze in the loading scene is told, not counted.
     perf::set_loading(true);
     perf::beat();
     sleep_ms(200);
+    end_freeze();
     perf::set_loading(false);
     CHECK(g_told == 3);
     CHECK(perf::freeze_count() == 2);
@@ -138,7 +153,7 @@ static bool run_ahead() { return true; }
 static std::atomic<bool> g_in_focus{ true };
 static bool in_focus() { return g_in_focus; }
 
-// The gap of the last freeze told.
+// How long the last freeze told lasted.
 static double told_ms()
 {
     std::lock_guard<std::mutex> l(g_text_lock);
@@ -174,18 +189,30 @@ static void test_watch_sleep()
     perf::beat();
     sleep_console();
     sleep_ms(300);
+    end_freeze();
     CHECK(g_told == 1);
     CHECK(perf::freeze_count() == 1);
-    CHECK(told_ms() >= 100.0 && told_ms() < 500.0);
+    CHECK(told_ms() >= 280.0 && told_ms() < 500.0);
 
     // A frame after the wake, then a hang: told too.
     perf::beat();
     sleep_console();
     perf::beat();
     sleep_ms(300);
+    end_freeze();
     CHECK(g_told == 2);
     CHECK(perf::freeze_count() == 2);
-    CHECK(told_ms() >= 100.0 && told_ms() < 500.0);
+    CHECK(told_ms() >= 280.0 && told_ms() < 500.0);
+
+    // Asleep in the middle of a freeze already seen: one freeze, the sleep off it.
+    perf::beat();
+    sleep_ms(200);
+    sleep_console();
+    sleep_ms(200);
+    end_freeze();
+    CHECK(g_told == 3);
+    CHECK(perf::freeze_count() == 3);
+    CHECK(told_ms() >= 370.0 && told_ms() < 600.0);
     perf::stop_watch();
 }
 
@@ -197,6 +224,7 @@ static void test_watch_held_back()
     perf::beat();
     sleep_console();
     sleep_ms(50);
+    end_freeze();
     CHECK(g_told == 1);
     CHECK(told_ms() >= 500.0);
     perf::stop_watch();
@@ -221,10 +249,129 @@ static void test_watch_background()
     sleep_ms(400);
     g_in_focus = true;
     sleep_ms(300);
+    end_freeze();
     CHECK(g_told == 1);
     CHECK(perf::freeze_count() == 1);
-    CHECK(told_ms() >= 100.0 && told_ms() < 350.0);
+    CHECK(told_ms() >= 280.0 && told_ms() < 390.0);
     perf::stop_watch();
+}
+
+static void test_watch_duration()
+{
+    // What is told is how long the freeze lasted, not when it was first seen;
+    // the summary and the report say the same.
+    begin_watch({});
+    perf::beat();
+    sleep_ms(640);
+    CHECK(g_told == 0);
+    end_freeze();
+    CHECK(g_told == 1);
+    const double ms = told_ms();
+    CHECK(ms >= 640.0 && ms < 800.0);
+    char longest[64];
+    std::snprintf(longest, sizeof longest, "freezes: 1 longest_ms: %.0f ", ms);
+    CHECK(perf::freeze_summary().find(longest) == 0);
+    perf::stop_watch();
+    CHECK(g_told == 1);   // over already: not told again
+
+    // Frames that follow at once do not lengthen it, even when the watch looks late.
+    perf::reset();
+    g_told = 0;
+    perf::start_watch(on_freeze, 100, 200);
+    perf::beat();
+    sleep_ms(450);
+    for (int i = 0; i < 30; i++) {
+        perf::beat();
+        sleep_ms(10);
+    }
+    CHECK(g_told == 1);
+    CHECK(told_ms() >= 450.0 && told_ms() < 550.0);
+    perf::stop_watch();
+}
+
+static void test_watch_system_applet()
+{
+    // The PIN screen, the keyboard: the UI thread waits in the call that opened
+    // it, and the console says another applet has the screen.
+    begin_watch({ .run_ahead = run_ahead, .in_focus = in_focus });
+    perf::beat();
+    sleep_ms(40);
+    g_in_focus = false;
+    sleep_ms(500);
+    g_in_focus = true;
+    sleep_ms(40);
+    end_freeze();
+    CHECK(g_told == 0);
+    CHECK(perf::freeze_count() == 0);
+
+    // Slow to open it: the freeze before it is told, without the wait.
+    perf::beat();
+    sleep_ms(200);
+    g_in_focus = false;
+    sleep_ms(500);
+    g_in_focus = true;
+    sleep_ms(20);
+    end_freeze();
+    CHECK(g_told == 1);
+    CHECK(perf::freeze_count() == 1);
+    CHECK(told_ms() >= 180.0 && told_ms() < 400.0);
+    perf::stop_watch();
+}
+
+static std::atomic<int> g_asked{ 0 };
+static void test_watch_slow_answer()
+{
+    // The console slow to say who has the screen: not taken for a sleep.
+    begin_watch({ .run_ahead = run_ahead, .in_focus = [] {
+                     if (g_asked++ == 0) sleep_ms(200);
+                     return true;
+                 } });
+    g_asked = 0;
+    perf::beat();
+    sleep_ms(400);
+    end_freeze();
+    CHECK(g_told == 1);
+    CHECK(told_ms() >= 380.0 && told_ms() < 550.0);
+    // Frames coming: nothing to ask.
+    g_asked = 1;
+    for (int i = 0; i < 100; i++) {
+        perf::beat();
+        sleep_ms(2);
+    }
+    CHECK(g_asked < 10);
+    perf::stop_watch();
+}
+
+static void test_watch_stuck()
+{
+    // A hang that may never end leaves its line while it lasts, once.
+    begin_watch({});
+    perf::beat();
+    {
+        perf::Timed a("stuck here");
+        sleep_ms(perf::STUCK_MS + 500);
+    }
+    CHECK(g_told == 1);
+    double ms = 0;
+    {
+        std::lock_guard<std::mutex> l(g_text_lock);
+        CHECK(std::sscanf(g_text.c_str(), "still frozen after %lf ms, no frame yet", &ms) == 1);
+        CHECK(g_text.find("[counted], in: stuck here") != std::string::npos);
+    }
+    CHECK(ms >= perf::STUCK_MS && ms < perf::STUCK_MS + 300);
+    CHECK(perf::freeze_count() == 1);
+    // It ends after all: its length follows, and it stays one freeze.
+    end_freeze();
+    CHECK(g_told == 2);
+    CHECK(told_ms() >= perf::STUCK_MS + 500);
+    CHECK(perf::freeze_count() == 1);
+
+    // The app leaves without another frame: told as the watch stops.
+    perf::beat();
+    sleep_ms(300);
+    perf::stop_watch();
+    CHECK(g_told == 3);
+    CHECK(told_ms() >= 300.0 && told_ms() < 450.0);
 }
 
 static void test_bounded()
@@ -412,6 +559,10 @@ int main()
     on_console(test_watch_sleep);
     on_console(test_watch_held_back);
     test_watch_background();
+    test_watch_duration();
+    test_watch_system_applet();
+    test_watch_slow_answer();
+    test_watch_stuck();
     test_report();
     test_timed();
     test_bounded();

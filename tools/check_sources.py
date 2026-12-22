@@ -13,13 +13,13 @@ Errors:
 - a C file of source/core that needs no console service (every one but the
   CONSOLE_ONLY ones below) that no host test builds (Makefile); a name below
   that is no file any more;
-- library/aurore pointing at a commit that is no `vX.Y.Z` tag of Aurore (a
-  release of the kit follows a release of Aurore; main may follow a commit).
-  Skipped, with a note, when the tags cannot be listed (no network). With
-  --allow-unreleased-aurore (CI, except on a release pull request, and
+- library/aurore or library/boreale-link pointing at a commit that is no
+  `vX.Y.Z` tag of its repository (a release of the kit follows releases of both;
+  main may follow a commit). Skipped, with a note, when the tags cannot be listed (no network). With
+  --allow-unreleased (CI, except on a release pull request, and
   `make check`) it is a warning.
 
-Usage: tools/check_sources.py [--allow-unreleased-aurore] [repo-root]
+Usage: tools/check_sources.py [--allow-unreleased] [repo-root]
 """
 import glob
 import os
@@ -28,7 +28,7 @@ import subprocess
 import sys
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
-ALLOW_UNRELEASED_AURORE = "--allow-unreleased-aurore" in sys.argv[1:]
+ALLOW_UNRELEASED = "--allow-unreleased" in sys.argv[1:]
 ROOT = ARGS[0] if ARGS else "."
 errors = []
 
@@ -127,39 +127,40 @@ for name in sorted(core - set(CONSOLE_ONLY)):
     if name not in make:
         errors.append(f"source/core/{name} needs no console service but no host test builds it (Makefile)")
 
-# ------------------------------------------------------------ aurore's tag
+# ------------------------------------------------------------ the libraries' tags
 def git(*args):
     return subprocess.run(["git", "-C", ROOT, *args], capture_output=True, text=True, timeout=60)
 
 
-def check_aurore_tag():
-    pin = git("ls-tree", "HEAD", "library/aurore")
+def check_tag(path, name):
+    pin = git("ls-tree", "HEAD", path)
     fields = pin.stdout.split()
     if pin.returncode != 0 or len(fields) < 3 or fields[0] != "160000":
         return  # not a git checkout, or no such submodule
     sha = fields[2]
-    url = git("config", "-f", ".gitmodules", "--get", "submodule.library/aurore.url").stdout.strip()
+    url = git("config", "-f", ".gitmodules", "--get", f"submodule.{path}.url").stdout.strip()
     if not url:
-        errors.append(".gitmodules has no submodule.library/aurore.url")
+        errors.append(f".gitmodules has no submodule.{path}.url")
         return
     try:
         tags = subprocess.run(["git", "ls-remote", "--tags", url], capture_output=True, text=True, timeout=60)
     except subprocess.TimeoutExpired:
         tags = None
     if tags is None or tags.returncode != 0:
-        print("sources check: Aurore's tags could not be listed, library/aurore's pin not checked")
+        print(f"sources check: {name}'s tags could not be listed, {path}'s pin not checked")
         return
     release = re.compile(r"^refs/tags/v\d+\.\d+\.\d+(\^\{\})?$")
     if not any(line.split()[0] == sha for line in tags.stdout.splitlines() if release.match(line.split()[1])):
-        message = (f"library/aurore points at {sha[:12]}, which is no vX.Y.Z tag of Aurore: "
-                   "a release of the kit follows a release of Aurore")
-        if ALLOW_UNRELEASED_AURORE:
+        message = (f"{path} points at {sha[:12]}, which is no vX.Y.Z tag of {name}: "
+                   f"a release of the kit follows a release of {name}")
+        if ALLOW_UNRELEASED:
             print("WARNING:", message, "(allowed here, a release pull request needs a tag)")
         else:
             errors.append(message)
 
 
-check_aurore_tag()
+check_tag("library/aurore", "Aurore")
+check_tag("library/boreale-link", "boreale-link")
 
 for e in errors:
     print("ERROR:", e)

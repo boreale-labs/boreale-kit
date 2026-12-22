@@ -175,12 +175,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
-      # main may follow a commit of Aurore; a release pull request (release-please's
-      # branch or a `chore(main): release` title) must follow a vX.Y.Z tag, so the
-      # version can be tried before it merges.
+      # main may follow a commit of Aurore and of boreale-link; a release pull
+      # request (release-please's branch or a `chore(main): release` title) must
+      # follow vX.Y.Z tags, so the versions can be tried before it merges.
       - name: Layer rules
         run: |
-          python3 tools/check_sources.py ${{ !(startsWith(github.head_ref, 'release-please--') || startsWith(github.event.pull_request.title, 'chore(main): release')) && '--allow-unreleased-aurore' || '' }} .
+          python3 tools/check_sources.py ${{ !(startsWith(github.head_ref, 'release-please--') || startsWith(github.event.pull_request.title, 'chore(main): release')) && '--allow-unreleased' || '' }} .
       - name: String catalogs
         run: python3 tools/check_resources.py .
 

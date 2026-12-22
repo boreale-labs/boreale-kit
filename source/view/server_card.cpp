@@ -223,6 +223,9 @@ Outcome outcome_of(Got got, const std::string& server, const std::string& detail
         case Got::NOT_ALLOWED:
             return { "lock", "cadran/amber", "cadran/amber_surf", kit_text::str("account/not_allowed"),
                      kit_text::str("account/not_allowed_text"), "" };
+        case Got::NOT_OFFERED:
+            return { "server", "cadran/amber", "cadran/amber_surf", kit_text::str("account/not_offered"),
+                     kit_text::str("account/not_offered_text"), "" };
         default: break;
     }
     return { "alert", "cadran/coral", "cadran/coral_soft", kit_text::str("account/failed"), "", detail };

@@ -69,7 +69,7 @@ void ServerMessagesActivity::refresh()
 {
     if (!s_open) return;
     klog::debug("messages", "told of a new message");
-    s_open->load();
+    s_open->load(true);
 }
 
 void ServerMessagesActivity::onContentAvailable()
@@ -86,9 +86,23 @@ void ServerMessagesActivity::onContentAvailable()
     });
     this->fill(true);
     this->load();
+    if (service.every <= 0) return;
+    look_timer.setPeriod((aurore::Time)service.every * 1000);
+    look_timer.setCallback([this]() {
+        if (ui::has_focus(this) && this->loaded && this->reply.got == Got::OK) this->load(true);
+    });
+    look_timer.start();
 }
 
-void ServerMessagesActivity::load()
+std::string ServerMessagesActivity::focused_message()
+{
+    if (!ui::has_focus(this)) return "";
+    for (aurore::View* v = aurore::Application::getCurrentFocus(); v; v = v->getParent())
+        if (v->getId().starts_with("msg:")) return v->getId().substr(4);
+    return "";
+}
+
+void ServerMessagesActivity::load(bool quiet)
 {
     if (this->loading) {
         this->again = true;
@@ -101,10 +115,10 @@ void ServerMessagesActivity::load()
         this->fill(true);
     }
     klog::debug("messages", "asking for the messages");
-    ui::in_background("Messages", [this, weak = ui::Weak(alive), load = service.load]() {
+    ui::in_background("Messages", [this, weak = ui::Weak(alive), load = service.load, quiet]() {
         server_space::ConversationReply answer = load();
         server_space::sanitize(&answer.conversation);
-        aurore::sync(ui::guarded(weak, [this, answer = std::move(answer)]() {
+        aurore::sync(ui::guarded(weak, [this, answer = std::move(answer), quiet]() {
             this->loading  = false;
             const bool had = this->loaded && this->reply.got == Got::OK;
             if (answer.got == Got::OK)
@@ -113,21 +127,27 @@ void ServerMessagesActivity::load()
             else klog::warn("messages", "messages not read: {}", server_space::name(answer.got));
             if (had && (answer.got == Got::UNREACHABLE || answer.got == Got::FAILED)) {
                 // What is there stays; asked for by hand, the reason is said.
-                ui::refuse(server_card::outcome_of(answer.got, service.server.name, "").title);
+                if (!quiet) ui::refuse(server_card::outcome_of(answer.got, service.server.name, "").title);
             } else {
-                std::string newest;
-                if (had && !this->reply.conversation.messages.empty()) newest = this->reply.conversation.messages.back().id;
-                this->reply  = answer;
-                this->loaded = true;
-                const auto& m = this->reply.conversation.messages;
-                // Nothing new: the person reads, nothing moves under their eyes.
-                const bool moved = !had || m.empty() || m.back().id != newest;
+                const server_space::Conversation before = had ? this->reply.conversation : server_space::Conversation{};
+                if (had) server_space::renew(&this->reply.conversation, answer.conversation);
+                else this->reply = answer;
+                this->reply.got    = answer.got;
+                this->reply.detail = answer.detail;
+                this->loaded       = true;
+                const auto&       m = this->reply.conversation.messages;
+                const std::string newest = before.messages.empty() ? "" : before.messages.back().id;
                 if (!had) this->shown = PAGE;
-                std::string on;
-                if (!moved && ui::has_focus(this))
-                    for (aurore::View* v = aurore::Application::getCurrentFocus(); v; v = v->getParent())
-                        if (v->getId().starts_with("msg:")) on = v->getId().substr(4);
-                this->fill(moved, on);
+                if (!had || answer.got != Got::OK) {
+                    this->fill(true);
+                } else if (this->reply.conversation != before) {
+                    // A new one is shown, but never taken from under the eyes of
+                    // someone who reads an earlier one.
+                    const std::string on = this->focused_message();
+                    const bool        moved = m.empty() || m.back().id != newest;
+                    if (moved && (on.empty() || on == newest)) this->fill(true);
+                    else this->fill(false, on);
+                }
                 if (!m.empty() && m.back().id != this->read_id && server_space::unread(this->reply.conversation) > 0 && service.mark_read) {
                     this->read_id = m.back().id;
                     ui::in_background("Messages read", [id = this->read_id, mark = service.mark_read]() {
@@ -320,6 +340,7 @@ void ServerMessagesActivity::fill_foot()
     if (!this->loaded) return back();
     if (this->reply.got != Got::OK) {
         const bool access = this->reply.got == Got::SIGNED_OUT || this->reply.got == Got::NOT_ALLOWED;
+        if (this->reply.got == Got::NOT_OFFERED) return back();
         if (!access) return add({ "refresh", kit_text::str("signin/retry"), "", [this]() { this->load(); } });
         if (service.sign_in_again) return add({ "key", kit_text::str("account/again"), "", [this]() { this->sign_in_again(); } });
         return back();
@@ -384,6 +405,8 @@ void ServerMessagesActivity::sent(const server_space::SendReply& answer)
         const std::string id = kept.id;
         server_space::add(&this->reply.conversation, std::move(kept));
         const auto& m = this->reply.conversation.messages;
+        // Asked before the server had it: that answer would take it away again.
+        if (this->loading) this->again = true;
         this->fill(true);
         // An answer without the message as it is kept: read again.
         if (std::none_of(m.begin(), m.end(), [&id](const Message& x) { return x.id == id; })) this->load();
@@ -401,6 +424,7 @@ void ServerMessagesActivity::sent(const server_space::SendReply& answer)
         case Sent::UNREACHABLE: this->not_sent = kit_text::str("messages/not_sent_offline"); break;
         case Sent::SIGNED_OUT:  this->not_sent = kit_text::str("messages/not_sent_closed"); break;
         case Sent::NOT_ALLOWED: this->not_sent = kit_text::str("messages/not_sent_right"); break;
+        case Sent::NOT_OFFERED: this->not_sent = kit_text::str("messages/not_sent_off"); break;
         default:                this->not_sent = kit_text::str("messages/not_sent"); break;
     }
     this->fill_foot();

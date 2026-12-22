@@ -84,6 +84,7 @@ Sent sent_of(Got got)
         case Got::UNREACHABLE: return Sent::UNREACHABLE;
         case Got::SIGNED_OUT:  return Sent::SIGNED_OUT;
         case Got::NOT_ALLOWED: return Sent::NOT_ALLOWED;
+        case Got::NOT_OFFERED:
         case Got::FAILED:      break;
     }
     return Sent::FAILED;

@@ -10,9 +10,12 @@
 #include <unistd.h>
 #include <utility>
 
+#include "app_id.h"
+#include "util/klog.hpp"
 #include "util/paths.hpp"
 #include "util/sha256.hpp"
 #include "util/title_id.hpp"
+#include "util/update.hpp"
 
 namespace sysmodule
 {
@@ -53,6 +56,22 @@ std::string value_of(const std::string& text, const std::string& key)
     return "";
 }
 
+// The version.txt beside a module, "" when there is none or when it is about
+// another file than the one of this SHA-256 (put there by hand since, or by an
+// app that knows nothing of this file).
+std::string note_about(const std::string& path, const std::string& sha256)
+{
+    std::string text;
+    return paths::read_file(path, text) && value_of(text, "sha256") == sha256 ? text : "";
+}
+
+// `from` in the place of `to` (the SD card's file system renames over nothing).
+bool move_over(const std::string& from, const std::string& to)
+{
+    std::remove(to.c_str());
+    return std::rename(from.c_str(), to.c_str()) == 0;
+}
+
 // `what`, with errno's text when it is set.
 std::unexpected<std::string> fail(const std::string& what)
 {
@@ -88,6 +107,10 @@ Bundle bundled(const std::string& bundle_dir, const Module& m)
     b.version = value_of(text, "version");
     b.commit = value_of(text, "commit");
     b.sha256 = value_of(text, "sha256");
+    b.source = value_of(text, "source");
+    b.channel = value_of(text, "channel");
+    if (b.source.empty()) b.source = APP_ID;
+    if (b.channel.empty()) b.channel = CHANNEL_RELEASE;
     b.present = b.sha256.size() == 64;
     return b;
 }
@@ -137,20 +160,54 @@ State state(const std::string& sd_root, const Module& m)
     s.installed = file_sha256(d + "/exefs.nsp", &s.sha256);
     s.at_boot = paths::file_exists(d + "/flags/boot2.flag");
     s.backup = paths::file_exists(d + "/exefs.nsp.bak");
-    std::string text;
-    if (s.installed && paths::read_file(d + "/version.txt", text)) {
-        // Only when it is about the module in place (a file put back by hand
-        // is not that version).
-        if (value_of(text, "sha256") == s.sha256) s.version = value_of(text, "version");
+    if (s.installed) {
+        const std::string note = note_about(d + "/version.txt", s.sha256);
+        s.version = value_of(note, "version");
+        s.source = value_of(note, "source");
+        s.channel = value_of(note, "channel");
     }
     return s;
+}
+
+Bundle previous(const std::string& sd_root, const Module& m)
+{
+    Bundle b;
+    const std::string d = dir(sd_root, m);
+    b.nsp = d + "/exefs.nsp.previous";
+    b.present = file_sha256(b.nsp, &b.sha256);
+    if (!b.present) return b;
+    const std::string note = note_about(d + "/version.txt.previous", b.sha256);
+    b.version = value_of(note, "version");
+    b.commit = value_of(note, "commit");
+    b.source = value_of(note, "source");
+    b.channel = value_of(note, "channel");
+    return b;
+}
+
+bool numbered_by_releases(const std::string& source, const std::string& channel)
+{
+    return source == AGENT_SOURCE && (channel.empty() || channel == CHANNEL_RELEASE);
 }
 
 Offer offer(const State& s, const Bundle& b)
 {
     if (!b.present) return Offer::None;
     if (!s.installed) return Offer::Install;
-    return s.sha256 == b.sha256 ? Offer::None : Offer::Update;
+    if (s.sha256 == b.sha256) return Offer::None;
+    if (!s.channel.empty() && s.channel != CHANNEL_RELEASE) return Offer::None;
+    if (s.source.empty()) return Offer::Update;
+    if (s.source != b.source) return b.source == AGENT_SOURCE ? Offer::Update : Offer::None;
+    const int newer = update::compare_versions(b.version, s.version);
+    if (newer == 0) return b.source == AGENT_SOURCE ? Offer::None : Offer::Update;
+    return newer > 0 ? Offer::Update : Offer::None;
+}
+
+std::string version_txt(const Bundle& b)
+{
+    std::string text = "version=" + b.version + "\ncommit=" + b.commit + "\nsha256=" + b.sha256 + "\n";
+    if (!b.source.empty()) text += "source=" + b.source + "\n";
+    if (!b.channel.empty()) text += "channel=" + b.channel + "\n";
+    return text;
 }
 
 std::string toolbox_json(const Module& m)
@@ -182,7 +239,13 @@ std::expected<Installed, std::string> install(const std::string& sd_root, const 
         return fail("the copy on the SD card does not match");
     }
     const bool first = !paths::file_exists(target);
+    const std::string note = d + "/version.txt", old_note = note + ".bak";
     if (!first) {
+        // What the installed one is goes with it (without: it is only not known any more).
+        std::string text;
+        std::remove(old_note.c_str());
+        if (paths::read_file(note, text) && !paths::atomic_write(old_note, text))
+            klog::warn("sysmodule", "{}: {} not written, the previous version will have no number", m.name, old_note);
         std::remove(old.c_str());   // an older backup: this one is newer
         if (std::rename(target.c_str(), old.c_str()) != 0) {
             std::remove(fresh.c_str());
@@ -195,13 +258,12 @@ std::expected<Installed, std::string> install(const std::string& sd_root, const 
         errno = err;
         return fail("cannot put the module in place");
     }
-    if (!keep_backup) std::remove(old.c_str());
+    if (!keep_backup) confirm(sd_root, m);
     // The module is in place: what the sysmodule managers and the next update
     // read about it follows, its failure said (`warning`), not undoing the install.
     std::string listed_why, noted_why;
     const bool listed = paths::atomic_write(d + "/toolbox.json", toolbox_json(m), &listed_why);
-    const bool noted = paths::atomic_write(
-        d + "/version.txt", "version=" + b.version + "\ncommit=" + b.commit + "\nsha256=" + b.sha256 + "\n", &noted_why);
+    const bool noted = paths::atomic_write(note, version_txt(b), &noted_why);
     Installed done;
     if (!noted) done.warning = "version.txt not written: " + noted_why;
     else if (!listed) done.warning = "toolbox.json not written: " + listed_why;
@@ -213,7 +275,20 @@ std::expected<Installed, std::string> install(const std::string& sd_root, const 
 void confirm(const std::string& sd_root, const Module& m)
 {
     s_seen.clear();
-    std::remove((dir(sd_root, m) + "/exefs.nsp.bak").c_str());
+    const std::string d = dir(sd_root, m), target = d + "/exefs.nsp", old = target + ".bak", old_note = d + "/version.txt.bak";
+    std::string now, before;
+    if (!file_sha256(old, &before)) return;
+    if (file_sha256(target, &now) && now == before)
+        klog::debug("sysmodule", "{}: the same build again, the previous version kept stays", m.name);
+    else if (move_over(old, target + ".previous")) {
+        if (!move_over(old_note, d + "/version.txt.previous"))
+            klog::debug("sysmodule", "{}: the previous version kept has no version.txt", m.name);
+        klog::debug("sysmodule", "{}: previous version kept ({})", m.name, before.substr(0, 12));
+    } else
+        klog::warn("sysmodule", "{}: the previous version could not be kept: {}", m.name, std::strerror(errno));
+    std::remove(old.c_str());
+    std::remove(old_note.c_str());
+    s_seen.clear();
 }
 
 Applied rollback(const std::string& sd_root, const Module& m)
@@ -232,7 +307,9 @@ Applied rollback(const std::string& sd_root, const Module& m)
         return fail("cannot put the previous module back");
     }
     std::remove(failed.c_str());
-    std::remove((d + "/version.txt").c_str());   // its version is not known any more
+    // What it is comes back with it (not known when its version.txt was not kept).
+    if (!move_over(d + "/version.txt.bak", d + "/version.txt"))
+        klog::debug("sysmodule", "{}: put back without its version.txt", m.name);
     return {};
 }
 

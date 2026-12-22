@@ -176,9 +176,26 @@ static void test_update_while_running()
     CHECK(o.end == Step::Done && o.update);
     const State s = state(f.sd, AGENT);
     CHECK(s.sha256 == v2.sha256 && !s.backup && s.version == "1.2.0");
+    CHECK(previous(f.sd, AGENT).version == "1.1.0");   // kept, now that the new one answers
     // Asked to leave, stopped, the new file started: nothing else.
     CHECK(f.left == 1 && f.terminated == 1 && f.launched == 1 && f.started_with == std::vector<std::string>({ "NSP v2" }));
     CHECK(f.history == std::vector<std::string>({ "updated" }) && f.running_now);
+}
+
+// The version kept, put back on purpose: installed like any other copy.
+static void test_back_to_the_previous_one()
+{
+    Fake f;
+    f.sd = fresh("sd");
+    in_place(f, bundle("NSP v1", "1.1.0"), true);
+    CHECK(run(f, bundle("NSP v2", "1.2.0")).end == Step::Done);
+    CHECK(run(f, previous(f.sd, AGENT)).end == Step::Done);
+    CHECK(f.started_with == std::vector<std::string>({ "NSP v2", "NSP v1" }));
+    CHECK(state(f.sd, AGENT).version == "1.1.0" && previous(f.sd, AGENT).version == "1.2.0");
+    // The other one does not answer this time: the one in place stays, and so does the one kept.
+    f.waits = 1000;
+    CHECK(run(f, previous(f.sd, AGENT)).end == Step::RolledBack);
+    CHECK(state(f.sd, AGENT).version == "1.1.0" && previous(f.sd, AGENT).version == "1.2.0");
 }
 
 static void test_slow_to_answer_still_counts()
@@ -287,6 +304,7 @@ int main()
 
     test_first_install();
     test_update_while_running();
+    test_back_to_the_previous_one();
     test_slow_to_answer_still_counts();
     test_new_one_does_not_answer();
     test_first_install_does_not_answer();

@@ -3,9 +3,16 @@
 // module and the shared agent; any Boréale app that carries the agent). Each one
 // lives in atmosphere/contents/<program id>/ (exefs.nsp, flags/boot2.flag to
 // start it at boot, toolbox.json for the sysmodule managers, version.txt); the
-// app carries a copy of each in its romfs and installs, updates (keeping the
-// previous one until the new one is known to start), puts back or removes
-// them. No UI and no console calls: host-tested (tests/sysmodule) on a fake SD
+// app carries a copy of each in its romfs and installs, updates (the previous
+// one goes back when the new one does not start, and is kept beside it when it
+// does), puts back or removes them.
+// version.txt is "key=value" lines: version, commit, sha256 (of the exefs.nsp it
+// is about, nothing in it counts for another file), and since the versions are
+// compared: source, whose numbers `version` follows (AGENT_SOURCE, or the id of
+// the app that built the copy), and channel ("release", "main" or "pr"). A
+// reader skips the keys it does not know. One without a source is from before:
+// its version is known, not whose it is.
+// No UI and no console calls: host-tested (tests/sysmodule) on a fake SD
 // card; starting and stopping a module is the app's (its console service).
 // The app describes its modules (`Module`); the kit knows the shared agent's
 // program id (AGENT_TID).
@@ -23,6 +30,12 @@ namespace sysmodule
 // The shared agent's program id (in the range homebrew sysmodules use).
 inline constexpr uint64_t AGENT_TID = 0x4200000000504741ULL;
 
+// The `source` of an agent numbered by boreale-link's own releases, whichever
+// app installed it.
+inline constexpr const char* AGENT_SOURCE = "boreale-link";
+// The `channel` of a release; any other one is a build picked on purpose.
+inline constexpr const char* CHANNEL_RELEASE = "release";
+
 struct Module
 {
     const char* name;      // "agent": the romfs folder and the app's i18n keys
@@ -33,14 +46,17 @@ struct Module
 
 std::string dir(const std::string& sd_root, const Module& m);     // <root>/atmosphere/contents/<tid>
 
-// The copy the app carries: <bundle_dir>/<name>/exefs.nsp and version.txt
-// ("version=", "commit=", "sha256=" lines).
+// A copy that can be installed: an exefs.nsp and what its version.txt says.
 struct Bundle
 {
     bool        present = false;
     std::string nsp;       // its path
     std::string version, commit, sha256;
+    std::string source, channel;
 };
+// The copy the app carries: <bundle_dir>/<name>/exefs.nsp and version.txt. One
+// that names no source was built by the app, with its version (APP_ID); one that
+// names no channel is a release.
 Bundle bundled(const std::string& bundle_dir, const Module& m);
 
 // What is on the SD card.
@@ -51,16 +67,34 @@ struct State
     bool        backup    = false;   // exefs.nsp.bak: an update not confirmed yet
     std::string sha256;              // of exefs.nsp, "" when not installed
     std::string version;             // from version.txt ("" when installed by hand)
+    std::string source, channel;     // the same ("" too when an app from before them installed it)
 };
 State state(const std::string& sd_root, const Module& m);
+
+// The version the last update replaced (exefs.nsp.previous, version.txt.previous),
+// as a copy to install: the one in place then becomes the previous one. Not
+// present when there is none. Its version, source and channel are "" when they
+// were not known.
+Bundle previous(const std::string& sd_root, const Module& m);
+
+// Whether its version is one of the agent's own releases, so that it compares
+// with another of them.
+bool numbered_by_releases(const std::string& source, const std::string& channel);
 
 // What the screen offers.
 enum class Offer
 {
     None,      // nothing to do (up to date, or not in this build and not installed)
     Install,   // not installed, the app carries it
-    Update,    // installed, another build than the one the app carries
+    Update,    // installed, and the copy the app carries takes its place
 };
+// Versions are compared, not checksums: two of the same source by their number
+// (the app's own build of the same version counts, its number does not tell two
+// builds apart). Never over a build of another channel than the releases, which
+// stays until another is picked, nor over an agent of another source, except
+// that the agent's own releases take over from an app's build. What is on the
+// card without a source (from before, or by hand) is not compared: the carried
+// copy is offered, once, since installing it writes its source.
 Offer offer(const State& s, const Bundle& b);
 
 // Applied, or why not.
@@ -75,27 +109,31 @@ struct Installed
 };
 
 // Copies the bundled module in: exefs.nsp.new (checked against the bundle's
-// SHA-256), the installed one moved to exefs.nsp.bak, the new one in place;
-// toolbox.json and version.txt written; boot2.flag created on a first
-// install (an update keeps the choice). With `keep_backup` the .bak stays
-// until confirm() or rollback() (the agent: until it is seen running).
+// SHA-256), the installed one moved to exefs.nsp.bak (its version.txt copied to
+// version.txt.bak), the new one in place; toolbox.json and version.txt written;
+// boot2.flag created on a first install (an update keeps the choice). With
+// `keep_backup` the .bak stays until confirm() or rollback() (the agent: until
+// it is seen running); without, it is confirmed at once.
 [[nodiscard]] std::expected<Installed, std::string> install(const std::string& sd_root, const Module& m, const Bundle& b,
                                                             bool keep_backup);
-// The new module works: the backup goes.
+// The new module works: the backup becomes the previous version (see previous()),
+// in place of the one kept before; the same build installed again keeps that one.
 void confirm(const std::string& sd_root, const Module& m);
-// Puts exefs.nsp.bak back in place. An error when there is none.
+// Puts exefs.nsp.bak back in place, with its version.txt. An error when there is none.
 [[nodiscard]] Applied rollback(const std::string& sd_root, const Module& m);
 
 [[nodiscard]] Applied set_at_boot(const std::string& sd_root, const Module& m, bool on);
-// Removes the module's whole folder.
+// Removes the module's whole folder, the previous version with it.
 [[nodiscard]] Applied uninstall(const std::string& sd_root, const Module& m);
 
 std::string toolbox_json(const Module& m);
+// The version.txt that goes with a copy (no source or channel line when unknown).
+std::string version_txt(const Bundle& b);
 
 // Updating a module that stays running (the agent), as steps the caller
 // carries out one by one, saying each time whether it went through: asked to
 // stop cleanly, stopped, swapped (the previous one kept), started, seen
-// answering (the agent: a Hello accepted within 10 s), then the backup goes.
+// answering (the agent: a Hello accepted within 10 s), then the backup is kept as the previous version.
 // When the new one does not start or answer, it is stopped, the previous one
 // put back and started again.
 enum class Step

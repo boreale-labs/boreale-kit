@@ -34,6 +34,14 @@ int main()
     CHECK(agent_manage_logic::summarize(state(true, "aa"), bundle(true, "bb")) == Summary::Update);
     CHECK(agent_manage_logic::summarize(state(true, "aa"), bundle(false, "")) == Summary::Installed);
 
+    // A release of the agent on the card: the app's own build is not an update of it.
+    sysmodule::State release = state(true, "aa");
+    release.source = sysmodule::AGENT_SOURCE;
+    sysmodule::Bundle own = bundle(true, "bb");
+    own.source = "kittest";
+    own.version = "1.4.0";
+    CHECK(agent_manage_logic::summarize(release, own) == Summary::Installed);
+
     CHECK(agent_manage_logic::state_key(Summary::Update, false) == "agent/state/update");
     CHECK(agent_manage_logic::state_key(Summary::Installed, true) == "agent/short/installed");
     CHECK(agent_manage_logic::state_key(Summary::NotBundled, false) == "agent/state/not_bundled");

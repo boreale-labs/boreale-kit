@@ -2,8 +2,10 @@
 // carries (a bundle with its version.txt, a damaged one), the state on the
 // card (installed by hand, at boot, a backup pending), what the screen
 // offers, a first install (boot2.flag, toolbox.json, version.txt), an update
-// keeping the previous module until confirmed or put back, the boot switch,
-// removing a module with everything in its folder, and the update's plan.
+// keeping the previous module until confirmed or put back, whose version a
+// module has (`source=`) and which channel it follows (`channel=`), the version
+// kept after an update, what an app from before those lines leaves, the boot
+// switch, removing a module with everything in its folder, and the update's plan.
 #include "check.h"
 #include <cstdio>
 #include <cstdlib>
@@ -12,6 +14,7 @@
 #include <unistd.h>
 #include <vector>
 
+#include "app_id.h"
 #include "util/sysmodule.hpp"
 #include "util/paths.hpp"
 #include "util/sha256.hpp"
@@ -138,7 +141,8 @@ static void test_install_update_rollback()
     // The new one did not start: the previous one goes back.
     CHECK(rollback(sd, m));
     s = state(sd, m);
-    CHECK(s.sha256 == v1.sha256 && !s.backup && s.version.empty());
+    CHECK(s.sha256 == v1.sha256 && !s.backup && s.version == "1.1.0");   // and what it is, with it
+    CHECK(!paths::file_exists(dir(sd, m) + "/version.txt.bak"));
     CHECK(!error_of(rollback(sd, m)).empty());   // nothing left to put back
 
     // Updated again, and confirmed: the backup goes.
@@ -174,6 +178,158 @@ static void test_install_update_rollback()
     CHECK(uninstall(sd, m));
     CHECK(!is_dir(dir(sd, m)) && !state(sd, m).installed);
     CHECK(uninstall(sd, m));   // already gone
+}
+
+// A copy of the agent whose version.txt says `lines` after its SHA-256.
+static Bundle agent_copy(const std::string& content, const std::string& version, const std::string& lines = "")
+{
+    const std::string dir = fresh("copy");
+    put(dir + "/agent/exefs.nsp", content);
+    put(dir + "/agent/version.txt", "version=" + version + "\ncommit=abc1234\nsha256=" + sha(content) + "\n" + lines);
+    return bundled(dir, AGENT);
+}
+
+static const char* const RELEASE = "source=boreale-link\nchannel=release\n";
+
+// A card with `b` installed as this version of the kit does it.
+static std::string card_with(const Bundle& b)
+{
+    const std::string sd = fresh("sd");
+    CHECK(install(sd, AGENT, b, false));
+    return sd;
+}
+
+// The same, as PlayGuard 1.4.0 and 1.5.0 do it: no source, no channel.
+static std::string card_from_before(const std::string& content, const std::string& version)
+{
+    const std::string sd = fresh("sd");
+    put(dir(sd, AGENT) + "/exefs.nsp", content);
+    put(dir(sd, AGENT) + "/version.txt", "version=" + version + "\ncommit=abc1234\nsha256=" + sha(content) + "\n");
+    return sd;
+}
+
+static void test_source_and_channel()
+{
+    // A copy that says nothing was built by the app that carries it.
+    const Bundle own = agent_copy("own", "1.4.0");
+    CHECK(own.source == APP_ID && own.channel == "release");
+    const Bundle release = agent_copy("rel", "0.4.0", RELEASE);
+    CHECK(release.source == AGENT_SOURCE && release.channel == "release");
+
+    // Installed, the card says the same.
+    State s = state(card_with(own), AGENT);
+    CHECK(s.version == "1.4.0" && s.source == APP_ID && s.channel == "release");
+    s = state(card_with(agent_copy("main", "0.4.0-main", "source=boreale-link\nchannel=main\n")), AGENT);
+    CHECK(s.source == AGENT_SOURCE && s.channel == "main");
+
+    // From before: its version is known, not whose it is.
+    s = state(card_from_before("old", "1.4.0"), AGENT);
+    CHECK(s.version == "1.4.0" && s.source.empty() && s.channel.empty());
+
+    // Another file put there by hand since: nothing said of the old one is kept.
+    const std::string sd = card_with(release);
+    put(dir(sd, AGENT) + "/exefs.nsp", "by hand");
+    s = state(sd, AGENT);
+    CHECK(s.version.empty() && s.source.empty() && s.channel.empty());
+}
+
+static void test_offer_by_version()
+{
+    const Bundle r4 = agent_copy("r4", "0.4.0", RELEASE), r5 = agent_copy("r5", "0.5.0", RELEASE);
+    // The releases' numbers: only a newer one is an update.
+    CHECK(offer(state(card_with(r4), AGENT), r5) == Offer::Update);
+    CHECK(offer(state(card_with(r5), AGENT), r4) == Offer::None);
+    CHECK(offer(state(card_with(r4), AGENT), agent_copy("r4 again", "0.4.0", RELEASE)) == Offer::None);
+
+    // The app's own build, whatever its number, never takes a release's place.
+    const Bundle own = agent_copy("own", "1.4.0");
+    CHECK(offer(state(card_with(r4), AGENT), own) == Offer::None);
+    // The other way, the releases' numbers take over.
+    CHECK(offer(state(card_with(own), AGENT), r4) == Offer::Update);
+
+    // Two apps that each build their own do not send it back and forth.
+    const Bundle other = agent_copy("other", "0.0.0", "source=otherapp\n");
+    CHECK(offer(state(card_with(other), AGENT), own) == Offer::None);
+    CHECK(offer(state(card_with(own), AGENT), other) == Offer::None);
+
+    // The same app: a newer version, or another build of the same one, but not an older one.
+    CHECK(offer(state(card_with(own), AGENT), agent_copy("own 2", "1.5.0")) == Offer::Update);
+    CHECK(offer(state(card_with(own), AGENT), agent_copy("own rebuilt", "1.4.0")) == Offer::Update);
+    CHECK(offer(state(card_with(own), AGENT), agent_copy("own 0", "1.3.0")) == Offer::None);
+
+    // From before, or by hand: not compared, offered once; then the card says whose it is.
+    const std::string before = card_from_before("old", "9.9.9");
+    CHECK(offer(state(before, AGENT), r4) == Offer::Update && offer(state(before, AGENT), own) == Offer::Update);
+    CHECK(install(before, AGENT, r4, false));
+    CHECK(offer(state(before, AGENT), r4) == Offer::None && offer(state(before, AGENT), own) == Offer::None);
+
+    // A build of main or of a pull request keeps its channel, against any copy.
+    for (const char* channel : { "main", "pr" }) {
+        const Bundle dev = agent_copy(channel, "0.3.0", "source=boreale-link\nchannel=" + std::string(channel) + "\n");
+        CHECK(offer(state(card_with(dev), AGENT), r5) == Offer::None);
+        CHECK(offer(state(card_with(dev), AGENT), own) == Offer::None);
+    }
+}
+
+static void test_previous_kept()
+{
+    const Bundle v1 = agent_copy("v1", "0.4.0", RELEASE), v2 = agent_copy("v2", "0.5.0", RELEASE);
+    const std::string sd = card_with(v1), d = dir(sd, AGENT);
+    CHECK(!previous(sd, AGENT).present);   // a first install replaces nothing
+
+    // Not until the new one is known to work.
+    CHECK(install(sd, AGENT, v2, true));
+    CHECK(!previous(sd, AGENT).present && state(sd, AGENT).backup);
+    confirm(sd, AGENT);
+    CHECK(!state(sd, AGENT).backup && !paths::file_exists(d + "/version.txt.bak"));
+    CHECK(read(d + "/exefs.nsp.previous") == "v1");
+    Bundle p = previous(sd, AGENT);
+    CHECK(p.present && p.sha256 == v1.sha256 && p.version == "0.4.0" && p.source == AGENT_SOURCE && p.channel == "release");
+
+    // The same build installed again does not push it out.
+    CHECK(install(sd, AGENT, v2, true));
+    confirm(sd, AGENT);
+    CHECK(previous(sd, AGENT).sha256 == v1.sha256 && !state(sd, AGENT).backup);
+
+    // An update that is put back leaves it alone.
+    CHECK(install(sd, AGENT, agent_copy("v3", "0.6.0", RELEASE), true));
+    CHECK(rollback(sd, AGENT));
+    CHECK(state(sd, AGENT).version == "0.5.0" && previous(sd, AGENT).sha256 == v1.sha256);
+
+    // Put back on purpose, as any copy is installed: the two change places.
+    CHECK(install(sd, AGENT, p, true));
+    confirm(sd, AGENT);
+    const State s = state(sd, AGENT);
+    CHECK(s.sha256 == v1.sha256 && s.version == "0.4.0" && s.source == AGENT_SOURCE && s.channel == "release");
+    CHECK(previous(sd, AGENT).sha256 == v2.sha256 && previous(sd, AGENT).version == "0.5.0");
+
+    // One nothing is known of (by hand) is kept too, and still unknown once back.
+    const std::string hand = fresh("sd");
+    put(dir(hand, AGENT) + "/exefs.nsp", "by hand");
+    CHECK(install(hand, AGENT, v1, false));
+    p = previous(hand, AGENT);
+    CHECK(p.present && p.sha256 == sha("by hand") && p.version.empty() && p.source.empty());
+    CHECK(install(hand, AGENT, p, false));
+    CHECK(state(hand, AGENT).sha256 == sha("by hand") && state(hand, AGENT).source.empty());
+
+    // Removing the module removes it.
+    CHECK(uninstall(sd, AGENT));
+    CHECK(!is_dir(d) && !previous(sd, AGENT).present);
+}
+
+// An app from before the new lines updates a card where this kit kept a version:
+// it writes its own exefs.nsp and version.txt and knows nothing of the rest.
+static void test_older_app_on_the_same_card()
+{
+    const Bundle v1 = agent_copy("v1", "0.4.0", RELEASE), v2 = agent_copy("v2", "0.5.0", RELEASE);
+    const std::string sd = card_with(v1), d = dir(sd, AGENT);
+    CHECK(install(sd, AGENT, v2, false));
+    put(d + "/exefs.nsp", "app 1.5.0's");
+    put(d + "/version.txt", "version=1.5.0\ncommit=abc1234\nsha256=" + sha("app 1.5.0's") + "\n");
+    CHECK(state(sd, AGENT).source.empty() && offer(state(sd, AGENT), v2) == Offer::Update);
+    CHECK(previous(sd, AGENT).sha256 == v1.sha256);
+    CHECK(install(sd, AGENT, v2, false));
+    CHECK(previous(sd, AGENT).sha256 == sha("app 1.5.0's") && previous(sd, AGENT).version == "1.5.0");
 }
 
 // Runs the update plan with the steps that fail, and returns the steps taken.
@@ -230,9 +386,13 @@ int main()
     test_table();
     test_bundle_and_state();
     test_install_update_rollback();
+    test_source_and_channel();
+    test_offer_by_version();
+    test_previous_kept();
+    test_older_app_on_the_same_card();
     test_update_plan();
 
     const std::string cleanup = std::string("rm -rf '") + base + "'";
     CHECK(std::system(cleanup.c_str()) == 0);
-    return CHECK_DONE("sysmodule table, bundle, state, install, update, rollback, removal and update plan assertions passed");
+    return CHECK_DONE("sysmodule table, bundle, state, source and channel, offer, install, update, version kept, rollback, removal and update plan assertions passed");
 }

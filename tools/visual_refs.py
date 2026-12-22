@@ -257,6 +257,8 @@ def sheet_rows(before, after, screens, tmp):
 
 
 def cmd_diff(a):
+    if not IM and not shutil.which("convert"):
+        sys.exit("ImageMagick is needed to compare the screens (neither magick nor convert is installed)")
     before_sc = {d for d in os.listdir(a.before) if os.path.isdir(os.path.join(a.before, d))} if os.path.isdir(a.before) else set()
     after_sc = {d for d in os.listdir(a.after) if os.path.isdir(os.path.join(a.after, d))}
     changed, new, gone = [], [], []
@@ -268,7 +270,13 @@ def cmd_diff(a):
         gone += [(sc, x, "gone") for x in sorted(names_b - names_n)]
         if names_b & names_n:
             # The screens both have, compared masked as they are stored.
-            out, rc = visual_check(n, b, "--masked")
+            out, _ = visual_check(n, b, "--masked")
+            # Its status is the same for a changed screen and for a check
+            # that broke off: a screen it says nothing of was not compared.
+            said = set(re.findall(r"^(?:ok  |FAIL) (\S+?):?(?: |$)", out, re.M))
+            unsaid = sorted((names_b & names_n) - said)
+            if unsaid:
+                sys.exit(f"{sc}: not compared: {', '.join(unsaid)}\n{out}")
             changed += [(sc, m.group(1), "changed") for m in re.finditer(r"^FAIL (\S+): \d+ pixels changed", out, re.M)]
     result = {"changed": [f"{sc}/{x}" for sc, x, _ in changed], "new": [f"{sc}/{x}" for sc, x, _ in new],
               "gone": [f"{sc}/{x}" for sc, x, _ in gone], "sheet": ""}

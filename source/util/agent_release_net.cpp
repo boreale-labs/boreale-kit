@@ -37,8 +37,7 @@ std::string sim_body(const std::string& version)
 #endif
 }   // namespace
 
-Check check(int protocol, const std::string& installed_sha, const std::string& installed_version,
-            const std::string& carried_version)
+Check check(int protocol, const sysmodule::State& installed, const sysmodule::Bundle& carried)
 {
     Check r;
     std::string body;
@@ -71,7 +70,7 @@ Check check(int protocol, const std::string& installed_sha, const std::string& i
         r.error = "unexpected boreale-link.json";
         return r;
     }
-    r.verdict = decide(protocol, installed_sha, installed_version, carried_version, r.release);
+    r.verdict = decide(protocol, installed, carried, r.release);
     return r;
 }
 

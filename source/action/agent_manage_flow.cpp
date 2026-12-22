@@ -3,6 +3,7 @@
 
 #include <aurore.hpp>
 #include <memory>
+#include <utility>
 
 #include "action/sysmodule_flow.hpp"
 #include "bl_relay.h"
@@ -182,6 +183,9 @@ Status status()
     s.bundle = sysmodule::bundled(bundle_dir(), module());
     s.running = sysmodule_running(module().tid, nullptr);
     s.summary = agent_manage_logic::summarize(s.state, s.bundle);
+    klog::verbose("agent", "status: card {} (source \"{}\", channel \"{}\"), carried {} (source \"{}\"), {}", s.state.version,
+                  s.state.source, s.state.channel, s.bundle.version, s.bundle.source,
+                  agent_manage_logic::state_key(s.summary, false));
     return s;
 }
 
@@ -268,9 +272,11 @@ void remove(std::function<void()> done)
 void check_release(std::function<void(const agent_release::Check&)> done)
 {
     const Status s = status();
-    const std::string sha = s.state.sha256, installed = s.state.version, carried = s.bundle.version;
-    ui::in_background("agent release", [sha, installed, carried, done]() {
-        const agent_release::Check c = agent_release::check(BL_RELAY_PROTOCOL, sha, installed, carried);
+    ui::in_background("agent release", [installed = s.state, carried = s.bundle, done]() {
+        const agent_release::Check c = agent_release::check(BL_RELAY_PROTOCOL, installed, carried);
+        klog::debug("agent", "release {} (protocol {}) against the card's {} (source \"{}\", channel \"{}\") and the carried {} (source \"{}\"): verdict {}",
+                    c.release.version, c.release.protocol, installed.version, installed.source, installed.channel,
+                    carried.version, carried.source, std::to_underlying(c.verdict));
         aurore::sync([c, done]() {
             if (done) done(c);
         });

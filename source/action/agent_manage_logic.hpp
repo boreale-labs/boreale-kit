@@ -1,5 +1,5 @@
 // agent_manage_logic — what the agent screen says of the shared agent's state
-// (installed or not, the build the app carries, whether they differ), no UI
+// (installed or not, the build the app carries, whether it is an update), no UI
 // and no console call: host-tested (tests/agent_manage_logic).
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
@@ -15,8 +15,8 @@ enum class Summary
 {
     NotBundled,    // not on the card, and this build of the app does not carry it
     NotInstalled,  // not on the card, the app carries it
-    Update,        // on the card, the app carries another build
-    Installed,     // on the card, the same build (or one this app does not carry)
+    Update,        // on the card, the app carries one to put in its place (sysmodule::offer)
+    Installed,     // on the card, nothing to offer over it
 };
 
 Summary summarize(const sysmodule::State& s, const sysmodule::Bundle& b);

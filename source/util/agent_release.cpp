@@ -28,20 +28,30 @@ bool parse_manifest(const std::string& json, Manifest* out)
     });
 }
 
-Verdict decide(int protocol, const std::string& installed_sha, const std::string& installed_version,
-               const std::string& carried_version, const Manifest& release)
+Verdict decide(int protocol, const sysmodule::State& installed, const sysmodule::Bundle& carried, const Manifest& release)
 {
     // The same build is on the card: nothing to do, whatever the versions say.
-    if (!installed_sha.empty() && installed_sha == release.sha256) return Verdict::UpToDate;
-    for (const std::string* have : { &installed_version, &carried_version })
-        if (!have->empty() && update::compare_versions(release.version, *have) <= 0) return Verdict::UpToDate;
-    if (release.protocol != protocol) return Verdict::Incompatible;
-    return Verdict::Newer;
+    if (installed.installed && installed.sha256 == release.sha256) return Verdict::UpToDate;
+    const auto as_new = [&release](const auto& have) {
+        return sysmodule::numbered_by_releases(have.source, have.channel) &&
+               update::compare_versions(release.version, have.version) <= 0;
+    };
+    if (installed.installed && as_new(installed)) return Verdict::UpToDate;
+    // The carried copy counts when the screen offers it.
+    if (carried.present && as_new(carried) && sysmodule::offer(installed, carried) != sysmodule::Offer::None)
+        return Verdict::UpToDate;
+    return release.protocol == protocol ? Verdict::Newer : Verdict::Incompatible;
 }
 
 std::string version_txt(const Manifest& release)
 {
-    return "version=" + release.version + "\ncommit=" + release.kit + "\nsha256=" + release.sha256 + "\n";
+    sysmodule::Bundle b;
+    b.version = release.version;
+    b.commit = release.kit;
+    b.sha256 = release.sha256;
+    b.source = sysmodule::AGENT_SOURCE;
+    b.channel = sysmodule::CHANNEL_RELEASE;
+    return sysmodule::version_txt(b);
 }
 
 std::string manifest_url()

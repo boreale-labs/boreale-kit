@@ -91,6 +91,19 @@ void test_former_id()
     CHECK(again.done == 0 && again.current == 1 && again.text == r.text);
     CHECK(secret_box::reseal("").text.empty() && secret_box::reseal("no box").text == "no box");
 }
+
+// A box shared by our apps, sealed under a name of theirs: any of them opens
+// it, none of their own secrets opens under it.
+void test_shared()
+{
+    const auto box = secret_box::seal_for("boreale", "secret");
+    REQUIRE(box);
+    CHECK(secret_box::open_for("boreale", *box) == std::string("secret"));
+    CHECK(!secret_box::open_for("another", *box) && !secret_box::open(*box));
+    const auto own = secret_box::seal("mine");
+    REQUIRE(own);
+    CHECK(!secret_box::open_for("boreale", *own) && secret_box::open_for(APP_ID, *own) == std::string("mine"));
+}
 }   // namespace
 
 int main()
@@ -98,5 +111,6 @@ int main()
     test_known();
     test_former_id();
     test_console_key();
-    return CHECK_DONE("secret box: known answer, wrong key, changed and cut boxes, the console's key, a former id passed");
+    test_shared();
+    return CHECK_DONE("secret box: known answer, wrong key, changed and cut boxes, the console's key, a former id, a box our apps share passed");
 }

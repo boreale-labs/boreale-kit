@@ -1,0 +1,106 @@
+// A Lantern server read from this console: the address chosen (LAN or WAN),
+// the key pinned at pairing, the handshake, and signing in to it. What is
+// read there is the app's business. The platform gives the transport (libcurl on a PC,
+// mbedTLS on the console), its trust, a random source and a clock.
+// Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#pragma once
+
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include <lantern/lantern.hpp>
+
+#include "lantern_kit/servers.hpp"
+
+namespace lantern_kit
+{
+
+// What the platform provides; `trust` is the one the transport was made with.
+struct Env
+{
+    lantern::Transport&   transport;
+    lantern::ServerTrust& trust;
+    lantern::RandomSource& random;
+    lantern::Clock&       clock;
+    std::string           user_agent;
+    std::string           platform = "switch";
+    std::string           language;   // Accept-Language, "" for none
+    std::vector<std::string> scopes = {};   // the rights asked for when signing in
+    // The https:// address a server of this uid answers at on the local network now ("" when none is
+    // found): asked when the one saved does not answer (a router gave the server another address).
+    // Left empty where nothing can be asked (the simulator, the tests).
+    std::function<std::string(const std::string& uid)> relocate = nullptr;
+};
+
+// Closed: the server no longer takes the token kept here (401: revoked on its
+// side, or expired): the person signs in again.
+enum class Status { Ok, Failed, NotPaired, Closed };
+
+// Whether this answer says that the token sent is no good any more (§ 5.1), as
+// opposed to a request to sign again (a clock or a nonce, § 5.4).
+bool session_closed(const lantern::Error& e);
+
+// An SDK error, for a person: that the session was closed, else plain().
+std::string describe(const lantern::Error& e);
+// Whether it is no answer at all: nothing came back, or a proxy says that the
+// server behind it is away.
+bool no_answer(const lantern::Error& e);
+// "category: detail" of it.
+std::string plain(const lantern::Error& e);
+
+// The address to use: the one set, or in Auto the LAN one when its
+// handshake answers, else the WAN one. "" when there is none.
+std::string choose(const Server& server, Env& env, lantern::CredentialStore& store);
+
+// The credentials kept for the server `client` shook hands with, given to it,
+// then its handshake read again: what it offers this console. `why` says why
+// not: NotPaired when none are kept, Closed when it no longer takes them.
+Status sign_in(lantern::Client& client, lantern::CredentialStore& store, std::string* why);
+
+// A client for `server`, signed in: its address chosen, the key pinned at
+// pairing trusted, its handshake read (the uid must be the paired one) and
+// this console's token loaded (sign_in()). `status` tells why not.
+struct Connected
+{
+    Status                       status = Status::Failed;
+    std::string                  why;
+    bool                         silent = false;   // Failed: no answer, rather than one that says no
+    std::optional<lantern::Client> client;
+    std::string                  endpoint;
+    bool                         on_lan = false;
+    std::string                  name, uid;
+    std::string                  grant_key;   // the handshake's `peers.key` as 64 hex digits, "" when it gives none
+};
+Connected connect(const Server& server, Env& env, lantern::CredentialStore& store);
+
+// A pairing in progress: the code to enter on the server's page, the
+// address to open (a QR code carries `verify_complete`), the key it showed
+// for a person to compare.
+struct Pairing
+{
+    std::unique_ptr<lantern::Client> client;
+    lantern::Pairing                 pairing;
+    std::string                      code, verify, verify_complete, fingerprint;
+    std::string                      uid, name, endpoint;
+    bool                             on_lan = false;
+};
+
+struct PairingAsk
+{
+    std::string device;       // what the server's list calls this console
+    std::string invitation;   // § 5.5, or empty. A secret: never logged, and
+                              // sent only to a key vouched for or given below
+    std::optional<lantern::Digest> key;   // the only key accepted: the one kept, or shown before
+};
+
+// Opens a pairing with the server at `endpoint`. Without `key`, a self-signed
+// LAN server's key is taken and shown, pinned once paired; not for an
+// invitation, which would go to whoever answers.
+lantern::Result<Pairing> begin_pairing(const std::string& endpoint, bool on_lan, const PairingAsk& ask, Env& env);
+// One poll: true once paired (the credentials are in `store`).
+lantern::Result<bool> poll_pairing(Pairing& p, lantern::CredentialStore& store);
+
+}   // namespace lantern_kit

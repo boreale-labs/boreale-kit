@@ -1,0 +1,154 @@
+// Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#include "action/app_backup_flow.hpp"
+
+#if __has_include(<lantern/client.hpp>)   // an app without the SDK compiles this file to nothing
+
+#include <ctime>
+#include <memory>
+#include <utility>
+
+#include <aurore.hpp>
+#include <aurore/cadran/util/text.hpp>
+
+#include "action/lantern_sign_in_flow.hpp"
+#include "activity/app_backups_activity.hpp"
+#include "kit_app.hpp"
+#include "kit_text.hpp"
+#include "lantern_kit/app_backups.hpp"
+#include "lantern_kit/backup_choice.hpp"
+#include "lantern_kit/platform.hpp"
+#include "util/klog.hpp"
+
+namespace app_backup_flow
+{
+namespace
+{
+using app_backup::Opened;
+using app_backup::Sent;
+using lantern_kit::AppBackups;
+using lantern_kit::Parcel;
+
+// What an open screen works with: one task of it runs at a time.
+struct Desk
+{
+    Desk(const lantern_kit::Server& server, App a) : app(std::move(a)), backups(server, app.homebrew, lantern_kit::make_world) {}
+    App                     app;
+    AppBackups              backups;
+    std::unique_ptr<Parcel> waiting;   // its answer was lost: the same bytes next time
+};
+
+std::unique_ptr<Parcel> make(const App& app, std::string* why)
+{
+    Made made;
+    if (!app.make || !app.make(&made, why)) {
+        klog::error("backup", "the backup was not made: {}", *why);
+        return nullptr;
+    }
+    klog::debug("backup", "made: {} bytes", made.content.size());
+    auto parcel     = std::make_unique<Parcel>();
+    parcel->content = std::move(made.content);
+    parcel->print   = std::move(made.print);
+    return parcel;
+}
+}   // namespace
+
+void open(const lantern_kit::Server& server, App app)
+{
+    klog::info("backup", "backups asked for");
+    auto desk = std::make_shared<Desk>(server, std::move(app));
+
+    AppBackupsActivity::Service s;
+    s.server.address = text::short_url(server.wan_url.empty() ? server.lan_url : server.wan_url);
+    s.server.name    = server.name.empty() ? s.server.address : server.name;
+    s.what           = desk->app.what;
+    s.load           = [desk]() { return desk->backups.load(); };
+    s.send           = [desk](std::string* why) {
+        if (!desk->waiting) desk->waiting = make(desk->app, why);
+        if (!desk->waiting) return Sent::FAILED;
+        const lantern_kit::SentReply reply = desk->backups.send(*desk->waiting);
+        *why = reply.detail;
+        if (reply.how != Sent::UNREACHABLE) desk->waiting.reset();
+        return reply.how;
+    };
+    s.restore = [desk](const std::string& id, std::string* why) {
+        const lantern_kit::OpenedReply reply = desk->backups.open(id);
+        *why = reply.detail;
+        if (reply.how != Opened::OK) return reply.how;
+        if (desk->app.restore && desk->app.restore(reply.content, why)) return Opened::OK;
+        klog::error("backup", "the app did not put it back: {}", *why);
+        return Opened::FAILED;
+    };
+    s.erase = [desk](const std::string& id, std::string* why) {
+        const auto reply = desk->backups.erase(id);
+        *why = reply.detail;
+        return reply.got;
+    };
+    s.stop = [desk](bool erase, std::string* why) {
+        desk->waiting.reset();
+        const auto reply = desk->backups.stop(erase);
+        *why = reply.detail;
+        return reply.got;
+    };
+    s.agree       = [desk](std::string* why) { return desk->backups.agree(why); };
+    s.make_key    = [desk](std::string* why) { return desk->backups.make_key(why); };
+    s.phrase      = [desk]() { return desk->backups.phrase(); };
+    s.checked     = [desk](std::string* why) { return desk->backups.checked(why); };
+    s.take_phrase = [desk](const std::string& phrase, const std::string& key_id, std::string* why) {
+        return desk->backups.take_phrase(phrase, key_id, why);
+    };
+    s.sign_in_again = [desk, server]() {
+        lantern_sign_in_flow::start(server, [desk, id = server.id](bool signed_in) {
+            if (!signed_in) return;
+            // As it is now: its uid may be new.
+            const auto all = lantern_kit::load_servers();
+            if (const auto* fresh = lantern_kit::find_server(all, id)) open(*fresh, desk->app);
+        });
+    };
+    s.restored = desk->app.restored;
+    aurore::Application::pushActivity(new AppBackupsActivity(std::move(s)));
+}
+
+app_backup::Offer offer(const lantern_kit::Server& server)
+{
+    if (server.uid.empty()) return app_backup::Offer::NONE;
+    const lantern_kit::SignInWorld world = lantern_kit::make_world();
+    if (!world.problem.empty()) return app_backup::Offer::NONE;
+    auto to = lantern_kit::connect(server, *world.env, *world.store);
+    if (to.status != lantern_kit::Status::Ok) return app_backup::Offer::NONE;
+    const auto found = lantern_kit::offer_of(*to.client);
+    klog::debug("backup", "offer: {}", app_backup::name(found));
+    return found;
+}
+
+std::optional<Sent> send_if_due(const lantern_kit::Server& server, const App& app)
+{
+    const lantern_kit::BackupChoice choice = lantern_kit::load_choice();
+    if (app::read_only() || server.uid.empty() || choice.server != server.uid) {
+        klog::verbose("backup", "of the day: not agreed to for this server");
+        return std::nullopt;
+    }
+    if (lantern_kit::KeyVault().state() != app_backup::Key::READY) {
+        klog::warn("backup", "of the day: no checked key on this console");
+        return std::nullopt;
+    }
+    const int64_t now = (int64_t)std::time(nullptr);
+    if (!app_backup::due(choice.sent, choice.print, now, "")) {
+        klog::verbose("backup", "of the day: sent less than a day ago");
+        return std::nullopt;
+    }
+    std::string why;
+    const auto  parcel = make(app, &why);
+    if (!parcel) return Sent::FAILED;
+    if (!app_backup::due(choice.sent, choice.print, now, parcel->print)) {
+        klog::debug("backup", "of the day: nothing changed");
+        return std::nullopt;
+    }
+    AppBackups backups(server, app.homebrew, lantern_kit::make_world);
+    auto       reply = backups.send(*parcel);
+    if (reply.how == Sent::UNREACHABLE) reply = backups.send(*parcel);   // once more, the same bytes
+    return reply.how;
+}
+
+}   // namespace app_backup_flow
+
+#endif   // the Lantern SDK

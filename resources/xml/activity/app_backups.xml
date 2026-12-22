@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- The app's encrypted backups on a server: how they stand and the list, beside what
+     can be done. Filled by activity/app_backups_activity.cpp. -->
+
+<aurore:AppletFrame
+    iconInterpolation="linear">
+
+    <ScrollView
+        title="@i18n/kit/backup/title"
+        icon="@res/img/app_icon.png"
+        width="auto"
+        height="auto"
+        axis="column"
+        alignItems="stretch"
+        grow="1.0">
+
+        <aurore:Box
+            width="auto"
+            height="auto"
+            axis="column"
+            alignItems="stretch"
+            paddingTop="20"
+            paddingRight="72"
+            paddingBottom="28"
+            paddingLeft="72">
+
+            <aurore:Box id="ab_head" width="auto" height="auto" axis="row" alignItems="center" marginBottom="20"/>
+
+            <aurore:Box width="auto" height="auto" axis="row" alignItems="flexStart">
+                <aurore:Box id="ab_main" width="0" height="auto" grow="1.0" axis="column" alignItems="stretch" marginRight="24"/>
+                <aurore:Box id="ab_side" width="390" height="auto" axis="column" alignItems="stretch"/>
+            </aurore:Box>
+
+        </aurore:Box>
+
+    </ScrollView>
+
+</aurore:AppletFrame>

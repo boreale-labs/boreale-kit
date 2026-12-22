@@ -1,0 +1,65 @@
+// servers — the Lantern servers the user set up, in
+// sd:/config/<app>/servers.json (written whole, atomically): apart from
+// config.json, which "Send a report online" sends. A server is its name,
+// its addresses and its `uid`, learned when it paired; the token, the device
+// key and the pinned server key are in lantern.json (lantern_kit/credential_store),
+// by that uid.
+//
+// to_json / from_json are plain C++ for the host tests; a file that cannot
+// be read keeps nothing of it (the next save writes what the app has).
+// A file of another schema is read as none and never written over; the
+// keys a server has that this build does not know are written back.
+// Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#pragma once
+
+#include <string>
+#include <vector>
+
+#include "lantern_kit/server.hpp"
+
+namespace lantern_kit
+{
+
+struct Server
+{
+    std::string id;     // 16 hex digits, made once
+    std::string name;
+    std::string lan_url, wan_url;   // https:// each, one at least
+    Connection  connection = Connection::Auto;
+    std::string uid;    // the server's own (its handshake); "" until it paired
+    std::string kept;   // keys this build does not know, as JSON, written back
+};
+
+constexpr size_t MAX_SERVERS = 16;
+// servers.json's format: one more when a key changes meaning.
+constexpr int SERVERS_SCHEMA = 2;
+
+// `previous`: the file's text before, whose other keys are written back.
+std::string         servers_to_json(const std::vector<Server>& servers, const std::string& previous = "");
+std::vector<Server> servers_from_json(const std::string& text);
+// Whether servers.json's text is of a schema this build neither reads nor
+// writes over: a newer one, or the first one (Pulka's own, from before
+// Lantern, which Pulka carries over itself before it reads this file).
+bool                servers_foreign(const std::string& text);
+
+std::string         servers_file();
+std::vector<Server> load_servers();
+bool                save_servers(const std::vector<Server>& servers, std::string* why);
+
+// What the servers' own lists call this console ("device" in servers.json):
+// the name the user gave it on the sign-in screen, else "<app> K7QM", made
+// once. Here and not in config.json, which a report sends.
+std::string load_device_name();
+bool        save_device_name(const std::string& name, std::string* why);
+
+// A new server's id: 16 random hex digits.
+std::string new_server_id();
+
+// The server of this id in `servers`, nullptr when there is none.
+const Server* find_server(const std::vector<Server>& servers, const std::string& id);
+
+// What is wrong with a server as set up, for the editor: "" when nothing.
+// Each address https:// (http:// refused: a token goes there), one at least.
+std::string check_server(const Server& s);
+
+}   // namespace lantern_kit

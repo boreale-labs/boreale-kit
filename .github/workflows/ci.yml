@@ -73,8 +73,10 @@ jobs:
             switch:
               - '.github/workflows/ci.yml'
               - 'source/core/**'
+              - 'source/lantern_kit/**'
               - 'tests/stub/**'
               - 'library/boreale-link'
+              - 'library/lantern-sdk'
             # What changes the CI itself, or every build at once.
             wide:
               - '.github/**'
@@ -157,12 +159,13 @@ jobs:
         run: |
           set -e
           X=library/aurore/library/include/aurore/extern
-          for f in source/activity/*.cpp source/view/*.cpp source/ui/*.cpp source/action/*_flow.cpp source/action/notices.cpp; do
+          for f in source/activity/*.cpp source/view/*.cpp source/ui/*.cpp source/action/*_flow.cpp source/action/notices.cpp source/lantern_kit/*.cpp; do
             ${{ matrix.cxx }} -std=c++23 -fsyntax-only -Wall -Wextra -Wshadow -Wunused-but-set-variable -Werror \
               -DAURORE_RESOURCES='"resources"' \
               -Isource -Itests/stub -Ilibrary/boreale-link/source \
               -isystem library/aurore/library/include -isystem "$X" -isystem "$X/nanovg" \
               -isystem library/aurore/library/lib/extern/yoga \
+              -isystem library/lantern-sdk/cpp/include -isystem library/lantern-sdk/cpp/adapters/curl \
               "$f"
           done
 
@@ -175,8 +178,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
-      # main may follow a commit of Aurore and of boreale-link; a release pull
-      # request (release-please's branch or a `chore(main): release` title) must
+      # main may follow a commit of Aurore, of boreale-link and of the Lantern
+      # SDK; a release pull request (release-please's branch or a
+      # `chore(main): release` title) must
       # follow vX.Y.Z tags, so the versions can be tried before it merges.
       - name: Layer rules
         run: |
@@ -224,6 +228,19 @@ jobs:
               -c "$f" -o "build/switch/$(basename "$f" .c).o"
           done
           ls -l build/switch
+      # The one part of the kit's C++ whose console side is no other platform's:
+      # its transport (mbedTLS), its random bytes and its clock.
+      - name: Compile the Lantern client's side for the Switch
+        run: |
+          set -e
+          for f in source/lantern_kit/*.cpp; do
+            "$DEVKITPRO/devkitA64/bin/aarch64-none-elf-g++" -std=gnu++23 -fsyntax-only -Wall -Wextra -Wshadow -Werror \
+              -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE -D__SWITCH__ \
+              -isystem "$DEVKITPRO/libnx/include" -isystem "$DEVKITPRO/portlibs/switch/include" \
+              -Isource -Itests/stub -Ilibrary/boreale-link/source -isystem library/aurore/library/include \
+              -isystem library/lantern-sdk/cpp/include -isystem library/lantern-sdk/cpp/adapters/mbedtls \
+              "$f"
+          done
 
   # The one required check: red if a job that ran failed or was cancelled, green
   # when the jobs the diff does not touch were skipped.

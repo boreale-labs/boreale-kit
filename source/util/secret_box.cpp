@@ -153,7 +153,9 @@ std::optional<std::string> open_as(const std::string& id, const std::string& box
     return out;
 }
 
-std::optional<std::string> seal(const std::string& secret)
+std::optional<std::string> seal(const std::string& secret) { return seal_for(APP_ID, secret); }
+
+std::optional<std::string> seal_for(const std::string& id, const std::string& secret)
 {
     const auto key = console_key();
     if (!key) return std::nullopt;
@@ -161,7 +163,7 @@ std::optional<std::string> seal(const std::string& secret)
     std::random_device      rd;
     for (auto& b : nonce)
         b = (uint8_t)rd();
-    return seal(secret, *key, nonce);
+    return seal_as(id, secret, *key, nonce);
 }
 
 std::optional<std::string> open(const std::string& box)
@@ -170,6 +172,13 @@ std::optional<std::string> open(const std::string& box)
     if (!key) return std::nullopt;
     if (auto secret = open(box, *key)) return secret;
     return open_former(box, *key);
+}
+
+std::optional<std::string> open_for(const std::string& id, const std::string& box)
+{
+    const auto key = console_key();
+    if (!key) return std::nullopt;
+    return open_as(id, box, *key);
 }
 
 void add_former_id(const std::string& id)

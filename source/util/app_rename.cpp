@@ -68,6 +68,12 @@ class Carrier
     Carrier(const Plan& plan, Report& report)
         : plan_(plan), r_(report), from_(paths::data_dir_of(plan.from)), to_(paths::data_dir_of(APP_ID))
     {
+        // Named twice, by the kit and by the app: the later one, the app's.
+        for (const Item& item : plan.items) {
+            const auto same = std::ranges::find(items_, item.name, &Item::name);
+            if (same == items_.end()) items_.push_back(item);
+            else *same = item;
+        }
     }
 
     void run()
@@ -155,7 +161,7 @@ class Carrier
         std::set<std::string> there;
         for (const std::string& n : entries(from_)) there.insert(lower(n));
         std::vector<const Item*> found;
-        for (const Item& item : plan_.items) {
+        for (const Item& item : items_) {
             const std::string top = lower(item.name.substr(0, item.name.find('/')));
             if (!there.contains(top) && !there.contains(top + ".tmp")) continue;
             std::string at = from_ + "/" + item.name;
@@ -271,7 +277,7 @@ class Carrier
 
     void remove_empty()
     {
-        for (const Item& item : plan_.items)
+        for (const Item& item : items_)
             if (item.name.find('/') != std::string::npos) remove_parents(from_, item.name);
         // rmdir takes an empty folder only: whatever is left keeps it.
         if (rmdir(from_.c_str()) == 0)
@@ -281,6 +287,7 @@ class Carrier
     }
 
     const Plan&       plan_;
+    std::vector<Item> items_;
     Report&           r_;
     const std::string from_, to_;
 };
@@ -336,6 +343,11 @@ std::vector<Item> kit_items()
               return stat(path.c_str(), &st) == 0 && st.st_size == 16;
           } },
         { "github_token", Kind::File, true, is_secret_file },
+        // The Lantern servers signed in to, their accesses, and the one the
+        // app's backups go to (lantern_kit).
+        { "servers.json", Kind::File, true, json_with({ "schema" }) },
+        { "lantern.json", Kind::File, true, json_with({ "servers" }) },
+        { "backups.json", Kind::File, false, json_with({ "schema", "server" }) },
         { "migrations.json", Kind::File, true, json_with({ "level", "version" }) },
         { "previous_build.json", Kind::File, false, json_with({ "label" }) },
         { "boot_check.json", Kind::File, false, json_with({ "label", "starts" }) },

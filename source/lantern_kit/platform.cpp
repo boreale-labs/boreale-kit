@@ -1,0 +1,132 @@
+// Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#if __has_include(<lantern/client.hpp>)   // an app without the SDK compiles this file to nothing
+
+#include "lantern_kit/platform.hpp"
+
+#include <algorithm>
+
+#include "lantern_kit/discovery.hpp"
+#include "lantern_kit/system.hpp"
+#include "lantern_kit/servers.hpp"
+#include "lantern_kit/sign_in_attempt.hpp"
+#include "util/klog.hpp"
+#include "util/paths.hpp"
+#include "app_id.h"
+#include "kit_app.hpp"
+
+#if defined(__SWITCH__)
+#include <mbedtls_transport.hpp>
+#elif !defined(__EMSCRIPTEN__)
+#include <curl_transport.hpp>
+#endif
+
+namespace lantern_kit
+{
+namespace
+{
+// A browser has no sockets to reach a server with.
+struct NoNetwork final : lantern::Transport
+{
+    lantern::Result<void> send(const lantern::Request&, lantern::ResponseHandler&) override
+    {
+        return lantern::fail(lantern::Category::transport, "no connection to a server from a browser");
+    }
+};
+
+#if !defined(__EMSCRIPTEN__)
+// The address a server of this uid answers at on the network now, asked by broadcast (discovery.hpp);
+// kept as the server's LAN address, so the next start does not ask again. "" when nothing answers.
+std::string relocate_by_uid(const std::string& uid)
+{
+    klog::debug("lantern", "relocate: asking the network for a known server");
+    auto socket = BroadcastSocket::open();
+    if (!socket) {
+        klog::warn("lantern", "relocate: no UDP socket");
+        return "";
+    }
+    for (const Found& f : discover(*socket, directed_broadcast().value_or(""))) {
+        if (f.uid != uid) continue;
+        std::vector<Server> all = load_servers();
+        bool                         changed = false;
+        for (Server& s : all) {
+            if (s.uid == uid && s.lan_url != f.url) {
+                s.lan_url = f.url;
+                changed   = true;
+            }
+        }
+        std::string why;
+        if (changed) (void)save_servers(all, &why);   // not kept: it is asked again next time
+        klog::info("lantern", "relocate: server found again on the network (address changed: {})", changed);
+        return f.url;
+    }
+    klog::debug("lantern", "relocate: the server did not answer");
+    return "";
+}
+#endif
+
+SimHooks s_sim;
+Setup    s_setup;
+}   // namespace
+
+void set_up(Setup setup) { s_setup = std::move(setup); }
+
+std::vector<std::string> scopes()
+{
+    std::vector<std::string> all = s_setup.scopes;
+    for (const char* mine : { "account", "app_backups" })
+        if (std::ranges::find(all, mine) == all.end()) all.emplace_back(mine);
+    return all;
+}
+
+void set_sim(SimHooks hooks) { s_sim = std::move(hooks); }
+
+std::string user_agent() { return std::string(APP_NAME "/") + app::version(); }
+
+Platform::Platform()
+{
+    if (s_sim.transport) {
+        klog::debug("lantern", "platform: simulator transport");
+        transport_ = s_sim.transport(trust_);
+        if (s_sim.store) sim_store_ = s_sim.store();
+        env_ = std::make_unique<Env>(Env{ *transport_, trust_, random_, clock_, user_agent(), "switch", "", scopes() });
+        return;
+    }
+#if defined(__SWITCH__)
+    if (!paths::read_file(s_setup.authorities, ca_)) problem_ = "the certificate authorities cannot be read";
+    lantern::mbedtls::Options options;
+    options.random = &random_;
+    options.trust  = &trust_;
+    options.ca_pem = ca_;
+    auto made      = lantern::mbedtls::MbedTlsTransport::create(options);
+    if (made) transport_ = std::make_unique<lantern::mbedtls::MbedTlsTransport>(std::move(*made));
+    else problem_ = std::string(made.error().detail());
+#elif defined(__EMSCRIPTEN__)
+    transport_ = std::make_unique<NoNetwork>();
+#else
+    lantern::curl::Options options;
+    options.trust = &trust_;
+    auto made     = lantern::curl::CurlTransport::create(options);
+    if (made) transport_ = std::make_unique<lantern::curl::CurlTransport>(std::move(*made));
+    else problem_ = std::string(made.error().detail());
+#endif
+    if (!transport_) {
+        klog::warn("lantern", "platform: no transport, network off ({})", problem_.empty() ? "unknown" : problem_);
+        transport_ = std::make_unique<NoNetwork>();
+    } else {
+        klog::debug("lantern", "platform: transport ready");
+    }
+    env_ = std::make_unique<Env>(Env{ *transport_, trust_, random_, clock_, user_agent(), "switch", "", scopes() });
+#if !defined(__EMSCRIPTEN__)
+    env_->relocate = relocate_by_uid;
+#endif
+}
+
+SignInWorld make_world()
+{
+    auto platform = std::make_shared<Platform>();
+    return { platform, &platform->env(), &platform->store(), platform->problem() };
+}
+
+}   // namespace lantern_kit
+
+#endif   // the Lantern SDK

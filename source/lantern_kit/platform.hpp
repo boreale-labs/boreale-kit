@@ -1,0 +1,77 @@
+// The Lantern client's world on this platform: its transport (libcurl on a
+// PC, mbedTLS over the console's sockets on the Switch, none in a browser),
+// the trust that transport applies, random bytes, the time, and the
+// credentials on the SD card. One per operation: it holds a connection
+// and the key it saw, and is not shared between threads.
+// Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#pragma once
+
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "lantern_kit/credential_store.hpp"
+#include "lantern_kit/session.hpp"
+#include "lantern_kit/system.hpp"
+
+namespace lantern_kit
+{
+
+// The simulators' demo (sim/sim_lantern): in their place, a transport that
+// answers for the demo server (its key looked at by the trust, as a real one has
+// it) and the credentials of its pairing. Set at the
+// simulator's start; never on a console.
+struct SimHooks
+{
+    std::function<std::unique_ptr<lantern::Transport>(lantern::ServerTrust&)> transport;
+    std::function<std::unique_ptr<lantern::CredentialStore>()> store;
+};
+void set_sim(SimHooks hooks);
+
+// What the app says of itself, once at start-up and before any thread.
+struct Setup
+{
+    // The rights it asks for when it signs in ("library", "saves"). Those of
+    // the kit's own screens are always added: `account`, whose document says
+    // what signing in again would give, and `app_backups`. A server ignores
+    // the ones it does not know.
+    std::vector<std::string> scopes;
+    // The console's certificate authorities (PEM): the app ships the file.
+    std::string authorities = "romfs:/data/ca-bundle.pem";
+};
+void                     set_up(Setup setup);
+std::vector<std::string> scopes();
+
+class Platform
+{
+  public:
+    Platform();
+    Platform(const Platform&)            = delete;
+    Platform& operator=(const Platform&) = delete;
+
+    Env&                      env() { return *env_; }
+    lantern::CredentialStore& store() { return sim_store_ ? *sim_store_ : store_; }
+    // Why the transport could not be made ("" when it was).
+    const std::string& problem() const { return problem_; }
+
+  private:
+    lantern::ServerTrust               trust_;
+    SystemRandom                       random_;
+    SystemClock                        clock_;
+    FileCredentialStore                store_;
+    std::unique_ptr<lantern::CredentialStore> sim_store_;
+    std::string                        ca_;   // the Switch's authorities (PEM)
+    std::unique_ptr<lantern::Transport> transport_;
+    std::unique_ptr<Env>               env_;
+    std::string                        problem_;
+};
+
+// A Platform of its own for one attempt or one call.
+struct SignInWorld;
+SignInWorld make_world();
+
+// "<app>/<version>", as the client names itself to servers.
+std::string user_agent();
+
+}   // namespace lantern_kit

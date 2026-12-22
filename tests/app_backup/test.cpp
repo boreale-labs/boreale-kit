@@ -1,0 +1,80 @@
+// source/util/app_backup.cpp: what the backups' screen is given put in order,
+// the step that comes before the first one, and when the next one is due.
+// Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#include "check.h"
+#include "util/app_backup.hpp"
+
+using namespace app_backup;
+
+namespace
+{
+Entry entry(const char* id, const char* device, int64_t created, bool here = false)
+{
+    Entry e;
+    e.id = id;
+    e.device = e.device_id = device;
+    e.created = created;
+    e.here = here;
+    return e;
+}
+
+void test_shown()
+{
+    CHECK(shown(Offer::OPEN) && shown(Offer::CLOSED) && shown(Offer::PAIR_AGAIN));
+    CHECK(!shown(Offer::NONE) && !shown(Offer::OLD_ACCESS));   // never offered on a guess
+}
+
+void test_sanitize()
+{
+    State s;
+    s.entries = { entry("a", "den", 100), entry("", "den", 900), entry("b", "attic", 300), entry("c", "den", 400),
+                  entry("d", "here", 50, true), entry("e", "here", -5, true) };
+    s.entries[2].device = "Attic\n\x1b[31m console";
+    sanitize(&s);
+    std::string order;
+    for (const Entry& e : s.entries) order += e.id;
+    CHECK(order == "decab");   // this console's first, then by each console's newest
+    CHECK(s.entries[1].created == 0 && !s.more);
+    CHECK(s.entries[4].device.find('\n') == std::string::npos && s.entries[4].device.find('\x1b') == std::string::npos);
+
+    State many;
+    for (size_t i = 0; i < MAX_ENTRIES + 5; i++) many.entries.push_back(entry(std::to_string(i).c_str(), "den", (int64_t)i));
+    sanitize(&many);
+    CHECK(many.entries.size() == MAX_ENTRIES && many.more && many.entries[0].created == (int64_t)MAX_ENTRIES + 4);
+}
+
+void test_first_step()
+{
+    State s;
+    CHECK(first_step(s) == First::NEW_KEY);
+    s.entries = { entry("a", "den", 1) };
+    CHECK(first_step(s) == First::PHRASE);   // the phrase that opens it, before another key is made
+    s.key = Key::UNREADABLE;
+    CHECK(first_step(s) == First::PHRASE);
+    s.key = Key::UNCHECKED;
+    CHECK(first_step(s) == First::CHECK);
+    s.key = Key::READY;
+    CHECK(first_step(s) == First::NOTHING);
+    s.key = Key::NEWER;
+    CHECK(first_step(s) == First::STOP);
+}
+
+void test_due()
+{
+    constexpr int64_t DAY = 24 * 3600, NOW = 1'800'000'000;
+    CHECK(due(0, "", NOW, "x"));
+    CHECK(!due(NOW - 2 * DAY, "x", NOW, "x"));   // nothing changed
+    CHECK(due(NOW - DAY, "x", NOW, "y") && !due(NOW - DAY + 1, "x", NOW, "y"));   // once a day
+    CHECK(due(NOW - DAY, "", NOW, ""));   // an app that cannot tell
+    CHECK(due(NOW + 1, "x", NOW, "y"));   // a clock set back
+}
+}   // namespace
+
+int main()
+{
+    test_shown();
+    test_sanitize();
+    test_first_step();
+    test_due();
+    return CHECK_DONE("app backup: what is shown, the list's order and bounds, the first step, when one is due passed");
+}

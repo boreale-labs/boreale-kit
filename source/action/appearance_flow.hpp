@@ -2,6 +2,9 @@
 // saved choice (util/look_extra, util/appearance) to Aurore as the
 // user's profile. The app calls apply(false) after it has read its settings
 // and before Application::init; the picker calls apply(true) after a change.
+// Needs an Aurore whose default profile is "boreale" (checked at build time).
+// Simulator: <APP>_SIM_NATIVE_PROFILE=switch gives it the console's profile
+// as the system's, in place of the desktop's.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
@@ -11,15 +14,17 @@
 namespace appearance_flow
 {
 
-// The choices offered here: "aurore" always, "native" when the system has a
-// profile (Application::getSystemProfile()). One alone: the row is not shown.
+// The choices offered here, once Aurore runs (appearance::choices). One alone:
+// the row is not shown.
 std::vector<std::string> choices();
 
-// Application::setUserProfile for the saved choice; `live`: Aurore is running,
-// so the profile is chosen again at once (Application::refreshProfile()).
+// Application::setUserProfile for the saved choice. Before Aurore runs, the
+// system is not known yet: "native" is then settled as the window is made,
+// before the first screen. `live`: Aurore is running, so the profile is chosen
+// again at once and the screens are built again (as for the language).
 void apply(bool live);
 
-// The text of a choice for the picker ("Boréale", "Native: Windows").
+// The text of a choice for the picker ("Boréale", "Native: Switch").
 std::string label(const std::string& choice);
 
 }   // namespace appearance_flow

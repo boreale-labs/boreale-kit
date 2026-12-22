@@ -86,18 +86,15 @@ void Rows::add_look(aurore::Box* column)
             again();
         }, true, {}, icons);
     });
-    // Appearance: the app's own look or the system's profile (action/appearance_flow);
-    // only where Aurore has a profile for the system, so never on a console.
+    // Appearance: the app's own look, or another profile Aurore has: large
+    // tiles, the system's (action/appearance_flow).
     const auto choices = appearance_flow::choices();
     if (choices.size() > 1)
     {
         this->appearance = picker(column, ID_APPEARANCE, kit_text::str("prefs/appearance"), [again, choices]() {
             std::vector<std::string> labels;
             for (const auto& c : choices) labels.push_back(appearance_flow::label(c));
-            int current = 0;
-            const std::string saved = appearance::normalize(look_extra::appearance(kit_settings::get().look));
-            for (size_t i = 0; i < choices.size(); i++)
-                if (choices[i] == saved) current = static_cast<int>(i);
+            const int current = static_cast<int>(appearance::selected(look_extra::appearance(kit_settings::get().look), choices));
             ui::pick(kit_text::str("prefs/appearance"), labels, current, [again, choices](int i) {
                 if (!look_extra::set_appearance(kit_settings::get().look, choices[i])) return;
                 appearance_flow::apply(true);
@@ -106,7 +103,7 @@ void Rows::add_look(aurore::Box* column)
             });
         });
     }
-    else klog::debug("prefs", "appearance: the system has no profile of its own, row not shown");
+    else klog::debug("prefs", "appearance: Aurore has no other profile for this system, row not shown");
     // The language, theme, text size and effects shared with the other Boréale
     // homebrews: turned on, the app's become theirs at its next start.
     this->look_shared = toggle(column, ID_LOOK, kit_text::str("prefs/look_shared"),
@@ -180,7 +177,10 @@ void Rows::refresh()
     if (this->palette) this->palette->setDetailText(ui::palette_name());
     if (this->text_size) this->text_size->setDetailText(ui::text_size_name(true));
     if (this->effects) this->effects->setDetailText(kit_text::str(std::string("prefs/effects_values/") + ui::EFFECTS[effects_index(cfg.look.effects)]));
-    if (this->appearance) this->appearance->setDetailText(appearance_flow::label(appearance::normalize(look_extra::appearance(cfg.look))));
+    if (this->appearance) {
+        const auto offered = appearance_flow::choices();
+        this->appearance->setDetailText(appearance_flow::label(offered[appearance::selected(look_extra::appearance(cfg.look), offered)]));
+    }
     if (this->look_shared && this->hooks.look_shared) this->look_shared->setOn(this->hooks.look_shared(), false);
     if (this->intro && this->hooks.intro) this->intro->setOn(this->hooks.intro(), false);
     if (this->festive) this->festive->setOn(look_extra::festive(cfg.look), false);

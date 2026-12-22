@@ -578,11 +578,13 @@
             "ios": "iOS",
             "kde": "KDE Plasma",
             "macos": "macOS",
+            "switch": "Switch",
             "web": "Web",
             "windows": "Windows"
         },
         "appearance_values": {
-            "aurore": "Boréale",
+            "boreale": "Boréale",
+            "mosaique": "马赛克",
             "native": "原生：{2}"
         },
         "controller_led": "手柄指示灯（HOME 键）",

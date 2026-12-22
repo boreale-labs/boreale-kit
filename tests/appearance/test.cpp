@@ -1,9 +1,11 @@
-// Host tests for source/util/appearance.cpp: the choices offered, the saved
-// value read back, the profile handed to Aurore (the neutral one forced, the
-// system's for "native", none on a console), and the journal's levels.
+// Host tests for source/util/appearance.cpp: the choices offered (only the
+// profiles Aurore has), the saved value read back, the profile handed to
+// Aurore (the system's for "native"), and the journal's levels.
 #include "check.h"
 
+#include <algorithm>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "util/appearance.hpp"
@@ -16,26 +18,44 @@ int main()
 {
     klog::install(sink, 4);   // Verbose
 
-    // Normalizing: a good id is kept, anything else reads as "aurore".
+    // Normalizing: a good id is kept, anything else reads as "boreale".
     CHECK(appearance::normalize("native") == "native");
     CHECK(appearance::normalize("windows") == "windows");
-    CHECK(appearance::normalize("") == "aurore");
-    CHECK(appearance::normalize("Windows") == "aurore");
-    CHECK(appearance::normalize("a b") == "aurore");
-    CHECK(appearance::normalize(std::string(33, 'a')) == "aurore");
+    CHECK(appearance::normalize("") == "boreale");
+    CHECK(appearance::normalize("Windows") == "boreale");
+    CHECK(appearance::normalize("a b") == "boreale");
+    CHECK(appearance::normalize(std::string(33, 'a')) == "boreale");
     CHECK(appearance::normalize(std::string(32, 'a')) == std::string(32, 'a'));
 
-    // Choices: "native" only where the system has a profile.
-    CHECK((appearance::choices("") == std::vector<std::string>{ "aurore" }));
-    CHECK((appearance::choices("gnome") == std::vector<std::string>{ "aurore", "native" }));
+    // The system's profile: a desktop's, else a console's; the neutral one is none.
+    CHECK(appearance::native_profile("gnome", "aurore") == "gnome");
+    CHECK(appearance::native_profile("", "switch") == "switch");
+    CHECK(appearance::native_profile("", "aurore") == "");
+    CHECK(appearance::native_profile("", "") == "");
+
+    // Choices: only profiles Aurore has.
+    using Ids = std::vector<std::string>;
+    const auto has = [](Ids ids) {
+        return [ids](std::string_view id) { return std::find(ids.begin(), ids.end(), id) != ids.end(); };
+    };
+    CHECK((appearance::choices("", has({ "boreale", "switch" })) == Ids{ "boreale" }));
+    CHECK((appearance::choices("switch", has({ "boreale", "switch" })) == Ids{ "boreale", "native" }));
+    CHECK((appearance::choices("switch", has({ "boreale" })) == Ids{ "boreale" }));
+    CHECK((appearance::choices("switch", has({ "boreale", "mosaique", "switch" })) == Ids{ "boreale", "mosaique", "native" }));
+
+    // The one shown as chosen: "boreale" for one that is not offered.
+    CHECK(appearance::selected("native", { "boreale", "native" }) == 1);
+    CHECK(appearance::selected("mosaique", { "boreale", "native" }) == 0);
+    CHECK(appearance::selected("", { "boreale", "native" }) == 0);
 
     // The profile handed to Aurore.
-    CHECK(appearance::profile_for("aurore", "windows") == "aurore");
-    CHECK(appearance::profile_for("native", "windows") == "windows");
-    CHECK(appearance::profile_for("native", "") == "aurore");
+    CHECK(appearance::profile_for("boreale", "windows") == "boreale");
+    CHECK(appearance::profile_for("native", "switch") == "switch");
+    CHECK(appearance::profile_for("native", "") == "boreale");
+    CHECK(appearance::profile_for("mosaique", "switch") == "mosaique");
     CHECK(appearance::profile_for("macos", "windows") == "macos");
-    CHECK(appearance::profile_for("???", "windows") == "aurore");
-    CHECK(appearance::profile_for("", "") == "aurore");
+    CHECK(appearance::profile_for("???", "windows") == "boreale");
+    CHECK(appearance::profile_for("", "") == "boreale");
 
     // Every level but Error is used (nothing here fails).
     bool v = false, d = false, i = false, w = false;

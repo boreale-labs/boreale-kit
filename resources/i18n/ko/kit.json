@@ -578,11 +578,13 @@
             "ios": "iOS",
             "kde": "KDE Plasma",
             "macos": "macOS",
+            "switch": "Switch",
             "web": "Web",
             "windows": "Windows"
         },
         "appearance_values": {
-            "aurore": "Boréale",
+            "boreale": "Boréale",
+            "mosaique": "모자이크",
             "native": "기본: {2}"
         },
         "controller_led": "컨트롤러 조명(HOME 버튼)",

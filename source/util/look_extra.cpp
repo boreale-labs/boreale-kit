@@ -2,6 +2,7 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "util/look_extra.hpp"
 
+#include "util/appearance.hpp"
 #include "util/json_util.hpp"
 #include "util/klog.hpp"
 
@@ -18,6 +19,9 @@ constexpr const char* APPEARANCE = "kit/appearance";
 // after the first one that writes look_extra.
 constexpr const char* OLD_FESTIVE    = "festive";
 constexpr const char* OLD_APPEARANCE = "appearance";
+// The app's own look under its first name. Remove it, with rename_appearance(),
+// in the second release of PlayGuard after the first one that writes "boreale".
+constexpr const char* OLD_BOREALE = "aurore";
 
 std::string value(const ui::Prefs& look, const char* key, const char* fallback)
 {
@@ -45,6 +49,14 @@ void adopt(const nlohmann::json& config, ui::Prefs& look)
         if (look.extra.try_emplace(APPEARANCE, it->get<std::string>()).second)
             klog::info("prefs", "appearance taken over from config.json: {}", it->get<std::string>());
 }
+
+void rename_appearance(ui::Prefs& look)
+{
+    const auto it = look.extra.find(APPEARANCE);
+    if (it == look.extra.end() || it->second != OLD_BOREALE) return;
+    it->second = appearance::BOREALE;
+    klog::info("prefs", "appearance: {} is now {}", OLD_BOREALE, appearance::BOREALE);
+}
 }   // namespace
 
 void read(const nlohmann::json& config, ui::Prefs& look)
@@ -66,6 +78,7 @@ void read(const nlohmann::json& config, ui::Prefs& look)
             }
     }
     adopt(config, look);
+    rename_appearance(look);
     klog::debug("prefs", "look_extra: {} setting(s)", look.extra.size());
 }
 
@@ -87,7 +100,7 @@ bool festive(const ui::Prefs& look)
 
 std::string appearance(const ui::Prefs& look)
 {
-    return value(look, APPEARANCE, "aurore");
+    return value(look, APPEARANCE, appearance::BOREALE);
 }
 
 bool set_festive(ui::Prefs& look, bool on)

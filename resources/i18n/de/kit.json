@@ -578,11 +578,13 @@
             "ios": "iOS",
             "kde": "KDE Plasma",
             "macos": "macOS",
+            "switch": "Switch",
             "web": "Web",
             "windows": "Windows"
         },
         "appearance_values": {
-            "aurore": "Boréale",
+            "boreale": "Boréale",
+            "mosaique": "Mosaik",
             "native": "Nativ: {2}"
         },
         "controller_led": "Controller-Licht (HOME-Taste)",

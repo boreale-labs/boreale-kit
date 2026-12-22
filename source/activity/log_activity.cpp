@@ -2,21 +2,20 @@
 #include "activity/log_activity.hpp"
 
 #include <algorithm>
-#include <ctime>
-#include <fstream>
 #include <set>
 #include <utility>
 
 #include <aurore/cadran/ui/cadran_list.hpp>
 
+#include "action/export_flow.hpp"
 #include "action/log_prefs_flow.hpp"
 #include "action/upload_flow.hpp"
+#include "app_id.h"
 #include "kit_app.hpp"
 #include "kit_text.hpp"
 #include "ui/app_hooks.hpp"
 #include "ui/ui.hpp"
 #include "util/log_files.hpp"
-#include "util/date.hpp"
 #include "util/log_tail.hpp"
 #include "util/outgoing.hpp"
 #include "util/paths.hpp"
@@ -496,22 +495,19 @@ void LogActivity::export_shown()
     std::string text;
     for (const log_logic::Line& l : this->shown) text += log_logic::render(l) + "\n";
     text = outgoing::clean(text);   // an export is made to be given
-    const auto& hooks = ui::app_hooks::get();
-    if (hooks.export_log) {
-        hooks.export_log(log_logic::with_texts(this->shown, text));
-        return;
-    }
-    // No table export in the app: the lines as the journal writes them.
-    const std::string dir = paths::logs_dir() + "/exports";
-    const std::string stamp = date::local_time(std::time(nullptr), "%Y%m%d-%H%M%S");   // thread-safe localtime_r
-    const std::string path = dir + "/journal-" + stamp + ".txt";
-    std::ofstream out;
-    if (paths::ensure_dir(dir)) out.open(path, std::ios::binary | std::ios::trunc);
-    if (!out || !(out << text).flush()) {
-        ui::error(kit_text::str("log/export_failed"));
-        return;
-    }
-    ui::notify(kit_text::str("log/exported", path));
+    table_export::Table t;
+    t.title    = APP_NAME " — " + kit_text::str("log/title");
+    t.subtitle = ui::now_stamp();
+    t.sheet    = kit_text::str("log/title");
+    t.columns  = {
+        { "when", kit_text::str("log/when"), false },
+        { "level", kit_text::str("log/level"), false },
+        { "module", kit_text::str("log/module"), false },
+        { "text", kit_text::str("log/details"), false },
+    };
+    for (const log_logic::Line& l : log_logic::with_texts(this->shown, text))
+        t.rows.push_back({ l.time, log_logic::level_name(l.level), l.module, l.text });
+    export_flow::choose("export journal", "journal", [t]() { return t; });
 }
 
 void LogActivity::reload()

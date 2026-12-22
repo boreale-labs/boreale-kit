@@ -479,10 +479,9 @@
         "bottom": "跳到最新一行",
         "count": "{2} / {3} 行",
         "counts": "{2} 個錯誤 · {3} 個警告",
+        "details": "詳細資訊",
         "empty": "尚無紀錄。",
         "export": "匯出所顯示的內容",
-        "export_failed": "無法寫入檔案。",
-        "exported": "已儲存到 {2}",
         "following": "跟隨中",
         "keep_files": "保留的舊檔案",
         "level": "顯示等級",
@@ -533,7 +532,8 @@
             "1": "應用程式",
             "2": "應用程式 + 代理"
         },
-        "title": "紀錄"
+        "title": "紀錄",
+        "when": "時間"
     },
     "notices": {
         "installed": "已安裝 {0} {2}",
@@ -839,5 +839,16 @@
         "write_to": "傳給 {2} 的訊息",
         "you": "你",
         "you_from": "你（{2}）"
+    },
+    "export": {
+        "done": "已匯出：{2}",
+        "failed": "無法匯出",
+        "formats": {
+            "0": "CSV（試算表）",
+            "1": "JSON",
+            "2": "XLSX（Excel）",
+            "3": "PDF"
+        },
+        "title": "匯出格式"
     }
 }

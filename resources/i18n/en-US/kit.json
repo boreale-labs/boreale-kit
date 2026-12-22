@@ -479,10 +479,9 @@
         "bottom": "Go to the latest line",
         "count": "{2} of {3} lines",
         "counts": "{2} errors · {3} warnings",
+        "details": "Details",
         "empty": "Nothing logged yet.",
         "export": "Export what is shown",
-        "export_failed": "Could not write the file.",
-        "exported": "Saved to {2}",
         "following": "Following",
         "keep_files": "Older files kept",
         "level": "Level shown",
@@ -533,7 +532,8 @@
             "1": "App",
             "2": "App + agent"
         },
-        "title": "Log"
+        "title": "Log",
+        "when": "When"
     },
     "notices": {
         "installed": "{0} {2} installed",
@@ -839,5 +839,16 @@
         "write_to": "Message to {2}",
         "you": "You",
         "you_from": "You, from {2}"
+    },
+    "export": {
+        "done": "Exported: {2}",
+        "failed": "Could not export",
+        "formats": {
+            "0": "CSV (spreadsheet)",
+            "1": "JSON",
+            "2": "XLSX (Excel)",
+            "3": "PDF"
+        },
+        "title": "Export format"
     }
 }

@@ -479,10 +479,9 @@
         "bottom": "Ir a la última línea",
         "count": "{2} de {3} líneas",
         "counts": "{2} errores · {3} advertencias",
+        "details": "Detalles",
         "empty": "Aún no hay nada registrado.",
         "export": "Exportar lo que se muestra",
-        "export_failed": "No se pudo escribir el archivo.",
-        "exported": "Guardado en {2}",
         "following": "Siguiendo",
         "keep_files": "Archivos anteriores conservados",
         "level": "Nivel mostrado",
@@ -533,7 +532,8 @@
             "1": "App",
             "2": "App + agente"
         },
-        "title": "Registro"
+        "title": "Registro",
+        "when": "Cuándo"
     },
     "notices": {
         "installed": "{0} {2} instalado",
@@ -839,5 +839,16 @@
         "write_to": "Mensaje para {2}",
         "you": "Tú",
         "you_from": "Tú, desde {2}"
+    },
+    "export": {
+        "done": "Exportado: {2}",
+        "failed": "No se pudo exportar",
+        "formats": {
+            "0": "CSV (hoja de cálculo)",
+            "1": "JSON",
+            "2": "XLSX (Excel)",
+            "3": "PDF"
+        },
+        "title": "Formato de exportación"
     }
 }

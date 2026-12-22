@@ -12,6 +12,12 @@ namespace paths
 // sd:/switch/<app>); ./<app>_data on desktop. The folders only one app
 // has are declared by the app, in this namespace, beside these.
 std::string data_dir();
+// The same folder for an app of that id (APP_ID's is data_dir()'s), and the
+// id data_dir() follows, APP_ID until set: an app that changed its name and
+// could not take its files over yet keeps to the earlier folder for one run
+// (util/app_rename.hpp). Set once at start-up, before any thread.
+std::string data_dir_of(const std::string& id);
+void        set_data_id(const std::string& id);
 std::string logs_dir();
 // Inside logs_dir() (util/log_files.hpp): the saved diagnostic reports, one
 // file per crash, one per run (everything logged), one per report sent
@@ -44,7 +50,7 @@ std::string nand_key();
 std::string nand_dir();
 std::string history_file();   // the change history (util/history.hpp), in nand_dir()
 
-// Root of the SD card: "/" on the console; ./<app>_data/sd on desktop,
+// Root of the SD card: "/" on the console; data_dir()/sd on desktop,
 // so the simulated build can be given fake Atmosphère / sys-patch files.
 std::string sd_root();
 

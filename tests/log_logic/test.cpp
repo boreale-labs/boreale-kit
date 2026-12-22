@@ -253,5 +253,18 @@ int main()
     test_render_lines();
     test_merge();
     test_default_view_level();
+    // The lines of an export, their texts changed since they were rendered.
+    {
+        std::vector<Line> lines = { parse("10:00:00.000 W link lost relay.example.org"), parse("a header"), parse("10:00:01 old form") };
+        lines[0].origin = 'A';
+        std::string text = "10:00:00.000 W link lost <broker>\n";
+        text += render(lines[1]) + "\n" + render(lines[2]) + "\n";
+        const std::vector<Line> out = with_texts(lines, text);
+        REQUIRE(out.size() == 3);
+        CHECK(out[0].text == "lost <broker>" && out[0].module == "link" && out[0].level == WARN && out[0].origin == 'A');
+        CHECK(out[1].text == lines[1].text && out[1].time.empty() && out[2].text == "old form" && out[2].time == "10:00:01");
+        CHECK(with_texts(lines, "").at(0).text.empty());   // never the text as it was
+    }
+
     return CHECK_DONE("log_logic parse, text, filter and tail assertions passed");
 }

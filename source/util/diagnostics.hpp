@@ -16,7 +16,8 @@ namespace diagnostic
 // + this run's start-up times + the
 // app's own sections (add_section) + the logs (this run's session file, how
 // the last one ended, memory, SD card, the newest crash files, then the newest one whole) + the last
-// lines logged. Read-only; nothing that names the console's owner.
+// lines logged. Read-only; nothing that names the console's owner or network
+// (outgoing::clean() on the whole text, the app's sections included).
 // Built on the calling thread: the UI's. The slow part of it is timed, step
 // by step, in the report's own timings (util/perf.hpp).
 std::string current_report();

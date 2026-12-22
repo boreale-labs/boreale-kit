@@ -18,6 +18,7 @@
 #include "util/log_files.hpp"
 #include "util/date.hpp"
 #include "util/log_tail.hpp"
+#include "util/outgoing.hpp"
 #include "util/paths.hpp"
 #include "util/perf.hpp"
 #include "util/session_log.hpp"
@@ -492,17 +493,18 @@ void LogActivity::export_shown()
         ui::notify(kit_text::str("log/none_shown"));
         return;
     }
+    std::string text;
+    for (const log_logic::Line& l : this->shown) text += log_logic::render(l) + "\n";
+    text = outgoing::clean(text);   // an export is made to be given
     const auto& hooks = ui::app_hooks::get();
     if (hooks.export_log) {
-        hooks.export_log(this->shown);
+        hooks.export_log(log_logic::with_texts(this->shown, text));
         return;
     }
     // No table export in the app: the lines as the journal writes them.
     const std::string dir = paths::logs_dir() + "/exports";
     const std::string stamp = date::local_time(std::time(nullptr), "%Y%m%d-%H%M%S");   // thread-safe localtime_r
     const std::string path = dir + "/journal-" + stamp + ".txt";
-    std::string text;
-    for (const log_logic::Line& l : this->shown) text += log_logic::render(l) + "\n";
     std::ofstream out;
     if (paths::ensure_dir(dir)) out.open(path, std::ios::binary | std::ios::trunc);
     if (!out || !(out << text).flush()) {

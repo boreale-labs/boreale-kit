@@ -123,6 +123,19 @@ std::string render_lines(const std::vector<Line>& lines, const Filter& f, size_t
     return out;
 }
 
+std::vector<Line> with_texts(std::vector<Line> lines, std::string_view rendered)
+{
+    for (Line& l : lines) {
+        const size_t end = std::min(rendered.find('\n'), rendered.size());
+        const std::string_view now = rendered.substr(0, end);
+        rendered.remove_prefix(std::min(end + 1, rendered.size()));
+        l.text.clear();
+        const std::string start = render(l);
+        l.text = now.substr(now.starts_with(start) ? start.size() : 0);
+    }
+    return lines;
+}
+
 int default_view_level(bool developer)
 {
     return developer ? VERBOSE : INFO;

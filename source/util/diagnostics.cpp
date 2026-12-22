@@ -10,6 +10,7 @@
 #include "kit_app.hpp"
 #include "app_id.h"
 #include "util/log_files.hpp"
+#include "util/outgoing.hpp"
 #include "util/patches.hpp"
 #include "util/package3.hpp"
 #include "util/paths.hpp"
@@ -179,7 +180,9 @@ std::string build_report(const Snapshot& snap)
         recent = session_log::recent();
     }
     out += "\n=== last lines logged (oldest first) ===\n" + (recent.empty() ? std::string("(none)\n") : recent);
-    return out;
+    // The sections and the lines logged may name the console or its network.
+    perf::Timed timed("report: identifiers out");
+    return outgoing::clean(out);
 }
 
 std::string current_report()

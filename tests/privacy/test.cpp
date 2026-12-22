@@ -42,6 +42,30 @@ static void test_ids()
             "D link engine: base home/<id>, client agent, certificate console store, user set");
     becomes("I tab activity: start account '00112233445566778899aabbccddeeff' -> choice 1",
             "I tab activity: start account '<id>' -> choice 1");
+    // The journal of an agent from before it hid them itself, at the Verbose
+    // level: Home Assistant's discovery names the console boreale_<id>
+    // (playguard_<id> at first), and the topics' prefix is the user's.
+    becomes("10:00:00.000 V mqtt publish homeassistant/device/boreale_0a1b2c3d/config: 9120 B, retained",
+            "10:00:00.000 V mqtt publish homeassistant/device/boreale_<id>/config: 9120 B, retained");
+    becomes("V mqtt publish homeassistant/device/playguard_0a1b2c3d/config: 0 B, retained",
+            "V mqtt publish homeassistant/device/playguard_<id>/config: 0 B, retained");
+    becomes("sensor.boreale_0a1b2c3d_playguard_time_left", "sensor.boreale_<id>_playguard_time_left");
+    becomes("V mqtt publish home/0a1b2c3d/system: 512 B, retained", "V mqtt publish home/<id>/system: 512 B, retained");
+    becomes("D mqtt publish to home_kids/0a1b2c3d/playguard/state not encodable (9 B)",
+            "D mqtt publish to home_kids/<id>/playguard/state not encodable (9 B)");
+    becomes("V mqtt message in: home/0a1b2c3d/playguard/limit/set, 3 B, qos 1", "V mqtt message in: home/<id>/playguard/limit/set, 3 B, qos 1");
+    becomes("V mqtt   filter home/0a1b2c3d/playguard/+/set (qos 1)", "V mqtt   filter home/<id>/playguard/+/set (qos 1)");
+    becomes("D link attempt 1: 192.168.1.20:1883, version 5.0, base home/0a1b2c3d",
+            "D link attempt 1: <lan-ip>:1883, version 5.0, base home/<id>");
+    becomes("I sync remote link: cleared the topics under home/0a1b2c3d/ (before boreale)",
+            "I sync remote link: cleared the topics under home/<id>/ (before boreale)");
+    becomes("I sync remote link: the broker refused home/0a1b2c3d/playshelf/+/set",
+            "I sync remote link: the broker refused home/<id>/playshelf/+/set");
+    becomes("filter Boreale/0a1b2c3d/+/set", "filter Boreale/<id>/+/set");
+    // The names it signs in to the broker with, and link.conf's own key.
+    becomes("client bl-0a1b2c3d-link, before pg-0a1b2c3d-agent", "client bl-<id>-link, before pg-<id>-agent");
+    becomes("console_id=0a1b2c3d", "console_id=<id>");
+    becomes("{\"former_id\":\"0a1b2c3d\"}", "{\"former_id\":\"<id>\"}");
     // config.json, on one line per key or on a single one.
     becomes("{\n \"activity_account\": \"00112233445566778899AABBCCDDEEFF\",\n \"theme\": \"dark\"\n}",
             "{\n \"activity_account\": \"<id>\",\n \"theme\": \"dark\"\n}");
@@ -99,6 +123,8 @@ static void test_secrets()
     becomes("{\"password\": \"hunter 2\", \"token\":\"abc\"}", "{\"password\": \"<secret>\", \"token\":\"<secret>\"}");
     becomes("{\"password\": \"a\\\"b\"}", "{\"password\": \"<secret>\"}");
     becomes("list?token=abc123&page=2", "list?token=<secret>&page=2");
+    becomes("{\"mqtt_password\": \"hunter2\", \"github-token\":\"abc\"}", "{\"mqtt_password\": \"<secret>\", \"github-token\":\"<secret>\"}");
+    becomes("list?page=2&shop_token=abc123", "list?page=2&shop_token=<secret>");
     same("{\"password\": \"\", \"pin_lock\": \"changes\", \"token\": null}");
     same("user=set password=set token=none, token: kept, signed out, token forgotten");
 }
@@ -112,6 +138,8 @@ static void test_kept()
     same("now playing 0100000000010000, build 57e91190 of 20261222");
     same("I install writing 00112233445566778899aabbccddeeff.nca (12 bytes)");
     same("logs/sessions/session_20261222_101500.txt");
+    same("GET https://example.org/tree/57e91190/docs, cache/covers/1a2b3c4d.jpg, playguard-57e91190.nro");
+    same("package3 1.12.2 rev 57e91190; publish 57e91190, base 57e91190");
     same("Crashed at 0x7100001234 / é ⏎ …");
 }
 
@@ -124,6 +152,8 @@ static void test_words()
     CHECK(hide("nas nasty dynas nas-2 nas_x (nas)", words) == "<broker> nasty dynas nas-2 nas_x (<broker>)");
     CHECK(hide("mqtt.example.org example.org", words) == "<broker> <server>");   // the longest first
     CHECK(hide("rc 0a1b2c3d", words) == "rc <id>");
+    // An id stands between any two separators, unlike a name.
+    CHECK(hide("home_0a1b2c3d_state x-0a1b2c3d-y 0a1b2c3d4e", words) == "home_<id>_state x-<id>-y 0a1b2c3d4e");
     CHECK(hide("nothing here", words) == "nothing here");
 }
 

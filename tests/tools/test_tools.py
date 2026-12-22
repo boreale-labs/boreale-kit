@@ -330,5 +330,31 @@ class SimulatorAudience(ToolCase):
         self.assertEqual(self.read("out/simulator/index.html"), self.PAGE)
 
 
+class StillEnglish(ToolCase):
+    """check_resources.py on a made-up catalog of its own."""
+
+    def check(self, french, same):
+        texts = {"en-US": {"a": {"run": "Run", "size": "{2}/{3}"}}, "fr": {"a": {"run": french, "size": "{2}/{3}"}}}
+        for lang, catalog in texts.items():
+            self.write(f"resources/i18n/{lang}/kit.json", json.dumps(catalog))
+        self.write("source/a.cpp", 'kit_text::str("a/run"); kit_text::str("a/size"); "a/";')
+        self.write("tools/same_as_english.json", json.dumps(same))
+        return self.run_tool("check_resources.py")[1]
+
+    def test_a_text_left_in_english(self):
+        self.assertIn("fr: a/run is still in English", self.check("Run", {}))
+        self.assertNotIn("a/size", self.check("Run", {}))   # no word in it
+        self.assertNotIn("a/run", self.check("Lancer", {}))
+
+    def test_a_text_said_as_in_english(self):
+        self.assertNotIn("a/run", self.check("Run", {"a/run": ["fr"]}))
+        self.assertNotIn("a/run", self.check("Run", {"a/run": "*"}))
+
+    def test_a_list_out_of_date(self):
+        self.assertIn("fr: a/run is translated", self.check("Lancer", {"a/run": ["fr"]}))
+        self.assertIn("lists a/gone", self.check("Lancer", {"a/gone": "*"}))
+        self.assertIn("names xx", self.check("Run", {"a/run": ["fr", "xx"]}))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -17,7 +17,7 @@ Then a pull request with a conventional title and a scope (`fix(update): …`, `
 | Folder | What it holds |
 |---|---|
 | `source/{util,core,sim,action,activity,view,ui}` | The kit, in layers: a layer only includes the ones below it (`tools/check_sources.py`). The app is seen only through `app_id.h`, `kit_app.hpp`, `kit_settings.hpp`, the `sim_*_set_*` hooks and `ui::app_hooks`. |
-| `resources/i18n/<lang>/kit.json` | The kit's texts, in 15 languages (`tools/check_resources.py` checks the keys, the languages and the arguments). |
+| `resources/i18n/<lang>/kit.json` | The kit's texts, in 15 languages (`tools/check_resources.py` checks the keys, the languages, the arguments, and that no text is left in English). |
 | `tests/<suite>/` | The host tests, one suite per folder; `tests/stub/` holds the app stand-ins. |
 | `tools/` | The kit's checks, and the tools the apps share ([their list](tools/README.md)), tested in `tests/tools/`. The apps' host tests also use `tests/*.h` and `tests/*.hpp`. |
 | `library/aurore`, `library/boreale-link` | Submodules: the interface and the remote link. |
@@ -25,6 +25,6 @@ Then a pull request with a conventional title and a scope (`fix(update): …`, `
 ## Pull requests and releases
 
 - Conventional title with a scope, squash merge: release-please writes the changelog from it.
-- A change that adds or changes text adds the key in all 15 languages.
+- A change that adds or changes text adds the key in all 15 languages, translated: a text left in English fails the check, unless the language really says it that way (`tools/same_as_english.json`).
 - A change to a file or message format keeps its `schema` rule: a field added is kept, a field that changes meaning raises the number, and a reader skips what it does not know.
 - On `main` a submodule may point at a commit of its own `main`; a release pull request (`chore(main): release X.Y.Z`) needs `library/aurore` and `library/boreale-link` on a release tag.

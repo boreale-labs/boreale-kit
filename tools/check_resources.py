@@ -10,7 +10,10 @@ Errors:
 - a language with other keys than en-US;
 - a text that uses other arguments of the call ({2}…) than the en-US text (a
   language may leave out {0}, the app's name, and {1}, its id), or that has an
-  unnumbered placeholder ("{}" or "{:d}": a kit text is always numbered, kit_text.hpp).
+  unnumbered placeholder ("{}" or "{:d}": a kit text is always numbered, kit_text.hpp);
+- a text still in English: identical to en-US, unless tools/same_as_english.json
+  lists it for that language (a name, or a word the language shares with
+  English); and an entry of that list that no longer holds.
 
 Usage: tools/check_resources.py [repo-root]
 """
@@ -22,6 +25,14 @@ import sys
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else "."
 errors = []
+# The texts a language rightly writes as English does: key -> its languages, or
+# "*" for a name that is the same in all of them.
+SAME_AS_ENGLISH_FILE = "tools/same_as_english.json"
+try:
+    same_as_english = json.load(open(f"{ROOT}/{SAME_AS_ENGLISH_FILE}", encoding="utf-8"))
+except (OSError, ValueError) as e:
+    errors.append(f"{SAME_AS_ENGLISH_FILE}: {e}")
+    same_as_english = {}
 
 I18N = f"{ROOT}/resources/i18n"
 langs = sorted(d for d in os.listdir(I18N) if os.path.isfile(f"{I18N}/{d}/kit.json")) if os.path.isdir(I18N) else []
@@ -102,6 +113,26 @@ for lang in langs:
         elif key in en and args(text) != args(en[key]):
             errors.append(f"{lang}: {key} has other arguments than en-US")
 
+# Still in English: a text identical to en-US, unless it is listed as the
+# language's own word or has no word to translate ("{2}/{3}").
+WORD = re.compile(r"[A-Za-z]{2,}")
+for lang in langs:
+    if lang == "en-US":
+        continue
+    for key in sorted(set(en) & set(tables[lang])):
+        allowed = same_as_english.get(key, [])
+        listed = allowed == "*" or lang in allowed
+        if tables[lang][key] != en[key]:
+            if listed:
+                errors.append(f"{lang}: {key} is translated, but {SAME_AS_ENGLISH_FILE} says it reads as in English (remove it there)")
+        elif not listed and WORD.search(HOLE.sub("", en[key])):
+            errors.append(f'{lang}: {key} is still in English ("{en[key]}"): translate it, or list it in '
+                          f"{SAME_AS_ENGLISH_FILE} if {lang} really says it that way")
+for key, allowed in sorted(same_as_english.items()):
+    if key not in en:
+        errors.append(f"{SAME_AS_ENGLISH_FILE} lists {key}, which en-US does not have")
+    for lang in sorted(set(allowed if allowed != "*" else []) - (set(langs) - {"en-US"})):
+        errors.append(f"{SAME_AS_ENGLISH_FILE}: {key} names {lang}, which has no catalog")
 
 for e in errors:
     print("ERROR:", e)

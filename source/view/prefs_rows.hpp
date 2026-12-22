@@ -42,7 +42,7 @@ inline constexpr Icon ICONS[] = { { ID_EFFECTS, "sparkle" }, { ID_APPEARANCE, "p
 // Two switches live in the app's own settings.
 struct Hooks
 {
-    std::function<bool()>     intro;                // show the intro for 2 seconds
+    std::function<bool()>     intro;                // show the intro (LoadingActivity::INTRO_US)
     std::function<void(bool)> set_intro;
     std::function<bool()>     look_shared;          // the look shared with the other homebrews
     std::function<void(bool)> set_look_shared;      // saved with the look (ui::save_prefs)

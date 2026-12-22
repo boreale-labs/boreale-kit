@@ -6,7 +6,6 @@
 #include <utility>
 
 #include <aurore/cadran/ui/cadran_kit.hpp>
-#include <aurore/cadran/ui/cadran_list.hpp>
 #include <aurore/cadran/util/safe_text.hpp>
 #include <aurore/cadran/util/text.hpp>
 
@@ -14,7 +13,9 @@
 #include "ui/haptics.hpp"
 #include "ui/ui.hpp"
 #include "util/klog.hpp"
+#include "view/server_card.hpp"
 
+using server_card::add_label;
 using sign_in::Phase;
 
 namespace
@@ -28,29 +29,6 @@ std::weak_ptr<bool> s_open;   // the screen on, one at a time
 int64_t now()
 {
     return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-}
-
-aurore::Label* add_label(aurore::Box* box, const std::string& text, float size, const char* color, float top = 0)
-{
-    aurore::Label* l = cadran::kit::label(text, size, color);
-    l->setMarginTop(top);
-    box->addView(l);
-    return l;
-}
-
-// `inside` centred in a square of `side` px.
-aurore::Box* badge(aurore::View* inside, float side, float radius, const char* background)
-{
-    auto* box = new aurore::Box(aurore::Axis::ROW);
-    box->setWidth(side);
-    box->setHeight(side);
-    box->setShrink(0);
-    box->setCornerRadius(radius);
-    box->setThemeColor("backgroundColor", background);
-    box->setAlignItems(aurore::AlignItems::CENTER);
-    box->setJustifyContent(aurore::JustifyContent::CENTER);
-    box->addView(inside);
-    return box;
 }
 
 // How an attempt that is settled (or not at its code yet) looks.
@@ -170,23 +148,11 @@ void SignInActivity::update(sign_in::State next)
 
 void SignInActivity::build_head()
 {
+    const server_space::Server server{ .name = service.server, .address = service.address, .provider = service.provider };
     aurore::View* mark = service.icon.empty()
-                             ? (aurore::View*)cadran::kit::display(cadran::upper(sign_in::initial(service.server)), 28, "cadran/teal")
-                             : cadran::kit::icon(service.icon.c_str(), 30, "cadran/teal");
-    head->addView(badge(mark, 60, cadran::kit::RADIUS_ROW, "cadran/teal_soft"));
-
-    auto* names = new aurore::Box(aurore::Axis::COLUMN);
-    names->setWidth(0);
-    names->setGrow(1);
-    names->setMarginLeft(18);
-    aurore::Label* name = cadran::kit::display(service.server, 28);
-    name->setSingleLine(true);
-    names->addView(name);
-    const std::string line = service.provider.empty()  ? service.address == service.server ? "" : service.address
-                             : service.address.empty() ? kit_text::str("signin/provided_by", service.provider)
-                                                       : service.address + " · " + kit_text::str("signin/provided_by", service.provider);
-    if (!line.empty()) add_label(names, line, cadran::kit::TEXT_BODY, "cadran/text2", 4)->setSingleLine(true);
-    head->addView(names);
+                             ? server_card::logo(service.logo, service.server, 60)
+                             : server_card::badge(cadran::kit::icon(service.icon.c_str(), 30, "cadran/teal"), 60, cadran::kit::RADIUS_ROW, "cadran/teal_soft");
+    server_card::fill_head(head, mark, service.server, server_card::provided_by(server));
 }
 
 // The QR code, the address, the code and the server's key: what to do on the
@@ -268,24 +234,14 @@ void SignInActivity::build_outcome()
         default: title = kit_text::str("signin/failed"); break;
     }
 
-    const Look   look = look_of(s.phase);
-    aurore::Box* card = cadran::kit::top_card(false);
-    card->setAlignItems(aurore::AlignItems::CENTER);
-    card->setJustifyContent(aurore::JustifyContent::CENTER);
-    card->setMinHeight(316);   // the card with the QR code's: the screen does not jump
-    card->addView(badge(cadran::kit::icon(look.icon, 30, look.ink), 68, 34, look.ground));
-    const auto centred = [card](const std::string& words, float size, const char* color, float top) {
-        aurore::Label* l = add_label(card, words, size, color, top);
-        l->setHorizontalAlign(aurore::HorizontalAlign::CENTER);
-        l->setAlignSelf(aurore::AlignSelf::STRETCH);
-    };
-    centred(title, cadran::kit::TEXT_TITLE, "cadran/text", 18);
-    if (!text.empty()) centred(text, cadran::kit::TEXT_BODY, "cadran/text2", 12);
+    const Look look = look_of(s.phase);
+    // The card with the QR code's height: the screen does not jump.
+    aurore::Box* card = server_card::outcome({ look.icon, look.ink, look.ground, title, text, "" });
     if (s.phase == Phase::KEY_CHANGED) {
-        if (!s.known_key.empty()) centred(kit_text::str("signin/key_known", s.known_key), cadran::kit::TEXT_BODY, "cadran/text", 14);
-        if (!s.seen_key.empty()) centred(kit_text::str("signin/key_seen", s.seen_key), cadran::kit::TEXT_BODY, "cadran/coral", 4);
+        if (!s.known_key.empty()) server_card::add_centred(card, kit_text::str("signin/key_known", s.known_key), cadran::kit::TEXT_BODY, "cadran/text", 14);
+        if (!s.seen_key.empty()) server_card::add_centred(card, kit_text::str("signin/key_seen", s.seen_key), cadran::kit::TEXT_BODY, "cadran/coral", 4);
     }
-    if (!s.detail.empty()) centred(s.detail, cadran::kit::TEXT_META, "cadran/text3", 12);
+    if (!s.detail.empty()) server_card::add_centred(card, s.detail, cadran::kit::TEXT_META, "cadran/text3", 12);
     body->addView(card);
 }
 
@@ -328,27 +284,8 @@ void SignInActivity::build_side()
 
 void SignInActivity::add_row(const char* icon, const std::string& title, const std::string& text, std::function<void()> act)
 {
-    aurore::Box* row = cadran::kit::card(true, false);
-    row->setAxis(aurore::Axis::ROW);
-    row->setAlignItems(aurore::AlignItems::CENTER);
-    row->setPadding(14, 18, 14, 18);
-    row->setMarginBottom(12);
-    if (icon) row->addView(cadran::kit::icon(icon, 22, "cadran/teal"));
-    auto* words = new aurore::Box(aurore::Axis::COLUMN);
-    words->setAlignItems(aurore::AlignItems::STRETCH);
-    words->setWidth(0);
-    words->setGrow(1);
-    words->setMarginLeft(icon ? 14 : 0);
-    add_label(words, title, cadran::kit::TEXT_LEAD, "cadran/text");
-    if (!text.empty()) add_label(words, text, cadran::kit::TEXT_META, "cadran/text2", 2);
-    row->addView(words);
     // The line may go with what it does (a new state): run once the press is over.
-    row->registerClickAction([this, act = std::move(act)](aurore::View*) {
-        aurore::sync(ui::guarded(this->alive, act));
-        return true;
-    });
-    row->addGestureRecognizer(new aurore::TapGestureRecognizer(row));
-    side->addView(row);
+    side->addView(server_card::action({ icon, title, text, std::move(act) }, this->alive));
 }
 
 void SignInActivity::ask_invitation()

@@ -1,0 +1,463 @@
+// Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#include "activity/server_messages_activity.hpp"
+
+#include <algorithm>
+#include <format>
+#include <utility>
+
+#include <aurore/cadran/ui/cadran_kit.hpp>
+#include <aurore/cadran/ui/cadran_modal.hpp>
+
+#include "core/platform.h"
+#include "kit_text.hpp"
+#include "ui/haptics.hpp"
+#include "ui/ui.hpp"
+#include "util/klog.hpp"
+#include "view/server_card.hpp"
+
+using namespace aurore::literals;
+using server_space::Got;
+using server_space::Message;
+using server_space::Sent;
+
+namespace
+{
+// Built at once, the older ones a press away: each is a handful of views.
+constexpr size_t PAGE = 40;
+// A bubble never taller than the screen: the focus moves from one to the next.
+constexpr int    BUBBLE_LINES = 8;
+constexpr size_t BUBBLE_BYTES = 360;
+constexpr float  BUBBLE_WIDTH = 680;
+// What the console's keyboard takes comfortably, whatever the server allows.
+constexpr size_t KEYBOARD_MAX = 500;
+
+ServerMessagesActivity* s_open = nullptr;   // the last one opened
+
+// A new one for each text: 32 hex digits.
+std::string new_key()
+{
+    unsigned char bytes[16] = {};
+    if (!platform_random(bytes, sizeof(bytes))) klog::warn("messages", "no random bytes for a message's key");
+    std::string out;
+    for (unsigned char b : bytes) out += std::format("{:02x}", b);
+    return out;
+}
+
+std::string head_of(const Message& m)
+{
+    const std::string when = server_card::clock(m.when);
+    std::string       who;
+    if (m.mine) who = m.device.empty() ? kit_text::str("messages/you") : kit_text::str("messages/you_from", m.device);
+    else if (m.everyone) who = m.author.empty() ? kit_text::str("messages/everyone") : kit_text::str("messages/everyone") + " · " + m.author;
+    else who = m.author.empty() ? kit_text::str("messages/server") : m.author;
+    return when.empty() ? who : who + " · " + when;
+}
+}   // namespace
+
+ServerMessagesActivity::ServerMessagesActivity(Service s) : service(std::move(s)), shown(PAGE)
+{
+    server_space::sanitize(&service.server);
+    s_open = this;
+}
+
+ServerMessagesActivity::~ServerMessagesActivity()
+{
+    if (s_open == this) s_open = nullptr;
+}
+
+void ServerMessagesActivity::refresh()
+{
+    if (!s_open) return;
+    klog::debug("messages", "told of a new message");
+    s_open->load();
+}
+
+void ServerMessagesActivity::onContentAvailable()
+{
+    klog::info("messages", "messages opened: writing {}, older {}, removal {}", (bool)service.send, (bool)service.older, (bool)service.remove);
+    server_card::fill_head(head, server_card::logo(service.server.logo, service.server.name, 48), service.server.name, kit_text::str("messages/who_reads"));
+    this->registerAction("hints/back"_i18n, aurore::BUTTON_B, [this](aurore::View*) {
+        this->leave();
+        return true;
+    });
+    this->registerAction("hints/refresh"_i18n, aurore::BUTTON_Y, [this](aurore::View*) {
+        this->load();
+        return true;
+    });
+    this->fill(true);
+    this->load();
+}
+
+void ServerMessagesActivity::load()
+{
+    if (this->loading) {
+        this->again = true;
+        return;
+    }
+    if (!service.load) return;
+    this->loading = true;
+    if (this->loaded && this->reply.got != Got::OK) {
+        this->loaded = false;
+        this->fill(true);
+    }
+    klog::debug("messages", "asking for the messages");
+    ui::in_background("Messages", [this, weak = ui::Weak(alive), load = service.load]() {
+        server_space::ConversationReply answer = load();
+        server_space::sanitize(&answer.conversation);
+        aurore::sync(ui::guarded(weak, [this, answer = std::move(answer)]() {
+            this->loading  = false;
+            const bool had = this->loaded && this->reply.got == Got::OK;
+            if (answer.got == Got::OK)
+                klog::debug("messages", "{} message(s), {} unread, more {}", answer.conversation.messages.size(),
+                            server_space::unread(answer.conversation), answer.conversation.more);
+            else klog::warn("messages", "messages not read: {}", server_space::name(answer.got));
+            if (had && (answer.got == Got::UNREACHABLE || answer.got == Got::FAILED)) {
+                // What is there stays; asked for by hand, the reason is said.
+                ui::refuse(server_card::outcome_of(answer.got, service.server.name, "").title);
+            } else {
+                std::string newest;
+                if (had && !this->reply.conversation.messages.empty()) newest = this->reply.conversation.messages.back().id;
+                this->reply  = answer;
+                this->loaded = true;
+                const auto& m = this->reply.conversation.messages;
+                // Nothing new: the person reads, nothing moves under their eyes.
+                const bool moved = !had || m.empty() || m.back().id != newest;
+                if (!had) this->shown = PAGE;
+                std::string on;
+                if (!moved && ui::has_focus(this))
+                    for (aurore::View* v = aurore::Application::getCurrentFocus(); v; v = v->getParent())
+                        if (v->getId().starts_with("msg:")) on = v->getId().substr(4);
+                this->fill(moved, on);
+                if (!m.empty() && m.back().id != this->read_id && server_space::unread(this->reply.conversation) > 0 && service.mark_read) {
+                    this->read_id = m.back().id;
+                    ui::in_background("Messages read", [id = this->read_id, mark = service.mark_read]() {
+                        if (mark(id)) klog::debug("messages", "said read");
+                        else klog::warn("messages", "could not be said read");
+                    });
+                }
+            }
+            if (std::exchange(this->again, false)) this->load();
+        }));
+    });
+}
+
+void ServerMessagesActivity::load_older()
+{
+    server_space::Conversation& c = this->reply.conversation;
+    if (c.messages.empty()) return;
+    const size_t      hidden = c.messages.size() - std::min(this->shown, c.messages.size());
+    const std::string first = c.messages[hidden].id;
+    if (hidden > 0 || !service.older) {   // here already
+        this->shown += PAGE;
+        return this->fill(false, first);
+    }
+    if (this->loading) return;
+    this->loading = true;
+    klog::debug("messages", "asking for older messages");
+    ui::in_background("Older messages", [this, weak = ui::Weak(alive), older = service.older, first]() {
+        server_space::ConversationReply answer = older(first);
+        aurore::sync(ui::guarded(weak, [this, answer = std::move(answer), first]() {
+            this->loading = false;
+            if (answer.got == Got::OK) {
+                const size_t before = this->reply.conversation.messages.size();
+                server_space::prepend(&this->reply.conversation, answer.conversation);
+                const size_t now = this->reply.conversation.messages.size();
+                if (now == before) this->reply.conversation.more = false;   // else asked for ever
+                klog::debug("messages", "{} older message(s)", now - std::min(before, now));
+                this->shown += PAGE;
+                this->fill(false, first);
+            } else {
+                klog::warn("messages", "older messages not read: {}", server_space::name(answer.got));
+                ui::refuse(server_card::outcome_of(answer.got, service.server.name, "").title);
+            }
+            if (std::exchange(this->again, false)) this->load();
+        }));
+    });
+}
+
+void ServerMessagesActivity::fill(bool to_bottom, const std::string& focus_id)
+{
+    const bool mine = ui::has_focus(this) || !aurore::Application::getCurrentFocus();
+    this->focus_on  = nullptr;
+    ui::batch_layout(list, [this, &focus_id]() {
+        list->clearViews(true);
+        const server_space::Conversation& c = this->reply.conversation;
+        if (!this->loaded || this->reply.got != Got::OK || c.messages.empty()) return this->add_notice();
+        const size_t from = c.messages.size() - std::min(this->shown, c.messages.size());
+        if (from > 0 || (c.more && service.older)) {
+            aurore::Box* row = server_card::action({ "history", kit_text::str("messages/older"), "", [this]() { this->load_older(); } }, this->alive);
+            row->setAlignSelf(aurore::AlignSelf::CENTER);
+            row->setWidth(420);
+            list->addView(row);
+        }
+        for (size_t i = from; i < c.messages.size(); i++) this->add_message(c.messages[i], focus_id);
+        // Up from the line to write goes to the newest one.
+        list->setDefaultFocusedIndex((int)list->getChildren().size() - 1);
+    });
+    this->fill_foot();
+    if (mine) {
+        aurore::View* to = this->focus_on ? this->focus_on : foot->getDefaultFocus();
+        if (!to) to = list->getDefaultFocus();
+        if (to) aurore::Application::giveFocus(to);
+    }
+    if (to_bottom) this->scroll_to_bottom();
+}
+
+void ServerMessagesActivity::scroll_to_bottom()
+{
+    // Once laid out.
+    aurore::sync(ui::guarded(this->alive, [this]() {
+        frame->setContentOffsetY(std::max(0.0f, list->getHeight() - frame->getHeight()), false);
+    }));
+}
+
+// Instead of the messages: loading, none yet, or no answer.
+void ServerMessagesActivity::add_notice()
+{
+    constexpr float HEIGHT = 240;
+    if (!this->loaded) {
+        list->addView(server_card::outcome({ .title = kit_text::str("messages/loading"), .text = "", .detail = "" }, HEIGHT));
+        return;
+    }
+    if (this->reply.got == Got::OK) {
+        const bool writes = service.send && this->reply.conversation.can_write;
+        list->addView(server_card::outcome({ "bell", "cadran/teal", "cadran/teal_soft", kit_text::str("messages/empty"),
+                                             kit_text::str(writes ? "messages/empty_text" : "messages/empty_read_only"), "" }, HEIGHT));
+        return;
+    }
+    list->addView(server_card::outcome(server_card::outcome_of(this->reply.got, service.server.name, this->reply.detail), HEIGHT));
+}
+
+void ServerMessagesActivity::add_message(const Message& m, const std::string& focus_id)
+{
+    auto* block = new aurore::Box(aurore::Axis::COLUMN);
+    block->setAlignItems(aurore::AlignItems::STRETCH);
+    block->setAlignSelf(m.mine ? aurore::AlignSelf::FLEX_END : aurore::AlignSelf::FLEX_START);
+    block->setMaxWidth(BUBBLE_WIDTH);
+    block->setMarginBottom(14);
+
+    auto* line = new aurore::Box(aurore::Axis::ROW);
+    line->setAlignItems(aurore::AlignItems::CENTER);
+    line->setJustifyContent(m.mine ? aurore::JustifyContent::FLEX_END : aurore::JustifyContent::FLEX_START);
+    line->setMarginBottom(6);
+    line->setPaddingLeft(4);
+    line->setPaddingRight(4);
+    if (m.everyone || m.important) {
+        aurore::View* icon = cadran::kit::icon(m.important ? "alert" : "bell", 16, m.important ? "cadran/amber" : "cadran/teal");
+        icon->setMarginRight(8);
+        line->addView(icon);
+    }
+    aurore::Label* who = server_card::add_label(line, head_of(m), cadran::kit::TEXT_META, "cadran/text3");
+    who->setSingleLine(true);
+    who->setShrink(1);
+    std::string state;
+    if (m.important) state = kit_text::str("messages/important");
+    else if (m.unread) state = kit_text::str("messages/new");
+    if (!state.empty()) {
+        aurore::Label* l = server_card::add_label(line, " · " + state, cadran::kit::TEXT_META, m.important ? "cadran/amber" : "cadran/teal");
+        l->setSingleLine(true);
+        l->setShrink(0);
+    }
+    block->addView(line);
+
+    bool         cut = false;
+    const std::string text = server_space::preview(m.body, BUBBLE_LINES, BUBBLE_BYTES, &cut);
+    aurore::Box* bubble = cadran::kit::card(true, false);
+    bubble->setId("msg:" + m.id);
+    bubble->setPadding(12, 18, 12, 18);
+    bubble->setAlignSelf(m.mine ? aurore::AlignSelf::FLEX_END : aurore::AlignSelf::FLEX_START);
+    bubble->setThemeColor("backgroundColor", m.mine ? "cadran/teal_soft" : m.important ? "cadran/amber_surf" : "cadran/surf");
+    server_card::add_label(bubble, text, cadran::kit::TEXT_BODY, "cadran/text");
+    if (!m.about.empty()) {
+        aurore::Label* about = server_card::add_label(bubble, kit_text::str("messages/about", m.about), cadran::kit::TEXT_META, "cadran/text2", 8);
+        about->setSingleLine(true);
+    }
+    if (cut) {
+        server_card::add_label(bubble, kit_text::str("messages/read_all"), cadran::kit::TEXT_META, "cadran/teal", 8);
+        bubble->registerAction(kit_text::str("messages/read_all"), aurore::BUTTON_A, [this, m](aurore::View*) {
+            this->read_all(m);
+            return true;
+        });
+        bubble->addGestureRecognizer(new aurore::TapGestureRecognizer(bubble));
+    }
+    if (service.remove)
+        bubble->registerAction(kit_text::str("messages/remove"), aurore::BUTTON_X, [this, id = m.id](aurore::View*) {
+            this->ask_remove(id);
+            return true;
+        });
+    block->addView(bubble);
+    list->addView(block);
+    if (m.id == focus_id) this->focus_on = bubble;
+}
+
+// The whole of a long message, scrolled when it needs to be. As it is: never
+// through a dialog's own layout, which reads titles and tables in a text.
+void ServerMessagesActivity::read_all(const Message& m)
+{
+    auto* body = new aurore::Box(aurore::Axis::COLUMN);
+    body->setAlignItems(aurore::AlignItems::STRETCH);
+    body->setPadding(28, 32, 20, 32);
+    server_card::add_label(body, head_of(m), cadran::kit::TEXT_META, "cadran/text3");
+    server_card::add_label(body, m.body, cadran::kit::TEXT_BODY, "cadran/text", 10);
+    aurore::Dialog* dialog = ui::box_dialog(body);
+    dialog->addButton("hints/ok"_i18n, []() {});
+    dialog->setCancelable(true);
+    cadran::style_dialog(dialog);
+    dialog->open();
+}
+
+// Under the messages: the line to write one, how the last one went, or what to
+// do when there is no conversation.
+void ServerMessagesActivity::fill_foot()
+{
+    foot->clearViews(true);
+    const auto add = [this](const server_card::Action& a) {
+        aurore::Box* row = server_card::action(a, this->alive);
+        row->setMarginBottom(0);
+        foot->addView(row);
+    };
+    const auto back = [&add]() { add({ nullptr, kit_text::str("signin/back"), "", []() { aurore::Application::popActivity(); } }); };
+    if (!this->loaded) return back();
+    if (this->reply.got != Got::OK) {
+        const bool access = this->reply.got == Got::SIGNED_OUT || this->reply.got == Got::NOT_ALLOWED;
+        if (!access) return add({ "refresh", kit_text::str("signin/retry"), "", [this]() { this->load(); } });
+        if (service.sign_in_again) return add({ "key", kit_text::str("account/again"), "", [this]() { this->sign_in_again(); } });
+        return back();
+    }
+    if (!service.send || !this->reply.conversation.can_write) {
+        if (this->reply.conversation.messages.empty()) back();
+        else server_card::add_label(foot, kit_text::str("messages/read_only"), cadran::kit::TEXT_META, "cadran/text3")->setMarginBottom(8);
+        return;
+    }
+    bool cut = false;
+    switch (this->writing) {
+        case Writing::SENDING:
+            add({ "upload", kit_text::str("messages/sending"), server_space::preview(this->draft.text, 1, 80, &cut), []() {} });
+            break;
+        case Writing::NOT_SENT:
+            add({ "alert", this->not_sent, server_space::preview(this->draft.text, 1, 80, &cut), [this]() { this->not_sent_menu(); }, true });
+            break;
+        case Writing::IDLE:
+            add({ "pencil", kit_text::str("messages/write"), "", [this]() { this->write(""); } });
+            break;
+    }
+}
+
+void ServerMessagesActivity::write(const std::string& initial)
+{
+    const size_t max = this->reply.conversation.max_bytes;
+    ui::prompt_text(kit_text::str("messages/write_to", service.server.name), initial, (int)std::min(max, KEYBOARD_MAX),
+                    ui::guarded(this->alive, [this](const std::string& typed) {
+                        const std::string text = server_space::outgoing(typed);
+                        if (text.empty() || this->writing == Writing::SENDING) return;
+                        // Another text is another message: never the key of the one before.
+                        this->draft = { text, new_key() };
+                        this->send();
+                    }));
+}
+
+void ServerMessagesActivity::send()
+{
+    if (this->draft.text.size() > this->reply.conversation.max_bytes) {   // letters of several bytes
+        server_space::SendReply no;
+        no.sent = Sent::TOO_LONG;
+        return this->sent(no);
+    }
+    this->writing = Writing::SENDING;
+    klog::info("messages", "sending a message ({} bytes)", this->draft.text.size());
+    this->fill_foot();
+    if (ui::has_focus(this)) aurore::Application::giveFocus(foot->getDefaultFocus());
+    ui::in_background("Send a message", [this, weak = ui::Weak(alive), send = service.send, what = this->draft]() {
+        const server_space::SendReply answer = send(what);
+        aurore::sync(ui::guarded(weak, [this, answer]() { this->sent(answer); }));
+    });
+}
+
+void ServerMessagesActivity::sent(const server_space::SendReply& answer)
+{
+    if (answer.sent == Sent::OK) {
+        klog::info("messages", "message sent");
+        this->writing = Writing::IDLE;
+        this->draft   = {};
+        Message kept  = answer.message;
+        kept.mine     = true;
+        const std::string id = kept.id;
+        server_space::add(&this->reply.conversation, std::move(kept));
+        const auto& m = this->reply.conversation.messages;
+        this->fill(true);
+        // An answer without the message as it is kept: read again.
+        if (std::none_of(m.begin(), m.end(), [&id](const Message& x) { return x.id == id; })) this->load();
+        return;
+    }
+    klog::warn("messages", "message not sent: {}{}{}", server_space::name(answer.sent), answer.detail.empty() ? "" : ": ", answer.detail);
+    ui::haptic(haptics::Event::ERROR);
+    this->writing = Writing::NOT_SENT;
+    switch (answer.sent) {
+        case Sent::TOO_LONG:    this->not_sent = kit_text::str("messages/too_long"); break;
+        case Sent::TOO_MANY:
+            this->not_sent = answer.wait > 0 ? kit_text::str("messages/too_many_wait", (std::min(answer.wait, 86400) + 59) / 60)
+                                             : kit_text::str("messages/too_many");
+            break;
+        case Sent::UNREACHABLE: this->not_sent = kit_text::str("messages/not_sent_offline"); break;
+        case Sent::SIGNED_OUT:  this->not_sent = kit_text::str("messages/not_sent_closed"); break;
+        case Sent::NOT_ALLOWED: this->not_sent = kit_text::str("messages/not_sent_right"); break;
+        default:                this->not_sent = kit_text::str("messages/not_sent"); break;
+    }
+    this->fill_foot();
+    if (ui::has_focus(this)) aurore::Application::giveFocus(foot->getDefaultFocus());
+}
+
+void ServerMessagesActivity::not_sent_menu()
+{
+    ui::pick_actions(this->not_sent,
+                     { ui::Choice(kit_text::str("messages/try_again"), ui::guarded(this->alive, [this]() { this->send(); }), "refresh"),
+                       ui::Choice(kit_text::str("messages/edit"), ui::guarded(this->alive, [this]() { this->write(this->draft.text); }), "pencil"),
+                       ui::Choice(kit_text::str("messages/discard"), ui::guarded(this->alive, [this]() {
+                           this->draft   = {};
+                           this->writing = Writing::IDLE;
+                           this->fill_foot();
+                           aurore::Application::giveFocus(foot->getDefaultFocus());
+                       }), "trash", "", "", ui::Choice::Tone::DANGER) });
+}
+
+void ServerMessagesActivity::ask_remove(const std::string& id)
+{
+    ui::confirm_danger(
+        kit_text::str("messages/remove_ask") + "\n\n" + kit_text::str("messages/remove_text"), kit_text::str("messages/remove"),
+        ui::guarded(this->alive, [this, id]() {
+            ui::in_background("Remove a message", [this, weak = ui::Weak(alive), remove = service.remove, id]() {
+                std::string why;
+                const bool  ok = remove(id, &why);
+                aurore::sync(ui::guarded(weak, [this, ok, why, id]() {
+                    if (!ok) {
+                        klog::warn("messages", "message not removed: {}", why);
+                        return ui::error(kit_text::str("messages/remove_failed"), why);
+                    }
+                    klog::debug("messages", "message removed");
+                    auto& m = this->reply.conversation.messages;
+                    // The focus on the one that takes its place.
+                    std::string next;
+                    for (size_t i = 0; i < m.size(); i++)
+                        if (m[i].id == id && m.size() > 1) next = m[i + 1 < m.size() ? i + 1 : i - 1].id;
+                    std::erase_if(m, [&id](const Message& x) { return x.id == id; });
+                    this->fill(false, next);
+                }));
+            });
+        }));
+}
+
+// A text not sent is not lost without a word.
+void ServerMessagesActivity::leave()
+{
+    if (this->writing != Writing::NOT_SENT) {
+        aurore::Application::popActivity();
+        return;
+    }
+    ui::confirm_danger(kit_text::str("messages/leave_ask"), kit_text::str("messages/discard"),
+                       ui::guarded(this->alive, []() { aurore::Application::popActivity(); }));
+}
+
+void ServerMessagesActivity::sign_in_again()
+{
+    aurore::Application::popActivity(aurore::TransitionAnimation::FADE, service.sign_in_again);
+}

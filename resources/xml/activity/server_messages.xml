@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- The messages with the people who run a server: who it is, the messages (the
+     newest at the bottom), and under them the line to write one. Filled by
+     activity/server_messages_activity.cpp. -->
+
+<aurore:AppletFrame
+    iconInterpolation="linear">
+
+    <aurore:Box
+        title="@i18n/kit/messages/title"
+        icon="@res/img/app_icon.png"
+        width="auto"
+        height="auto"
+        axis="column"
+        alignItems="stretch"
+        grow="1.0"
+        paddingTop="16"
+        paddingBottom="12">
+
+        <aurore:Box id="cv_head" width="auto" height="auto" axis="row" alignItems="center" shrink="0" marginBottom="12" paddingLeft="72" paddingRight="72"/>
+
+        <ScrollView id="cv_scroll" width="auto" height="0" axis="column" alignItems="stretch" grow="1.0">
+            <aurore:Box id="cv_list" width="auto" height="auto" axis="column" alignItems="stretch" paddingTop="8" paddingBottom="12" paddingLeft="72" paddingRight="72"/>
+        </ScrollView>
+
+        <aurore:Box id="cv_foot" width="auto" height="auto" axis="column" alignItems="stretch" shrink="0" paddingTop="8" paddingLeft="72" paddingRight="72"/>
+
+    </aurore:Box>
+
+</aurore:AppletFrame>

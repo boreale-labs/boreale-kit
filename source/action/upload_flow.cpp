@@ -23,6 +23,7 @@
 #include "util/klog.hpp"
 #include "util/log_files.hpp"
 #include "util/log_upload.hpp"
+#include "util/outgoing.hpp"
 #include "util/paths.hpp"
 #include "util/session_log.hpp"
 
@@ -125,7 +126,7 @@ void send_gist(const Parts& parts, const Kind& kind)
         ui::notify(kit_text::str("upload/sending"));
         ui::in_background("gist upload", [parts, files, token, kind]() {
             const log_upload::Result r = log_upload::upload_gist(*files, token, app::version(), kind.what);
-            if (r.ok) klog::info("upload", "gist created: {}", text::short_url(r.url));
+            if (r.ok) klog::info("upload", "gist created");   // its link opens the report: never in the log the next one attaches
             else klog::warn("upload", "gist not created: {}{}", r.error, r.relogin ? " (sign in again)" : "");
             aurore::sync([parts, r, kind]() {
                 s_sending = false;
@@ -174,8 +175,11 @@ void send(const Parts& parts, const Kind& kind = Kind{})
                 });
 }
 
+// The only way to Parts, so nothing is sent uncleaned: what names the console,
+// its owner or their network goes here (util/outgoing).
 Parts parts_of(std::vector<log_upload::Part> parts)
 {
+    outgoing::clean(parts);
     return std::make_shared<const std::vector<log_upload::Part>>(std::move(parts));
 }
 
@@ -235,7 +239,8 @@ void send_journal(const std::string& stem, const std::string& text, const std::s
     Kind kind;
     kind.report = false;
     kind.what = what;
-    kind.max_bytes = log_upload::JOURNAL_MAX_BYTES + 1024;   // the notice of a cut journal
+    // The notice of a cut journal, and marks longer than what they replace.
+    kind.max_bytes = log_upload::JOURNAL_MAX_BYTES + log_upload::JOURNAL_MAX_BYTES / 4;
     bool cut = false;
     std::vector<log_upload::Part> parts = log_upload::journal_parts(stem, text, &cut);
     klog::debug("upload", "journal '{}': {} B in {} file(s), cut {}", stem, text.size(), parts.size(), cut);

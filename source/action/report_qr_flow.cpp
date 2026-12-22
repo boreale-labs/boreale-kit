@@ -10,6 +10,7 @@
 #include <aurore/cadran/ui/cadran_kit.hpp>
 
 #include "ui/ui.hpp"
+#include "util/outgoing.hpp"
 #include "util/report_qr.hpp"
 
 using namespace aurore::literals;
@@ -56,8 +57,9 @@ void show(const Pieces& pieces, size_t page)
 
 namespace report_qr_flow
 {
-void open(const std::string& report)
+void open(const std::string& given)
 {
+    const std::string report = outgoing::clean(given);
     const size_t at = report.find(TAIL_MARK);
     const std::string head = at == std::string::npos ? report : report.substr(0, at);
     const std::string tail = at == std::string::npos ? std::string() : report.substr(at);

@@ -54,6 +54,8 @@ struct Hooks
 
     // The files an app adds to the diagnostic report it sends (name, text):
     // called on the UI thread, it returns what then runs on the worker thread.
+    // They are cleaned with the rest: what only the app knows how to find goes
+    // to outgoing::add_words() or add_rule() (util/outgoing.hpp).
     // Unset: none.
     using ReportFiles = std::vector<log_upload::Part>;
     std::function<std::function<ReportFiles()>()> report_files;
@@ -71,7 +73,8 @@ struct Hooks
     // settings (`changed` says whether the file changed); an app that can
     // export a table gives the lines shown. Unset: the app's journal only,
     // nothing written for an agent, and the screen's export is a text file
-    // in the exports folder.
+    // in the exports folder. The lines given to export_log are cleaned
+    // already (util/outgoing).
     std::function<std::string()> agent_log_file;
     std::function<std::vector<std::string>()> agent_log_lines;   // what the agent answers now over IPC (the file lags)
     std::function<bool(const std::string& level, int max_kb, int keep_files, bool* changed, std::string* error)>

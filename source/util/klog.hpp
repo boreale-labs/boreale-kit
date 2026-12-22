@@ -7,7 +7,9 @@
 // The level is tested first, before the message is formatted: under the
 // threshold a call is one atomic load and a comparison (no allocation, no
 // lock), so Debug and Verbose lines can be as many as they are useful.
-// Never log a secret (a token, a key, a query string, a header): the host
+// Never log a secret (a token, a key, a query string, a header), nor an
+// identifier or the link of a report sent (util/privacy is only the net under
+// that): the host
 // and the path of a URL, sizes, counts, durations, codes and states.
 // Header only, so a util/ file that logs links nothing more: the line goes to
 // the sink the app installed (log_settings_flow::apply() installs the session

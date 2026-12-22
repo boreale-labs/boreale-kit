@@ -21,6 +21,8 @@ The latest release. Fixes are not backported.
 
 - **Secrets** — an app's PIN, a broker's password or a GitHub token reaching a log, the
   diagnostic report, an upload or a backup.
+- **Identifiers** — the console's serial number, a console or account id, or the broker's
+  address left in a report, a shared journal or its QR codes.
 - **Updates** — anything that makes an app trust a download that did not come from the
   app's own releases, or, in developer mode, its own CI builds; a sysmodule installed,
   updated or removed without the PIN where the app asks for it, or an installed copy that

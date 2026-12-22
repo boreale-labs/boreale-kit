@@ -116,6 +116,10 @@ log_logic_CFLAGS := -std=gnu11 -Ilibrary/boreale-link/source
 log_logic_CSRC := library/boreale-link/source/bl_log.c
 log_files_SRC := source/util/paths.cpp source/util/log_files.cpp tests/log_files/test.cpp
 log_upload_SRC := source/util/paths.cpp source/util/log_files.cpp source/util/log_upload.cpp tests/log_upload/test.cpp
+privacy_SRC := source/util/privacy.cpp tests/privacy/test.cpp
+outgoing_SRC := source/util/paths.cpp source/util/log_files.cpp source/util/log_upload.cpp source/util/privacy.cpp source/util/outgoing.cpp tests/outgoing/test.cpp
+outgoing_CSRC := library/boreale-link/source/bl_kv.c library/boreale-link/source/bl_link_conf.c
+outgoing_CFLAGS := -std=gnu11 -Ilibrary/boreale-link/source
 calendar_FLAGS := -std=gnu11 -Isource/core
 calendar_SRC := source/core/calendar.c tests/calendar/test.c
 support_SRC := source/util/date.cpp source/util/support.cpp tests/support/test.cpp

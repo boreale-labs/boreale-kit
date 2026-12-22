@@ -10,7 +10,9 @@
 // What is sent is only what the parent picked, after a confirmation that
 // says where it goes: the diagnostic report never holds the PIN or the
 // serial number, and the debug files are the app's own settings and the
-// last changes of its history, without names or times of day. Anyone with
+// last changes of its history, without names or times of day. The flow that
+// sends (action/upload_flow) passes every part through outgoing::clean(),
+// which replaces the identifiers and addresses left by a mark. Anyone with
 // the link can read it, and a bug report opened with it is public.
 //
 // Everything but upload() is plain C++ for the host tests (tests/log_upload);

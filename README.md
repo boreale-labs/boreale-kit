@@ -30,6 +30,7 @@ boreale-kit is the library the [Boréale](https://boreale.dev/?utm_source=github
 - 🧪 **Development builds**: install another build of an app, from its own CI.
 - 📜 **Logs**: one journal for the app and its agent, five levels, rotated files, a viewer screen.
 - 🩺 **Diagnostics**: the report an app attaches to an issue, with the newest crash file, and its QR code and upload.
+- 🕶️ **Nothing that names you in what leaves the console**: a report and its files, a shared or exported journal and the QR codes go through one filter (`util/outgoing`), which puts a mark (`<serial>`, `<id>`, `<broker>`, `<lan-ip>`…) in the place of a serial number, a console or account id, the broker's address, a network address or a secret. An app adds its own values and rules with `outgoing::add_words()` and `outgoing::add_rule()`.
 - 🔑 **Signing in**: one screen for any server, as on a web site: a QR code to approve on a phone or an invitation's code, never a password on the console. The GitHub sign-in uses it.
 - 🏠 **A server's screens**: who provides it (its logo, name, address, software and key), the person's account there (devices, recent activity, sign-out) and their messages with the people who run it. The app fills plain structures (`util/server_space.hpp`); nothing of its protocol is in the kit, and what a server sends is cleaned, bounded and never read as mark-up.
 - 🧩 **Sysmodules**: install, update with a rollback, and remove an app's sysmodules.

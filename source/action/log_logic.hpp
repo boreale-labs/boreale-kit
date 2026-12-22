@@ -66,6 +66,11 @@ std::string render_lines(const std::vector<Line>& lines, const Filter& f, size_t
 // and Verbose lines are still in the file).
 int default_view_level(bool developer);
 
+// The same lines with the texts of `rendered`: their render() one per line,
+// changed since in the text only (cleaned, util/outgoing). A line whose start
+// is not the same any more takes what is left of it, whole.
+std::vector<Line> with_texts(std::vector<Line> lines, std::string_view rendered);
+
 // Two sources on one timeline: `a` then `b`, ordered by their time (a line with
 // none follows the one before it), the order of each kept for equal times.
 // `origin_a` and `origin_b` tag the lines.

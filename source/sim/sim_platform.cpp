@@ -55,6 +55,14 @@ void platform_exit_to_home(void)
     std::fflush(stdout);
 }
 
+bool platform_restart(void)
+{
+    if (sim_env_flag(APP_ENV "_SIM_RESTART_FAIL")) return false;
+    std::printf("console restart\n");
+    std::fflush(stdout);
+    return true;
+}
+
 bool platform_boot_choice(const char* text)
 {
     const char* choice = sim_env(APP_ENV "_SIM_BOOT_CHOICE");

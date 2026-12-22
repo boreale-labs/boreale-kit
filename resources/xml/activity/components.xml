@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Components: the parts updated apart from the app, then the check of their releases. Its
+     lines are built by activity/components_activity.cpp. -->
+
+<aurore:AppletFrame
+    iconInterpolation="linear">
+
+    <ScrollView
+        title="@i18n/kit/component/title"
+        icon="@res/img/app_icon.png"
+        width="auto"
+        height="auto"
+        axis="column"
+        alignItems="stretch"
+        grow="1.0">
+
+        <aurore:Box
+            id="cps_body"
+            width="auto"
+            height="auto"
+            axis="column"
+            alignItems="stretch"
+            paddingTop="20"
+            paddingRight="72"
+            paddingBottom="28"
+            paddingLeft="72"/>
+
+    </ScrollView>
+
+</aurore:AppletFrame>

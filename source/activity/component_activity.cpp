@@ -1,0 +1,302 @@
+// Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#include "activity/component_activity.hpp"
+
+#include <utility>
+#include <vector>
+
+#include <aurore/cadran/ui/cadran_kit.hpp>
+#include <aurore/cadran/ui/cadran_list.hpp>
+#include <aurore/cadran/ui/cadran_modal.hpp>
+
+#include "action/dev_build_flow.hpp"
+#include "action/update_flow.hpp"
+#include "kit_app.hpp"
+#include "kit_text.hpp"
+#include "ui/ui.hpp"
+#include "util/klog.hpp"
+#include "view/build_cell.hpp"
+#include "view/download_progress.hpp"
+#include "view/fact_rows.hpp"
+#include "view/release_notes.hpp"
+
+using component_flow::Entry;
+using component_logic::Facts;
+using component_logic::From;
+using component_logic::Main;
+using component_logic::Status;
+using component_logic::View;
+
+namespace
+{
+constexpr float TAG = 18;
+
+bool resident(const Facts& f)
+{
+    return f.component.place == component::Place::Module && f.component.module.resident;
+}
+
+std::string previous_text(const Facts& f)
+{
+    const std::string label = component_logic::version_label(f.previous.version, f.previous.channel, f.previous.commit);
+    return label.empty() ? kit_text::str("component/unknown_version") : label;
+}
+
+// Whether `sha256` is known to have the app's contract: the copy it carries, or a release whose manifest says so.
+bool fits(const Facts& f, const std::string& sha256)
+{
+    if (sha256.empty()) return false;
+    if (f.carried.present && f.carried.sha256 == sha256) return true;
+    return f.known.read && f.known.release.sha256 == sha256 && component::compatible(f.component, f.known.release);
+}
+}   // namespace
+
+ComponentActivity::~ComponentActivity()
+{
+    if (listening) component_flow::changes().unlisten(listening);
+}
+
+void ComponentActivity::onContentAvailable()
+{
+    klog::info("component", "{}: page opened", id);
+    headline->setSingleLine(false);
+    hint->setSingleLine(false);
+    fact_rows::style(card);
+    cadran::style_button(main_button.getView(), cadran::Emphasis::PRIMARY);
+    cadran::style_button(github.getView());
+    main_button->registerClickAction([this](aurore::View*) {
+        this->act();
+        return true;
+    });
+    github->registerClickAction([this](aurore::View*) {
+        this->show_page();
+        return true;
+    });
+    listening = component_flow::changes().listen([this]() { this->fill(); });
+    this->fill();
+    aurore::Application::giveFocus(main_button.getView());
+}
+
+// Back from the list of its builds, a dialog or the console's sleep.
+void ComponentActivity::onResume()
+{
+    this->fill();
+}
+
+void ComponentActivity::act()
+{
+    klog::debug("component", "{}: main button ({})", id, std::to_underlying(main_action));
+    switch (main_action) {
+        case Main::Check: component_flow::check(false); break;
+        case Main::Install:
+        case Main::Update: component_flow::install(id); break;
+        case Main::Restart: component_flow::restart_console(); break;
+        case Main::UpdateApp: update_flow::check_now(); break;
+    }
+}
+
+void ComponentActivity::show_page()
+{
+    const Entry* e = component_flow::find(id);
+    if (!e) return;
+    const Facts f = component_flow::facts(*e);
+    std::string url = f.known.detailed ? f.known.build.page : "";
+    if (url.empty()) url = (f.component.repo.empty() ? std::string(app::repo_url()) : "https://github.com/" + f.component.repo) + "/releases";
+    ui::qr_dialog(kit_text::str("dev_build/open_github_body"), url);
+}
+
+void ComponentActivity::fill()
+{
+    const Entry* e = component_flow::find(id);
+    if (!e) return;
+    const Facts f = component_flow::facts(*e);
+    const View  v = component_logic::view(f);
+    klog::debug("component", "{}: status {}, button {}, offered \"{}\", set aside {}", id, std::to_underlying(v.status), std::to_underlying(v.main),
+                v.version, v.set_aside);
+    if (auto* frame = dynamic_cast<aurore::AppletFrame*>(this->getContentView())) frame->setTitle(e->title);
+
+    // The version in question: the one offered, else the one there.
+    std::string version = v.version;
+    if (version.empty() || v.to_releases || v.status == Status::Restart) version = f.installed.installed ? component_flow::version_text(f.installed) : "";
+    headline->setText(version.empty() ? e->title : e->title + " " + version);
+    this->fill_tags(*e, f, v);
+    this->fill_facts(*e, f, v);
+    hint->setText(this->hint_text(*e, f, v));
+
+    main_action = v.main;
+    static const char* const LABELS[] = { "component/check_now", "component/install", "component/update", "component/restart", "component/update_app" };
+    main_button->setText(kit_text::str(LABELS[std::to_underlying(v.main)]));
+    this->fill_rows(*e, f, v);
+
+    // What is new: of the release offered, or of the one there when it is the latest.
+    const bool about_it = f.known.detailed && (v.from == From::Release || v.status == Status::Incompatible || f.known.release.sha256 == f.installed.sha256);
+    release_notes::fill_build(notes_header.getView(), notes, about_it ? f.known.build : dev_builds::Build{});
+}
+
+void ComponentActivity::fill_tags(const Entry& e, const Facts& f, const View& v)
+{
+    tags->clearViews(true);
+    const auto tag = [this](const char* key, const char* color, const char* icon = nullptr) {
+        tags->addView(tag_view({ kit_text::str(key), color, icon }, TAG));
+    };
+    if (f.component.developer_only) tag("component/tag_developer", "cadran/amber");
+    switch (v.status) {
+        case Status::NotInstalled:
+            tags->addView(tag_view({ e.not_installed.empty() ? kit_text::str("component/not_installed") : e.not_installed, "cadran/text3" }, TAG));
+            break;
+        case Status::Installed: tag("component/tag_installed", "cadran/text3"); break;
+        case Status::UpToDate: tag("component/tag_current", "cadran/teal", "check"); break;
+        case Status::Update: tag("component/tag_update", v.set_aside ? "cadran/text3" : "cadran/amber"); break;
+        case Status::TestBuild: tag("component/tag_test", "cadran/violet"); break;
+        case Status::Restart: tag("component/tag_restart", "cadran/amber"); break;
+        case Status::Incompatible: tag("component/tag_incompatible", "cadran/coral"); break;
+    }
+    if (f.installed.installed && resident(f)) tag(f.running ? "component/tag_running" : "component/tag_stopped", f.running ? "cadran/teal" : "cadran/text3");
+}
+
+void ComponentActivity::fill_facts(const Entry& e, const Facts& f, const View& v)
+{
+    card->clearViews(true);
+    const auto fact = [this](const char* key, const std::string& value, const char* color = "cadran/text") {
+        fact_rows::add(card, kit_text::str(key), value, color);
+    };
+    const sysmodule::State& s = f.installed;
+    if (s.installed) {
+        std::string text = component_flow::version_text(s);
+        if (sysmodule::is_release(s.channel) && !s.version.empty()) text += " · " + kit_text::str("component/release");
+        fact(v.status == Status::Restart ? "component/fact_on_card" : "component/fact_installed", text);
+    }
+    if (v.status == Status::Restart) {
+        const std::string active = component_flow::active_version(e);
+        fact("component/fact_active", active.empty() ? kit_text::str("component/active_before") : kit_text::str("component/active_until", active),
+             "cadran/amber");
+    }
+    const bool offers = v.from != From::None && v.status != Status::Restart;
+    if (offers) {
+        std::string text = v.version;
+        uint64_t    size = 0;
+        if (v.from == From::Carried) {
+            text += " · " + kit_text::str("component/carried");
+        } else {
+            size = f.known.release.size ? f.known.release.size : f.known.detailed ? f.known.build.size : 0;
+            const std::string age = f.known.detailed ? dev_build_flow::age_text(f.known.build.date) : "";
+            if (!age.empty()) text += " · " + age;
+        }
+        if (size) text += " · " + kit_text::str("dev_build/size_mb", DownloadProgress::mb_text(size));
+        fact("component/fact_available", text);
+    }
+    if (v.status == Status::Incompatible) {
+        for (const auto& c : component_flow::contract_facts(e, f.known.release)) fact_rows::add(card, c.name, c.value, c.color);
+    } else if (f.component.contract > 0 && (offers || fits(f, s.sha256))) {
+        fact("component/fact_fits", kit_text::str("component/fits"), "cadran/teal");
+    }
+    if (f.previous.present) fact("component/fact_kept", previous_text(f));
+    if (!e.variants.empty()) {
+        for (const component_flow::Variant& one : e.variants)
+            if (one.component.platform == f.component.platform)
+                fact("component/fact_console",
+                     one.component.platform == e.component.platform ? kit_text::str("component/console_detected", one.name) : one.name,
+                     one.component.platform == e.component.platform ? "cadran/teal" : "cadran/amber");
+    }
+    if (f.component.place == component::Place::File) {
+        fact("component/fact_path", "/" + f.component.sd_file);
+        const std::string sha256 = v.from == From::Release ? f.known.release.sha256 : s.sha256;
+        if (!sha256.empty()) fact("dev_build/fact_checksum", sha256.substr(0, 16) + "…");
+    }
+    // Nothing known of it at all (never checked, nothing on the card).
+    if (card->getChildren().empty())
+        fact("component/fact_available", kit_text::str(f.known.none ? "component/none_published" : "component/not_checked"), "cadran/text2");
+}
+
+std::string ComponentActivity::hint_text(const Entry& e, const Facts& f, const View& v) const
+{
+    const std::string last = component_flow::last_checked();
+    const std::string checked = last.empty() ? kit_text::str("component/note_never") : kit_text::str("component/note_last", last);
+    switch (v.status) {
+        case Status::NotInstalled: return v.from == From::None && !e.about.empty() ? e.about + " " + checked : e.about.empty() ? checked : e.about;
+        case Status::Installed:
+        case Status::UpToDate: return checked;
+        case Status::Update: {
+            const std::string installed = component_flow::version_text(f.installed);
+            const std::string note = e.update_note ? e.update_note(installed)
+                                                   : kit_text::str(f.component.place == component::Place::Module ? "component/note_update" : "component/note_update_file", installed);
+            return v.set_aside ? kit_text::str("component/note_set_aside", v.version) + " " + note : note;
+        }
+        case Status::TestBuild: return kit_text::str("component/note_test");
+        case Status::Restart: return e.restart_note.empty() ? kit_text::str("component/note_restart") : e.restart_note;
+        case Status::Incompatible: return e.contract.why.empty() ? kit_text::str("component/note_incompatible", e.title + " " + v.version) : e.contract.why;
+    }
+    return "";
+}
+
+void ComponentActivity::fill_rows(const Entry& e, const Facts& f, const View& v)
+{
+    // The lines are built again: the focus stays on the one it was on.
+    std::string   focus;
+    aurore::View* focused = aurore::Application::getCurrentFocus();
+    bool          on_rows = false;
+    for (aurore::View* p = focused; p; p = p->getParent()) {
+        if (focus.empty()) focus = p->getId();
+        if (p == rows.getView()) on_rows = true;
+    }
+
+    auto* column = new aurore::Box(aurore::Axis::COLUMN);
+    column->setAlignItems(aurore::AlignItems::STRETCH);
+    std::vector<std::pair<const char*, const char*>> icons;
+    const auto row = [&](const char* row_id, const char* icon, const std::string& title, const std::string& value, bool opens,
+                         std::function<void()> act_on) {
+        auto* cell = new aurore::DetailCell();
+        cell->setId(row_id);
+        cell->setText(title);
+        cell->setDetailText(value);
+        if (opens) cell->setOpens(true);
+        cell->registerClickAction([act_on = std::move(act_on)](aurore::View*) {
+            act_on();
+            return true;
+        });
+        column->addView(cell);
+        icons.emplace_back(row_id, icon);
+    };
+    const bool installed = f.installed.installed;
+    if (e.variants.size() > 1) {
+        std::vector<std::string> names;
+        int                      at = 0;
+        for (size_t i = 0; i < e.variants.size(); i++) {
+            names.push_back(e.variants[i].name);
+            if (e.variants[i].component.platform == f.component.platform) at = (int)i;
+        }
+        row("cp_variant", "gamepad", kit_text::str("component/variant"), names[(size_t)at], true, [which = id, names, at]() {
+            ui::pick(kit_text::str("component/variant"), names, at, [which](int i) { component_flow::choose_variant(which, (size_t)i); });
+        });
+    }
+    if (installed && f.previous.present)
+        row("cp_back", "history", kit_text::str("component/back"), previous_text(f), false, [which = id]() { component_flow::go_back(which); });
+    if (v.to_releases)
+        row("cp_releases", "flag", kit_text::str("component/to_releases"), v.version, false, [which = id]() { component_flow::install(which); });
+    if (app::dev_mode())
+        row("cp_choose", "code", kit_text::str("component/choose"),
+            kit_text::str(component::channel_open(f.component, component::Channel::Main, true) ? "component/channels_all" : "component/channels_releases"),
+            true, [which = id]() { component_flow::choose_version(which); });
+    if (installed && resident(f))
+        row("cp_run", f.running ? "stop" : "timer", kit_text::str(f.running ? "agent/stop" : "agent/start"), "", false,
+            [which = id]() { component_flow::start_or_stop(which); });
+    if (installed)
+        row("cp_remove", "trash", kit_text::str("agent/remove"), "", false, [which = id]() { component_flow::remove(which); });
+    if (installed && resident(f)) {
+        auto* boot = new aurore::BooleanCell();
+        boot->setId("cp_boot");
+        boot->init(kit_text::str("agent/at_boot"), f.installed.at_boot, [which = id](bool on) { component_flow::set_at_boot(which, on); });
+        column->addView(boot);
+        icons.emplace_back("cp_boot", "bolt");
+    }
+
+    ui::batch_layout(rows, [&]() {
+        rows->clearViews(true);
+        rows->addView(column);
+        cadran::List list(this->getContentView(), column);
+        list.apply(icons);
+        list.sync();
+    });
+    if (!on_rows) return;
+    aurore::View* back = focus.empty() ? nullptr : column->getView(focus);
+    aurore::Application::giveFocus(back ? back : main_button.getView());
+}

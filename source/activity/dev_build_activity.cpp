@@ -1,54 +1,55 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "activity/dev_build_activity.hpp"
 
-#include <format>
+#include <algorithm>
 
-#include <aurore/cadran/ui/cadran_kit.hpp>
 #include <aurore/cadran/ui/cadran_modal.hpp>
-#include <aurore/cadran/util/markdown.hpp>
-#include <aurore/cadran/view/markdown_view.hpp>
 
-#include "action/dev_build_flow.hpp"
-#include "action/rollback_flow.hpp"
+#include "action/update_flow.hpp"
 #include "kit_app.hpp"
 #include "kit_text.hpp"
 #include "ui/ui.hpp"
-#include "util/changelog.hpp"
+#include "util/klog.hpp"
 #include "view/build_cell.hpp"
+#include "view/download_progress.hpp"
+#include "view/fact_rows.hpp"
 #include "view/release_notes.hpp"
 
-using namespace aurore::literals;
+namespace
+{
+DevBuildActivity* s_open = nullptr;   // the page, while it is open
+}   // namespace
 
 void DevBuildActivity::show(const dev_builds::Build& build, bool newer)
 {
     aurore::Application::pushActivity(new DevBuildActivity(build, newer));
 }
 
-void DevBuildActivity::add_fact(const std::string& name, const std::string& value, const char* color)
+void DevBuildActivity::refused(const dev_builds::Build& build, const component::Manifest& manifest)
 {
-    auto* row = new aurore::Box(aurore::Axis::ROW);
-    row->setAlignItems(aurore::AlignItems::FLEX_START);
-    row->setPadding(10, 0, 10, 0);
-    if (!facts->getChildren().empty()) {
-        row->setLineTop(1);
-        row->setThemeColor("lineColor", "cadran/line");
-    }
-    aurore::Label* n = cadran::kit::label(name, cadran::kit::TEXT_BODY, "cadran/text2");
-    n->setWidth(230);
-    n->setShrink(0.0f);
-    row->addView(n);
-    aurore::Label* v = cadran::kit::label(value, cadran::kit::TEXT_BODY, color);
-    v->setGrow(1.0f);
-    v->setShrink(1.0f);
-    row->addView(v);
-    facts->addView(row);
+    const auto& say = dev_build_flow::target().refusal;
+    if (!s_open || !say || s_open->build.url != build.url) return;
+    klog::debug("dev-builds", "{} refused: contract {}", build.commit.empty() ? build.version : build.commit, manifest.protocol);
+    s_open->refusal = say(build, manifest);
+    s_open->fill();
+}
+
+DevBuildActivity::DevBuildActivity(const dev_builds::Build& shown, bool after_running) : build(shown), newer(after_running)
+{
+    s_open = this;
+}
+
+DevBuildActivity::~DevBuildActivity()
+{
+    if (s_open == this) s_open = nullptr;
 }
 
 std::string DevBuildActivity::page() const
 {
     const dev_builds::Build& b = this->build;
     if (!b.page.empty()) return b.page;
-    const std::string repo = app::repo_url();
+    const std::string& own = dev_build_flow::target().component.repo;
+    const std::string repo = own.empty() ? std::string(app::repo_url()) : "https://github.com/" + own;
     switch (b.kind) {
         case dev_builds::Kind::Release: return repo + "/releases/tag/v" + b.version;   // a version: safe_text::is_version
         case dev_builds::Kind::PullRequest: return repo + "/pull/" + std::to_string(b.pr);
@@ -66,19 +67,37 @@ void DevBuildActivity::show_page()
 
 void DevBuildActivity::onContentAvailable()
 {
-    const dev_builds::Build& b = this->build;
     headline->setSingleLine(false);
     warning->setSingleLine(false);
     // The facts as a card of the boards, the buttons as their pills.
-    facts->setThemeColor("backgroundColor", "cadran/surf");
-    facts->setThemeColor("borderColor", "cadran/line");
-    facts->setBorderThickness(1);
-    facts->setCornerRadius(cadran::kit::RADIUS_CARD);
+    fact_rows::style(facts);
     cadran::style_button(install.getView(), cadran::Emphasis::PRIMARY);
     cadran::style_button(github.getView());
+    auto* frame = dynamic_cast<aurore::AppletFrame*>(this->getContentView());
+    if (const std::string& name = dev_build_flow::target().name; frame && !name.empty()) frame->setTitle(name);
+    install->registerClickAction([this](aurore::View*) {
+        if (this->refusal) update_flow::check_now();
+        else dev_build_flow::install_shown(this->build);
+        return true;
+    });
+    github->registerClickAction([this](aurore::View*) {
+        this->show_page();
+        return true;
+    });
+    this->fill();
+    const bool offered = install->getVisibility() == aurore::Visibility::VISIBLE;
+    aurore::Application::giveFocus(offered ? install.getView() : github.getView());
+}
+
+void DevBuildActivity::fill()
+{
+    const dev_builds::Build& b = this->build;
+    tags->clearViews(true);
+    facts->clearViews(true);
 
     // Tags: its kind, then the list's (kind of change, scope, pull request,
     // checks, pre-release, installed or new).
+    if (this->refusal) tags->addView(tag_view({ kit_text::str("component/tag_incompatible"), "cadran/coral" }, 18));
     const char* kind_color = "cadran/teal";
     switch (b.kind) {
         case dev_builds::Kind::Release: tags->addView(tag_view({ kit_text::str("dev_build/kind_release"), kind_color }, 18)); break;
@@ -87,42 +106,39 @@ void DevBuildActivity::onContentAvailable()
         case dev_builds::Kind::Commit: tags->addView(tag_view({ kit_text::str("dev_build/kind_commit"), kind_color }, 18)); break;
     }
     for (const BuildTag& t : build_tags(b, this->newer)) tags->addView(tag_view(t, 18));
-    headline->setText(build_title(b));
+    headline->setText(this->refusal ? this->refusal->title : build_title(b));
 
     // The facts.
-    std::string built = dev_builds::short_date(b.date);
-    const std::string age = dev_build_flow::age_text(b.date);
-    if (!age.empty()) built += " · " + age;
-    add_fact(kit_text::str("dev_build/fact_built"), built, "cadran/text");
-    add_fact(kit_text::str("dev_build/fact_size"),
-             kit_text::str("dev_build/size_mb", std::format("{:.1f}", (double)b.size / (1024.0 * 1024.0))),
-             "cadran/text");
-    if (!b.commit.empty()) add_fact(kit_text::str("dev_build/fact_commit"), b.commit, "cadran/text");
-    if (b.kind == dev_builds::Kind::Commit && !b.branch.empty())
-        add_fact(kit_text::str("dev_build/fact_branch"), b.branch, "cadran/text");
-    if (b.sha256.empty()) add_fact(kit_text::str("dev_build/fact_checksum"), kit_text::str("dev_build/no_digest"), "cadran/amber");
-    else add_fact(kit_text::str("dev_build/fact_checksum"), b.sha256.substr(0, 16) + "…", "cadran/text");
-    if (!b.expires.empty()) {
-        const int days = std::max(0, dev_builds::days_left(b.expires, dev_build_flow::now()));
-        add_fact(kit_text::str("dev_build/fact_expires"), kit_text::str("dev_build/expires_in", days),
-                 days < 7 ? "cadran/amber" : "cadran/text");
+    if (this->refusal) {
+        for (const auto& f : this->refusal->facts) fact_rows::add(facts, f.name, f.value, f.color);
+    } else {
+        std::string built = dev_builds::short_date(b.date);
+        const std::string age = dev_build_flow::age_text(b.date);
+        if (!age.empty()) built += " · " + age;
+        fact_rows::add(facts, kit_text::str("dev_build/fact_built"), built);
+        fact_rows::add(facts, kit_text::str("dev_build/fact_size"), kit_text::str("dev_build/size_mb", DownloadProgress::mb_text(b.size)));
+        if (!b.commit.empty()) fact_rows::add(facts, kit_text::str("dev_build/fact_commit"), b.commit);
+        if (b.kind == dev_builds::Kind::Commit && !b.branch.empty())
+            fact_rows::add(facts, kit_text::str("dev_build/fact_branch"), b.branch);
+        if (b.sha256.empty()) fact_rows::add(facts, kit_text::str("dev_build/fact_checksum"), kit_text::str("dev_build/no_digest"), "cadran/amber");
+        else fact_rows::add(facts, kit_text::str("dev_build/fact_checksum"), b.sha256.substr(0, 16) + "…");
+        if (!b.expires.empty()) {
+            const int days = std::max(0, dev_builds::days_left(b.expires, dev_build_flow::now()));
+            fact_rows::add(facts, kit_text::str("dev_build/fact_expires"), kit_text::str("dev_build/expires_in", days),
+                           days < 7 ? "cadran/amber" : "cadran/text");
+        }
     }
 
-    const std::string running = rollback_flow::running_label();
-    std::string note = kit_text::str("dev_build/replaces", running);
-    if (b.kind != dev_builds::Kind::Release) note += " " + kit_text::str("dev_build/untested");
-    // Built, but its tests and checks have not finished: they may still fail.
-    if (b.ci == dev_builds::Ci::Running) note += "\n\n" + kit_text::str("dev_build/ci_running_note");
+    const auto& replaces = dev_build_flow::target().replaces;
+    std::string note = this->refusal ? this->refusal->text : replaces ? replaces(b) : "";
+    if (!this->refusal) {
+        if (b.kind != dev_builds::Kind::Release) note += " " + kit_text::str("dev_build/untested");
+        // Built, but its tests and checks have not finished: they may still fail.
+        if (b.ci == dev_builds::Ci::Running) note += "\n\n" + kit_text::str("dev_build/ci_running_note");
+    }
     warning->setText(note);
 
-    install->registerClickAction([b](aurore::View*) {
-        dev_build_flow::install_now(b);
-        return true;
-    });
-    github->registerClickAction([this](aurore::View*) {
-        this->show_page();
-        return true;
-    });
+    if (this->refusal) install->setText(kit_text::str("component/update_app"));
     ui::set_visible(github.getView(), !this->page().empty());
     // No checksum: it cannot be installed (the facts say why), so Install is
     // not offered, and See on GitHub takes the focus. Kept when there is no
@@ -130,16 +146,5 @@ void DevBuildActivity::onContentAvailable()
     const bool offered = !b.sha256.empty() || this->page().empty();
     ui::set_visible(install.getView(), offered);
 
-    // The notes: a release's in release-please's form (its sections, their
-    // icons) when they are, else any notes and a pull request's description
-    // as GitHub's Markdown.
-    std::vector<changelog::Line> lines;
-    if (b.kind == dev_builds::Kind::Release) lines = changelog::release_notes(b.notes, b.version);
-    const std::vector<markdown::Block> blocks = lines.empty() ? markdown::parse(b.notes) : std::vector<markdown::Block>{};
-    notes_header->setTitle(b.kind == dev_builds::Kind::Release ? kit_text::str("dev_build/notes_release", b.version)
-                                                                : kit_text::str("dev_build/notes_pr"));
-    ui::set_visible(notes_header.getView(), !lines.empty() || !blocks.empty());
-    if (!lines.empty()) release_notes::fill(notes, lines);
-    else markdown_view::fill(notes, blocks);
-    aurore::Application::giveFocus(offered ? install.getView() : github.getView());
+    release_notes::fill_build(notes_header.getView(), notes, b);
 }

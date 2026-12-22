@@ -100,6 +100,10 @@ bool needs_warning(const Component& c, Channel channel);
 // root: "atmosphere/contents/4200000000504741". "" for the app.
 std::string folder_on_card(const Component& c);
 
+// Its name in what is kept about it: its id, and the console it is for when
+// that is not the Switch ("agent", "probe", "probe-switch2").
+std::string key(const Component& c);
+
 // The file that keeps its list of builds, in paths::cache_dir().
 std::string cache_name(const Component& c);
 

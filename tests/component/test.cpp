@@ -147,9 +147,21 @@ static void test_manifest()
     CHECK(!component::compatible(agent, m) && component::compatible(component::agent(2), m));
 }
 
+// What tells a component's caches and notes apart, the probe's two among them.
+static void test_names()
+{
+    const Component sw1 = component::probe(false), sw2 = component::probe(true);
+    CHECK(component::key(component::agent(1)) == "agent" && component::key(sw1) == "probe" && component::key(sw2) == "probe-switch2");
+    CHECK(component::cache_name(sw1) != component::cache_name(sw2));
+    CHECK(component::cache_name(sw2).find("probe-switch2") != std::string::npos);
+    // Both may be on the card: neither writes over the other's note.
+    CHECK(sw1.sd_file != sw2.sd_file && sw1.sd_note != sw2.sd_note);
+}
+
 int main()
 {
     test_artifacts();
+    test_names();
     test_channels();
     test_manifest();
     return CHECK_DONE("component: the sheets, whose artifact, the channels and the manifest");

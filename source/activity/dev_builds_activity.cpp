@@ -7,8 +7,6 @@
 #include <aurore/cadran/view/cadran_icon.hpp>
 
 #include "action/dev_build_flow.hpp"
-#include "action/rollback_flow.hpp"
-#include "kit_app.hpp"
 #include "kit_text.hpp"
 #include "ui/ui.hpp"
 #include "kit_settings.hpp"
@@ -81,6 +79,11 @@ void DevBuildsActivity::show(const dev_builds::Cache& cache)
     aurore::Application::pushActivity(new DevBuildsActivity(cache));
 }
 
+bool DevBuildsActivity::is_open()
+{
+    return s_open != nullptr;
+}
+
 void DevBuildsActivity::loading(const std::string& text, float done, bool steady)
 {
     if (!s_open) return;
@@ -112,6 +115,12 @@ void DevBuildsActivity::failed(const std::string& text)
 DevBuildsActivity::DevBuildsActivity(const dev_builds::Cache& fetched) : cache(fetched)
 {
     s_open = this;
+    // The tab chosen goes with what the list is about.
+    static std::string s_about;
+    if (const std::string about = component::key(dev_build_flow::target().component); about != s_about) {
+        s_about = about;
+        s_tab_chosen = false;
+    }
     if (s_tab_chosen) {
         this->tab = s_tab;
         return;
@@ -140,7 +149,9 @@ void DevBuildsActivity::onContentAvailable()
     }
     // Not the running build: the header's badge names it already, the list
     // marks it, and the build's page and the download name it again.
-    note->setText(kit_text::str("dev_build/note"));
+    note->setText(dev_build_flow::target().note);
+    if (frame && !dev_build_flow::target().name.empty())
+        frame->setTitle(kit_text::str("component/choose_title", dev_build_flow::target().name));
     const std::pair<aurore::Button*, dev_builds::Kind> buttons[] = { { tab_release.getView(), KINDS[0] },
                                                                    { tab_main.getView(), KINDS[1] },
                                                                    { tab_pulls.getView(), KINDS[2] } };
@@ -179,7 +190,7 @@ void DevBuildsActivity::onContentAvailable()
     // Ⓨ's place among the hints (before Ⓧ); fill() sets what it does.
     this->getContentView()->registerAction("", aurore::BUTTON_Y, [](aurore::View*) { return true; }, true);
     this->getContentView()->registerAction("hints/refresh"_i18n, aurore::BUTTON_X, [](aurore::View*) {
-        dev_build_flow::open(true);
+        dev_build_flow::fetch_again();
         return true;
     });
     // A build whose checks are still running: the list is fetched again now
@@ -246,9 +257,11 @@ void DevBuildsActivity::fill()
     // Newer than the running build: a release with a higher version (on a
     // release build or not), a commit of main built after the running one.
     const dev_builds::Build* running = dev_build_flow::running_build(this->cache.builds);
-    auto newer_count = [running](const std::vector<dev_builds::Build>& kind_builds) {
+    const dev_build_flow::Target& about = dev_build_flow::target();
+    const std::string version = about.version ? about.version() : "";
+    auto newer_count = [running, version](const std::vector<dev_builds::Build>& kind_builds) {
         size_t n = 0;
-        for (const dev_builds::Build& b : kind_builds) n += dev_builds::newer(b, app::version(), running) ? 1 : 0;
+        for (const dev_builds::Build& b : kind_builds) n += dev_builds::newer(b, version, running) ? 1 : 0;
         return n;
     };
     tab_release->setText(kit_text::str("dev_build/section_release", (int)releases.size()));
@@ -274,7 +287,7 @@ void DevBuildsActivity::fill()
     ui::set_visible(tabs.getView(), !tabs_go);
     // Ⓨ looks for the build of any pull request or commit: with a GitHub
     // token only (signed out, no hint: the Sign in line is there instead).
-    const bool can_find = !cache.needs_login;
+    const bool can_find = !cache.needs_login && about.component.test_builds;
     this->getContentView()->registerAction(can_find ? kit_text::str("dev_build/find_hint") : "", aurore::BUTTON_Y,
                                            [can_find](aurore::View*) {
                                                if (can_find) dev_build_flow::find();
@@ -292,7 +305,7 @@ void DevBuildsActivity::fill()
         const dev_builds::Build b = shown[i];
         // Two lines: its title, then its tags (kind of change, checks,
         // installed or new); how old it is and its commit at the right.
-        const bool is_newer = dev_builds::newer(b, app::version(), running);
+        const bool is_newer = dev_builds::newer(b, version, running);
         cell->set(b, is_newer);
         cell->registerClickAction([b, is_newer](aurore::View*) {
             dev_build_flow::choose(b, is_newer);
@@ -308,10 +321,18 @@ void DevBuildsActivity::fill()
     ui::set_visible(sign_in.getView(), cache.needs_login);
     // The build installed before this one, kept: a line goes back to it.
     std::string previous;
-    const bool have_previous = rollback_flow::previous(&previous);
+    const bool have_previous = about.previous && about.previous(&previous);
     if (have_previous) back->setText(kit_text::str("dev_build/back", previous));
     ui::set_visible(back.getView(), have_previous);
-    checked->setText(cache.builds.empty() ? " " : dev_build_flow::checked_text(cache));
+    // A run builds only what it changes: the pull requests it left out are named.
+    std::string said = cache.builds.empty() ? "" : dev_build_flow::checked_text(cache);
+    if (!cache.not_built.empty()) {
+        std::string numbers;
+        for (const int n : cache.not_built) numbers += (numbers.empty() ? "#" : ", #") + std::to_string(n);
+        said = kit_text::str("dev_build/without", numbers) + (said.empty() ? "" : "\n" + said);
+    }
+    checked->setSingleLine(false);
+    checked->setText(said.empty() ? " " : said);
 }
 
 void DevBuildsActivity::show_tab(dev_builds::Kind kind, bool focus_list)

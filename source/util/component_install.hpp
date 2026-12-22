@@ -34,6 +34,10 @@ std::string version_txt(const component::Component& c, const component::Manifest
 std::expected<sysmodule::Bundle, std::string> stage(const component::Component& c, const component::Manifest& m,
                                                     const std::string& channel, const std::string& file, const std::string& dir);
 
+// The copy of `c` staged in `dir`, its file hashed again: what stage() returned,
+// for whoever downloaded it another way (agent_release::download).
+std::expected<sysmodule::Bundle, std::string> staged(const component::Component& c, const std::string& dir);
+
 // What is on the SD card, for a module or a file (nothing for the app: it knows
 // its own version).
 sysmodule::State state(const std::string& sd_root, const component::Component& c);
@@ -44,9 +48,11 @@ sysmodule::State state(const std::string& sd_root, const component::Component& c
 [[nodiscard]] sysmodule::Applied remove_file(const std::string& sd_root, const component::Component& c);
 
 // Downloads the build `b` (dev_builds::download: every check there) and stages it
-// in `dir`. Blocking.
+// in `dir`. Blocking. `manifest` (when given) says what the build is, refused
+// (dev_builds::OTHER_CONTRACT) or not.
 std::expected<sysmodule::Bundle, std::string> fetch(const component::Component& c, const dev_builds::Build& b, const std::string& dir,
                                                     std::function<void(uint64_t done, uint64_t total)> progress = nullptr,
-                                                    const std::atomic<bool>* cancel = nullptr);
+                                                    const std::atomic<bool>* cancel = nullptr,
+                                                    component::Manifest* manifest = nullptr);
 
 }   // namespace component_install

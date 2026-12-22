@@ -59,6 +59,16 @@ void platform_exit_to_home(void)
     if (appletGetAppletType() == AppletType_Application) __nx_applet_exit_mode = 1;
 }
 
+bool platform_restart(void)
+{
+    // The state manager's own way down, as the HOME menu's power options:
+    // every process is told to end first.
+    if (R_FAILED(spsmInitialize())) return false;
+    const Result rc = spsmShutdown(true);
+    spsmExit();
+    return R_SUCCEEDED(rc);
+}
+
 bool platform_set_auto_sleep_disabled(bool disabled)
 {
     return R_SUCCEEDED(appletSetAutoSleepDisabled(disabled));

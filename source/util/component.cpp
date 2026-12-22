@@ -81,7 +81,8 @@ Component probe(bool switch2)
     c.source = sysmodule::AGENT_SOURCE;   // released, and numbered, with the agent
     c.place = Place::File;
     c.sd_file = "switch/" + c.file;
-    c.sd_note = "config/boreale/probe/version.txt";   // the probe's own folder
+    // The probe's own folder; one note each, both may be on the card.
+    c.sd_note = switch2 ? "config/boreale/probe/version-switch2.txt" : "config/boreale/probe/version.txt";
     c.developer_only = true;
     c.test_builds = true;
     return c;
@@ -131,9 +132,15 @@ std::string folder_on_card(const Component& c)
     return "";
 }
 
+std::string key(const Component& c)
+{
+    return c.platform == "switch" ? c.id : c.id + "-" + c.platform;
+}
+
 std::string cache_name(const Component& c)
 {
-    return c.place == Place::Self ? "dev_builds.json" : "dev_builds_" + c.id + ".json";
+    if (c.place == Place::Self) return "dev_builds.json";
+    return "dev_builds_" + key(c) + ".json";
 }
 
 bool parse_manifest(const std::string& json, const Component& c, Manifest* out)

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
-#include "lantern_kit/app_backups.hpp"
-
 #if __has_include(<lantern/client.hpp>)   // an app without the SDK compiles this file to nothing
+
+#include "lantern_kit/app_backups.hpp"
 
 #include <algorithm>
 #include <cstring>

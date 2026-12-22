@@ -19,7 +19,7 @@ int main()
     // A first run, or a file with neither: the defaults, nothing made up.
     {
         const ui::Prefs look = read(json::object());
-        CHECK(look_extra::festive(look) && look_extra::appearance(look) == "aurore");
+        CHECK(look_extra::festive(look) && look_extra::appearance(look) == "boreale");
         CHECK(look.extra.empty() && !look.extra_locked);
     }
 
@@ -41,6 +41,15 @@ int main()
     CHECK(look_extra::festive(read({ { "festive", true } })));
     // Of another type, as the apps read their keys: the default.
     CHECK(look_extra::festive(read({ { "festive", "no" }, { "appearance", 3 } })));
+
+    // The app's own look under its first name, in either place: renamed, once saved too.
+    for (json config : { json{ { "appearance", "aurore" } },
+                         json{ { "look_extra", { { "schema", 1 }, { "values", { { "kit/appearance", "aurore" } } } } } } }) {
+        const ui::Prefs look = read(config);
+        CHECK(look_extra::appearance(look) == "boreale");
+        look_extra::write(config, look);
+        CHECK(config == (json{ { "look_extra", { { "schema", 1 }, { "values", { { "kit/appearance", "boreale" } } } } } }));
+    }
 
     // Both there (an older version ran in between): look_extra wins.
     {

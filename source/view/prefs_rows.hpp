@@ -1,6 +1,6 @@
 // The general preferences every app shows, in two blocks the app strings
 // together with its own rows: "App" (language, theme, palette, text size,
-// visual effects, appearance (where the system has a profile), the look shared with the other Boréale homebrews) and the
+// visual effects, appearance (where Aurore has another one to offer), the look shared with the other Boréale homebrews) and the
 // start-up and reminder switches (intro, seasonal decor, controller light, the monthly support
 // reminder); and the notification bell's two switches, for the app's own "Notifications". The same words, order and ids in every app: the app puts its own
 // rows (start tab, week start, sidebar) between the two.

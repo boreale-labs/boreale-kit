@@ -109,7 +109,7 @@ void note_latest(const std::string& latest)
     }
     klog::debug("update", "notice set for {} (running {})", latest, app::version());
     notices::set("update", notices::Level::Info, kit_text::str("update/headline", latest),
-                 kit_text::str("update/running", app::version()), kit_text::str("update/update"), []() { update_now(); });
+                 kit_text::str("update/running", app::version()), kit_text::str("update/update"), []() { update_now(); }, latest);
 }
 
 // Remembers the day of a check that reached the server, and what it found.

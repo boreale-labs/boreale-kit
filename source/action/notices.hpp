@@ -55,8 +55,10 @@ struct Entry
 };
 
 // Adds or replaces the entry `id`. `action` runs from the list, after it
-// closed. `print`: what an entry that can be ignored is about (a PIN's
-// length, never the PIN): ignored for one, it is asked again for another.
+// closed. `print`: what the entry is about, whatever its words (a version, a
+// PIN's length, never the PIN): read or ignored for one, it is told again for
+// another, but not for a new wording or another language. To give for any
+// information whose text can change while it says the same thing.
 void set(const std::string& id, Level level, const std::string& title, const std::string& detail,
          const std::string& action_label = "", std::function<void()> action = nullptr, const std::string& print = "");
 // Nothing to say, for now or any more: gone. One read or ignored stays so if
@@ -96,6 +98,10 @@ std::vector<Entry> list();
 std::vector<Entry> ignored();
 std::string        ignored_until(const std::string& id);   // the day it counts again, "" with no reminder
 
+// The toasts gone by since the app started, the newest first (Aurore's
+// notice_sink): listed last, never counted, saved nor shared.
+std::vector<notice_logic::Past> recent();
+
 // The bell's number: every entry listed, and the other homebrews' to do or failed.
 int bell_count();
 int todo_count();      // of which to do, theirs included: the bell is amber
@@ -120,6 +126,11 @@ void publish();
 
 // The list, or a toast when it is empty.
 void open();
+
+// The main screen was built (NoticeBell::attach). In another language than the
+// last time: the app reads its state again (Setup::refresh), so its entries
+// are in that language.
+void follow_language();
 
 // Called after every change of what the bell or its list shows.
 int  listen(std::function<void()> fn);

@@ -41,7 +41,7 @@ void at_start(aurore::Activity* main)
     if (!seen.empty() && seen != app::version())
         notices::set("installed", notices::Level::Info, kit_text::str("notices/installed", app::version()),
                      kit_text::str("notices/updated_from", seen), kit_text::str("notices/whats_new"),
-                     []() { aurore::Application::pushActivity(new WhatsNewActivity()); });
+                     []() { aurore::Application::pushActivity(new WhatsNewActivity()); }, seen + " > " + app::version());
 
     aurore::delay(START_DELAY_MS, [main]() {
         if (!ui::on_top(main)) return;   // something else first: next start

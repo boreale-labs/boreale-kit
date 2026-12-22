@@ -33,6 +33,12 @@ std::string playshelf_read_key(const std::string& id, const std::string& title, 
     return std::format("{}:{:08x}", id, hash_of({ title, "\n", detail }));
 }
 
+// What is remembered of information read.
+std::string key_of(const std::string& id, const std::string& title, const std::string& detail, const std::string& print)
+{
+    return print.empty() ? read_key(id, title, detail) : print_key(id, print);
+}
+
 // The id of a read key: all but its hash (an id may hold a ':').
 std::string_view id_of(std::string_view key)
 {
@@ -153,12 +159,17 @@ Change Store::set(Saved& saved, const std::string& id, Level level, const std::s
         s->item.detail = detail;
         s->dismissed   = false;   // something new to say
     }
+    if (level == Level::Info && s->print != print) {
+        s->dismissed = false;
+        moved        = true;
+    }
     s->print = print;
 
     if (level == Level::Info && !s->dismissed) {
-        const std::string key = read_key(id, title, detail);
+        const std::string key = key_of(id, title, detail, print), by_text = read_key(id, title, detail);
         s->dismissed = std::ranges::contains(saved.read, key);
-        if (!s->dismissed && std::ranges::contains(saved.read, playshelf_read_key(id, title, detail))) {
+        if (!s->dismissed && (std::ranges::contains(saved.read, by_text) ||
+                              std::ranges::contains(saved.read, playshelf_read_key(id, title, detail)))) {
             remember_read(saved.read, id, key);
             s->dismissed = change.saved = true;
         }
@@ -193,7 +204,7 @@ Change Store::dismiss(Saved& saved, const std::string& id)
     Slot* s = this->find(id);
     if (!s || s->dismissed || s->item.level != Level::Info) return {};
     s->dismissed = true;
-    remember_read(saved.read, id, read_key(id, s->item.title, s->item.detail));
+    remember_read(saved.read, id, key_of(id, s->item.title, s->item.detail, s->print));
     return { .shown = true, .saved = true };
 }
 
@@ -312,6 +323,11 @@ std::string read_key(const std::string& id, const std::string& title, const std:
     return std::format("{}:{:08x}", id, hash_of({ title, detail }));
 }
 
+std::string print_key(const std::string& id, const std::string& print)
+{
+    return std::format("{}:{:08x}", id, hash_of({ "print\n", print }));
+}
+
 std::string ack_key(const std::string& id, const std::string& print, const std::string& day)
 {
     return id + ":" + print + ":" + day;
@@ -344,6 +360,16 @@ bool ack_holds(const std::vector<std::string>& keys, const std::string& id, cons
 bool ack_forget(std::vector<std::string>& keys, const std::string& id)
 {
     return std::erase_if(keys, [head = id + ":"](const std::string& k) { return k.starts_with(head); }) > 0;
+}
+
+// --------------------------------------------------------- the toasts gone by
+
+void remember_toast(std::vector<Past>& recent, const std::string& text, int64_t when)
+{
+    if (text.empty()) return;
+    std::erase_if(recent, [&text](const Past& p) { return p.text == text; });
+    recent.insert(recent.begin(), Past{ text, when });
+    if (recent.size() > MAX_RECENT) recent.resize(MAX_RECENT);
 }
 
 }   // namespace notice_logic

@@ -15,6 +15,7 @@
 #include "kit_settings.hpp"
 #include "kit_text.hpp"
 #include "ui/ui.hpp"
+#include "util/date.hpp"
 #include "util/launcher.hpp"
 #include "util/paths.hpp"
 #include "util/perf.hpp"
@@ -56,7 +57,7 @@ void NoticesActivity::open()
     const size_t from_others = others().size();
     klog::info("notices", "{} to do, {} for information, {} about the console to do, {} other homebrews",
                        notices::action_count(), notices::info_count(), notices::console_count(), from_others);
-    if (notices::list().empty() && notices::ignored().empty() && !from_others) {
+    if (notices::list().empty() && notices::ignored().empty() && !from_others && notices::recent().empty()) {
         ui::notify(kit_text::str("notices/none"));
         return;
     }
@@ -206,6 +207,30 @@ aurore::DetailCell* NoticesActivity::other_cell(const shared_bell_logic::Other& 
     return cell;
 }
 
+// The toasts gone by, each with its time: only to read again.
+void NoticesActivity::add_recent(aurore::Box* box, aurore::View*& first)
+{
+    const auto recent = notices::recent();
+    if (recent.empty()) return;
+    auto* h = new aurore::Header();
+    h->setTitle(kit_text::str("notices/section_recent"));
+    h->setMarginTop(first ? 24 : 0);
+    h->setMarginBottom(8);
+    box->addView(h);
+    for (const notice_logic::Past& past : recent) {
+        auto* cell = new aurore::DetailCell();
+        cell->setText(past.text);
+        cell->detail->setThemeColor("textColor", "cadran/text3");
+        cell->setDetailText(date::local_time((std::time_t)past.when, "%H:%M"));
+        cell->registerClickAction([text = past.text](aurore::View*) {
+            ui::info(text);
+            return true;
+        });
+        box->addView(cell);
+        if (!first) first = cell;
+    }
+}
+
 void NoticesActivity::rebuild()
 {
     perf::Timed timed("Notices list");   // the diagnostic report's timings
@@ -213,7 +238,9 @@ void NoticesActivity::rebuild()
     const auto ignored = notices::ignored();
     const auto from_others = others();
     klog::verbose("notices", "list built: {} entry(ies), {} ignored, {} other homebrew(s)", all.size(), ignored.size(), from_others.size());
-    if (all.empty() && ignored.empty() && from_others.empty()) {
+    const bool nothing = all.empty() && ignored.empty() && from_others.empty();
+    this->had_entries |= !nothing;
+    if (nothing && (this->had_entries || notices::recent().empty())) {
         // Nothing left: back to the main screen, once.
         this->closing = true;
         aurore::Application::popActivity();
@@ -323,6 +350,8 @@ void NoticesActivity::rebuild()
                                                     : kit_text::str("notices/ignored_until", until)));
         }
     }
+
+    this->add_recent(box, first);
 
     // The entries in cards, before they are shown.
     std::vector<std::pair<const char*, const char*>> icons;

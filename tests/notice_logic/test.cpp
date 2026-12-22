@@ -49,10 +49,10 @@ struct Run
         Saved v = saved();
         return s.set(v, id, Level::Action, title, detail, print);
     }
-    Change info(const std::string& id, const std::string& title = "T", const std::string& detail = "")
+    Change info(const std::string& id, const std::string& title = "T", const std::string& detail = "", const std::string& print = "")
     {
         Saved v = saved();
-        return s.set(v, id, Level::Info, title, detail);
+        return s.set(v, id, Level::Info, title, detail, print);
     }
     Change resolved(const std::string& id) { Saved v = saved(); return s.resolved(v, id); }
     Change dismiss(const std::string& id) { Saved v = saved(); return s.dismiss(v, id); }
@@ -322,6 +322,57 @@ static void test_playshelf_key()
     CHECK(is(k.run().info("wish.12", "a", "b"), false, false));
 }
 
+// What it says, not its words: `print`.
+static void test_print_of_information()
+{
+    std::vector<std::string> read, acked;
+    {
+        // Read by its text, by an app that gave no print (PlayGuard 1.4.0):
+        // stays read once its source gives one, and its key becomes that.
+        read = { read_key("week", "W", ""), read_key("update", "Version 1.5.0 is available", "You have 1.4.0") };
+        Run r{ read, acked };
+        const Change c = r.info("update", "Version 1.5.0 is available", "You have 1.4.0", "1.5.0");
+        CHECK(!r.s.has("update") && c.saved && !c.shown);
+        CHECK(read == (std::vector<std::string>{ read_key("week", "W", ""), print_key("update", "1.5.0") }));
+        // Another language, or a new wording: still read. Another version: told.
+        CHECK(!r.info("update", "La version 1.5.0 est disponible", "Vous avez la 1.4.0", "1.5.0").shown && !r.s.has("update"));
+        CHECK(r.info("update", "La version 1.6.0 est disponible", "Vous avez la 1.4.0", "1.6.0").shown && r.s.has("update"));
+        CHECK(r.dismiss("update").saved && !r.s.has("update"));
+        // The same words about something else.
+        CHECK(r.info("update", "La version 1.6.0 est disponible", "Vous avez la 1.4.0", "1.6.1").shown && r.s.has("update"));
+    }
+    {
+        // The next start, in a third language.
+        read = { print_key("update", "1.6.0") };
+        Run r{ read, acked };
+        CHECK(!r.info("update", "Version 1.6.0 ist da", "", "1.6.0").shown && !r.s.has("update"));
+        CHECK(r.resolved("update").saved && read.empty());
+    }
+    // Pinned, as read_key: one that changes brings back what was read.
+    CHECK(print_key("update", "1.5.0") == "update:7bb37bb2");
+    // Without a print, nothing changed: the words are the key.
+    {
+        read.clear();
+        Run r{ read, acked };
+        r.info("week", "W");
+        r.dismiss("week");
+        CHECK(read == (std::vector<std::string>{ read_key("week", "W", "") }));
+        CHECK(r.info("week", "W2").shown && r.s.has("week"));
+    }
+}
+
+static void test_recent()
+{
+    std::vector<Past> recent;
+    remember_toast(recent, "", 1);
+    CHECK(recent.empty());
+    for (int i = 0; i < 12; i++) remember_toast(recent, "message " + std::to_string(i), 100 + i);
+    CHECK(recent.size() == MAX_RECENT && recent.front().text == "message 11" && recent.back().text == "message 2");
+    remember_toast(recent, "message 5", 200);
+    CHECK(recent.size() == MAX_RECENT && recent.front().text == "message 5" && recent.front().when == 200);
+    CHECK(recent.back().text == "message 2");
+}
+
 static void test_limits()
 {
     // An id with a ':' has its own key, and only its own goes.
@@ -365,6 +416,8 @@ int main()
     test_keys();
     test_playguard_1_4_0();
     test_playshelf_key();
+    test_print_of_information();
+    test_recent();
     test_limits();
     return CHECK_DONE("notice_logic tests passed");
 }

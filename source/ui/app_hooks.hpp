@@ -13,7 +13,6 @@
 
 #include "action/log_logic.hpp"
 #include "util/log_upload.hpp"
-#include "util/update.hpp"
 
 namespace ui::app_hooks
 {
@@ -31,11 +30,6 @@ struct Hooks
     // or "": an app that has another reason for it.
     std::function<std::string(const std::string& key)> error_key;
 
-    // After each check for the app's own update, on the check's thread
-    // (blocking is fine): the app may check more with it, the other
-    // homebrews' releases for one. Unset: nothing more.
-    std::function<void(const update::Result&)> update_checked;
-
     // Before replacing the running .nro (an update, another build, going
     // back) or, with `hand_over`, before leaving for another store that
     // does it: false stops it, the app having said why (a PIN to enter…).
@@ -44,7 +38,7 @@ struct Hooks
 
     // Next to the app's own update check (update_flow::check_now) and
     // start-up check: what else the app looks up at the same time (the system
-    // update, other homebrews). Unset: nothing more.
+    // update, its components). Unset: nothing more.
     std::function<void()> also_check;
     std::function<void()> also_at_start;
 

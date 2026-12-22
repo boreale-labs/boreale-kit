@@ -27,4 +27,4 @@ Then a pull request with a conventional title and a scope (`fix(update): …`, `
 - Conventional title with a scope, squash merge: release-please writes the changelog from it.
 - A change that adds or changes text adds the key in all 15 languages, translated: a text left in English fails the check, unless the language really says it that way (`tools/same_as_english.json`).
 - A change to a file or message format keeps its `schema` rule: a field added is kept, a field that changes meaning raises the number, and a reader skips what it does not know.
-- On `main` a submodule may point at a commit of its own `main`; a release pull request (`chore(main): release X.Y.Z`) needs `library/aurore` and `library/boreale-link` on a release tag.
+- On `main` a submodule may point at a commit of its own `main`; a release pull request (`chore(main): release X.Y.Z`) needs `library/aurore` and `library/boreale-link` on a release tag. The `release-ready` label on that pull request asks for the check (`release-gate`).

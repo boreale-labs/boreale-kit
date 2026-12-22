@@ -14,6 +14,17 @@ The others are the apps', shared here: an app runs them from its own folder, out
 | `check_web_params.py` | The web simulator's settings have every simulator variable, and their texts | `source/`, `web/params.json`, `web/i18n/`, `docs/contributing/simulator.md` |
 | `web_cjk_font.py` | The web simulator's Japanese, Korean and Chinese font, cut out of Noto Sans CJK (needs fontTools) | `resources/i18n/`, the kit's and Aurore's |
 | `simulator_audience.py` | The published simulator's visits counted as its website's | `library/boreale-site` |
+| `release_page.sh` | The page of a GitHub release laid out, with its summary, its screens and its discussion | `source/app_id.h`, `.github/release-notes/`, `resources/img/emoji/` |
+
+## The release page
+
+`release_page.sh vX.Y.Z` prints the page of an app's release; with `--apply`, it publishes it and keeps the release's discussion the same. It calls `release_notes.py` (the layout, from release-please's notes), `summarize_release.py` (a summary by a language model, only without a hand-written one) and `visual_refs.py` (the screens that changed). An app's words are in its `.github/release-notes/`, all optional:
+
+- `<version>.md`: the summary of that release, written by hand;
+- `install.md`: the *Install* section, heading included. `{dl}` is the address of the release's assets, `{repo}` the repository's, `{tag}` `vX.Y.Z`, `{utm}` the parameters of a link to the app's site, `{size:<asset>}` its size in brackets and `{firmware}` a sentence on the firmware checked (from the release's `compat.json`), both empty when not known. Without the file, no such section;
+- `about.md`: what the app is and who reads its notes, a paragraph each, for the language model. Without the file, no model is asked.
+
+The page counts on the assets `<app id>.zip`, `<app id>.nro`, `SHA256SUMS.txt` with a provenance attestation, and, for the screens, `<app id>-screens.zip` (`visual_refs.py zip`).
 
 `python3 -m unittest discover -s tests/tools` tests them on a made-up app (ImageMagick for the visual ones).
 

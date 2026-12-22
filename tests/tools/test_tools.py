@@ -16,6 +16,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+import zlib
 
 KIT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MAGICK = shutil.which("magick") or shutil.which("convert")
@@ -47,12 +48,12 @@ class ToolCase(unittest.TestCase):
         with open(self.path(rel), encoding="utf-8") as f:
             return f.read()
 
-    def run_tool(self, name, *args, cwd=None, **env):
+    def run_tool(self, name, *args, cwd=None, stdin=None, **env):
         """(exit status, output) of a tool, run from the app's folder."""
         command = [os.path.join(self.tools, name)] if name.endswith(".sh") else [sys.executable, os.path.join(self.tools, name)]
         clean = {k: v for k, v in os.environ.items()
                  if not k.startswith(("KITTEST_", "PERF_", "SITE_", "GITHUB_REPOSITORY", "BOREALE_"))}
-        p = subprocess.run([*command, *args], cwd=cwd or self.app, env=clean | env, text=True,
+        p = subprocess.run([*command, *args], cwd=cwd or self.app, env=clean | env, text=True, input=stdin,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         return p.returncode, p.stdout
 
@@ -368,6 +369,163 @@ class StillEnglish(ToolCase):
         self.assertIn("fr: a/run is translated", self.check("Lancer", {"a/run": ["fr"]}))
         self.assertIn("lists a/gone", self.check("Lancer", {"a/gone": "*"}))
         self.assertIn("names xx", self.check("Run", {"a/run": ["fr", "xx"]}))
+
+
+RELEASE_NOTES = """## [2.0.0](https://github.com/o/r/compare/v1.0.0...v2.0.0) (2026-01-01)
+
+### 🚀 Features
+
+* **timer:** a thing ([#12](https://github.com/o/r/issues/12))
+
+### 📚 Documentation
+
+* **readme:** a word
+"""
+
+# FAKE/<tag>/ holds a release's assets; what it does not know fails, as gh
+# does for what a release does not have.
+FAKE_GH = r"""#!/bin/bash
+echo "$*" >> "$FAKE/calls"
+case "$1 $2" in
+  "release view")
+    case "$*" in
+      *"--json body"*) cat "$FAKE/notes.md" ;;
+      *"--json assets --jq"*) [ -z "${FAIL_LIST:-}" ] && ls "$FAKE/$3" ;;
+      *) exit 1 ;;
+    esac ;;
+  "release download") mkdir -p "$7"; cp "$FAKE/$3/$5" "$7/" ;;
+  "release upload") [ -z "${FAIL_UPLOAD:-}" ] && cp "$5" "$FAKE/$3/" ;;
+  "release edit") while [ $# -gt 0 ]; do [ "$1" != --notes-file ] || cp "$2" "$FAKE/page.md"; shift; done ;;
+  *) exit 1 ;;
+esac
+"""
+
+
+class ReleasePage(ToolCase):
+    """release_page.sh on two made-up releases served from a folder by a
+    stand-in for gh: no network, nothing published."""
+
+    def setUp(self):
+        super().setUp()
+        self.write("fake/notes.md", RELEASE_NOTES)
+        self.write("bin/gh", FAKE_GH, executable=True)
+
+    @staticmethod
+    def png(grey):
+        """A 64x36 image of one grey."""
+        def chunk(kind, data):
+            return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+        rows = (b"\0" + bytes([grey]) * 64) * 36
+        return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 64, 36, 8, 0, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+    def releases(self, before, now):
+        """v1.0.0 and v2.0.0, with one screen of that grey (None: no zip)."""
+        for tag, grey in (("v1.0.0", before), ("v2.0.0", now)):
+            os.makedirs(self.path(f"fake/{tag}"))
+            if grey is not None:
+                with zipfile.ZipFile(self.path(f"fake/{tag}/kittest-screens.zip"), "w") as z:
+                    z.writestr("smoke/01.png", self.png(grey))
+
+    def path_without_imagemagick(self):
+        """The tools the script needs, and no ImageMagick."""
+        for tool in ("bash", "python3", "unzip", "sed", "head", "mktemp", "dirname", "cat", "cmp", "grep", "ls",
+                     "cp", "mkdir"):
+            os.symlink(shutil.which(tool), self.path(f"bin/{tool}"))
+        return self.path("bin")
+
+    def lay_out(self, path=None, **env):
+        """The page published, the script's `screens` output and its log."""
+        rc, log = self.run_tool("release_page.sh", "v2.0.0", "--apply", **{
+            "PATH": path or self.path("bin") + os.pathsep + os.environ["PATH"], "FAKE": self.path("fake"),
+            "GH_REPO": "o/r", "GITHUB_SERVER_URL": "https://github.com", "GITHUB_OUTPUT": self.path("output"),
+            "GITHUB_STEP_SUMMARY": self.path("summary"), "RELEASE_DISCUSSION_CATEGORY": "none",
+            "OPENROUTER_API_KEY": "", **env})
+        # Whatever happens to the image, the page is laid out.
+        self.assertEqual(rc, 0, log)
+        self.assertIn("release edit v2.0.0 --title KitTest 2.0.0", self.read("fake/calls"))
+        return self.read("fake/page.md"), self.read("output").strip(), log
+
+    def attached(self):
+        return os.path.exists(self.path("fake/v2.0.0/kittest-screens-changed.png"))
+
+    def test_the_app_and_its_words(self):
+        self.releases(None, None)
+        self.write(".github/release-notes/2.0.0.md", "### 🌟 Highlights\n\nIn short.\n\n* 🚀 **Timer**: a thing.\n")
+        self.write(".github/release-notes/install.md",
+                   "## 📦 Install\n\n[zip]({dl}/kittest.zip){size:kittest.zip} [help](https://example.org/{utm}) {other}{firmware}\n")
+        page, _, log = self.lay_out()
+        self.assertIn('<a href="https://github.com/o/r/releases/download/v2.0.0/kittest.zip"><b>Download kittest.zip</b></a>', page)
+        self.assertIn('<a href="#-install">how to install</a>', page)
+        self.assertIn("* 🚀 **Timer**:  \n  A thing.", page)
+        self.assertIn("## 📦 Install\n\n[zip](https://github.com/o/r/releases/download/v2.0.0/kittest.zip) "
+                      "[help](https://example.org/?utm_source=release&utm_medium=release-notes&utm_campaign=v2.0.0) {other}\n", page)
+        self.assertIn("{other} is not a field", log)
+        self.assertIn("gh attestation verify kittest.nro -R o/r", page)
+        # Laid out again from its own page: nothing to edit.
+        self.write("fake/notes.md", page)
+        self.assertIn("already has this page", self.lay_out()[2])
+
+    def test_no_words(self):
+        self.releases(None, None)
+        page, _, log = self.lay_out(OPENROUTER_API_KEY="unused")   # no about.md: the model is not called
+        self.assertNotIn("nstall", page)
+        self.assertNotIn("OpenRouter gave none", log)
+        self.assertIn("no about.md", self.read("summary"))
+        self.assertIn("<b>Every change in 2.0.0</b> (1 change)", page)
+        self.assertIn("For contributors: docs</b> (1 change)", page)
+
+    def test_summary_without_about(self):
+        rc, out = self.run_tool("summarize_release.py", "2.0.0", ".github/release-notes", OPENROUTER_API_KEY="unused",
+                                stdin=RELEASE_NOTES)
+        self.assertEqual(rc, 1)
+        self.assertIn("about.md", out)
+
+    def test_nothing_to_summarize(self):
+        notes = "## 2.0.0 (2026-01-01)\n\n### 📚 Documentation\n\n* **readme:** a word\n"
+        rc, _ = self.run_tool("summarize_release.py", "2.0.0", ".github/release-notes", stdin=notes)
+        self.assertEqual(rc, 3)
+
+    @unittest.skipUnless(MAGICK, "needs ImageMagick")
+    def test_screens_attached(self):
+        self.releases(20, 220)
+        page, screens, log = self.lay_out()
+        self.assertEqual((screens, self.attached()), ("screens=ok", True), log)
+        self.assertIn("/releases/download/v2.0.0/kittest-screens-changed.png", page)
+        self.assertIn("[`kittest-screens.zip`]", page)
+
+    @unittest.skipUnless(MAGICK, "needs ImageMagick")
+    def test_no_screen_changed(self):
+        self.releases(20, 20)
+        page, screens, log = self.lay_out()
+        self.assertEqual((screens, self.attached()), ("screens=none", False), log)
+        self.assertNotIn("::error", log)
+        self.assertNotIn("On screen", page)
+
+    @unittest.skipUnless(MAGICK, "needs ImageMagick")
+    def test_upload_refused(self):
+        self.releases(20, 220)
+        _, screens, log = self.lay_out(FAIL_UPLOAD="1")
+        self.assertEqual(screens, "screens=missing", log)
+        self.assertIn("::error", log)
+
+    def test_without_imagemagick(self):
+        # Same names on both sides: it must not read as "0 changed".
+        self.releases(20, 220)
+        _, screens, log = self.lay_out(path=self.path_without_imagemagick())
+        self.assertEqual((screens, self.attached()), ("screens=missing", False), log)
+        self.assertIn("ImageMagick is needed", log)
+
+    def test_assets_not_listed(self):
+        self.releases(20, 220)
+        self.assertEqual(self.lay_out(FAIL_LIST="1")[1], "screens=missing")
+
+    def test_previous_release_without_screens(self):
+        self.releases(None, 220)
+        _, screens, log = self.lay_out()
+        self.assertEqual((screens, self.attached()), ("screens=none", False), log)
+        self.assertNotIn("::error", log)
+
 
 
 if __name__ == "__main__":

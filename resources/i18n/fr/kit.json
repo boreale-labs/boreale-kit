@@ -483,8 +483,8 @@
             "0": "Erreur",
             "1": "Avertissement",
             "2": "Info",
-            "3": "Debug",
-            "4": "Verbose"
+            "3": "Débogage",
+            "4": "Détaillé"
         },
         "live": "Lecture en direct",
         "max_kb": "Taille d'un fichier de journal",
@@ -557,7 +557,7 @@
         },
         "haptics": "Retour haptique (vibration de la manette)",
         "help": "Aide et diagnostic",
-        "intro": "Afficher l'intro pendant 2 secondes",
+        "intro": "Afficher l'intro au démarrage",
         "keep_awake": "Garder la console éveillée (consomme plus de batterie)",
         "look_shared": "Même apparence que les autres homebrews Boréale",
         "section_app": "Application",

@@ -479,10 +479,9 @@
         "bottom": "转到最新一行",
         "count": "{2} / {3} 行",
         "counts": "{2} 个错误 · {3} 个警告",
+        "details": "详情",
         "empty": "尚无记录。",
         "export": "导出所显示的内容",
-        "export_failed": "无法写入文件。",
-        "exported": "已保存到 {2}",
         "following": "跟随中",
         "keep_files": "保留的旧文件",
         "level": "显示级别",
@@ -533,7 +532,8 @@
             "1": "应用",
             "2": "应用 + 代理"
         },
-        "title": "日志"
+        "title": "日志",
+        "when": "时间"
     },
     "notices": {
         "installed": "已安装 {0} {2}",
@@ -839,5 +839,16 @@
         "write_to": "发给 {2} 的消息",
         "you": "你",
         "you_from": "你（{2}）"
+    },
+    "export": {
+        "done": "已导出：{2}",
+        "failed": "无法导出",
+        "formats": {
+            "0": "CSV（电子表格）",
+            "1": "JSON",
+            "2": "XLSX（Excel）",
+            "3": "PDF"
+        },
+        "title": "导出格式"
     }
 }

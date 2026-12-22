@@ -64,16 +64,12 @@ struct Hooks
     // agent gives the agent's journal file ("config/…/agent.log", its older
     // parts are next to it: util/log_tail), so the screen offers it beside the
     // app's own, and writes the level and the rotation into the agent's
-    // settings (`changed` says whether the file changed); an app that can
-    // export a table gives the lines shown. Unset: the app's journal only,
-    // nothing written for an agent, and the screen's export is a text file
-    // in the exports folder. The lines given to export_log are cleaned
-    // already (util/outgoing).
+    // settings (`changed` says whether the file changed). Unset: the app's
+    // journal only, nothing written for an agent.
     std::function<std::string()> agent_log_file;
     std::function<std::vector<std::string>()> agent_log_lines;   // what the agent answers now over IPC (the file lags)
     std::function<bool(const std::string& level, int max_kb, int keep_files, bool* changed, std::string* error)>
                                                    save_agent_log;
-    std::function<void(const std::vector<log_logic::Line>& shown)> export_log;
 
     // The agent's time server (agent.conf's ntp_server) made `host`: called on
     // the write queue's thread (action/ntp_pick_flow), the app reads the file,

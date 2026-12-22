@@ -479,10 +479,9 @@
         "bottom": "Zur letzten Zeile",
         "count": "{2} von {3} Zeilen",
         "counts": "{2} Fehler · {3} Warnungen",
+        "details": "Details",
         "empty": "Noch nichts protokolliert.",
         "export": "Angezeigtes exportieren",
-        "export_failed": "Die Datei konnte nicht geschrieben werden.",
-        "exported": "Gespeichert unter {2}",
         "following": "Folgt",
         "keep_files": "Ältere Dateien behalten",
         "level": "Angezeigte Stufe",
@@ -533,7 +532,8 @@
             "1": "App",
             "2": "App + Agent"
         },
-        "title": "Protokoll"
+        "title": "Protokoll",
+        "when": "Wann"
     },
     "notices": {
         "installed": "{0} {2} installiert",
@@ -839,5 +839,16 @@
         "write_to": "Nachricht an {2}",
         "you": "Sie",
         "you_from": "Sie, von {2}"
+    },
+    "export": {
+        "done": "Exportiert: {2}",
+        "failed": "Export fehlgeschlagen",
+        "formats": {
+            "0": "CSV (Tabelle)",
+            "1": "JSON",
+            "2": "XLSX (Excel)",
+            "3": "PDF"
+        },
+        "title": "Exportformat"
     }
 }

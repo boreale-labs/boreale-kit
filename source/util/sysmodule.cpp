@@ -1,6 +1,7 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "util/sysmodule.hpp"
 
+#include <algorithm>
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
@@ -11,6 +12,7 @@
 #include <utility>
 
 #include "app_id.h"
+#include "util/date.hpp"
 #include "util/klog.hpp"
 #include "util/paths.hpp"
 #include "util/sha256.hpp"
@@ -109,6 +111,7 @@ Bundle bundled(const std::string& bundle_dir, const Module& m)
     b.sha256 = value_of(text, "sha256");
     b.source = value_of(text, "source");
     b.channel = value_of(text, "channel");
+    b.date = value_of(text, "date");
     if (b.source.empty()) b.source = APP_ID;
     if (b.channel.empty()) b.channel = CHANNEL_RELEASE;
     b.present = b.sha256.size() == 64;
@@ -171,6 +174,7 @@ void read_note(const std::string& path, State* s)
     s->source = value_of(note, "source");
     s->channel = value_of(note, "channel");
     s->commit = value_of(note, "commit");
+    s->date = value_of(note, "date");
     s->left = value_of(note, "left");
 }
 
@@ -187,6 +191,7 @@ Bundle previous(const std::string& sd_root, const Module& m)
     b.commit = value_of(note, "commit");
     b.source = value_of(note, "source");
     b.channel = value_of(note, "channel");
+    b.date = value_of(note, "date");
     return b;
 }
 
@@ -195,17 +200,39 @@ bool is_release(const std::string& channel)
     return channel.empty() || channel == CHANNEL_RELEASE;
 }
 
+namespace
+{
+// Whether `b` was built from a later commit than `s`, as far as both say when.
+bool later(const State& s, const Bundle& b)
+{
+    // iso_seconds() ignores what follows the seconds: another zone is not compared.
+    const auto utc = [](const std::string& date, int64_t* out) { return date.size() == 20 && date.back() == 'Z' && date::iso_seconds(date, out); };
+    int64_t there = 0, here = 0;
+    return utc(s.date, &there) && utc(b.date, &here) && here > there;
+}
+
+// The same commit, one of the two possibly cut short.
+bool same_commit(const std::string& a, const std::string& b)
+{
+    const size_t n = std::min(a.size(), b.size());
+    return n >= 7 && a.compare(0, n, b, 0, n) == 0;
+}
+}   // namespace
+
 Offer offer(const State& s, const Bundle& b)
 {
     if (!b.present) return Offer::None;
     if (!s.installed) return Offer::Install;
     if (s.sha256 == b.sha256) return Offer::None;
-    if (!is_release(s.channel)) return Offer::None;
-    if (s.source.empty()) return Offer::Update;
-    if (s.source != b.source) return b.source == AGENT_SOURCE ? Offer::Update : Offer::None;
+    const bool main_there = s.channel == CHANNEL_MAIN, main_here = b.channel == CHANNEL_MAIN;
+    if (!is_release(s.channel) && !main_there) return Offer::None;
+    if (s.source.empty()) return main_there ? Offer::None : Offer::Update;
+    if (s.source != b.source) return !main_there && b.source == AGENT_SOURCE ? Offer::Update : Offer::None;
     const int newer = update::compare_versions(b.version, s.version);
-    if (newer == 0) return b.source == AGENT_SOURCE ? Offer::None : Offer::Update;
-    return newer > 0 ? Offer::Update : Offer::None;
+    if (newer != 0) return newer > 0 ? Offer::Update : Offer::None;
+    if (main_there) return main_here && later(s, b) ? Offer::Update : Offer::None;
+    if (main_here) return same_commit(s.commit, b.commit) ? Offer::None : Offer::Update;
+    return b.source == AGENT_SOURCE ? Offer::None : Offer::Update;
 }
 
 bool unasked(const State& s, const Bundle& b)
@@ -218,6 +245,7 @@ std::string version_txt(const Bundle& b)
     std::string text = "version=" + b.version + "\ncommit=" + b.commit + "\nsha256=" + b.sha256 + "\n";
     if (!b.source.empty()) text += "source=" + b.source + "\n";
     if (!b.channel.empty()) text += "channel=" + b.channel + "\n";
+    if (!b.date.empty()) text += "date=" + b.date + "\n";
     if (!b.left.empty()) text += "left=" + b.left + "\n";
     return text;
 }

@@ -10,6 +10,9 @@
 // is about, nothing in it counts for another file), and since the versions are
 // compared: source, whose numbers `version` follows (AGENT_SOURCE, or the id of
 // the app that built the copy), channel ("release", "main", "pr" or "commit"),
+// date (of the commit it was built from, "2026-12-22T09:00:31Z", UTC: what tells
+// which of two builds of main came later, nothing else about a commit does; the
+// day the build itself was made when only that is known, which is later),
 // and left, the SHA-256 of the build this one was put back in place of (on
 // purpose, or because that one did not start), which is not proposed again unless
 // asked for (unasked()). A reader skips the keys it does not know. One without a
@@ -35,8 +38,10 @@ inline constexpr uint64_t AGENT_TID = 0x4200000000504741ULL;
 // The `source` of an agent numbered by boreale-link's own releases, whichever
 // app installed it.
 inline constexpr const char* AGENT_SOURCE = "boreale-link";
-// The `channel` of a release; any other one is a build picked on purpose.
+// The `channel` of a release, and of a build of main: its version is the last
+// release's before it, so it comes after that one and before the next.
 inline constexpr const char* CHANNEL_RELEASE = "release";
+inline constexpr const char* CHANNEL_MAIN = "main";
 
 struct Module
 {
@@ -55,6 +60,7 @@ struct Bundle
     std::string nsp;       // its path
     std::string version, commit, sha256;
     std::string source, channel;
+    std::string date;           // "" when not known
     bool        back = false;   // previous(): installing it goes back, on purpose
     std::string left;           // version_txt(): see State::left
 };
@@ -73,6 +79,7 @@ struct State
     std::string version;             // from version.txt ("" when installed by hand)
     std::string source, channel;     // the same ("" too when an app from before them installed it)
     std::string commit;              // the same
+    std::string date;                // the same
     std::string left;                // the same: the SHA-256 of the build left for this one, "" when none was
 };
 State state(const std::string& sd_root, const Module& m);
@@ -99,9 +106,12 @@ enum class Offer
 };
 // Versions are compared, not checksums: two of the same source by their number
 // (the app's own build of the same version counts, its number does not tell two
-// builds apart). Never over a build of another channel than the releases, which
-// stays until another is picked, nor over an agent of another source, except
-// that the agent's own releases take over from an app's build. What is on the
+// builds apart). A build of main takes its place in that line: after the release
+// it names, before the next one, and after another of the same version only when
+// both say their date and its is later; when nothing proves the carried copy
+// newer, what is there stays. Never over a build of a pull request or of a commit
+// found by hand, which stays until another is picked, nor over an agent of another
+// source, except that the agent's own numbers take over from an app's build. What is on the
 // card without a source (from before, or by hand) is not compared: the carried
 // copy is offered, once, since installing it writes its source.
 Offer offer(const State& s, const Bundle& b);

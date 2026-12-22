@@ -23,7 +23,7 @@ std::expected<sysmodule::Bundle, std::string> fetch(const component::Component& 
     const auto          got = dev_builds::download(b, file, std::move(progress), cancel, c, &m);
     if (manifest) *manifest = m;
     if (!got) return std::unexpected(got.error());
-    auto staged = stage(c, m, channel_of(b.kind), file, dir);
+    auto staged = stage(c, m, channel_of(b.kind), file, dir, b.date);
     if (!staged) {
         klog::warn("component", "{}: not staged: {}", c.id, staged.error());
         std::remove(file.c_str());

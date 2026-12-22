@@ -66,7 +66,7 @@ enum class Status
     Installed,      // nothing better to say: its releases were never read
     UpToDate,
     Update,         // a newer one is to be had
-    TestBuild,      // a build of main or of a pull request, picked on purpose
+    TestBuild,      // a build of main or of a pull request, and the app comes with none newer
     Restart,        // it takes effect at the next start of the console
     Incompatible,   // the latest release, or the one installed, cannot be used by this app, and no other is to be had
 };
@@ -101,7 +101,7 @@ struct View
     Status      status = Status::NotInstalled;
     Main        main = Main::Check;
     From        from = From::None;
-    std::string version;            // the one offered (Incompatible: the one held)
+    std::string version;            // the one offered, as version_label() names it (Incompatible: the one held)
     component::Manifest release;    // From::Release: its manifest
     // The latest release when this app cannot use it (the one offered is then an
     // older one), or the one installed when this app is behind it.

@@ -233,6 +233,52 @@ static void test_source_and_channel()
     CHECK(s.version.empty() && s.source.empty() && s.channel.empty());
 }
 
+static Bundle main_copy(const std::string& content, const std::string& version, const std::string& date)
+{
+    return agent_copy(content, version, "source=boreale-link\nchannel=main\n" + (date.empty() ? "" : "date=" + date + "\n"));
+}
+
+// Builds of main: their version is the last release's, so it does not tell two of them apart.
+static void test_offer_main()
+{
+    const Bundle older = main_copy("m1", "0.3.0", "2026-12-21T23:59:59Z"), newer = main_copy("m2", "0.3.0", "2026-12-22T09:00:31Z");
+    // The date is kept on the card, and with the version kept beside it.
+    const std::string sd = card_with(older);
+    CHECK(state(sd, AGENT).date == "2026-12-21T23:59:59Z");
+    CHECK(offer(state(sd, AGENT), newer) == Offer::Update && unasked(state(sd, AGENT), newer));
+    CHECK(install(sd, AGENT, newer, false));
+    CHECK(state(sd, AGENT).date == newer.date && previous(sd, AGENT).date == older.date);
+    // Never the other way round, nor another build of the same commit.
+    CHECK(offer(state(sd, AGENT), older) == Offer::None);
+    CHECK(offer(state(sd, AGENT), main_copy("m2 again", "0.3.0", newer.date)) == Offer::None);
+    // Left for the one before it: still offered, said by nobody.
+    CHECK(install(sd, AGENT, previous(sd, AGENT), false));
+    CHECK(offer(state(sd, AGENT), newer) == Offer::Update && !unasked(state(sd, AGENT), newer));
+
+    // Nothing says which came first: the one there stays.
+    for (const char* date : { "", "yesterday", "2026-12-21", "2026-12-21T23:59:59+02:00", "2026-13-41T00:00:00Z" }) {
+        CHECK(offer(state(card_with(main_copy("m1", "0.3.0", date)), AGENT), newer) == Offer::None);
+        CHECK(offer(state(card_with(older), AGENT), main_copy("m2", "0.3.0", date)) == Offer::None);
+    }
+
+    // Against a release: main comes after the one it names, and before the next, whatever the dates.
+    const Bundle r3 = agent_copy("r3", "0.3.0", RELEASE), r4 = agent_copy("r4", "0.4.0", RELEASE);
+    CHECK(offer(state(card_with(older), AGENT), r4) == Offer::Update);
+    CHECK(offer(state(card_with(older), AGENT), r3) == Offer::None);
+    CHECK(offer(state(card_with(r4), AGENT), newer) == Offer::None);
+    Bundle after = main_copy("m3", "0.3.0", "");
+    after.commit = "9c20e4d0123456789abcdef0123456789abcdef0";
+    CHECK(offer(state(card_with(r3), AGENT), after) == Offer::Update);
+    after.commit = r3.commit + "0123456789";   // that release's own commit
+    CHECK(offer(state(card_with(r3), AGENT), after) == Offer::None);
+    // Two of main on both sides of a release need no date.
+    CHECK(offer(state(card_with(main_copy("m1", "0.3.0", "")), AGENT), main_copy("m4", "0.4.0", "")) == Offer::Update);
+    CHECK(offer(state(card_with(main_copy("m4", "0.4.0", older.date)), AGENT), newer) == Offer::None);
+    // Another source's numbers do not compare.
+    CHECK(offer(state(card_with(older), AGENT), agent_copy("own", "9.0.0")) == Offer::None);
+    CHECK(offer(state(card_with(agent_copy("own", "9.0.0", "channel=main\n")), AGENT), newer) == Offer::None);
+}
+
 static void test_offer_by_version()
 {
     const Bundle r4 = agent_copy("r4", "0.4.0", RELEASE), r5 = agent_copy("r5", "0.5.0", RELEASE);
@@ -263,9 +309,10 @@ static void test_offer_by_version()
     CHECK(install(before, AGENT, r4, false));
     CHECK(offer(state(before, AGENT), r4) == Offer::None && offer(state(before, AGENT), own) == Offer::None);
 
-    // A build of main or of a pull request keeps its channel, against any copy.
-    for (const char* channel : { "main", "pr" }) {
+    // A build of a pull request or of a commit found by hand keeps its place, against any copy.
+    for (const char* channel : { "pr", "commit" }) {
         const Bundle dev = agent_copy(channel, "0.3.0", "source=boreale-link\nchannel=" + std::string(channel) + "\n");
+        CHECK(offer(state(card_with(dev), AGENT), main_copy("later", "0.3.0", "2026-12-22T09:00:31Z")) == Offer::None);
         CHECK(offer(state(card_with(dev), AGENT), r5) == Offer::None);
         CHECK(offer(state(card_with(dev), AGENT), own) == Offer::None);
     }
@@ -424,6 +471,7 @@ int main()
     test_install_update_rollback();
     test_source_and_channel();
     test_offer_by_version();
+    test_offer_main();
     test_previous_kept();
     test_left_build();
     test_older_app_on_the_same_card();

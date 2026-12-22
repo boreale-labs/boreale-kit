@@ -25,14 +25,17 @@ namespace component_install
 // "commit" for one found by its commit.
 const char* channel_of(dev_builds::Kind kind);
 
-// The version.txt that goes with a copy of `c` taken from `channel`.
-std::string version_txt(const component::Component& c, const component::Manifest& m, const std::string& channel);
+// The version.txt that goes with a copy of `c` taken from `channel`. `date`: when
+// it was built (sysmodule: never before its commit), "" when not known.
+std::string version_txt(const component::Component& c, const component::Manifest& m, const std::string& channel,
+                        const std::string& date = "");
 
 // Moves `file` (checked against `m` already, on the same file system) to
 // <dir>/<id>/ with its version.txt, and returns the copy: exefs.nsp for a
 // module, the component's own file name otherwise. The file it held before goes.
 std::expected<sysmodule::Bundle, std::string> stage(const component::Component& c, const component::Manifest& m,
-                                                    const std::string& channel, const std::string& file, const std::string& dir);
+                                                    const std::string& channel, const std::string& file, const std::string& dir,
+                                                    const std::string& date = "");
 
 // The copy of `c` staged in `dir`, its file hashed again: what stage() returned,
 // for whoever downloaded it another way (agent_release::download).

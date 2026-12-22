@@ -107,7 +107,7 @@ const char* channel_name(Channel channel)
 {
     switch (channel) {
         case Channel::Release: break;
-        case Channel::Main: return "main";
+        case Channel::Main: return sysmodule::CHANNEL_MAIN;
         case Channel::PullRequest: return "pr";
     }
     return sysmodule::CHANNEL_RELEASE;

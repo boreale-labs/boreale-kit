@@ -479,10 +479,9 @@
         "bottom": "Vai all'ultima riga",
         "count": "{2} di {3} righe",
         "counts": "{2} errori · {3} avvisi",
+        "details": "Dettagli",
         "empty": "Ancora niente nel registro.",
         "export": "Esporta ciò che è mostrato",
-        "export_failed": "Impossibile scrivere il file.",
-        "exported": "Salvato in {2}",
         "following": "In ascolto",
         "keep_files": "File precedenti conservati",
         "level": "Livello mostrato",
@@ -533,7 +532,8 @@
             "1": "App",
             "2": "App + agente"
         },
-        "title": "Registro"
+        "title": "Registro",
+        "when": "Quando"
     },
     "notices": {
         "console_count": "{2} da controllare",
@@ -863,5 +863,16 @@
         "write_to": "Messaggio a {2}",
         "you": "Tu",
         "you_from": "Tu, da {2}"
+    },
+    "export": {
+        "done": "Esportato: {2}",
+        "failed": "Impossibile esportare",
+        "formats": {
+            "0": "CSV (foglio di calcolo)",
+            "1": "JSON",
+            "2": "XLSX (Excel)",
+            "3": "PDF"
+        },
+        "title": "Formato di esportazione"
     }
 }

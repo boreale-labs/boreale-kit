@@ -6,9 +6,9 @@
 // what the agent answers over IPC) and this run of the app (util/session_log's file).
 // On top: the journal, the level shown (Error up to Verbose, Debug and
 // Verbose only in developer mode), the module, what is recorded now
-// (Preferences › Logs) and an export of what is shown (the app's table export when
-// it gives one, else a text file in logs/exports/). A on a line says it whole. The lines are read when the screen
-// opens and when a choice changes; with Live reading on they are read again
+// (Preferences › Logs) and an export of what is shown (action/export_flow:
+// CSV, JSON, XLSX or PDF, in exports/). A on a line says it whole. The lines
+// are read when the screen opens and when a choice changes; with Live reading on they are read again
 // every second and a half and the list follows the newest. One colour per
 // level, the same in every app.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).

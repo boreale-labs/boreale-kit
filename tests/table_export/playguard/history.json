@@ -1,0 +1,567 @@
+{
+  "schema": 1,
+  "title": "PlayGuard — History",
+  "subtitle": "2026-12-22 11:30",
+  "rows": [
+    {
+      "when": "2026-12-10 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "0 min",
+      "after": "",
+      "pr": "#0"
+    },
+    {
+      "when": "2026-12-11 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "1 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-12 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "2 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-13 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "3 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-14 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "4 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-15 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "5 min",
+      "after": "1 h 30",
+      "pr": "#5"
+    },
+    {
+      "when": "2026-12-16 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "6 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-17 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "7 min",
+      "after": "",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-18 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "8 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-19 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "9 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-20 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "10 min",
+      "after": "1 h 30",
+      "pr": "#10"
+    },
+    {
+      "when": "2026-12-21 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "11 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-22 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "12 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-23 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "13 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-24 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "14 min",
+      "after": "",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-25 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "15 min",
+      "after": "1 h 30",
+      "pr": "#15"
+    },
+    {
+      "when": "2026-12-26 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "16 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-27 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "17 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-28 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "18 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-29 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "19 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-10 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "20 min",
+      "after": "1 h 30",
+      "pr": "#20"
+    },
+    {
+      "when": "2026-12-11 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "21 min",
+      "after": "",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-12 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "22 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-13 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "23 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-14 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "24 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-15 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "25 min",
+      "after": "1 h 30",
+      "pr": "#25"
+    },
+    {
+      "when": "2026-12-16 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "26 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-17 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "27 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-18 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "28 min",
+      "after": "",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-19 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "29 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-20 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "30 min",
+      "after": "1 h 30",
+      "pr": "#30"
+    },
+    {
+      "when": "2026-12-21 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "31 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-22 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "32 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-23 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "33 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-24 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "34 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-25 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "35 min",
+      "after": "",
+      "pr": "#35"
+    },
+    {
+      "when": "2026-12-26 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "36 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-27 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "37 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-28 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "38 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-29 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "39 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-10 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "40 min",
+      "after": "1 h 30",
+      "pr": "#40"
+    },
+    {
+      "when": "2026-12-11 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "41 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-12 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "42 min",
+      "after": "",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-13 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "43 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-14 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "44 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-15 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "45 min",
+      "after": "1 h 30",
+      "pr": "#45"
+    },
+    {
+      "when": "2026-12-16 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "46 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-17 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "47 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-18 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "48 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-19 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "49 min",
+      "after": "",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-20 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "50 min",
+      "after": "1 h 30",
+      "pr": "#50"
+    },
+    {
+      "when": "2026-12-21 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "51 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-22 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "52 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-23 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "53 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-24 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "54 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-25 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "55 min",
+      "after": "1 h 30",
+      "pr": "#55"
+    },
+    {
+      "when": "2026-12-26 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "56 min",
+      "after": "",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-27 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "57 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-28 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "58 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-29 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "59 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-10 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "60 min",
+      "after": "1 h 30",
+      "pr": "#60"
+    },
+    {
+      "when": "2026-12-11 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "61 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-12 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "62 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-13 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "63 min",
+      "after": "",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-14 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "64 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-15 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "65 min",
+      "after": "1 h 30",
+      "pr": "#65"
+    },
+    {
+      "when": "2026-12-16 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "66 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-17 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "67 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-18 08:00",
+      "change": "Daily limit",
+      "from": "Profile “Holidays”",
+      "before": "68 min",
+      "after": "1 h 30",
+      "pr": ""
+    },
+    {
+      "when": "2026-12-19 08:00",
+      "change": "Daily limit",
+      "from": "This app",
+      "before": "69 min",
+      "after": "1 h 30",
+      "pr": ""
+    }
+  ]
+}

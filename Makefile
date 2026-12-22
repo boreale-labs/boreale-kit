@@ -109,6 +109,14 @@ secret_box_playshelf_SRC   := source/util/secret_box.cpp source/util/aes.cpp sou
 secret_box_playshelf_FLAGS := -std=c++23 -Itests/stub/playshelf -Isource -isystem library/aurore/library/include
 secret_box_playguard_SRC   := source/util/secret_box.cpp source/util/aes.cpp source/sim/sim_device_key.cpp source/util/sha256.cpp source/util/paths.cpp tests/secret_box/test.cpp
 secret_box_playguard_FLAGS := -std=c++23 -Itests/stub/playguard -Isource -isystem library/aurore/library/include
+# An export carries the app's name: the suite runs once under each real app_id.h.
+table_export_SRC_ALL := $(addprefix source/util/,paths.cpp zip_write.cpp table_export.cpp table_export_csv.cpp table_export_json.cpp table_export_xlsx.cpp table_export_pdf.cpp) tests/table_export/test.cpp
+table_export_playguard_SRC   := $(table_export_SRC_ALL)
+table_export_playguard_FLAGS := -Itests/stub/playguard $(TEST_CXXFLAGS)
+table_export_playguard_LIBS  := -lz
+table_export_playshelf_SRC   := $(table_export_SRC_ALL)
+table_export_playshelf_FLAGS := -Itests/stub/playshelf $(TEST_CXXFLAGS)
+table_export_playshelf_LIBS  := -lz
 data_cleanup_SRC := source/util/data_cleanup.cpp tests/data_cleanup/test.cpp
 launcher_CFLAGS := -std=gnu11 -Ilibrary/boreale-link/source -Isource/core
 launcher_SRC := source/util/paths.cpp source/util/launcher.cpp tests/launcher/test.cpp

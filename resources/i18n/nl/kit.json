@@ -479,10 +479,9 @@
         "bottom": "Naar de laatste regel",
         "count": "{2} van {3} regels",
         "counts": "{2} fouten · {3} waarschuwingen",
+        "details": "Details",
         "empty": "Nog niets gelogd.",
         "export": "Getoonde exporteren",
-        "export_failed": "Het bestand kon niet worden geschreven.",
-        "exported": "Opgeslagen in {2}",
         "following": "Volgt",
         "keep_files": "Oudere bestanden bewaard",
         "level": "Getoond niveau",
@@ -533,7 +532,8 @@
             "1": "App",
             "2": "App + agent"
         },
-        "title": "Logboek"
+        "title": "Logboek",
+        "when": "Wanneer"
     },
     "notices": {
         "console_count": "{2} om te bekijken",
@@ -863,5 +863,16 @@
         "write_to": "Bericht aan {2}",
         "you": "Jij",
         "you_from": "Jij, vanaf {2}"
+    },
+    "export": {
+        "done": "Geëxporteerd: {2}",
+        "failed": "Kan niet exporteren",
+        "formats": {
+            "0": "CSV (spreadsheet)",
+            "1": "JSON",
+            "2": "XLSX (Excel)",
+            "3": "PDF"
+        },
+        "title": "Exportformaat"
     }
 }

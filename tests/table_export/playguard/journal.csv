@@ -1,0 +1,4 @@
+﻿Quand,Niveau affiché,Module,Détails
+12:00:05.042,debug,net,took 12 ms
+12:00:06.000,error,sync,"refused by <broker>, ""retry"" in 5 s"
+,info,,a line with no time	and a tab

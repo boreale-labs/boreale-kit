@@ -479,10 +479,9 @@
         "bottom": "Aller à la dernière ligne",
         "count": "{2} sur {3} lignes",
         "counts": "{2} erreurs · {3} avertissements",
+        "details": "Détails",
         "empty": "Rien de journalisé pour l'instant.",
         "export": "Exporter ce qui est affiché",
-        "export_failed": "Impossible d'écrire le fichier.",
-        "exported": "Enregistré dans {2}",
         "following": "Suivi en cours",
         "keep_files": "Anciens fichiers gardés",
         "level": "Niveau affiché",
@@ -533,7 +532,8 @@
             "1": "App",
             "2": "App + agent"
         },
-        "title": "Journal"
+        "title": "Journal",
+        "when": "Quand"
     },
     "notices": {
         "console_count": "{2} à regarder",
@@ -863,5 +863,16 @@
         "write_to": "Message à {2}",
         "you": "Vous",
         "you_from": "Vous, depuis {2}"
+    },
+    "export": {
+        "done": "Exporté : {2}",
+        "failed": "Impossible d'exporter",
+        "formats": {
+            "0": "CSV (tableur)",
+            "1": "JSON",
+            "2": "XLSX (Excel)",
+            "3": "PDF"
+        },
+        "title": "Format d'export"
     }
 }

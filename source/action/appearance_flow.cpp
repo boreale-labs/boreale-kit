@@ -7,6 +7,7 @@
 #include "kit_text.hpp"
 #include "util/appearance.hpp"
 #include "util/klog.hpp"
+#include "util/look_extra.hpp"
 
 namespace appearance_flow
 {
@@ -19,7 +20,7 @@ std::vector<std::string> choices()
 void apply(bool live)
 {
     const std::string system = aurore::Application::getSystemProfile();
-    const std::string saved  = kit_settings::get().appearance;
+    const std::string saved  = look_extra::appearance(kit_settings::get().look);
     const std::string id     = appearance::profile_for(saved, system);
     klog::info("appearance", "apply: saved '{}' -> profile '{}' ({})", appearance::normalize(saved), id, live ? "live" : "before init");
     aurore::Application::setUserProfile(id);

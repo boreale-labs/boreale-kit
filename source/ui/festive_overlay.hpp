@@ -10,7 +10,7 @@
 // no picture is shipped. Lit and still when motion is not allowed; the chase
 // stops after a minute without input (nothing then asks for a frame).
 // The rules (days, brightness, heights) are util/festive, host-tested.
-// Off when kit_settings::Settings::festive is (Preferences › Seasonal decor):
+// Off when look_extra::festive() is (Preferences › Seasonal decor):
 // nothing drawn, no frame asked, no greeting.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
@@ -25,7 +25,7 @@ namespace ui
 // but for its line in the − menu (ui::quick_settings), on or off.
 void festive_install();
 
-// The texts of the app's switch in Preferences (config festive): its label
+// The texts of the app's switch in Preferences (look_extra::festive): its label
 // ("Seasonal decor") and its hint, in the app's language (kit_text).
 std::string festive_setting_label();
 std::string festive_setting_hint();

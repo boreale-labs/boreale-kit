@@ -18,6 +18,7 @@
 #include "util/paths.hpp"
 #include "ui/ui.hpp"
 #include "util/festive.hpp"
+#include "util/look_extra.hpp"
 #include "util/klog.hpp"
 
 namespace
@@ -1692,7 +1693,7 @@ void release_images(NVGcontext* vg)
 
 void on_overlay(NVGcontext* vg)
 {
-    const festive::Season season = kit_settings::get().festive ? today() : festive::Season::NONE;
+    const festive::Season season = look_extra::festive(kit_settings::get().look) ? today() : festive::Season::NONE;
     if (season == festive::Season::NONE)
     {
         release_images(vg);
@@ -1749,7 +1750,7 @@ void on_overlay(NVGcontext* vg)
 // out from under them
 void on_underlay(NVGcontext* vg)
 {
-    const bool christmas = kit_settings::get().festive && today() == festive::Season::CHRISTMAS;
+    const bool christmas = look_extra::festive(kit_settings::get().look) && today() == festive::Season::CHRISTMAS;
     aurore::setHintsBackdrop(christmas);
     if (!christmas)
         return;
@@ -1792,7 +1793,7 @@ void on_underlay(NVGcontext* vg)
 
 void on_run_loop()
 {
-    if (!kit_settings::get().festive || today() == festive::Season::NONE)
+    if (!look_extra::festive(kit_settings::get().look) || today() == festive::Season::NONE)
         return;
     // A frieze that a thread has painted wants a redraw to show (redraw on demand draws none of its own)
     if (painting_now && painting_now->done)
@@ -1862,12 +1863,12 @@ void festive_install()
     hooks::get().quick_lines = [before]()
     {
         std::vector<hooks::QuickLine> lines = before ? before() : std::vector<hooks::QuickLine>{};
-        const bool on = kit_settings::get().festive;
+        const bool on = look_extra::festive(kit_settings::get().look);
         lines.push_back({ festive_setting_label() + " · " + kit_text::str(on ? "festive/on" : "festive/off"), "sparkle",
             [](std::function<void()> after)
             {
-                kit_settings::get().festive = !kit_settings::get().festive;
-                save_config();
+                if (look_extra::set_festive(kit_settings::get().look, !look_extra::festive(kit_settings::get().look)))
+                    save_config();
                 if (after)
                     after();
             },

@@ -25,17 +25,9 @@ inline ui::Prefs default_look()
 struct Settings
 {
     // The look Aurore's Cadran draws (ui::use_prefs): the language, the theme
-    // and its palette, the text size, the effects and the screens' glow.
+    // and its palette, the text size, the effects and the screens' glow. The
+    // kit's own (Seasonal decor, Appearance) are in look.extra: util/look_extra.
     ui::Prefs   look = default_look();
-    // Preferences › Seasonal decor: the garland, firs, snow and sleigh of the
-    // holidays (ui/festive_overlay, kit text festive/setting). On by default;
-    // off draws and says nothing of them, whatever the day.
-    bool        festive = true;
-    // Preferences › Appearance: the platform profile of Aurore the app wears
-    // (util/appearance, action/appearance_flow): "aurore" (the app's own look,
-    // the default) or "native" (the system's, when Aurore has one). An id of
-    // a profile is kept as it is. Saved by the app; an unreadable value is "aurore".
-    std::string appearance = "aurore";
     // Preferences › Controller light: the HOME light of a right Joy-Con or a
     // Pro Controller as a status (work, done, error, restart; core/led,
     // action/led_flow). Off until the console test shows it works everywhere.

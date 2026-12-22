@@ -5,7 +5,7 @@
 // developer mode goes on or off. Aurore's lines reach the journal through its
 // own sink (Logger::addSink "journal", at the journal's level): an app no
 // longer subscribes to Logger::getLogEvent for that, or each line is written
-// twice; a saved "debug" or "verbose" falls back to "info" with
+// twice. So do the words of every toast, at Debug (Aurore's notice_sink). A saved "debug" or "verbose" falls back to "info" with
 // developer mode off (the setting is corrected in memory: save it with the
 // others). Cheap: a few atomics.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).

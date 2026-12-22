@@ -12,12 +12,12 @@ Verdict decide(const component::Component& c, const sysmodule::State& installed,
     // The same build is on the card: nothing to do, whatever the versions say.
     if (installed.installed && installed.sha256 == release.sha256) return Verdict::UpToDate;
     const auto as_new = [&c, &release](const auto& have) {
-        return have.source == c.source && sysmodule::is_release(have.channel) &&
-               update::compare_versions(release.version, have.version) <= 0;
+        return have.source == c.source && update::compare_versions(release.version, have.version) <= 0;
     };
-    if (installed.installed && as_new(installed)) return Verdict::UpToDate;
-    // The carried copy counts when the screen offers it.
-    if (carried.present && as_new(carried) && sysmodule::offer(installed, carried) != sysmodule::Offer::None)
+    if (installed.installed && sysmodule::is_release(installed.channel) && as_new(installed)) return Verdict::UpToDate;
+    // The carried copy counts when the screen offers it; one of main comes after the release it names.
+    if (carried.present && (sysmodule::is_release(carried.channel) || carried.channel == sysmodule::CHANNEL_MAIN) && as_new(carried) &&
+        sysmodule::offer(installed, carried) != sysmodule::Offer::None)
         return Verdict::UpToDate;
     return component::compatible(c, release) ? Verdict::Newer : Verdict::Incompatible;
 }

@@ -51,7 +51,7 @@ const char* channel_of(dev_builds::Kind kind)
     return sysmodule::CHANNEL_RELEASE;
 }
 
-std::string version_txt(const component::Component& c, const component::Manifest& m, const std::string& channel)
+std::string version_txt(const component::Component& c, const component::Manifest& m, const std::string& channel, const std::string& date)
 {
     sysmodule::Bundle b;
     b.version = m.version;
@@ -60,6 +60,7 @@ std::string version_txt(const component::Component& c, const component::Manifest
     b.sha256 = m.sha256;
     b.source = c.source;
     b.channel = channel;
+    b.date = date;
     return sysmodule::version_txt(b);
 }
 
@@ -94,11 +95,13 @@ std::expected<sysmodule::Bundle, std::string> staged(const component::Component&
     b.sha256 = s.sha256;
     b.source = s.source;
     b.channel = s.channel;
+    b.date = s.date;
     return b;
 }
 
 std::expected<sysmodule::Bundle, std::string> stage(const component::Component& c, const component::Manifest& m,
-                                                    const std::string& channel, const std::string& file, const std::string& dir)
+                                                    const std::string& channel, const std::string& file, const std::string& dir,
+                                                    const std::string& date)
 {
     if (c.place == component::Place::Self) return std::unexpected("the app is not staged");
     const std::string folder = staging_folder(c, dir);
@@ -110,7 +113,7 @@ std::expected<sysmodule::Bundle, std::string> stage(const component::Component& 
     if (!gone(note) || !gone(target) || std::rename(file.c_str(), target.c_str()) != 0)
         return std::unexpected("cannot replace " + target + ": " + std::strerror(errno));
     std::string why;
-    const std::string text = version_txt(c, m, channel);
+    const std::string text = version_txt(c, m, channel, date);
     if (!paths::atomic_write(note, text, &why)) return std::unexpected(why);
     klog::debug("component", "{}: {} from {} staged in {}", c.id, m.version, channel, folder);
     sysmodule::Bundle b;
@@ -121,6 +124,7 @@ std::expected<sysmodule::Bundle, std::string> stage(const component::Component& 
     b.sha256 = m.sha256;
     b.source = c.source;
     b.channel = channel;
+    b.date = date;
     return b;
 }
 

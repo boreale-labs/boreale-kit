@@ -35,6 +35,9 @@ class ServerMessagesActivity : public aurore::Activity
         std::function<bool(const std::string& id)> mark_read;
         // Takes a message out of the person's own view; false, with why. Unset: not offered.
         std::function<bool(const std::string& id, std::string* why)> remove;
+        // Seconds between two looks for new ones while the screen is the one in
+        // use; 0: none but refresh()'s, for an app told by its server's events.
+        int every = 0;
         // Opens the sign-in screen, once this one has closed. Unset: not offered.
         std::function<void()> sign_in_again;
     };
@@ -55,7 +58,9 @@ class ServerMessagesActivity : public aurore::Activity
         NOT_SENT,   // `draft` waits, `not_sent` says why
     };
 
-    void load();
+    // `quiet`: nobody asked, a failure goes to the journal only.
+    void load(bool quiet = false);
+    std::string focused_message();   // its id, "" for none
     void load_older();
     void fill(bool to_bottom, const std::string& focus_id = "");
     void add_message(const server_space::Message& m, const std::string& focus_id);
@@ -83,6 +88,7 @@ class ServerMessagesActivity : public aurore::Activity
     std::string                     not_sent;
     aurore::View*                   focus_on = nullptr;   // fill(): the message to focus
     ui::Alive                       alive = ui::make_alive();
+    aurore::RepeatingTimer          look_timer;
 
     AURORE_BIND(aurore::Box, head, "cv_head");
     AURORE_BIND(aurore::ScrollingFrame, frame, "cv_scroll");

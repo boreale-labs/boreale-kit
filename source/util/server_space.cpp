@@ -164,6 +164,7 @@ const char* name(Got got)
         case Got::UNREACHABLE: return "unreachable";
         case Got::SIGNED_OUT:  return "signed out";
         case Got::NOT_ALLOWED: return "not allowed";
+        case Got::NOT_OFFERED: return "not offered";
         case Got::FAILED:      break;
     }
     return "failed";
@@ -178,6 +179,7 @@ const char* name(Sent sent)
         case Sent::UNREACHABLE: return "unreachable";
         case Sent::SIGNED_OUT:  return "signed out";
         case Sent::NOT_ALLOWED: return "not allowed";
+        case Sent::NOT_OFFERED: return "not offered";
         case Sent::FAILED:      break;
     }
     return "failed";
@@ -234,6 +236,22 @@ void prepend(Conversation* now, Conversation older)
     now->messages.insert(now->messages.end(), std::make_move_iterator(older.messages.begin()),
                          std::make_move_iterator(older.messages.end()));
     now->more = older.more;
+    sanitize(now);
+}
+
+void renew(Conversation* now, Conversation fresh)
+{
+    std::set<std::string> ids;
+    for (const Message& m : fresh.messages) ids.insert(m.id);
+    const auto met = std::ranges::find_if(now->messages, [&ids](const Message& m) { return ids.contains(m.id); });
+    // `fresh` is all there is, or a hole would be left between the two.
+    if (!fresh.more || met == now->messages.end()) {
+        *now = std::move(fresh);
+        return;
+    }
+    fresh.messages.insert(fresh.messages.begin(), std::make_move_iterator(now->messages.begin()), std::make_move_iterator(met));
+    fresh.more = now->more;
+    *now       = std::move(fresh);
     sanitize(now);
 }
 

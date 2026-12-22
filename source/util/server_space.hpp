@@ -55,6 +55,7 @@ enum class Got
     UNREACHABLE,   // no answer
     SIGNED_OUT,    // the server no longer knows this console's access (a 401)
     NOT_ALLOWED,   // the access lacks this right: signing in again asks for it
+    NOT_OFFERED,   // the server has no such thing, or no more (a 404): nothing to ask for
     FAILED,        // anything else (`detail` says what)
 };
 const char* name(Got got);   // for the journal
@@ -123,6 +124,7 @@ struct Message
     std::string about{};            // the game it speaks of, by its name; may be empty
     std::string body{};             // plain text: nothing in it is ever a link or a mark-up
     int64_t     when = 0;
+    bool operator==(const Message&) const = default;
 };
 struct Conversation
 {
@@ -130,6 +132,7 @@ struct Conversation
     bool   more = false;           // older ones can be asked for
     bool   can_write = true;       // false: announcements only
     size_t max_bytes = 2048;       // of a message written here
+    bool operator==(const Conversation&) const = default;
 };
 struct ConversationReply
 {
@@ -144,6 +147,9 @@ constexpr size_t MAX_BODY = 4096;
 void sanitize(Conversation* conversation);
 // `older` (an answer, not sanitized) put before `now`'s.
 void prepend(Conversation* now, Conversation older);
+// `fresh`, the newest ones read again (sanitized), in place of `now`'s: the
+// older ones asked for before stay when the two lists meet.
+void renew(Conversation* now, Conversation fresh);
 // Adds `message`, or puts it in place of the one with its id.
 void add(Conversation* now, Message message);
 int  unread(const Conversation& conversation);
@@ -163,6 +169,7 @@ enum class Sent
     UNREACHABLE,
     SIGNED_OUT,
     NOT_ALLOWED,
+    NOT_OFFERED,   // the server takes no message any more
     FAILED,
 };
 const char* name(Sent sent);

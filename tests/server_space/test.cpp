@@ -204,6 +204,35 @@ static void test_messages()
     CHECK(preview("", 2, 5, &cut).empty() && !cut);
 }
 
+// The newest read again while older ones are shown.
+static void test_renew()
+{
+    const auto ids = [](const Conversation& c) {
+        std::string out;
+        for (const Message& m : c.messages) out += m.id;
+        return out;
+    };
+    Conversation now;
+    now.messages = { message("a", 10), message("b", 20), message("c", 30), message("d", 40) };
+    now.more     = false;
+    Conversation fresh;   // "d" removed from another device, "e" new, "c" read there
+    fresh.messages = { message("c", 30, "read"), message("e", 50) };
+    fresh.more     = true;
+    renew(&now, fresh);
+    CHECK(ids(now) == "abce" && !now.more && now.messages[2].body == "read");
+    CHECK(now == now && !(now == fresh));
+
+    // They do not meet: no hole is left, the older ones are asked for again.
+    fresh.messages = { message("x", 90), message("y", 95) };
+    renew(&now, fresh);
+    CHECK(ids(now) == "xy" && now.more);
+    // All there is: what is not in it was removed.
+    fresh.messages = { message("y", 95) };
+    fresh.more     = false;
+    renew(&now, fresh);
+    CHECK(ids(now) == "y" && !now.more);
+}
+
 static void test_when()
 {
     using K = When::Kind;
@@ -222,8 +251,9 @@ int main()
     test_server();
     test_account();
     test_messages();
+    test_renew();
     test_when();
-    for (Got g : { Got::OK, Got::UNREACHABLE, Got::SIGNED_OUT, Got::NOT_ALLOWED, Got::FAILED }) CHECK(*name(g));
-    for (Sent s : { Sent::OK, Sent::TOO_LONG, Sent::TOO_MANY, Sent::UNREACHABLE, Sent::SIGNED_OUT, Sent::NOT_ALLOWED, Sent::FAILED }) CHECK(*name(s));
+    for (Got g : { Got::OK, Got::UNREACHABLE, Got::SIGNED_OUT, Got::NOT_ALLOWED, Got::NOT_OFFERED, Got::FAILED }) CHECK(*name(g));
+    for (Sent s : { Sent::OK, Sent::TOO_LONG, Sent::TOO_MANY, Sent::UNREACHABLE, Sent::SIGNED_OUT, Sent::NOT_ALLOWED, Sent::NOT_OFFERED, Sent::FAILED }) CHECK(*name(s));
     return CHECK_DONE("server_space: OK");
 }

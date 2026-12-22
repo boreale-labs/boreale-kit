@@ -18,7 +18,13 @@ extern "C" {
 #endif
 
 // False while the HOME menu or another applet has the screen.
+// As the main loop last heard it: while the main thread waits in a call (a
+// system applet the app opened), this still says true.
 bool platform_in_focus(void);
+
+// The same, asked of the console now, from any thread: false too while a
+// system applet the app opened (the PIN screen, the keyboard) has the screen.
+bool platform_in_focus_now(void);
 
 // Puts the calling thread just ahead of the main one, so a main thread that
 // never yields cannot hold it back (both run on the same core). For a thread

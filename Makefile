@@ -77,6 +77,15 @@ haptics_SRC := source/util/haptics.cpp tests/haptics/test.cpp
 nacp_SRC := source/core/nacp.c tests/nacp/test.c
 nacp_FLAGS := -std=gnu11 -Isource/core
 nacp_LIBS := -lz
+# The reader of a game's control data and size, against a fake ns and set.
+game_control_SRC := source/core/game_control.c source/core/nacp.c source/core/nacp_read.c library/boreale-link/source/bl_trace.c tests/game_control/test.c
+game_control_FLAGS := -std=gnu11 -DNX_HOST_TEST -Itests/game_control -Isource -Isource/core -Ilibrary/boreale-link/source
+game_control_LIBS := -lz
+icon_cache_SRC := source/util/icon_cache.cpp tests/icon_cache/test.cpp
+# stb_image is Aurore's (nanovg's copy, in its submodule since Aurore#312).
+STB_INCLUDES := $(addprefix -isystem library/aurore/library/,include/aurore/extern/nanovg lib/extern/nanovg/src)
+icon_decode_SRC := source/util/icon_cache.cpp source/util/icon_decode.cpp tests/icon_decode/test.cpp
+icon_decode_FLAGS := $(TEST_CXXFLAGS) $(STB_INCLUDES)
 led_pattern_SRC := source/util/led_pattern.c tests/led_pattern/test.c
 led_pattern_FLAGS := -std=gnu11 -Isource/util
 led_SRC := source/core/led.c source/util/led_pattern.c tests/led/test.c

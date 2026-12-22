@@ -19,6 +19,11 @@ bool platform_in_focus(void)
     return !sim_env_flag(APP_ENV "_SIM_BACKGROUND");
 }
 
+bool platform_in_focus_now(void)
+{
+    return platform_in_focus();
+}
+
 bool platform_run_ahead_of_main(void)
 {
     return false;

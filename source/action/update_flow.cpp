@@ -6,6 +6,7 @@
 #include <string_view>
 
 #include "action/dev_build_flow.hpp"
+#include "action/updates_for_all.hpp"
 #include "activity/update_activity.hpp"
 #include "kit_app.hpp"
 #include "kit_text.hpp"
@@ -147,7 +148,6 @@ void run_check(std::function<void(const Offer&)> done)
         klog::info("update", "check answered: {} (latest '{}') in {} ms", verdict_name(o.result.verdict), o.result.latest.version,
                    std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began).count());
         if (o.result.verdict == update::Verdict::Unknown) klog::warn("update", "check failed: {}", o.result.error);
-        if (const auto& checked = ui::app_hooks::get().update_checked) checked(o.result);
         // The newer release's file and notes, for the update screen and an
         // update in place (shown without its notes when they cannot be read).
         if (newer(o.result)) {
@@ -168,6 +168,9 @@ void run_check(std::function<void(const Offer&)> done)
             waiting.swap(s_waiting);
             for (const auto& tell : waiting) tell(o);
         });
+        // Then the other Boréale homebrews', each a request of its own: the
+        // answer above does not wait for them.
+        updates_for_all::check(o.result);
     });
 }
 

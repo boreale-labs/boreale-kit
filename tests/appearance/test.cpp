@@ -6,7 +6,6 @@
 #include <string>
 #include <vector>
 
-#include "kit_settings.hpp"
 #include "util/appearance.hpp"
 #include "util/klog.hpp"
 
@@ -16,10 +15,6 @@ static void sink(char level, const char*, const std::string&, std::time_t, int) 
 int main()
 {
     klog::install(sink, 4);   // Verbose
-
-    // A fresh install wears the app's own look.
-    const kit_settings::Settings fresh;
-    CHECK(fresh.appearance == "aurore");
 
     // Normalizing: a good id is kept, anything else reads as "aurore".
     CHECK(appearance::normalize("native") == "native");

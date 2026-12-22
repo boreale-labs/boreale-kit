@@ -1,5 +1,5 @@
 // appearance_flow — Preferences › Appearance as the app uses it: hands the
-// saved choice (kit_settings::appearance, util/appearance) to Aurore as the
+// saved choice (util/look_extra, util/appearance) to Aurore as the
 // user's profile. The app calls apply(false) after it has read its settings
 // and before Application::init; the picker calls apply(true) after a change.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).

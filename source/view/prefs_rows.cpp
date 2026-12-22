@@ -14,6 +14,7 @@
 #include "util/keep_awake.hpp"
 #include "ui/ui.hpp"
 #include "util/klog.hpp"
+#include "util/look_extra.hpp"
 
 namespace prefs_rows
 {
@@ -94,12 +95,11 @@ void Rows::add_look(aurore::Box* column)
             std::vector<std::string> labels;
             for (const auto& c : choices) labels.push_back(appearance_flow::label(c));
             int current = 0;
-            const std::string saved = appearance::normalize(kit_settings::get().appearance);
+            const std::string saved = appearance::normalize(look_extra::appearance(kit_settings::get().look));
             for (size_t i = 0; i < choices.size(); i++)
                 if (choices[i] == saved) current = static_cast<int>(i);
             ui::pick(kit_text::str("prefs/appearance"), labels, current, [again, choices](int i) {
-                klog::info("prefs", "appearance: {} -> {}", kit_settings::get().appearance, choices[i]);
-                kit_settings::get().appearance = choices[i];
+                if (!look_extra::set_appearance(kit_settings::get().look, choices[i])) return;
                 appearance_flow::apply(true);
                 ui::save_config();
                 again();
@@ -121,9 +121,9 @@ void Rows::add_reminders(aurore::Box* column)
         if (this->hooks.set_intro) this->hooks.set_intro(on);
     });
     // Seasonal decor: the garland, firs, snow and sleigh of the holidays.
-    this->festive = toggle(column, ID_FESTIVE, ui::festive_setting_label(), kit_settings::get().festive, [](bool on) {
-        kit_settings::get().festive = on;
-        ui::save_config();
+    this->festive = toggle(column, ID_FESTIVE, ui::festive_setting_label(), look_extra::festive(kit_settings::get().look), [this](bool on) {
+        if (look_extra::set_festive(kit_settings::get().look, on)) ui::save_config();
+        else this->festive->setOn(!on, false);
     });
     // The HOME light of the controllers as a status; turned on, it flashes once.
     this->controller_led = toggle(column, ID_LED, kit_text::str("prefs/controller_led"), kit_settings::get().controller_led, [](bool on) {
@@ -174,16 +174,16 @@ void Rows::refresh()
 {
     const auto& cfg = kit_settings::get();
     klog::verbose("prefs", "refresh: effects {}, appearance {}, festive {}, controller light {}, haptics {}, support reminder {}, keep awake {}", cfg.look.effects,
-                  cfg.appearance, cfg.festive, cfg.controller_led, cfg.haptics, cfg.support_reminder, cfg.keep_awake);
+                  look_extra::appearance(cfg.look), look_extra::festive(cfg.look), cfg.controller_led, cfg.haptics, cfg.support_reminder, cfg.keep_awake);
     if (this->language) this->language->setDetailText(ui::language_name(true));
     if (this->theme) this->theme->setDetailText(ui::theme_name(true));
     if (this->palette) this->palette->setDetailText(ui::palette_name());
     if (this->text_size) this->text_size->setDetailText(ui::text_size_name(true));
     if (this->effects) this->effects->setDetailText(kit_text::str(std::string("prefs/effects_values/") + ui::EFFECTS[effects_index(cfg.look.effects)]));
-    if (this->appearance) this->appearance->setDetailText(appearance_flow::label(appearance::normalize(cfg.appearance)));
+    if (this->appearance) this->appearance->setDetailText(appearance_flow::label(appearance::normalize(look_extra::appearance(cfg.look))));
     if (this->look_shared && this->hooks.look_shared) this->look_shared->setOn(this->hooks.look_shared(), false);
     if (this->intro && this->hooks.intro) this->intro->setOn(this->hooks.intro(), false);
-    if (this->festive) this->festive->setOn(cfg.festive, false);
+    if (this->festive) this->festive->setOn(look_extra::festive(cfg.look), false);
     if (this->controller_led) this->controller_led->setOn(cfg.controller_led, false);
     if (this->haptics) this->haptics->setOn(cfg.haptics, false);
     if (this->support) this->support->setOn(cfg.support_reminder, false);

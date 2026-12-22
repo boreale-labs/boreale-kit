@@ -1,0 +1,87 @@
+// Host tests for source/util/look_extra: the defaults, the keys an older
+// version kept in config.json taken over without losing one, what a save
+// writes, and a newer version's settings left alone.
+#include "check.h"
+
+#include "util/look_extra.hpp"
+
+using nlohmann::json;
+
+static ui::Prefs read(const json& config)
+{
+    ui::Prefs look;
+    look_extra::read(config, look);
+    return look;
+}
+
+int main()
+{
+    // A first run, or a file with neither: the defaults, nothing made up.
+    {
+        const ui::Prefs look = read(json::object());
+        CHECK(look_extra::festive(look) && look_extra::appearance(look) == "aurore");
+        CHECK(look.extra.empty() && !look.extra_locked);
+    }
+
+    // PlayGuard 1.4.0's config.json: what was chosen is taken over, the save
+    // moves it and leaves the rest of the file.
+    {
+        json config = { { "schema", 1 }, { "festive", false }, { "appearance", "native" }, { "theme", "light" }, { "unknown", 7 } };
+        const ui::Prefs look = read(config);
+        CHECK(!look_extra::festive(look) && look_extra::appearance(look) == "native");
+        look_extra::write(config, look);
+        const json expected = { { "schema", 1 }, { "theme", "light" }, { "unknown", 7 },
+            { "look_extra", { { "schema", 1 }, { "values", { { "kit/festive", "off" }, { "kit/appearance", "native" } } } } } };
+        CHECK(config == expected);
+        const ui::Prefs again = read(config);
+        CHECK(again.extra == look.extra);
+        look_extra::write(config, again);
+        CHECK(config == expected);
+    }
+    CHECK(look_extra::festive(read({ { "festive", true } })));
+    // Of another type, as the apps read their keys: the default.
+    CHECK(look_extra::festive(read({ { "festive", "no" }, { "appearance", 3 } })));
+
+    // Both there (an older version ran in between): look_extra wins.
+    {
+        const ui::Prefs look = read({ { "festive", true }, { "look_extra", { { "schema", 1 }, { "values", { { "kit/festive", "off" } } } } } });
+        CHECK(!look_extra::festive(look));
+    }
+
+    // A change is saved; names this version does not know stay.
+    {
+        json config = { { "look_extra", { { "schema", 1 }, { "note", "kept" }, { "values", { { "app/mark", "round" }, { "bad", 4 } } } } } };
+        ui::Prefs look = read(config);
+        CHECK(look.extra.size() == 1);
+        CHECK(look_extra::set_festive(look, false) && look_extra::set_appearance(look, "gnome"));
+        look_extra::write(config, look);
+        const json& section = config["look_extra"];
+        CHECK(section["note"] == "kept" && section["values"]["app/mark"] == "round");
+        CHECK(!look_extra::festive(read(config)) && look_extra::appearance(read(config)) == "gnome");
+        CHECK(look_extra::set_festive(look, true) && look_extra::festive(look));
+    }
+
+    // A newer version's: read as absent, refused, and written back untouched.
+    {
+        const json newer = { { "festive", false }, { "look_extra", { { "schema", 2 }, { "values", { { "kit/festive", 0 } } } } } };
+        json config = newer;
+        ui::Prefs look = read(config);
+        CHECK(look.extra_locked && look.extra.empty() && look_extra::festive(look));
+        CHECK(!look_extra::set_festive(look, false) && look_extra::festive(look));
+        look_extra::write(config, look);
+        CHECK(config == newer);
+        // Another file read afterwards is not locked by it.
+        look_extra::read(json::object(), look);
+        CHECK(!look.extra_locked);
+    }
+
+    // Not an object: as absent.
+    {
+        json config = { { "look_extra", "x" }, { "festive", false } };
+        const ui::Prefs look = read(config);
+        CHECK(!look_extra::festive(look));
+        look_extra::write(config, look);
+        CHECK(config["look_extra"]["values"]["kit/festive"] == "off");
+    }
+    return CHECK_DONE("look_extra assertions passed");
+}

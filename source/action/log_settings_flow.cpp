@@ -2,8 +2,10 @@
 #include "action/log_settings_flow.hpp"
 
 #include <aurore.hpp>
+#include <aurore/core/hook_types.hpp>
 #include <chrono>
 #include <ctime>
+#include <optional>
 #include <string>
 
 #include "action/log_logic.hpp"
@@ -26,6 +28,22 @@ void to_journal(char level, const char* module, const std::string& text, std::ti
 // Aurore's lines for the journal (Logger::addSink): the token lasts as long
 // as the sink, and apply() replaces it when the level changes.
 aurore::HookToken s_sink;
+
+// Every toast's words, for a report that says "a message went by": Aurore
+// says them itself at Verbose only. Not taken over, the toast is made; and not
+// put in the bell, whose entries have an id, a level and an action that a
+// toast has not (action/notices). For the whole run, whichever way it ends:
+// detached, so no token is left to unplug from a list already destroyed.
+void follow_toasts()
+{
+    static bool done = false;
+    if (done) return;
+    done = true;
+    aurore::hooks().notice_sink.subscribe([](const aurore::Notice& notice) -> std::optional<bool> {
+        klog::debug("toast", "{}", notice.text);
+        return std::nullopt;
+    }).detach();
+}
 
 char level_letter(aurore::LogLevel level)
 {
@@ -74,6 +92,7 @@ void apply()
     // plugged, so a line is never written twice.
     s_sink.reset();
     s_sink = aurore::Logger::addSink("journal", { level, {} }, from_logger);
+    follow_toasts();
 }
 
 std::vector<std::string> levels()

@@ -229,9 +229,10 @@ void NoticesActivity::rebuild()
     aurore::View* focus = nullptr;
     bool main = false;
     // The bell's number is not the sum of the tabs' badges (information and
-    // the other homebrews' notices have none): said once at the top.
+    // the other homebrews' notices have none): said once at the top, when
+    // there are badges to compare it with.
     const int listed = notices::bell_count(), tabbed = notices::tabbed_count();
-    if (!notices::tabs().empty() && listed > tabbed) {
+    if (tabbed > 0 && listed > tabbed) {
         auto* line = detail_label(kit_text::str("notices/summary", listed, tabbed));
         line->setMarginTop(0);
         line->setMarginBottom(4);

@@ -46,7 +46,7 @@ const Component& app()
     return c;
 }
 
-Component agent(int protocol)
+Component agent(int relay, int ipc)
 {
     Component c;
     c.id = "agent";
@@ -58,7 +58,9 @@ Component agent(int protocol)
     c.manifest = "boreale-link.json";
     c.format = Format::Nsp;
     c.max_size = 4 * MIB;   // an exefs is a few hundred KiB
-    c.contract = protocol;
+    c.contract = relay;
+    c.ipc = ipc;
+    c.compat = "https://raw.githubusercontent.com/boreale-labs/boreale-link/main/agent/compat.json";
     c.source = sysmodule::AGENT_SOURCE;
     c.place = Place::Module;
     c.module = { "agent", sysmodule::AGENT_TID, true, "Boreale Link" };
@@ -159,6 +161,14 @@ bool parse_manifest(const std::string& json, const Component& c, Manifest* out)
         if (m.commit.size() != 40 || !lower_hex(m.commit)) m.commit.clear();
         const auto p = j.find("protocol");
         if (p != j.end() && p->is_number_integer()) m.protocol = p->get<int>();
+        // "protocols" came with the agent's 0.4.0: before it, there was one "ipc" only.
+        if (const nlohmann::json* all = json_util::object_at(j, "protocols")) {
+            m.ipc = (int)json_util::integer_or(*all, "ipc");
+            // "relay" is "protocol" said again, or the manifest is not to be believed.
+            if (json_util::integer_or(*all, "relay", m.protocol) != m.protocol) return false;
+        } else if (c.ipc > 0) {
+            m.ipc = IPC_BEFORE_PROTOCOLS;
+        }
         // "files" came later (boreale-link 0.4.0): without it, "sha256" is the one file's.
         if (const nlohmann::json* files = json_util::array_at(j, "files")) {
             const nlohmann::json* mine = nullptr;
@@ -174,15 +184,23 @@ bool parse_manifest(const std::string& json, const Component& c, Manifest* out)
         }
         int parts[3];
         if (!update::parse_version(m.version, parts) || !is_sha256(m.sha256)) return false;
-        if (c.contract > 0 && m.protocol < 1) return false;
+        if ((c.contract > 0 && m.protocol < 1) || (c.ipc > 0 && m.ipc < 1)) return false;
         if (out) *out = std::move(m);
         return true;
     });
 }
 
+Fit fit(const Component& c, int protocol, int ipc)
+{
+    // Ahead in one is enough: the app cannot follow it, whatever the other says.
+    if ((c.contract && protocol > c.contract) || (c.ipc && ipc > c.ipc)) return Fit::AppFirst;
+    if ((c.contract && protocol < c.contract) || (c.ipc && ipc < c.ipc)) return Fit::TooOld;
+    return Fit::Yes;
+}
+
 bool compatible(const Component& c, const Manifest& m)
 {
-    return c.contract == 0 || c.contract == m.protocol;
+    return fit(c, m.protocol, m.ipc) == Fit::Yes;
 }
 
 }   // namespace component

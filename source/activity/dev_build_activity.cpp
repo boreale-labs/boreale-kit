@@ -143,7 +143,10 @@ void DevBuildActivity::fill()
     // No checksum: it cannot be installed (the facts say why), so Install is
     // not offered, and See on GitHub takes the focus. Kept when there is no
     // page either, to hold the focus: it says why then.
-    const bool offered = !b.sha256.empty() || this->page().empty();
+    // Nor is updating the app, when that would not make this build usable.
+    const bool of_use = this->refusal ? this->refusal->app_first : !b.sha256.empty();
+    const bool offered = of_use || this->page().empty();
+    if (!offered && aurore::Application::getCurrentFocus() == install.getView()) aurore::Application::giveFocus(github.getView());
     ui::set_visible(install.getView(), offered);
 
     release_notes::fill_build(notes_header.getView(), notes, b);

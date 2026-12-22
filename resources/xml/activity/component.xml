@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <!-- One component's page: tags, its name and version, a card of facts, what the main button
-     does, that button and See on GitHub, what else can be done, then what is new. Filled by
+     does, that button and See on GitHub, what else can be done, its releases and which ones
+     this app can use, then what is new. Filled by
      activity/component_activity.cpp. -->
 
 <aurore:AppletFrame
@@ -36,6 +37,9 @@
                 <aurore:Button id="cp_github" style="default" text="@i18n/kit/component/github"/>
             </aurore:Box>
             <aurore:Box id="cp_rows" width="auto" height="auto" axis="column" alignItems="stretch" marginTop="22"/>
+            <aurore:Header id="cp_releases_header" title="@i18n/kit/component/section_releases" marginTop="32" marginBottom="8"/>
+            <aurore:Box id="cp_releases_card" width="auto" height="auto" axis="column" alignItems="stretch"
+                paddingTop="6" paddingBottom="6" paddingLeft="24" paddingRight="24"/>
             <aurore:Header id="cp_notes_header" marginTop="32" marginBottom="8"/>
             <aurore:Box id="cp_notes" width="auto" height="auto" axis="column" alignItems="stretch"/>
 

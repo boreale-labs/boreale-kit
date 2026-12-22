@@ -147,6 +147,32 @@ static void test_manifest()
     CHECK(!component::compatible(agent, m) && component::compatible(component::agent(2), m));
 }
 
+// The agent's two protocols: the second only counts for an app that speaks it.
+static void test_protocols()
+{
+    using component::parse_manifest;
+    using component::Fit;
+    const Component one = component::agent(1), both = component::agent(1, 3);
+    const std::string top = R"(, "protocol": 1, "sha256": ")" + SHA_A + "\"";
+    Manifest m;
+    // From before "protocols": the only second one there was.
+    CHECK(parse_manifest(doc("boreale-link", top, ""), both, &m) && m.protocol == 1 && m.ipc == 3 && component::compatible(both, m));
+    CHECK(parse_manifest(doc("boreale-link", top, ""), one, &m) && m.ipc == 0 && component::compatible(one, m));
+    CHECK(!component::compatible(component::agent(1, 4), m));
+    CHECK(parse_manifest(doc("boreale-link", top + R"(, "protocols": {"relay": 1, "ipc": 4, "documents": 1})", ""), both, &m) && m.ipc == 4);
+    CHECK(!component::compatible(both, m) && component::compatible(one, m) && component::compatible(component::agent(1, 4), m));
+    // Said twice and not the same, or the second one missing for who needs it.
+    CHECK(!parse_manifest(doc("boreale-link", top + R"(, "protocols": {"relay": 2, "ipc": 3})", ""), one, &m));
+    CHECK(!parse_manifest(doc("boreale-link", top + R"(, "protocols": {"relay": 1})", ""), both, &m));
+    CHECK(!parse_manifest(doc("boreale-link", top + R"(, "protocols": {"relay": 1, "ipc": "3"})", ""), both, &m));
+    CHECK(parse_manifest(doc("boreale-link", top + R"(, "protocols": {"relay": 1})", ""), one, &m));
+
+    CHECK(component::fit(both, 1, 3) == Fit::Yes && component::fit(both, 2, 3) == Fit::AppFirst && component::fit(both, 1, 4) == Fit::AppFirst);
+    CHECK(component::fit(both, 1, 2) == Fit::TooOld && component::fit(component::agent(2, 3), 1, 3) == Fit::TooOld);
+    CHECK(component::fit(component::agent(2, 3), 1, 4) == Fit::AppFirst);   // ahead in one: the app cannot follow
+    CHECK(component::fit(component::probe(false), 0, 0) == Fit::Yes);
+}
+
 // What tells a component's caches and notes apart, the probe's two among them.
 static void test_names()
 {
@@ -164,5 +190,6 @@ int main()
     test_names();
     test_channels();
     test_manifest();
+    test_protocols();
     return CHECK_DONE("component: the sheets, whose artifact, the channels and the manifest");
 }

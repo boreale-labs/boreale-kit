@@ -3,7 +3,7 @@
 // app's recovery module), the console probe. One sheet each: the repository and
 // the workflow that build it, the artifact and the release files that carry it,
 // the manifest that describes a build, where it goes on the SD card and the
-// contract it has with the app. dev_builds (main, pull requests, releases),
+// contracts it has with the app. dev_builds (main, pull requests, releases),
 // agent_release (the latest release, no account) and component_install (the SD
 // card) all take a sheet; none of them knows a component by name.
 //
@@ -11,10 +11,11 @@
 // probe); an app writes the one of a module of its own.
 //
 // The manifest (schema 1) is a JSON file next to the build, in its release and in
-// its artifact: "name", "version", "protocol" (the contract), "sha256" (of the
-// one file, for the readers from before "files"), "kit", "commit" and "files"
-// (one entry per console: "platform", "name", "size", "sha256"). Plain C++,
-// host-tested (tests/component).
+// its artifact: "name", "version", "protocol" (the contract), "protocols" (the
+// agent's: "relay", the same number, and "ipc"), "sha256" (of the one file, for
+// the readers from before "files"), "kit", "commit" and "files" (one entry per
+// console: "platform", "name", "size", "sha256"). Which releases go together,
+// for the agent, is util/compat's. Plain C++, host-tested (tests/component).
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
@@ -56,6 +57,13 @@ struct Component
     // The contract this app has with it (the manifest's "protocol": bl:link's for
     // the agent, the proof's format for a recovery module). 0: none is asked for.
     int         contract = 0;
+    // The agent's second contract, with an app that opens a session of its own
+    // with it (the manifest's "protocols.ipc": AGENT_PROTOCOL, PlayGuard's).
+    // 0: this app has none.
+    int         ipc = 0;
+    // The document that says which of its releases go with which of the app's
+    // (util/compat); "" when there is none.
+    std::string compat;
     // Whose numbers its versions follow (version.txt's source=).
     std::string source;
 
@@ -75,8 +83,9 @@ struct Component
 
 // The running app: "<app>.nro", its own repository's build.yml.
 const Component& app();
-// The shared agent, for an app that speaks `protocol` (BL_RELAY_PROTOCOL).
-Component agent(int protocol);
+// The shared agent, for an app that speaks `relay` (BL_RELAY_PROTOCOL) and, with
+// a session of its own, `ipc` (AGENT_PROTOCOL; 0 without one).
+Component agent(int relay, int ipc = 0);
 // The console probe, for the Switch or for the Switch 2.
 Component probe(bool switch2);
 
@@ -110,11 +119,14 @@ std::string cache_name(const Component& c);
 // The manifest's "schema" this version reads.
 constexpr int MANIFEST_SCHEMA = 1;
 constexpr size_t MAX_MANIFEST = 16 * 1024;
+// The "ipc" of the agents whose manifest has no "protocols" (0.3.0 and before).
+constexpr int IPC_BEFORE_PROTOCOLS = 3;
 
 struct Manifest
 {
     std::string version;        // "1.2.0": the release's, or the last one before a build of main or of a pull request
     int         protocol = 0;   // the contract it has; 0 when it names none
+    int         ipc = 0;        // the agent's second one ("protocols.ipc"); 0 when it names none
     std::string sha256;         // of the component's file: 64 lower-case hex digits
     std::string kit;            // the boreale-kit commit it was built with (informative)
     std::string commit;         // the commit it was built from, full; "" in the manifests from before it
@@ -123,11 +135,19 @@ struct Manifest
 
 // Reads the manifest of a build of `c`: false when it is another component's, when
 // it has no file for c.platform, when a required field (version, sha256, and
-// protocol when `c` has a contract) is missing or malformed, or when its "schema"
+// each protocol `c` has a contract for) is missing or malformed, or when its "schema"
 // is newer than MANIFEST_SCHEMA (a missing one is 1). A field it does not know is
 // ignored.
 bool parse_manifest(const std::string& json, const Component& c, Manifest* out);
 
+// How this app and a build with these contracts go together: they need the same ones.
+enum class Fit
+{
+    Yes,
+    AppFirst,   // the build is ahead: the app must be updated before it
+    TooOld,     // the build is behind this app
+};
+Fit fit(const Component& c, int protocol, int ipc);
 // Whether this app and a build of this manifest understand each other.
 bool compatible(const Component& c, const Manifest& m);
 

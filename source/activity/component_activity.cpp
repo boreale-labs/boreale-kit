@@ -28,7 +28,8 @@ using component_logic::View;
 
 namespace
 {
-constexpr float TAG = 18;
+constexpr float  TAG = 18;
+constexpr size_t RELEASES_SHOWN = 5;
 
 bool resident(const Facts& f)
 {
@@ -39,14 +40,6 @@ std::string previous_text(const Facts& f)
 {
     const std::string label = component_logic::version_label(f.previous.version, f.previous.channel, f.previous.commit);
     return label.empty() ? kit_text::str("component/unknown_version") : label;
-}
-
-// Whether `sha256` is known to have the app's contract: the copy it carries, or a release whose manifest says so.
-bool fits(const Facts& f, const std::string& sha256)
-{
-    if (sha256.empty()) return false;
-    if (f.carried.present && f.carried.sha256 == sha256) return true;
-    return f.known.read && f.known.release.sha256 == sha256 && component::compatible(f.component, f.known.release);
 }
 }   // namespace
 
@@ -61,6 +54,9 @@ void ComponentActivity::onContentAvailable()
     headline->setSingleLine(false);
     hint->setSingleLine(false);
     fact_rows::style(card);
+    fact_rows::style(releases);
+    releases->setFocusable(true);   // below the last button: a controller has to be able to go down to it
+    releases->setHideHighlightBackground(true);
     cadran::style_button(main_button.getView(), cadran::Emphasis::PRIMARY);
     cadran::style_button(github.getView());
     main_button->registerClickAction([this](aurore::View*) {
@@ -116,7 +112,9 @@ void ComponentActivity::fill()
 
     // The version in question: the one offered, else the one there.
     std::string version = v.version;
-    if (version.empty() || v.to_releases || v.status == Status::Restart) version = f.installed.installed ? component_flow::version_text(f.installed) : "";
+    // One held back is no reason to name it first: the one there still works.
+    const bool held_only = v.status == Status::Incompatible && !v.held_installed && f.installed.installed;
+    if (version.empty() || v.to_releases || v.status == Status::Restart || held_only) version = f.installed.installed ? component_flow::version_text(f.installed) : "";
     headline->setText(version.empty() ? e->title : e->title + " " + version);
     this->fill_tags(*e, f, v);
     this->fill_facts(*e, f, v);
@@ -126,9 +124,10 @@ void ComponentActivity::fill()
     static const char* const LABELS[] = { "component/check_now", "component/install", "component/update", "component/restart", "component/update_app" };
     main_button->setText(kit_text::str(LABELS[std::to_underlying(v.main)]));
     this->fill_rows(*e, f, v);
+    this->fill_releases(f);
 
     // What is new: of the release offered, or of the one there when it is the latest.
-    const bool about_it = f.known.detailed && (v.from == From::Release || v.status == Status::Incompatible || f.known.release.sha256 == f.installed.sha256);
+    const bool about_it = f.known.detailed && ((v.from == From::Release && v.release.sha256 == f.known.release.sha256) || v.status == Status::Incompatible || f.known.release.sha256 == f.installed.sha256);
     release_notes::fill_build(notes_header.getView(), notes, about_it ? f.known.build : dev_builds::Build{});
 }
 
@@ -148,7 +147,12 @@ void ComponentActivity::fill_tags(const Entry& e, const Facts& f, const View& v)
         case Status::Update: tag("component/tag_update", v.set_aside ? "cadran/text3" : "cadran/amber"); break;
         case Status::TestBuild: tag("component/tag_test", "cadran/violet"); break;
         case Status::Restart: tag("component/tag_restart", "cadran/amber"); break;
-        case Status::Incompatible: tag("component/tag_incompatible", "cadran/coral"); break;
+        case Status::Incompatible:
+            // The one there goes on working: what is to be done, if anything, not an alarm.
+            if (v.held_installed || !f.installed.installed) tag("component/tag_incompatible", "cadran/coral");
+            else if (v.main == Main::UpdateApp) tag("component/update_app", "cadran/amber");
+            else tag("component/tag_installed", "cadran/text3");
+            break;
     }
     if (f.installed.installed && resident(f)) tag(f.running ? "component/tag_running" : "component/tag_stopped", f.running ? "cadran/teal" : "cadran/text3");
 }
@@ -177,17 +181,28 @@ void ComponentActivity::fill_facts(const Entry& e, const Facts& f, const View& v
         if (v.from == From::Carried) {
             text += " · " + kit_text::str("component/carried");
         } else {
-            size = f.known.release.size ? f.known.release.size : f.known.detailed ? f.known.build.size : 0;
-            const std::string age = f.known.detailed ? dev_build_flow::age_text(f.known.build.date) : "";
+            const bool detailed = f.known.detailed && f.known.build.sha256 == v.release.sha256;
+            size = v.release.size ? v.release.size : detailed ? f.known.build.size : 0;
+            const std::string age = detailed ? dev_build_flow::age_text(f.known.build.date) : "";
             if (!age.empty()) text += " · " + age;
         }
         if (size) text += " · " + kit_text::str("dev_build/size_mb", DownloadProgress::mb_text(size));
         fact("component/fact_available", text);
     }
-    if (v.status == Status::Incompatible) {
+    // Of the one offered, else of the one there. In the app's own words for its own module.
+    compat::Answer answer;
+    if (v.status == Status::Incompatible && !v.held_installed && !e.contract.name.empty()) {
         for (const auto& c : component_flow::contract_facts(e, f.known.release)) fact_rows::add(card, c.name, c.value, c.color);
-    } else if (f.component.contract > 0 && (offers || fits(f, s.sha256))) {
-        fact("component/fact_fits", kit_text::str("component/fits"), "cadran/teal");
+    } else if (f.component.contract > 0 && (offers || component_logic::installed_answer(f, &answer))) {
+        if (offers) answer = component_logic::offered_answer(f, v);
+        const char*       color = nullptr;
+        const std::string text = component_flow::answer_text(answer, &color);
+        fact("component/fact_fits", text, color);
+    }
+    if (!v.held.version.empty() && !v.held_installed && v.status != Status::Restart && e.contract.name.empty()) {
+        const char*       color = nullptr;
+        const std::string text = component_flow::answer_text(v.held.why, &color);
+        fact("component/fact_latest", v.held.version + " · " + text, color);
     }
     if (f.previous.present) fact("component/fact_kept", previous_text(f));
     if (!e.variants.empty()) {
@@ -199,7 +214,7 @@ void ComponentActivity::fill_facts(const Entry& e, const Facts& f, const View& v
     }
     if (f.component.place == component::Place::File) {
         fact("component/fact_path", "/" + f.component.sd_file);
-        const std::string sha256 = v.from == From::Release ? f.known.release.sha256 : s.sha256;
+        const std::string sha256 = v.from == From::Release ? v.release.sha256 : s.sha256;
         if (!sha256.empty()) fact("dev_build/fact_checksum", sha256.substr(0, 16) + "…");
     }
     // Nothing known of it at all (never checked, nothing on the card).
@@ -219,13 +234,28 @@ std::string ComponentActivity::hint_text(const Entry& e, const Facts& f, const V
             const std::string installed = component_flow::version_text(f.installed);
             const std::string note = e.update_note ? e.update_note(installed)
                                                    : kit_text::str(f.component.place == component::Place::Module ? "component/note_update" : "component/note_update_file", installed);
-            return v.set_aside ? kit_text::str("component/note_set_aside", v.version) + " " + note : note;
+            const std::string held = component_flow::why_held(e, v.held.version, v.held.why);
+            return (v.set_aside ? kit_text::str("component/note_set_aside", v.version) + " " : "") + note + (held.empty() || v.held_installed ? "" : " " + held);
         }
         case Status::TestBuild: return kit_text::str("component/note_test");
         case Status::Restart: return e.restart_note.empty() ? kit_text::str("component/note_restart") : e.restart_note;
-        case Status::Incompatible: return e.contract.why.empty() ? kit_text::str("component/note_incompatible", e.title + " " + v.version) : e.contract.why;
+        case Status::Incompatible: return component_flow::why_held(e, v.held.version, v.held.why);
     }
     return "";
+}
+
+void ComponentActivity::fill_releases(const Facts& f)
+{
+    const std::vector<component_logic::Release> all = component_logic::releases(f, RELEASES_SHOWN);
+    const auto shown = all.empty() ? aurore::Visibility::GONE : aurore::Visibility::VISIBLE;
+    releases_header->setVisibility(shown);
+    releases->setVisibility(shown);
+    releases->clearViews(true);
+    for (const component_logic::Release& r : all) {
+        const char*       color = nullptr;
+        const std::string text = component_flow::answer_text(r.answer, &color);
+        fact_rows::add(releases, r.version, r.installed ? text + " · " + kit_text::str("dev_build/installed") : text, color);
+    }
 }
 
 void ComponentActivity::fill_rows(const Entry& e, const Facts& f, const View& v)
@@ -270,6 +300,9 @@ void ComponentActivity::fill_rows(const Entry& e, const Facts& f, const View& v)
     }
     if (installed && f.previous.present)
         row("cp_back", "history", kit_text::str("component/back"), previous_text(f), false, [which = id]() { component_flow::go_back(which); });
+    // Another is offered meanwhile: the way to the latest is a line of its own.
+    if (v.main != Main::UpdateApp && !v.held_installed && compat::app_first(v.held.why.word) && !v.held.version.empty())
+        row("cp_app", "refresh", kit_text::str("component/update_app"), v.held.why.app, false, []() { update_flow::check_now(); });
     if (v.to_releases)
         row("cp_releases", "flag", kit_text::str("component/to_releases"), v.version, false, [which = id]() { component_flow::install(which); });
     if (app::dev_mode())

@@ -1,6 +1,7 @@
 // The network half of agent_release.hpp (the rest stays plain C++ for the host tests).
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string_view>
 
@@ -41,43 +42,127 @@ std::string sim_body(const component::Component& c, const std::string& version)
 {
     return "SIMULATED " + c.id + " " + version;
 }
+
+bool sim_is_file(const std::string& what)
+{
+    return what.ends_with(".json");
+}
+
+// A simulated release and what it speaks: `version`, the latest for "". Its
+// version is "" when there is no such release, or no connection.
+struct Simulated
+{
+    std::string version;
+    int         protocol = 0, ipc = 0;
+};
+Simulated simulated(const std::string& what, const component::Component& c, const std::string& version)
+{
+    if (what == "offline") return {};
+    if (!sim_is_file(what)) {
+        const size_t colon = what.find(':');
+        return { what.substr(0, colon), colon == std::string::npos ? c.contract : std::atoi(what.c_str() + colon + 1), c.ipc };
+    }
+    std::string    text;
+    compat::Matrix m;
+    if (!paths::read_file(what, text) || !compat::parse(text, APP_ID, &m) || m.agents.empty()) return {};
+    const compat::Agent* a = version.empty() ? &m.agents.front() : compat::find(m, version);
+    return a ? Simulated{ a->version, a->relay, a->ipc } : Simulated{};
+}
 #endif
 }   // namespace
 
-Check check(const component::Component& c, const sysmodule::State& installed, const sysmodule::Bundle& carried)
+namespace
 {
-    Check r;
+// The manifest at `url` (the latest release's for no `version`), read against its sheet.
+bool get_manifest(const component::Component& c, const std::string& version, Manifest* out, std::string* error, long* status)
+{
     std::string body;
 #ifndef __SWITCH__
     if (const char* what = sim()) {
-        if (std::strcmp(what, "none") == 0) {
-            r.verdict = Verdict::NoRelease;
-            r.error = "HTTP 404";
-            return r;
-        }
-        if (std::strcmp(what, "offline") == 0) {
-            sim_net::offline(&r.error);
-            return r;
-        }
-        body = "{\"schema\": 1, \"version\": \"" + std::string(what) + "\", \"protocol\": " + std::to_string(c.contract) +
-               ", \"sha256\": \"" + sha256_of(sim_body(c, what)) + "\", \"kit\": \"simulated\"}";
+        const Simulated s = simulated(what, c, version);
+        if (s.version.empty()) return sim_net::offline(error);
+        body = "{\"schema\": 1, \"version\": \"" + s.version + "\", \"protocol\": " + std::to_string(s.protocol) + ", \"protocols\": {\"relay\": " +
+               std::to_string(s.protocol) + ", \"ipc\": " + std::to_string(s.ipc) + "}, \"sha256\": \"" + sha256_of(sim_body(c, s.version)) +
+               "\", \"kit\": \"simulated\"}";
     } else
 #endif
     {
-        auto got = http_cache::get(manifest_url(c), component::MAX_MANIFEST, 10);
+        auto got = http_cache::get(version.empty() ? manifest_url(c) : manifest_url(c, version), component::MAX_MANIFEST, 10);
         if (!got) {
-            r.error = got.error().error;
-            // GitHub answers 404 for releases/latest while none is published.
-            if (got.error().status == 404) r.verdict = Verdict::NoRelease;
-            return r;
+            *error = got.error().error;
+            *status = got.error().status;
+            return false;
         }
         body = std::move(got->body);
     }
-    if (!component::parse_manifest(body, c, &r.release)) {
-        r.error = "unexpected " + c.manifest;
+    if (component::parse_manifest(body, c, out)) return true;
+    *error = "unexpected " + c.manifest;
+    return false;
+}
+
+// What goes with what. Not read: nothing is claimed, the manifests still decide.
+compat::Matrix get_compat(const component::Component& c)
+{
+    compat::Matrix m;
+    if (c.compat.empty()) return m;
+    std::string body;
+#ifndef __SWITCH__
+    if (const char* what = sim()) {
+        if (!sim_is_file(what) || !paths::read_file(what, body)) return m;
+    } else
+#endif
+    {
+        auto got = http_cache::get(c.compat, compat::MAX_SIZE, 10);
+        if (!got) {
+            klog::warn("component", "{}: what goes with what could not be asked: {}", c.id, got.error().error);
+            return m;
+        }
+        body = std::move(got->body);
+    }
+    if (!compat::parse(body, APP_ID, &m)) klog::warn("component", "{}: what goes with what cannot be read (damaged, or for a later version)", c.id);
+    else klog::debug("component", "{}: {} release(s) described, {} pair(s) tried with this app", c.id, m.agents.size(), m.tried.size());
+    return m;
+}
+
+// The latest cannot be taken: the newest that can, when its own manifest agrees.
+void find_usable(const component::Component& c, const std::string& running, Check* r)
+{
+    const compat::Agent* best = compat::newest(c, r->compat, running);
+    if (!best) {
+        klog::info("component", "{}: {} cannot be used by this version, and no other release is known that can", c.id, r->release.version);
+        return;
+    }
+    std::string error;
+    long        status = 0;
+    if (!get_manifest(c, best->version, &r->usable, &error, &status)) {
+        klog::warn("component", "{}: {} would do, but its manifest could not be read: {}", c.id, best->version, error);
+        return;
+    }
+    r->has_usable = r->usable.version == best->version && component::compatible(c, r->usable);
+    if (r->has_usable) klog::info("component", "{}: {} cannot be used by this version, {} can", c.id, r->release.version, best->version);
+    else klog::warn("component", "{}: the manifest of {} says otherwise: left out", c.id, best->version);
+}
+}   // namespace
+
+Check check(const component::Component& c, const sysmodule::State& installed, const sysmodule::Bundle& carried, const std::string& running)
+{
+    Check r;
+#ifndef __SWITCH__
+    if (const char* what = sim(); what && std::strcmp(what, "none") == 0) {
+        r.verdict = Verdict::NoRelease;
+        r.error = "HTTP 404";
+        return r;
+    }
+#endif
+    long status = 0;
+    if (!get_manifest(c, "", &r.release, &r.error, &status)) {
+        // GitHub answers 404 for releases/latest while none is published.
+        if (status == 404) r.verdict = Verdict::NoRelease;
         return r;
     }
     r.verdict = decide(c, installed, carried, r.release);
+    r.compat = get_compat(c);
+    if (!compat::usable(compat::say(c, r.compat, r.release.protocol, r.release.ipc, r.release.version, running).word)) find_usable(c, running, &r);
     return r;
 }
 

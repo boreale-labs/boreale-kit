@@ -1,5 +1,5 @@
 // Host tests for action/component_logic: what the Components screens say of a
-// component and offer, the cache of the last check (absent, newer, damaged,
+// component and offer, which release this app can use, the cache of the last check (absent, newer, damaged,
 // unknown keys kept), the day's check and how a build is named.
 #include "check.h"
 
@@ -14,6 +14,7 @@ using component_logic::From;
 using component_logic::Main;
 using component_logic::Status;
 using component_logic::View;
+using compat::Word;
 
 static const component::Component AGENT = component::agent(1);
 static const component::Component PROBE = component::probe(false);
@@ -104,6 +105,7 @@ static void test_view()
     releases(&f, manifest("0.6.0", SHA_C, 2));
     v = component_logic::view(f);
     CHECK(v.status == Status::Incompatible && v.main == Main::UpdateApp && v.version == "0.6.0" && !v.attention && v.from == From::None);
+    CHECK(v.held.version == "0.6.0" && v.held.why.word == Word::AppNewer && !v.held_installed);
     // ...but a carried copy that fits is still offered.
     f.carried = carried("0.5.0", SHA_B);
     v = component_logic::view(f);
@@ -131,6 +133,159 @@ static void test_view()
     f = on_card("0.4.0", SHA_A);
     f.known.none = true;
     CHECK(component_logic::view(f).status == Status::Installed);
+}
+
+// boreale-link's document, for this app: 0.7.0 asks for a version that is not out,
+// 0.6.0 for 1.6.0, the others go with this one.
+static compat::Matrix matrix(const std::string& tried = "")
+{
+    const auto agent = [](const std::string& version, int relay, const std::string& app) {
+        return R"({"version": ")" + version + R"(", "protocols": {"relay": )" + std::to_string(relay) + R"(, "ipc": 3}, "apps": {"kittest": )" + app + "}}";
+    };
+    compat::Matrix m;
+    CHECK(compat::parse(R"({"schema": 1, "agents": [)" + agent("0.7.0", 3, "null") + "," + agent("0.6.0", 2, "\"1.6.0\"") + "," + agent("0.5.0", 1, "\"1.4.0\"") +
+                            "," + agent("0.4.0", 1, "\"1.4.0\"") + "," + agent("0.3.0", 1, "\"1.4.0\"") + "], \"tried\": [" + tried + "]}",
+                        "kittest", &m));
+    return m;
+}
+
+static std::string pair(const char* agent, const char* result)
+{
+    return std::string(R"({"app": "kittest", "version": "1.5.0", "date": "2026-12-20", "agent": ")") + agent + R"(", "result": ")" + result + "\"}";
+}
+
+static void test_compat()
+{
+    // The latest asks for a newer app; the newest this one can take is offered, and only that one.
+    Facts f = on_card("0.4.0", SHA_A);
+    f.app_version = "1.5.0";
+    releases(&f, manifest("0.6.0", SHA_C, 2));
+    f.known.compat = matrix();
+    f.known.has_usable = true;
+    f.known.usable = manifest("0.5.0", SHA_B);
+    View v = component_logic::view(f);
+    CHECK(v.status == Status::Update && v.main == Main::Update && v.from == From::Release && v.version == "0.5.0" && v.release.sha256 == SHA_B && v.attention);
+    CHECK(v.held.version == "0.6.0" && v.held.why.word == Word::AppVersion && v.held.why.app == "1.6.0" && !v.held_installed);
+    CHECK(component_logic::offered_answer(f, v).word == Word::Untried);
+    // The one left for this one is not said again, though it is not the latest.
+    f.installed.left = SHA_B;
+    CHECK(component_logic::view(f).set_aside && !component_logic::view(f).attention);
+    // Not installed yet: the same one.
+    f.installed = {};
+    v = component_logic::view(f);
+    CHECK(v.status == Status::NotInstalled && v.main == Main::Install && v.version == "0.5.0" && v.release.sha256 == SHA_B);
+    // A carried copy as new as it needs no download.
+    f = on_card("0.4.0", SHA_A);
+    f.app_version = "1.5.0";
+    releases(&f, manifest("0.6.0", SHA_C, 2));
+    f.known.compat = matrix();
+    f.known.has_usable = true;
+    f.known.usable = manifest("0.5.0", SHA_B);
+    f.carried = carried("0.5.0", SHA_B);
+    CHECK(component_logic::view(f).from == From::Carried);
+    f.carried = {};
+
+    // In place already: the app first, with the version to get, and nothing older.
+    f.installed.version = "0.5.0";
+    f.installed.sha256 = SHA_B;
+    v = component_logic::view(f);
+    CHECK(v.status == Status::Incompatible && v.from == From::None && v.main == Main::UpdateApp && v.held.why.app == "1.6.0" && !v.held_installed && !v.attention);
+    compat::Answer there;
+    CHECK(component_logic::installed_answer(f, &there) && there.word == Word::Untried);
+    // The app was updated since the check: what was kept is judged again, and the one there is behind now.
+    f.component = component::agent(2);
+    f.app_version = "1.6.0";
+    v = component_logic::view(f);
+    CHECK(v.status == Status::Update && v.version == "0.6.0" && v.release.sha256 == SHA_C && v.held_installed && v.held.why.word == Word::TooOld);
+    f.component = AGENT;
+    f.app_version = "1.5.0";
+
+    // It asks for a version of the app that is not out: nothing to update to.
+    releases(&f, manifest("0.7.0", SHA_C, 3));
+    v = component_logic::view(f);
+    CHECK(v.status == Status::Incompatible && v.main == Main::Check && v.held.why.word == Word::AppNotOut);
+
+    // The document could not be read: the one in place stays, and no version is named.
+    f.known.compat = {};
+    f.known.has_usable = false;
+    v = component_logic::view(f);
+    CHECK(v.status == Status::Incompatible && v.from == From::None && v.held.why.word == Word::AppNewer && v.held.why.app.empty());
+    CHECK(component_logic::releases(f, 5).empty());
+    CHECK(!component_logic::installed_answer(f, &there));
+    // Nor the network at all.
+    f.known = {};
+    v = component_logic::view(f);
+    CHECK(v.status == Status::Installed && v.main == Main::Check && v.from == From::None && v.held.version.empty());
+
+    // This app is behind the agent another app installed: never an older one instead.
+    f = on_card("0.6.0", SHA_C);
+    f.app_version = "1.5.0";
+    f.carried = carried("0.5.0", SHA_B);
+    releases(&f, manifest("0.6.0", SHA_C, 2));
+    v = component_logic::view(f);   // its manifest is enough to know
+    CHECK(v.status == Status::Incompatible && v.held_installed && v.held.version == "0.6.0" && v.from == From::None && v.main == Main::UpdateApp);
+    f.known.compat = matrix();
+    f.known.has_usable = true;
+    f.known.usable = manifest("0.5.0", SHA_B);
+    CHECK(component_logic::view(f).held.why.app == "1.6.0" && component_logic::view(f).from == From::None);
+    // Even with a later one out, which it cannot use either.
+    releases(&f, manifest("0.7.0", SHA_A, 3));
+    v = component_logic::view(f);
+    CHECK(v.held_installed && v.held.version == "0.6.0" && v.main == Main::UpdateApp);
+    // The same number from somewhere else is not that release.
+    f.installed.source = "kittest";
+    CHECK(!component_logic::installed_answer(f, &there));
+
+    // This app is ahead of every agent: too old, there is nothing to update.
+    f = on_card("0.5.0", SHA_B);
+    f.component = component::agent(4);
+    f.app_version = "2.0.0";
+    releases(&f, manifest("0.7.0", SHA_C, 3));
+    f.known.compat = matrix();
+    v = component_logic::view(f);
+    CHECK(v.status == Status::Incompatible && v.main == Main::Check && v.held.version == "0.7.0" && v.held.why.word == Word::TooOld);
+
+    // The same protocols, but tried on a console: it works, or it does not and is not offered.
+    f = on_card("0.4.0", SHA_A);
+    f.app_version = "1.5.0";
+    releases(&f, manifest("0.5.0", SHA_B));
+    f.known.compat = matrix(pair("0.5.0", "works"));
+    v = component_logic::view(f);
+    CHECK(v.status == Status::Update && component_logic::offered_answer(f, v).word == Word::Works);
+    f.known.compat = matrix(pair("0.5.0", "fails"));
+    v = component_logic::view(f);
+    CHECK(v.status == Status::Incompatible && v.from == From::None && v.main == Main::Check && v.held.why.word == Word::Fails);
+
+    // The list: newest first, the one installed kept in it.
+    f = on_card("0.3.0", SHA_A);
+    f.app_version = "1.5.0";
+    releases(&f, manifest("0.7.0", SHA_C, 3));
+    f.known.compat = matrix();
+    auto list = component_logic::releases(f, 5);
+    CHECK(list.size() == 5 && list[0].version == "0.7.0" && list[0].answer.word == Word::AppNotOut && list[1].answer.app == "1.6.0" && list[4].installed);
+    list = component_logic::releases(f, 3);
+    CHECK(list.size() == 3 && list[1].version == "0.6.0" && list[2].version == "0.3.0" && list[2].installed);
+    f.installed = {};
+    list = component_logic::releases(f, 3);
+    CHECK(list.size() == 3 && list[2].version == "0.5.0" && !list[2].installed);
+
+    // Kept from one run to the next, with the answer.
+    const std::vector<component::Component> all = { AGENT };
+    component_logic::Cache c;
+    c.checked = "2026-12-22";
+    c.found["agent"] = f.known;
+    c.found["agent"].has_usable = true;
+    c.found["agent"].usable = manifest("0.5.0", SHA_B);
+    c.found["agent"].usable.ipc = 3;
+    component_logic::Cache back = component_logic::decode(component_logic::encode(c, all), all);
+    const component_logic::Known& k = back.found["agent"];
+    CHECK(k.compat.read && k.compat.agents.size() == 5 && k.compat.agents[1].app == "1.6.0");
+    CHECK(k.has_usable && k.usable.version == "0.5.0" && k.usable.sha256 == SHA_B && k.usable.ipc == 3 && k.usable.size == 1000);
+    // Not known any more: not left behind in the file.
+    back.found["agent"].compat = {};
+    back.found["agent"].has_usable = false;
+    const std::string text = component_logic::encode(back, all);
+    CHECK(text.find("\"compat\"") == std::string::npos && text.find("\"usable\"") == std::string::npos);
 }
 
 static dev_builds::Build release_build(const std::string& sha)
@@ -226,6 +381,7 @@ static void test_names()
 int main()
 {
     test_view();
+    test_compat();
     test_cache();
     test_names();
     CHECK_DONE("component_logic: what is said and offered, the last check's cache, the names");

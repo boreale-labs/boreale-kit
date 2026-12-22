@@ -18,7 +18,6 @@
 #include "activity/component_activity.hpp"
 #include "activity/components_activity.hpp"
 #include "activity/dev_build_activity.hpp"
-#include "bl_relay.h"
 #include "core/platform.h"
 #include "core/sys_platform.h"
 #include "core/sysmodule_nx.h"
@@ -320,6 +319,7 @@ struct Asked
     component::Component component;
     sysmodule::State     installed;
     sysmodule::Bundle    carried;
+    std::string          app_version;
     Known                known;
     std::string          error;
 };
@@ -327,8 +327,9 @@ struct Asked
 void ask(Asked* a)
 {
     const component::Component& c = a->component;
-    const agent_release::Check  r = agent_release::check(c, a->installed, a->carried);
-    klog::debug("component", "{}: latest release {} (contract {}), verdict {}{}", component::key(c), r.release.version, r.release.protocol,
+    const agent_release::Check  r = agent_release::check(c, a->installed, a->carried, a->app_version);
+    klog::debug("component", "{}: latest release {} (contract {}, second {}), usable instead \"{}\", verdict {}{}", component::key(c), r.release.version,
+                r.release.protocol, r.release.ipc, r.usable.version,
                 std::to_underlying(r.verdict), r.error.empty() ? "" : ": " + r.error);
     if (r.verdict == agent_release::Verdict::NoRelease) {
         a->known = {};
@@ -343,6 +344,9 @@ void ask(Asked* a)
     a->known = {};
     a->known.read = true;
     a->known.release = r.release;
+    a->known.compat = r.compat;
+    a->known.has_usable = r.has_usable;
+    a->known.usable = r.usable;
     if (before.detailed && before.build.version == r.release.version && before.build.sha256 == r.release.sha256) {
         a->known.detailed = true;
         a->known.build = before.build;
@@ -353,7 +357,7 @@ void ask(Asked* a)
 
 void say_checked(const std::vector<Asked>& asked)
 {
-    std::string error, news;
+    std::string error, news, held;
     size_t      failed = 0;
     for (const Asked& a : asked) {
         if (a.error.empty()) continue;
@@ -367,8 +371,25 @@ void say_checked(const std::vector<Asked>& asked)
     for (const Entry* e : entries()) {
         const View v = component_logic::view(facts(*e));
         if (v.status == component_logic::Status::Update) news += (news.empty() ? "" : ", ") + e->title + " " + v.version;
+        if (v.status == component_logic::Status::Incompatible && held.empty()) held = why_held(*e, v.held.version, v.held.why);
     }
-    ui::notify(news.empty() ? kit_text::str("component/check_nothing") : kit_text::str("component/check_found", news));
+    ui::notify(!news.empty() ? kit_text::str("component/check_found", news) : !held.empty() ? held : kit_text::str("component/check_nothing"));
+}
+
+// `name`: the build in question, as a sentence names it.
+std::string held_text(const std::string& name, const compat::Answer& why)
+{
+    switch (why.word) {
+        case compat::Word::AppVersion: return kit_text::str("component/note_app_version", name, why.app);
+        case compat::Word::AppNewer: return kit_text::str("component/note_incompatible", name);
+        case compat::Word::AppNotOut: return kit_text::str("component/note_app_not_out", name);
+        case compat::Word::TooOld: return kit_text::str("component/note_too_old", name);
+        case compat::Word::Fails: return kit_text::str("component/note_fails", name);
+        case compat::Word::Same:
+        case compat::Word::Untried:
+        case compat::Word::Works: break;
+    }
+    return "";
 }
 
 // For the list of its builds and one build's page.
@@ -418,7 +439,11 @@ dev_build_flow::Target target_of(const Entry& e)
             r.title = now.title + " " + component_logic::version_label(m.version, component_install::channel_of(b.kind), b.commit);
             r.facts.push_back({ kit_text::str("component/fact_installed"), s.installed ? version_text(s) : kit_text::str("component/not_installed") });
             for (const auto& f : contract_facts(now, m)) r.facts.push_back(f);
-            r.text = now.contract.why.empty() ? kit_text::str("component/note_incompatible", r.title) : now.contract.why;
+            // The document speaks of releases; a build of main or of a pull request has its last one's number.
+            const std::string    release = b.kind == dev_builds::Kind::Release ? m.version : "";
+            const compat::Answer why = compat::say(chosen(now), facts(now).known.compat, m.protocol, m.ipc, release, app::version());
+            r.text = now.contract.why.empty() ? held_text(r.title, why) : now.contract.why;
+            r.app_first = compat::app_first(why.word);
             return r;
         });
     };
@@ -430,16 +455,61 @@ std::vector<dev_build_flow::Target::Refusal::Fact> contract_facts(const Entry& e
 {
     const Contract& w = e.contract;
     const auto      plain = [](int n) { return kit_text::str("component/contract_value", n); };
-    return { { w.name.empty() ? kit_text::str("component/fact_contract") : w.name, w.value ? w.value(m.protocol) : plain(m.protocol),
-               "cadran/coral" },
-             { std::string(APP_NAME) + " " + app::version(), w.reads.empty() ? plain(e.component.contract) : w.reads },
+    // The one that differs, of the agent's two.
+    const component::Component& c = e.component;
+    const bool second = c.ipc && m.protocol == c.contract;
+    const int  its = second ? m.ipc : m.protocol, ours = second ? c.ipc : c.contract;
+    return { { w.name.empty() ? kit_text::str("component/fact_contract") : w.name, w.value ? w.value(its) : plain(its), "cadran/coral" },
+             { std::string(APP_NAME) + " " + app::version(), w.reads.empty() ? plain(ours) : w.reads },
              { kit_text::str("dev_build/fact_checksum"), m.sha256.substr(0, 16) + "…" } };
+}
+
+std::string why_held(const Entry& e, const std::string& version, const compat::Answer& why)
+{
+    if (compat::usable(why.word)) return "";
+    return e.contract.why.empty() ? held_text(name_of(e, version), why) : e.contract.why;
+}
+
+std::string answer_text(const compat::Answer& a, const char** color)
+{
+    const char* ink = "cadran/coral";
+    std::string text;
+    switch (a.word) {
+        case compat::Word::Same:
+            ink = "cadran/teal";
+            text = kit_text::str("component/fits");
+            break;
+        case compat::Word::Untried:
+            ink = "cadran/text";
+            text = kit_text::str("component/fits_untried");
+            break;
+        case compat::Word::Works:
+            ink = "cadran/teal";
+            text = kit_text::str("component/fits_tried");
+            break;
+        case compat::Word::Fails: text = kit_text::str("component/state_fails"); break;
+        case compat::Word::AppVersion:
+            ink = "cadran/amber";
+            text = kit_text::str("component/state_app_version", a.app);
+            break;
+        case compat::Word::AppNotOut:
+            ink = "cadran/text2";
+            text = kit_text::str("component/state_app_not_out");
+            break;
+        case compat::Word::AppNewer:
+            ink = "cadran/amber";
+            text = kit_text::str("component/state_app_newer");
+            break;
+        case compat::Word::TooOld: text = kit_text::str("component/state_too_old"); break;
+    }
+    if (color) *color = ink;
+    return text;
 }
 
 Entry agent_entry()
 {
     Entry e;
-    e.component = component::agent(BL_RELAY_PROTOCOL);
+    e.component = agent_manage_flow::sheet();
     e.icon = "bolt";
     e.title = kit_text::str("agent/title");
     e.named = [](const std::string& version) { return kit_text::str("component/agent_named", version); };
@@ -514,6 +584,7 @@ Facts facts(const Entry& e)
     Facts       f;
     std::string active;
     f.component = chosen(e);
+    f.app_version = app::version();
     f.installed = component_install::state(paths::sd_root(), f.component);
     if (e.carried) f.carried = e.carried();
     if (f.component.place == component::Place::Module) {
@@ -569,7 +640,7 @@ void check(bool quiet)
     auto asked = std::make_shared<std::vector<Asked>>();
     for (const Entry* e : entries()) {
         const Facts f = facts(*e);
-        asked->push_back({ f.component, f.installed, f.carried, f.known, "" });
+        asked->push_back({ f.component, f.installed, f.carried, f.app_version, f.known, "" });
     }
     if (asked->empty()) return;
     s_checking = true;
@@ -630,7 +701,11 @@ std::string summary(const Entry& e, const char** color)
                 text += " · " + kit_text::str("component/short_restart");
                 ink = "cadran/amber";
                 break;
-            case Status::Incompatible: text += " · " + kit_text::str("component/short_incompatible", v.version); break;
+            case Status::Incompatible:
+                text += " · " + (v.held.why.word == compat::Word::AppVersion ? kit_text::str("component/short_app_version", v.version, v.held.why.app)
+                                                                             : kit_text::str("component/short_incompatible", v.version));
+                if (v.held_installed) ink = "cadran/amber";
+                break;
             case Status::UpToDate:
                 text += " · " + kit_text::str("component/short_current");
                 ink = "cadran/teal";
@@ -673,8 +748,8 @@ void install(const std::string& id)
         return;
     }
     const component::Component c = f.component;
-    const component::Manifest  release = f.known.release;
-    const uint64_t             size = release.size ? release.size : f.known.detailed ? f.known.build.size : 0;
+    const component::Manifest  release = v.release;
+    const uint64_t             size = release.size ? release.size : f.known.detailed && f.known.build.sha256 == release.sha256 ? f.known.build.size : 0;
     download_and_place(*e, v.version, size,
                        [c, release, dir = staging_dir()](const std::shared_ptr<DownloadProgress>& progress) -> std::expected<sysmodule::Bundle, std::string> {
                            const std::string why = agent_release::download(

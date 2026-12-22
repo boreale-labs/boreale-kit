@@ -15,6 +15,7 @@
 #include <functional>
 #include <string>
 
+#include "util/compat.hpp"
 #include "util/component.hpp"
 #include "util/dev_builds.hpp"
 #include "util/sysmodule.hpp"
@@ -45,6 +46,7 @@ Verdict decide(const component::Component& c, const sysmodule::State& installed,
 // <repository>/releases/latest/download/<manifest>, and the file of a version.
 // For a component of another repository than the app's (its sheet names it).
 std::string manifest_url(const component::Component& c);
+std::string manifest_url(const component::Component& c, const std::string& version);   // of that release
 std::string file_url(const component::Component& c, const std::string& version);
 
 // The network half (agent_release_net.cpp). Both block: call them from a worker.
@@ -53,6 +55,13 @@ struct Check
     Verdict     verdict = Verdict::Unknown;
     Manifest    release;   // what the latest release is, when it could be read
     std::string error;     // why it could not be told (Unknown), in English
+    // What goes with what (a component whose sheet has `compat`); not read when
+    // that document could not be.
+    compat::Matrix compat;
+    // The newest release this app can take when the latest is not one: its own
+    // manifest, read and compatible. The verdict stays the latest one's.
+    bool           has_usable = false;
+    Manifest       usable;
 };
 // Whether the app may propose this release by itself: newer, over nothing that was
 // picked on purpose (a build of main or of a pull request stays until another is
@@ -60,11 +69,15 @@ struct Check
 // (sysmodule::State::left). Asked for, a Newer release is always to be had.
 bool unasked(const sysmodule::State& installed, const Check& check);
 
-// Fetches the latest release's manifest and decides (see decide()). The desktop
-// simulation reads <APP>_SIM_AGENT_RELEASE, for every component: "1.2.0" (a
-// release of that version, with the app's contract), "none" (no release
-// published) or "offline".
-Check check(const component::Component& c, const sysmodule::State& installed, const sysmodule::Bundle& carried);
+// Fetches the latest release's manifest and decides (see decide()), then what
+// goes with what and, when the latest cannot be taken by this app (`running`, its
+// version), the newest that can. The desktop simulation reads
+// <APP>_SIM_AGENT_RELEASE, for every component: "1.2.0" (a release of that
+// version, with the app's contract), "1.2.0:2" (with the contract 2), a file ending
+// in ".json" (a compat document: its first agent is the latest release, each one
+// has the protocols it says), "none" (no release published) or "offline".
+Check check(const component::Component& c, const sysmodule::State& installed, const sysmodule::Bundle& carried,
+            const std::string& running = "");
 // Fetches the file of `release`, checks it against the manifest (size, SHA-256) and
 // puts it in `dir`/<id>/ (component_install::stage): where sysmodule::bundled()
 // reads a copy. "" when it went through, else why not, in English. `progress` (when

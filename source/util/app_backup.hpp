@@ -1,0 +1,113 @@
+// app_backup — an app's own backups on a server, encrypted on this console
+// (what the app holds of its user: a history, settings), as the shared screen
+// shows them (activity/app_backups_activity). This is the part without a
+// screen: plain structures that lantern_kit/app_backups fills, made safe to
+// show, since a device's name comes from someone else's server.
+//
+// Plain C++ for the host tests (tests/app_backup).
+// Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#pragma once
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "util/server_space.hpp"
+
+namespace app_backup
+{
+
+// Whether the server takes this app's backups from this console.
+enum class Offer
+{
+    NONE,         // it has no such thing, or its owner has not turned it on for this account
+    OPEN,
+    CLOSED,       // no new ones: those it has can be restored and erased
+    PAIR_AGAIN,   // the account has the right, this console signed in before it was asked for
+    OLD_ACCESS,   // this console's access is too old to tell: signing in again would
+};
+const char* name(Offer offer);   // for the journal
+// Whether an app names these backups in its menus at all: never on a server
+// that does not offer them, nor on one that only might.
+bool shown(Offer offer);
+
+struct Entry
+{
+    std::string id{};
+    int64_t     created = 0;         // when the server received it, by its clock (POSIX)
+    uint64_t    size = 0;            // encrypted
+    std::string device{};            // the console's name then; may be empty
+    std::string device_id{};
+    std::string key_id{};            // which recovery phrase opens it
+    bool        here = false;        // sent by this console
+    bool        readable = false;    // this console holds its key
+};
+
+// The key of the backups on this console.
+enum class Key
+{
+    NONE,
+    UNCHECKED,   // made here, its phrase not checked with the person yet
+    READY,
+    UNREADABLE,  // the SD card's was sealed by another console: the phrase gives it back
+    NEWER,       // the file is a newer app's: left alone
+};
+const char* name(Key key);
+
+struct State
+{
+    server_space::Got  got = server_space::Got::FAILED;
+    std::string        detail{};
+    Offer              offer = Offer::NONE;
+    Key                key = Key::NONE;
+    bool               agreed = false;    // the person said yes to this server
+    int64_t            last = 0;          // the last one sent from here, 0: none
+    std::vector<Entry> entries{};
+    bool               more = false;      // past MAX_ENTRIES
+};
+constexpr size_t MAX_ENTRIES = 200;
+// Texts cleaned; this console's first, then by console; the newest first in
+// each.
+void sanitize(State* state);
+
+// Before the first backup: what to ask the person for.
+enum class First
+{
+    NOTHING,   // a checked key is here
+    PHRASE,    // the server has backups under a key this console does not hold: the phrase, or "I lost it"
+    NEW_KEY,   // nothing to give back: make one
+    CHECK,     // one was made and its phrase never checked
+    STOP,      // the key's file is a newer app's
+};
+First first_step(const State& state);
+
+enum class Sent
+{
+    OK,
+    UNREACHABLE,   // try again: the same bytes are sent
+    TOO_LARGE,
+    FULL,          // the account's room on the server is used up
+    CLOSED,
+    SIGNED_OUT,
+    NOT_ALLOWED,
+    FAILED,
+};
+const char* name(Sent sent);
+
+enum class Opened
+{
+    OK,
+    UNREACHABLE,
+    OTHER_KEY,   // another recovery phrase's
+    DAMAGED,     // it does not open whole: nothing of it is used
+    GONE,        // erased meanwhile
+    SIGNED_OUT,
+    FAILED,
+};
+const char* name(Opened opened);
+
+// Whether one is due without being asked for: a day after the last, and only
+// when what it would hold changed.
+bool due(int64_t last, const std::string& last_print, int64_t now, const std::string& print);
+
+}   // namespace app_backup

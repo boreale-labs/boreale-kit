@@ -71,7 +71,7 @@ std::vector<Item> kit_items();
 struct Plan
 {
     std::string              from;     // the earlier APP_ID
-    std::vector<Item>        items;    // the app's, and kit_items()
+    std::vector<Item>        items;    // kit_items(), then the app's: of two of one name, the later
     std::vector<std::string> sealed;   // files that hold sealed secrets ("github_token" is the kit's)
 };
 

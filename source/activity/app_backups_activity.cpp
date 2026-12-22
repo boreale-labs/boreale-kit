@@ -1,0 +1,403 @@
+// Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#include "activity/app_backups_activity.hpp"
+
+#include <algorithm>
+#include <utility>
+
+#include <aurore/cadran/ui/cadran_kit.hpp>
+
+#include "kit_text.hpp"
+#include "ui/haptics.hpp"
+#include "ui/ui.hpp"
+#include "util/diagnostics_logic.hpp"
+#include "util/klog.hpp"
+#include "view/server_card.hpp"
+
+using app_backup::First;
+using app_backup::Key;
+using app_backup::Offer;
+using app_backup::Opened;
+using app_backup::Sent;
+using server_space::Got;
+
+namespace
+{
+std::string words_of(Sent how, const std::string& server, const std::string& why)
+{
+    switch (how) {
+        case Sent::UNREACHABLE: return kit_text::str("backup/unreachable", server);
+        case Sent::TOO_LARGE:   return kit_text::str("backup/too_large");
+        case Sent::FULL:        return kit_text::str("backup/full");
+        case Sent::CLOSED:      return kit_text::str("backup/closed");
+        case Sent::SIGNED_OUT:  return kit_text::str("account/closed");
+        case Sent::NOT_ALLOWED: return kit_text::str("account/not_allowed");
+        default:                return why;
+    }
+}
+
+std::string words_of(Got got, const std::string& server, const std::string& why)
+{
+    switch (got) {
+        case Got::UNREACHABLE: return kit_text::str("signin/unreachable", server);
+        case Got::SIGNED_OUT:  return kit_text::str("account/closed");
+        case Got::NOT_ALLOWED: return kit_text::str("account/not_allowed");
+        default:               return why;
+    }
+}
+
+std::string words_of(Opened how, const std::string& server, const std::string& why)
+{
+    switch (how) {
+        case Opened::UNREACHABLE: return kit_text::str("signin/unreachable", server);
+        case Opened::OTHER_KEY:   return kit_text::str("phrase/other_text");
+        case Opened::DAMAGED:     return kit_text::str("backup/damaged");
+        case Opened::GONE:        return kit_text::str("backup/gone");
+        case Opened::SIGNED_OUT:  return kit_text::str("account/closed");
+        default:                  return why;
+    }
+}
+
+std::string date_of(const app_backup::Entry& e)
+{
+    const std::string when = server_card::clock(e.created);
+    return when.empty() ? kit_text::str("backup/no_date") : when;
+}
+}   // namespace
+
+AppBackupsActivity::AppBackupsActivity(Service s) : service(std::move(s)) { server_space::sanitize(&service.server); }
+
+void AppBackupsActivity::onContentAvailable()
+{
+    klog::info("backup", "backups screen opened");
+    server_card::fill_head(head, service.server);
+    this->fill();
+    this->load();
+}
+
+void AppBackupsActivity::load()
+{
+    if (!working.empty()) return;
+    klog::debug("backup", "asking for the backups");
+    this->busy("backup/loading");
+    ui::in_background("Backups", [this, weak = ui::Weak(alive), load = service.load]() {
+        app_backup::State answer = load();
+        app_backup::sanitize(&answer);
+        aurore::sync(ui::guarded(weak, [this, answer = std::move(answer)]() {
+            if (answer.got == Got::OK) klog::debug("backup", "read: {}, {} backup(s)", app_backup::name(answer.offer), answer.entries.size());
+            else klog::warn("backup", "not read: {}", server_space::name(answer.got));
+            this->state  = answer;
+            this->loaded = true;
+            this->busy("");
+        }));
+    });
+}
+
+void AppBackupsActivity::busy(const char* text)
+{
+    this->working = *text ? kit_text::str(text) : "";
+    this->fill();
+}
+
+void AppBackupsActivity::fill()
+{
+    size_t focus = 0;
+    for (size_t i = 0; i < side->getChildren().size(); i++)
+        if (side->getChildren()[i] == aurore::Application::getCurrentFocus()) focus = i;
+    ui::batch_layout(main, [this]() {
+        main->clearViews(true);
+        this->fill_main();
+    });
+    this->fill_side();
+    if (ui::has_focus(this) || !aurore::Application::getCurrentFocus())
+        aurore::Application::giveFocus(side->getChildren()[std::min(focus, side->getChildren().size() - 1)]);
+}
+
+void AppBackupsActivity::fill_main()
+{
+    const std::string& name = service.server.name;
+    if (!working.empty() || !loaded)
+        return main->addView(server_card::outcome({ .title = working.empty() ? kit_text::str("backup/loading") : working, .text = "", .detail = "" }));
+    if (state.got != Got::OK) return main->addView(server_card::outcome(server_card::outcome_of(state.got, name, state.detail)));
+    switch (state.offer) {
+        case Offer::NONE:
+            return main->addView(server_card::outcome(
+                { "info", "cadran/text2", "cadran/surf2", kit_text::str("backup/none"), kit_text::str("backup/none_text"), "" }));
+        case Offer::PAIR_AGAIN:
+            return main->addView(server_card::outcome(
+                { "key", "cadran/teal", "cadran/teal_soft", kit_text::str("backup/again"), kit_text::str("backup/again_text", name), "" }));
+        case Offer::OLD_ACCESS:
+            return main->addView(server_card::outcome(
+                { "key", "cadran/amber", "cadran/amber_surf", kit_text::str("backup/old"), kit_text::str("backup/old_text", name), "" }));
+        default: break;
+    }
+
+    aurore::Box* card = cadran::kit::top_card(false);
+    card->setAlignItems(aurore::AlignItems::STRETCH);
+    // The newest from here: the server's word, else what this console noted.
+    int64_t last = state.last;
+    for (const app_backup::Entry& e : state.entries)
+        if (e.here) last = std::max(last, e.created);
+    server_card::add_label(card, last > 0 ? kit_text::str("backup/last", server_card::ago(last)) : kit_text::str("backup/never"),
+                           cadran::kit::TEXT_TITLE, "cadran/text");
+    server_card::add_label(card, kit_text::str("backup/about", service.what, name), cadran::kit::TEXT_BODY, "cadran/text2", 10);
+    if (state.offer == Offer::CLOSED) server_card::add_label(card, kit_text::str("backup/closed"), cadran::kit::TEXT_NOTE, "cadran/amber", 12);
+    if (state.key == Key::NEWER) server_card::add_label(card, kit_text::str("backup/newer"), cadran::kit::TEXT_NOTE, "cadran/amber", 12);
+    // A console that holds nothing yet: restoring comes before its first backup.
+    if (!state.entries.empty() && !state.agreed && last <= 0)
+        server_card::add_label(card, kit_text::str("backup/restore_first"), cadran::kit::TEXT_NOTE, "cadran/amber", 12);
+    main->addView(card);
+    this->add_entries();
+}
+
+void AppBackupsActivity::add_entries()
+{
+    const std::string* device = nullptr;
+    for (const app_backup::Entry& e : state.entries) {
+        if (!device || *device != e.device_id) {
+            auto*       label = new aurore::Label();
+            std::string who = e.device.empty() ? kit_text::str("account/device_unnamed") : e.device;
+            if (e.here) who += " · " + kit_text::str("account/this_console");
+            cadran::kit::set_kicker(label, who);
+            label->setMarginTop(22);
+            label->setMarginBottom(10);
+            label->setMarginLeft(4);
+            main->addView(label);
+            device = &e.device_id;
+        }
+        std::string text = diagnostic::bytes(e.size);
+        if (!e.readable) text += " · " + kit_text::str("backup/other_key");
+        main->addView(server_card::action({ e.readable ? "save" : "lock", date_of(e), text, [this, e]() { this->open_entry(e); } }, this->alive));
+    }
+    if (state.more) server_card::add_label(main, kit_text::str("backup/more"), cadran::kit::TEXT_META, "cadran/text3", 6)->setMarginLeft(4);
+}
+
+void AppBackupsActivity::add_action(const char* icon, const std::string& title, const std::string& text, std::function<void()> run, bool danger)
+{
+    side->addView(server_card::action({ icon, title, text, std::move(run), danger }, this->alive));
+}
+
+void AppBackupsActivity::fill_side()
+{
+    side->clearViews(true);
+    if (working.empty() && loaded) {
+        const bool ok = state.got == Got::OK;
+        const bool on = ok && (state.offer == Offer::OPEN || state.offer == Offer::CLOSED);
+        if (state.got == Got::UNREACHABLE || state.got == Got::FAILED)
+            this->add_action("refresh", kit_text::str("signin/retry"), "", [this]() { this->load(); });
+        if (ok && state.offer == Offer::OPEN && state.key != Key::NEWER)
+            this->add_action("upload", kit_text::str("backup/now"), "", [this]() { this->back_up(); });
+        const bool again = state.got == Got::SIGNED_OUT || state.got == Got::NOT_ALLOWED || (ok && (state.offer == Offer::PAIR_AGAIN || state.offer == Offer::OLD_ACCESS));
+        if (again && service.sign_in_again)
+            this->add_action("key", kit_text::str("account/again"), "",
+                             [this]() { aurore::Application::popActivity(aurore::TransitionAnimation::FADE, service.sign_in_again); });
+        if (on && (state.key == Key::READY || state.key == Key::UNCHECKED))
+            this->add_action("eye", kit_text::str("backup/show_phrase"), "", [this]() { this->show_phrase(); });
+        const bool closed_ones = std::ranges::any_of(state.entries, [](const app_backup::Entry& e) { return !e.readable; });
+        if (on && state.key != Key::NEWER && (state.key == Key::UNREADABLE || closed_ones))
+            this->add_action("pencil", kit_text::str("backup/enter_phrase"), "", [this]() { this->enter("", [this]() { this->load(); }); });
+        if (on && (state.agreed || !state.entries.empty()))
+            this->add_action("stop", kit_text::str("backup/stop"), "", [this]() { this->ask_stop(); }, true);
+    }
+    if (side->getChildren().empty())   // the focus needs one
+        this->add_action(nullptr, kit_text::str("signin/back"), "", []() { aurore::Application::popActivity(); });
+}
+
+// ------------------------------------------------------------ the first backup
+void AppBackupsActivity::back_up()
+{
+    if (ui::refuse_read_only()) return;
+    if (state.agreed) return this->after_key();
+    ui::confirm(kit_text::str("backup/ask", service.server.name) + "\n\n" + kit_text::str("backup/about", service.what, service.server.name),
+                kit_text::str("backup/ask_yes"), ui::guarded(this->alive, [this]() {
+                    std::string why;
+                    if (!service.agree(&why)) return ui::error(kit_text::str("backup/not_sent"), why);
+                    klog::info("backup", "the person agreed");
+                    state.agreed = true;
+                    this->after_key();
+                }));
+}
+
+// Sends once a key whose phrase was checked is here.
+void AppBackupsActivity::after_key()
+{
+    const auto make = [this]() {
+        std::string why;
+        if (!service.make_key(&why)) return ui::error(kit_text::str("phrase/not_kept"), why);
+        state.key = Key::UNCHECKED;
+        this->write_down();
+    };
+    const First step = app_backup::first_step(state);
+    klog::debug("backup", "before a backup: step {}", (int)step);
+    switch (step) {
+        case First::NOTHING: return this->send();
+        case First::CHECK:   return this->write_down();
+        case First::NEW_KEY: return make();
+        case First::PHRASE:  return this->enter("", [this]() { this->send(); }, make);
+        case First::STOP:    return;
+    }
+}
+
+void AppBackupsActivity::write_down()
+{
+    RecoveryPhraseActivity::Service s;
+    s.mode    = RecoveryPhraseActivity::Mode::WRITE_DOWN;
+    s.phrase  = service.phrase();
+    s.checked = service.checked;
+    s.done    = ui::guarded(this->alive, [this]() {
+        state.key = Key::READY;
+        this->send();
+    });
+    aurore::Application::pushActivity(new RecoveryPhraseActivity(std::move(s)));
+}
+
+void AppBackupsActivity::enter(const std::string& key_id, std::function<void()> then, std::function<void()> lost)
+{
+    if (ui::refuse_read_only()) return;
+    RecoveryPhraseActivity::Service s;
+    s.mode = RecoveryPhraseActivity::Mode::ENTER;
+    s.take = [take = service.take_phrase, key_id](const std::string& phrase, std::string* why) { return take(phrase, key_id, why); };
+    s.done = ui::guarded(this->alive, std::move(then));
+    if (lost) s.lost = ui::guarded(this->alive, std::move(lost));
+    aurore::Application::pushActivity(new RecoveryPhraseActivity(std::move(s)));
+}
+
+void AppBackupsActivity::send()
+{
+    if (!working.empty()) return;
+    klog::info("backup", "backing up");
+    this->busy("backup/sending");
+    ui::in_background("Backup", [this, weak = ui::Weak(alive), send = service.send, server = service.server.name]() {
+        std::string why;
+        const Sent  how = send(&why);
+        aurore::sync([this, weak, how, why, server]() {
+            if (how == Sent::OK) {
+                ui::haptic(haptics::Event::DONE);
+                ui::notify(kit_text::str("backup/sent"), ui::Toast::Done);
+            } else {
+                klog::warn("backup", "not sent: {}", app_backup::name(how));
+                ui::haptic(haptics::Event::ERROR);
+                ui::error(kit_text::str("backup/not_sent"), words_of(how, server, why));
+            }
+            if (weak.expired()) return;
+            this->busy("");
+            this->load();
+        });
+    });
+}
+
+// --------------------------------------------------------------- one backup
+void AppBackupsActivity::open_entry(const app_backup::Entry& e)
+{
+    using Tone = ui::Choice::Tone;
+    ui::pick_actions(date_of(e),
+                     { ui::Choice(kit_text::str("backup/restore"), ui::guarded(this->alive, [this, e]() { this->restore(e); }), "restore"),
+                       ui::Choice(kit_text::str("backup/erase"), ui::guarded(this->alive, [this, e]() { this->erase(e); }), "trash", "", "", Tone::DANGER) },
+                     e.device);
+}
+
+void AppBackupsActivity::restore(const app_backup::Entry& e)
+{
+    if (ui::refuse_read_only()) return;
+    if (e.readable) return this->ask_restore(e);
+    this->enter(e.key_id, [this, e]() {
+        for (app_backup::Entry& one : state.entries)
+            if (one.key_id == e.key_id) one.readable = true;
+        this->fill();
+        this->ask_restore(e);
+    });
+}
+
+void AppBackupsActivity::ask_restore(const app_backup::Entry& e)
+{
+    ui::confirm_danger(
+        kit_text::str("backup/restore_ask", date_of(e)) + "\n\n" + kit_text::str("backup/restore_text", service.what), kit_text::str("backup/restore_yes"),
+        ui::guarded(this->alive, [this, id = e.id]() {
+            if (!working.empty()) return;
+            this->busy("backup/restoring");
+            ui::in_background("Restore", [this, id, weak = ui::Weak(alive), restore = service.restore, after = service.restored, server = service.server.name]() {
+                std::string  why;
+                const Opened how = restore(id, &why);
+                aurore::sync([this, weak, how, why, after, server]() {
+                    if (how == Opened::OK) {
+                        klog::info("backup", "restored");
+                        ui::haptic(haptics::Event::DONE);
+                        ui::notify(kit_text::str("backup/restored"), ui::Toast::Done);
+                    } else {
+                        klog::error("backup", "not restored: {}", app_backup::name(how));
+                        ui::haptic(haptics::Event::ERROR);
+                        ui::error(kit_text::str("backup/restore_failed"), words_of(how, server, why));
+                    }
+                    if (!weak.expired()) {
+                        this->busy("");
+                        this->load();
+                    }
+                    if (how == Opened::OK && after) after();
+                });
+            });
+        }));
+}
+
+void AppBackupsActivity::erase(const app_backup::Entry& e)
+{
+    if (ui::refuse_read_only()) return;
+    ui::confirm_danger(kit_text::str("backup/erase_ask", date_of(e)) + "\n\n" + kit_text::str("backup/erase_text"), kit_text::str("backup/erase_yes"),
+                       ui::guarded(this->alive, [this, id = e.id]() {
+                           if (!working.empty()) return;
+                           this->busy("backup/erasing");
+                           ui::in_background("Erase a backup", [this, id, weak = ui::Weak(alive), erase = service.erase, server = service.server.name]() {
+                               std::string why;
+                               const Got   got = erase(id, &why);
+                               aurore::sync([this, weak, got, why, server]() {
+                                   if (got == Got::OK) ui::notify(kit_text::str("backup/erased"), ui::Toast::Done);
+                                   else ui::error(kit_text::str("backup/erase_failed"), words_of(got, server, why));
+                                   if (weak.expired()) return;
+                                   this->busy("");
+                                   this->load();
+                               });
+                           });
+                       }));
+}
+
+// ---------------------------------------------------------- the phrase, the end
+void AppBackupsActivity::show_phrase()
+{
+    ui::confirm(kit_text::str("backup/show_ask"), kit_text::str("backup/show_yes"), ui::guarded(this->alive, [this]() {
+                    RecoveryPhraseActivity::Service s;
+                    s.phrase = service.phrase();
+                    if (s.phrase.empty()) return ui::error(kit_text::str("backup/no_phrase"));
+                    aurore::Application::pushActivity(new RecoveryPhraseActivity(std::move(s)));
+                }));
+}
+
+void AppBackupsActivity::ask_stop()
+{
+    if (ui::refuse_read_only()) return;
+    using Tone = ui::Choice::Tone;
+    std::vector<ui::Choice> choices;
+    if (state.agreed) choices.emplace_back(kit_text::str("backup/stop_keep"), ui::guarded(this->alive, [this]() { this->stop(false); }), "pause");
+    if (!state.entries.empty())
+        choices.emplace_back(kit_text::str("backup/stop_erase"), ui::guarded(this->alive, [this]() {
+                                 ui::confirm_danger(kit_text::str("backup/stop_ask", service.server.name) + "\n\n" + kit_text::str("backup/stop_text"),
+                                                    kit_text::str("backup/stop_erase"), ui::guarded(this->alive, [this]() { this->stop(true); }));
+                             }),
+                             "trash", "", "", Tone::DANGER);
+    ui::pick_actions(kit_text::str("backup/stop"), choices, service.server.name);
+}
+
+void AppBackupsActivity::stop(bool erase)
+{
+    if (!working.empty()) return;
+    klog::info("backup", "stopping, erase {}", erase);
+    this->busy("backup/stopping");
+    ui::in_background("Stop the backups", [this, erase, weak = ui::Weak(alive), stop = service.stop, server = service.server.name]() {
+        std::string why;
+        const Got   got = stop(erase, &why);
+        aurore::sync([this, weak, erase, got, why, server]() {
+            if (got == Got::OK) ui::notify(kit_text::str("backup/stopped"), ui::Toast::Done);
+            else ui::error(kit_text::str(erase ? "backup/stop_not_erased" : "backup/stop_failed"), words_of(got, server, why));
+            if (weak.expired()) return;
+            this->busy("");
+            this->load();
+        });
+    });
+}

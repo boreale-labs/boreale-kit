@@ -6,3 +6,7 @@
 	path = library/boreale-link
 	url = https://github.com/boreale-labs/boreale-link.git
 	branch = main
+[submodule "library/lantern-sdk"]
+	path = library/lantern-sdk
+	url = https://github.com/boreale-labs/lantern-sdk.git
+	branch = main

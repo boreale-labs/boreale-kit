@@ -1,0 +1,207 @@
+// Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#if __has_include(<lantern/client.hpp>)   // an app without the SDK compiles this file to nothing
+
+#include "lantern_kit/sign_in_attempt.hpp"
+
+#include <optional>
+#include <utility>
+#include <vector>
+
+#include <lantern/tls.hpp>
+
+#include "util/klog.hpp"
+
+namespace lantern_kit
+{
+namespace
+{
+using sign_in::Outcome;
+
+// The credentials of an attempt, until they are kept.
+struct MemoryStore final : lantern::CredentialStore
+{
+    std::optional<lantern::Credentials> held;
+
+    lantern::Result<std::optional<lantern::Credentials>> load(std::string_view, lantern::Allocator) override { return held; }
+    lantern::Result<void> store(std::string_view, const lantern::Credentials& c) override
+    {
+        held = c;
+        return {};
+    }
+    lantern::Result<void> erase(std::string_view) override
+    {
+        held.reset();
+        return {};
+    }
+};
+
+struct Attempt
+{
+    SignInWorld world;
+    Pairing     pairing;
+    uint32_t    interval = 5;
+    MemoryStore got;
+    std::string server_id;
+};
+
+// The addresses to try, the first that answers wins: this network's before
+// the Internet's unless the server is set to one of them.
+std::vector<std::pair<std::string, bool>> candidates(const Server& s)
+{
+    std::vector<std::pair<std::string, bool>> out;
+    const auto lan = [&] { if (s.lan_url.starts_with("https://")) out.emplace_back(s.lan_url, true); };
+    const auto wan = [&] { if (s.wan_url.starts_with("https://")) out.emplace_back(s.wan_url, false); };
+    switch (s.connection) {
+        case Connection::Lan: lan(); if (out.empty()) wan(); break;
+        case Connection::Wan: wan(); if (out.empty()) lan(); break;
+        default: lan(); wan(); break;
+    }
+    return out;
+}
+
+std::string short_key(const lantern::Digest& key)
+{
+    const auto text = lantern::short_form(key);
+    return { text.data(), text.size() };
+}
+
+// What an SDK error means for the screen; `trust` is the attempt's.
+sign_in::Reply reply_of(const lantern::Error& e, const lantern::ServerTrust& trust)
+{
+    sign_in::Reply r;
+    r.detail = plain(e);
+    if (e.category() == lantern::Category::refused) {
+        r.outcome = Outcome::INSECURE;
+        if (trust.pinned() && trust.seen() && *trust.pinned() != *trust.seen()) {
+            r.outcome   = Outcome::KEY_CHANGED;
+            r.known_key = short_key(*trust.pinned());
+            r.seen_key  = short_key(*trust.seen());
+            r.detail.clear();
+        }
+    } else if (no_answer(e)) {
+        r.outcome = Outcome::UNREACHABLE;
+    } else if (e.effective_code() == lantern::Code::gone) {
+        r.outcome = Outcome::GONE;
+        r.detail.clear();
+    } else if (e.effective_code() == lantern::Code::slow_down) {
+        r.outcome = Outcome::SLOW_DOWN;
+        r.wait    = (int)e.retry_after();
+    }
+    return r;
+}
+
+sign_in::Reply ask(Attempt& a)
+{
+    // The SDK makes `wait` longer on a 429, and says nothing else of it.
+    a.pairing.pairing.wait = a.interval;
+    const auto     paired = poll_pairing(a.pairing, a.got);
+    sign_in::Reply r;
+    if (!paired) return reply_of(paired.error(), a.world.env->trust);
+    if (*paired) {
+        r.outcome = Outcome::APPROVED;
+    } else if (a.pairing.pairing.wait > a.interval) {
+        r.outcome = Outcome::SLOW_DOWN;
+        r.wait    = (int)a.pairing.pairing.wait;
+    } else {
+        r.outcome = Outcome::PENDING;
+    }
+    return r;
+}
+
+// Both files or none: the credentials, then the uid (and the name, when none
+// was given) of the server's entry.
+bool keep(Attempt& a, std::string* why)
+{
+    if (!a.got.held) {
+        *why = "no token to keep";
+        return false;
+    }
+    lantern::CredentialStore& store = *a.world.store;
+    const std::string&        uid = a.pairing.uid;
+    const auto                before = store.load(uid, {});
+    if (const auto stored = store.store(uid, *a.got.held); !stored) {
+        *why = plain(stored.error());
+        klog::warn("pairing", "credentials not kept: {}", *why);
+        return false;
+    }
+    std::vector<Server> all = load_servers();
+    for (Server& s : all)
+        if (s.id == a.server_id) {
+            s.uid = uid;
+            if (s.name.empty()) s.name = a.pairing.name;
+        }
+    if (!save_servers(all, why)) {
+        klog::error("pairing", "servers.json not saved after signing in: {}", *why);
+        if (before && *before) (void)store.store(uid, **before);
+        else (void)store.erase(uid);
+        return false;
+    }
+    klog::info("pairing", "signed in, uid kept in servers.json");
+    return true;
+}
+}   // namespace
+
+sign_in::Started SignIn::start(const sign_in::Request& request)
+{
+    sign_in::Started out;
+    const auto       addresses = candidates(server_);
+    const bool       invited = !request.invitation.empty();
+    klog::info("pairing", "sign-in: {} address(es) to try, invitation {}", addresses.size(), invited);
+    if (addresses.empty()) {
+        out.reply.outcome = Outcome::INSECURE;
+        return out;
+    }
+    auto a = std::make_shared<Attempt>();
+    a->server_id = server_.id;
+
+    bool failed = false;
+    for (const auto& [url, on_lan] : addresses) {
+        a->world = make_world_();   // its trust and connection: this address' alone
+        if (!a->world.problem.empty()) {
+            klog::warn("pairing", "sign-in: no transport: {}", a->world.problem);
+            out.reply = {};
+            out.reply.detail = a->world.problem;
+            return out;
+        }
+        PairingAsk ask_for{ request.device, request.invitation, std::nullopt };
+        if (!server_.uid.empty())
+            if (const auto kept = a->world.store->load(server_.uid, {}); kept && *kept) ask_for.key = (*kept)->spki;
+        if (!ask_for.key && invited && on_lan) {
+            const std::lock_guard hold(lock_);
+            if (const auto it = shown_.find(url); it != shown_.end()) ask_for.key = it->second;
+        }
+        const char* way = on_lan ? "LAN" : "Internet";
+        auto        p = begin_pairing(url, on_lan, ask_for, *a->world.env);
+        if (p) {
+            klog::debug("pairing", "sign-in: code given by the {} address", way);
+            a->pairing = std::move(*p);
+            a->interval = a->pairing.pairing.wait;
+            if (a->pairing.pairing.spki) {
+                const std::lock_guard hold(lock_);
+                shown_.insert_or_assign(url, *a->pairing.pairing.spki);
+            }
+            out.reply = {};
+            out.reply.outcome = Outcome::PENDING;
+            out.offer = { .code = a->pairing.code, .address = a->pairing.verify, .qr = a->pairing.verify_complete,
+                          .fingerprint = a->pairing.fingerprint, .interval = (int)a->interval,
+                          .expires_in = (int)std::min<uint64_t>(a->pairing.pairing.code.expires, 3600) };
+            out.ask  = [a]() { return ask(*a); };
+            out.keep = [a](std::string* why) { return keep(*a, why); };
+            return out;
+        }
+        sign_in::Reply reply = reply_of(p.error(), a->world.env->trust);
+        klog::warn("pairing", "sign-in: the {} address failed: {}", way, plain(p.error()));
+        // The first failure that says more than "no answer" is the one told.
+        const bool answered = p.error().status() != 0 && reply.outcome != Outcome::UNREACHABLE;
+        if (!failed || out.reply.outcome == Outcome::UNREACHABLE) out.reply = std::move(reply);
+        failed = true;
+        if (answered) break;   // the server's own word: its other address says the same
+    }
+    // Nothing to wait for yet: the person tries again, `wait` seconds later.
+    if (out.reply.outcome == Outcome::SLOW_DOWN) out.reply.outcome = Outcome::FAILED;
+    return out;
+}
+
+}   // namespace lantern_kit
+
+#endif   // the Lantern SDK

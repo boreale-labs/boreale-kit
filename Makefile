@@ -172,6 +172,37 @@ updates_for_all_SRC   := source/action/updates_for_all.cpp source/action/boreale
 updates_for_all_CSRC  := $(boreale_apps_logic_CSRC)
 updates_for_all_CFLAGS := $(boreale_apps_logic_CFLAGS)
 
+# The Lantern SDK (library/lantern-sdk), built once for the host suites: its
+# client library as a static archive, without an adapter (the suites script the
+# transport).
+LANTERN_HOST := $(BUILD)/lantern-host
+LANTERN_LIB  := $(LANTERN_HOST)/liblantern.a
+LANTERN_INC  := -isystem library/lantern-sdk/cpp/include
+$(LANTERN_LIB):
+	@mkdir -p $(BUILD)
+	@test -f library/lantern-sdk/cpp/CMakeLists.txt || { echo "the Lantern SDK is missing: run git submodule update --init"; exit 1; }
+	cmake -S library/lantern-sdk/cpp -B $(LANTERN_HOST) -DCMAKE_BUILD_TYPE=Release -DLANTERN_BUILD_TESTS=OFF -DLANTERN_BUILD_EXAMPLES=OFF -DLANTERN_INSTALL=OFF -DLANTERN_CURL=OFF -DLANTERN_MBEDTLS=OFF > $(LANTERN_HOST).log 2>&1 || { cat $(LANTERN_HOST).log; exit 1; }
+	cmake --build $(LANTERN_HOST) --target lantern -j$(JOBS) > $(LANTERN_HOST).log 2>&1 || { tail -n 30 $(LANTERN_HOST).log; exit 1; }
+SAFE_TEXT  := library/aurore/library/lib/cadran/util/safe_text.cpp
+SECRET_BOX := source/util/secret_box.cpp source/util/aes.cpp source/util/sha256.cpp source/util/paths.cpp source/sim/sim_device_key.cpp
+SESSION    := source/lantern_kit/session.cpp source/lantern_kit/server.cpp source/lantern_kit/servers.cpp $(SAFE_TEXT)
+lantern_servers_SRC   := source/lantern_kit/servers.cpp source/util/paths.cpp tests/lantern_servers/test.cpp
+lantern_store_SRC     := source/lantern_kit/credential_store.cpp $(SECRET_BOX) tests/lantern_store/test.cpp
+lantern_session_SRC   := $(SESSION) source/util/paths.cpp tests/lantern_session/test.cpp
+lantern_sign_in_SRC   := source/lantern_kit/sign_in_attempt.cpp $(SESSION) source/util/paths.cpp tests/lantern_sign_in/test.cpp
+lantern_system_SRC    := source/lantern_kit/system.cpp tests/lantern_system/test.cpp
+lantern_discovery_SRC := source/lantern_kit/discovery.cpp $(SAFE_TEXT) tests/lantern_discovery/test.cpp
+key_vault_SRC         := source/lantern_kit/key_vault.cpp $(SECRET_BOX) tests/key_vault/test.cpp
+app_backups_SRC       := source/lantern_kit/app_backups.cpp source/lantern_kit/key_vault.cpp source/lantern_kit/backup_choice.cpp source/util/app_backup.cpp source/util/recovery_phrase.cpp source/util/server_space.cpp source/util/date.cpp $(SESSION) $(SECRET_BOX) tests/app_backups/test.cpp
+LANTERN_SUITES := lantern_store lantern_session lantern_sign_in lantern_system lantern_discovery key_vault app_backups
+$(foreach s,$(LANTERN_SUITES),$(eval $s_FLAGS := $(TEST_CXXFLAGS) $(LANTERN_INC))$(eval $s_LIBS := $(LANTERN_LIB) -lz))
+$(addprefix $(TESTOUT)/,$(LANTERN_SUITES)): $(LANTERN_LIB)
+app_backup_SRC      := source/util/app_backup.cpp $(SAFE_TEXT) tests/app_backup/test.cpp
+recovery_phrase_SRC := source/util/recovery_phrase.cpp tests/recovery_phrase/test.cpp
+backup_choice_SRC   := source/lantern_kit/backup_choice.cpp source/util/paths.cpp tests/backup_choice/test.cpp
+backup_pack_SRC  := source/util/sha256.cpp source/util/zip_write.cpp source/util/backup_pack.cpp tests/backup_pack/test.cpp
+backup_pack_LIBS := -lz
+
 # ---------------------------------------------------------------- the runner
 TESTS := $(sort $(patsubst %_SRC,%,$(filter %_SRC,$(.VARIABLES))))
 TEST_PROGRAMS := $(addprefix $(TESTOUT)/,$(TESTS))

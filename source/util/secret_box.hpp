@@ -40,6 +40,12 @@ void add_former_id(const std::string& id);
 std::string                seal_as(const std::string& id, const std::string& secret, const Key& key, const std::array<uint8_t, 16>& nonce);
 std::optional<std::string> open_as(const std::string& id, const std::string& box, const Key& key);
 
+// With the console's key and a random nonce, under an id that is not the
+// app's: what every Boréale app of this console shares (the recovery key of
+// the backups, lantern_kit/key_vault). Nothing when the key cannot be had.
+std::optional<std::string> seal_for(const std::string& id, const std::string& secret);
+std::optional<std::string> open_for(const std::string& id, const std::string& box);
+
 // Each box of `text` (a file's: JSON or the box alone) sealed under a former
 // id is sealed again under APP_ID, where it stands; every other byte stays
 // as it is, so what the reader of the file does not know is kept. Nothing of

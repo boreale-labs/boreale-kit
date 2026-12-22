@@ -3,7 +3,7 @@
 
 Errors:
 - a file of the kit including something of an app: it includes only the
-  kit, the standard library, Aurore, boreale-link and the vendored libraries,
+  kit, the standard library, Aurore, boreale-link, the Lantern SDK and the vendored libraries,
   plus app_id.h (the app's names, a header each app provides). The app is
   asked through kit_app.hpp / kit_settings.hpp (which the app implements), and
   its screens through ui::app_hooks (ui/app_hooks.hpp) or Aurore's ui::hooks;
@@ -13,9 +13,10 @@ Errors:
 - a C file of source/core that needs no console service (every one but the
   CONSOLE_ONLY ones below) that no host test builds (Makefile); a name below
   that is no file any more;
-- library/aurore or library/boreale-link pointing at a commit that is no
-  `vX.Y.Z` tag of its repository (a release of the kit follows releases of both;
-  main may follow a commit). Skipped, with a note, when the tags cannot be listed (no network). With
+- library/aurore, library/boreale-link or library/lantern-sdk pointing at a
+  commit that is no `vX.Y.Z` tag of its repository (a release of the kit
+  follows releases of all three; main may follow a commit). Skipped, with a
+  note, when the tags cannot be listed (no network). With
   --allow-unreleased (CI, except on a release pull request, and
   `make check`) it is a warning.
 
@@ -70,10 +71,12 @@ UPWARD = re.compile(r'^\s*#\s*include\s+"((?:activity|tab)/[^"]+)"', re.M)
 # A flow that opens its own screen includes it (the flow is the screen's way
 # in); nothing else of action/ includes a screen.
 ACTION_SCREENS = {
+    "source/action/app_backup_flow.cpp": {"activity/app_backups_activity.hpp"},   # "Encrypted backups"
     "source/action/component_flow.cpp": {"activity/component_activity.hpp", "activity/components_activity.hpp",
                                          "activity/dev_build_activity.hpp"},   # "Components", one of them, its test build
     "source/action/dev_build_flow.cpp": {"activity/dev_build_activity.hpp", "activity/dev_builds_activity.hpp"},   # its two screens
     "source/action/github_login_flow.cpp": {"activity/sign_in_activity.hpp"},   # the shared sign-in screen
+    "source/action/lantern_sign_in_flow.cpp": {"activity/sign_in_activity.hpp"},   # the shared sign-in screen
     "source/action/notices.cpp": {"activity/notices_activity.hpp"},   # the bell's list
     "source/action/support_flow.cpp": {"activity/whats_new_activity.hpp"},   # "What's new" after an update
     "source/action/update_flow.cpp": {"activity/update_activity.hpp"},   # the update offer
@@ -161,6 +164,7 @@ def check_tag(path, name):
 
 check_tag("library/aurore", "Aurore")
 check_tag("library/boreale-link", "boreale-link")
+check_tag("library/lantern-sdk", "lantern-sdk")
 
 for e in errors:
     print("ERROR:", e)

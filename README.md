@@ -44,7 +44,8 @@ boreale-kit is the library the [Boréale](https://boreale.dev/?utm_source=github
 - 🚀 **Start-up**: the loading screen (the app's icon and wordmark, a progress bar over the start-up steps, an optional intro) and the screen shown when the console cannot run the app; the app brings its pictures, its tagline and the result of its probe.
 - 🎮 **The console's games**: a game's name in the console's language, its version, its icon and the room it takes (`core/game_control`), and what an app needs to show many icons without slowing down: a JPEG or PNG decoded and reduced to the size it is drawn at, off the UI thread (`util/icon_decode`), and the latest ones kept in memory within a bound (`util/icon_cache`). A picture that claims a huge size is refused before it takes any memory.
 - 🗂️ **Sidebar**: which tabs the user hid, the tab to start on and the separators left (`sidebar_logic`, given the app's own tabs).
-- 🔔 **The shared bell**, the agent's flow and the broker settings screen.
+- 🔔 **Notifications**: the bell in the main screen's header, its list and what it remembers. The app says what it knows of its entries in one table (their order, the tab where each is dealt with, the preference that shows it, whether it can be ignored) and sets them as it sees them; the kit counts them on the bell, on the tabs and in the footer, keeps what was read or ignored (counted again after 30 days if wished) in the app's settings, and shares it with the other Boréale homebrews, whose own notices are listed too.
+- 🛰️ **The agent's flow** and the broker settings screen.
 - 🎄 **Screens and flows in common**: About, Preferences, Help, What's new, seasonal decor, optional haptic feedback (a short controller vibration for a confirmation, a task done or an error; off by default).
 - 🌍 **15 languages**: the kit's own texts, in `resources/i18n/<lang>/kit.json`.
 

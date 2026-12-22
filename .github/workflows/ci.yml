@@ -157,7 +157,7 @@ jobs:
         run: |
           set -e
           X=library/aurore/library/include/aurore/extern
-          for f in source/activity/*.cpp source/view/*.cpp source/ui/*.cpp source/action/*_flow.cpp; do
+          for f in source/activity/*.cpp source/view/*.cpp source/ui/*.cpp source/action/*_flow.cpp source/action/notices.cpp; do
             ${{ matrix.cxx }} -std=c++23 -fsyntax-only -Wall -Wextra -Wshadow -Wunused-but-set-variable -Werror \
               -DAURORE_RESOURCES='"resources"' \
               -Isource -Itests/stub -Ilibrary/boreale-link/source \

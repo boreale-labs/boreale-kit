@@ -15,6 +15,7 @@
 
 #include "action/agent_manage_flow.hpp"
 #include "action/dev_build_flow.hpp"
+#include "action/notices.hpp"
 #include "activity/component_activity.hpp"
 #include "activity/components_activity.hpp"
 #include "activity/dev_build_activity.hpp"
@@ -24,7 +25,6 @@
 #include "kit_app.hpp"
 #include "kit_settings.hpp"
 #include "kit_text.hpp"
-#include "ui/app_hooks.hpp"
 #include "ui/ui.hpp"
 #include "util/agent_release.hpp"
 #include "util/component_install.hpp"
@@ -116,8 +116,6 @@ bool allowed(const Entry& e)
 // The bell: one entry per component that has something to say, gone with it.
 void tell_bell()
 {
-    const auto& hooks = ui::app_hooks::get();
-    if (!hooks.notice_set) return;
     const std::vector<const Entry*> shown = entries();
     for (const Entry& e : s_entries) {
         const std::string id = "component_" + e.component.id;
@@ -125,15 +123,16 @@ void tell_bell()
         const Facts       f = here ? facts(e) : Facts{};
         const View        v = here ? component_logic::view(f) : View{};
         if (!v.attention) {
-            if (hooks.notice_clear) hooks.notice_clear(id);
+            notices::clear(id);
             continue;
         }
         const bool restart = v.status == component_logic::Status::Restart;
         klog::debug("component", "{}: said in the bell ({})", e.component.id, restart ? "restart" : v.version);
-        hooks.notice_set(id, restart ? kit_text::str("component/restart") : kit_text::str("component/notice_update", e.title + " " + v.version),
-                         restart ? kit_text::str("component/notice_restart_text", name_of(e, version_text(f.installed)))
-                                 : kit_text::str("component/notice_update_text", version_text(f.installed)),
-                         kit_text::str("component/notice_open"), [which = e.component.id]() { open(which); }, restart);
+        notices::set(id, restart ? notices::Level::Action : notices::Level::Info,
+                     restart ? kit_text::str("component/restart") : kit_text::str("component/notice_update", e.title + " " + v.version),
+                     restart ? kit_text::str("component/notice_restart_text", name_of(e, version_text(f.installed)))
+                             : kit_text::str("component/notice_update_text", version_text(f.installed)),
+                     kit_text::str("component/notice_open"), [which = e.component.id]() { open(which); });
     }
 }
 

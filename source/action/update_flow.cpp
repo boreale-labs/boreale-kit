@@ -6,6 +6,7 @@
 #include <string_view>
 
 #include "action/dev_build_flow.hpp"
+#include "action/notices.hpp"
 #include "activity/update_activity.hpp"
 #include "kit_app.hpp"
 #include "kit_text.hpp"
@@ -100,17 +101,14 @@ void show_result(const Offer& o)
 // newer: none). Information: Later on the update screen does not hide it.
 void note_latest(const std::string& latest)
 {
-    const auto& h = ui::app_hooks::get();
     if (latest.empty() || update::compare_versions(latest, app::version()) <= 0) {
         klog::verbose("update", "notice cleared (latest '{}', running {})", latest, app::version());
-        if (h.notice_clear) h.notice_clear("update");
+        notices::clear("update");
         return;
     }
     klog::debug("update", "notice set for {} (running {})", latest, app::version());
-    if (h.notice_set)
-        h.notice_set("update", kit_text::str("update/headline", latest),
-                     kit_text::str("update/running", app::version()), kit_text::str("update/update"),
-                     []() { update_now(); }, false);
+    notices::set("update", notices::Level::Info, kit_text::str("update/headline", latest),
+                 kit_text::str("update/running", app::version()), kit_text::str("update/update"), []() { update_now(); });
 }
 
 // Remembers the day of a check that reached the server, and what it found.

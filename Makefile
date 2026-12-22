@@ -125,6 +125,7 @@ log_config_CFLAGS := -std=gnu11 -Isource/util -Ilibrary/boreale-link/source
 log_config_CSRC := source/util/crash_dump.c library/boreale-link/source/bl_log.c
 screen_name_logic_SRC := source/action/screen_name_logic.cpp tests/screen_name_logic/test.cpp
 sidebar_logic_SRC := source/action/sidebar_logic.cpp tests/sidebar_logic/test.cpp
+notice_logic_SRC := source/util/date.cpp source/action/notice_logic.cpp tests/notice_logic/test.cpp
 log_logic_SRC := source/action/log_logic.cpp source/util/log_tail.cpp tests/log_logic/test.cpp
 log_logic_CFLAGS := -std=gnu11 -Ilibrary/boreale-link/source
 log_logic_CSRC := library/boreale-link/source/bl_log.c

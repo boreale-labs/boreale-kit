@@ -536,9 +536,31 @@
         "title": "Log"
     },
     "notices": {
+        "console_count": "{2} to look at",
+        "console_show": "Show",
+        "hint_count": "Notifications ({2})",
+        "ignore": "Ignore",
+        "ignore_confirm": "“{2}”\n\nThis warning will no longer be counted on the bell. It comes back in 30 days, or sooner once it has been fixed and happens again.",
+        "ignore_confirm_kept": "“{2}”\n\nThis warning will no longer be counted on the bell. It comes back only once it has been fixed and happens again.",
+        "ignored_kept": "Ignored",
+        "ignored_until": "Ignored until {2}",
         "installed": "{0} {2} installed",
         "installed_detail": "It started fine. The previous build, {2}, is kept: Developer tools can go back to it.",
+        "none": "Nothing needs your attention.",
+        "open_in": "Open in {2}",
+        "open_manual": "Open {2} from the homebrew menu to deal with it.",
+        "open_tab": "Open {2}",
+        "reactivate": "Count again",
+        "read_all": "Mark all as read",
+        "section_console": "Console",
+        "section_ignored": "Ignored",
+        "section_info": "For information",
+        "section_todo": "To do",
+        "seen": "Mark as read",
         "send_report": "Send a report",
+        "summary": "{2} notifications, {3} of them on tabs",
+        "title": "Notifications",
+        "update_available": "{2} {3} is available",
         "updated_from": "Updated from {2}.",
         "upload": "Report sent",
         "upload_show": "Show the link",
@@ -576,7 +598,9 @@
         "look_shared": "Same look as the other Boréale homebrews",
         "section_app": "App",
         "support_reminder": "Remind me once a month to support {0}",
-        "text_size": "Text size"
+        "text_size": "Text size",
+        "notices_others": "The other Boréale homebrews' notifications",
+        "notices_remind": "Count ignored warnings again after 30 days"
     },
     "tabs": {
         "about": "About"

@@ -22,6 +22,11 @@ int main()
     // Keep the console awake: off on a fresh install (the long jobs hold it on their own).
     CHECK(!fresh.keep_awake);
 
+    // The bell: nothing read or ignored yet, an ignored warning counts again
+    // after 30 days, the other homebrews' notices are listed.
+    CHECK(fresh.notices_read.empty() && fresh.notices_acked.empty());
+    CHECK(fresh.notices_ack_remind && fresh.notices_others);
+
     kit_settings::Settings saved;
     saved.look.effects = "auto";   // what an existing config.json holds
     CHECK(saved.look.effects == "auto");

@@ -536,9 +536,31 @@
         "title": "Registo"
     },
     "notices": {
+        "console_count": "{2} para verificar",
+        "console_show": "Mostrar",
+        "hint_count": "Notificações ({2})",
+        "ignore": "Ignorar",
+        "ignore_confirm": "«{2}»\n\nEste aviso deixa de ser contado no sino. Volta daqui a 30 dias, ou antes se for corrigido e voltar a acontecer.",
+        "ignore_confirm_kept": "«{2}»\n\nEste aviso deixa de ser contado no sino. Só volta se for corrigido e voltar a acontecer.",
+        "ignored_kept": "Ignorado",
+        "ignored_until": "Ignorado até {2}",
         "installed": "{0} {2} instalado",
         "installed_detail": "Arrancou bem. A compilação anterior, {2}, é mantida: as ferramentas de programador podem voltar a ela.",
+        "none": "Nada precisa da sua atenção.",
+        "open_in": "Abrir em {2}",
+        "open_manual": "Abra {2} a partir do menu de homebrew para tratar disto.",
+        "open_tab": "Abrir {2}",
+        "reactivate": "Voltar a contar",
+        "read_all": "Marcar tudo como lido",
+        "section_console": "Consola",
+        "section_ignored": "Ignorados",
+        "section_info": "Para informação",
+        "section_todo": "A fazer",
+        "seen": "Marcar como lida",
         "send_report": "Enviar um relatório",
+        "summary": "{2} notificações, {3} delas em separadores",
+        "title": "Notificações",
+        "update_available": "{2} {3} está disponível",
         "updated_from": "Atualizado a partir de {2}.",
         "upload": "Relatório enviado",
         "upload_show": "Mostrar a ligação",
@@ -576,7 +598,9 @@
         "look_shared": "Mesmo aspeto que os outros homebrews Boréale",
         "section_app": "Aplicação",
         "support_reminder": "Lembrar-me todos os meses de apoiar o {0}",
-        "text_size": "Texto"
+        "text_size": "Texto",
+        "notices_others": "As notificações dos outros homebrews Boréale",
+        "notices_remind": "Voltar a contar os avisos ignorados após 30 dias"
     },
     "tabs": {
         "about": "Sobre"

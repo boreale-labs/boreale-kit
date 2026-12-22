@@ -536,9 +536,31 @@
         "title": "Protokoll"
     },
     "notices": {
+        "console_count": "{2} zum Ansehen",
+        "console_show": "Anzeigen",
+        "hint_count": "Benachrichtigungen ({2})",
+        "ignore": "Ignorieren",
+        "ignore_confirm": "„{2}“\n\nDiese Warnung wird nicht mehr an der Glocke gezählt. Sie kommt in 30 Tagen wieder, oder früher, wenn sie behoben wurde und erneut auftritt.",
+        "ignore_confirm_kept": "„{2}“\n\nDiese Warnung wird nicht mehr an der Glocke gezählt. Sie kommt erst wieder, wenn sie behoben wurde und erneut auftritt.",
+        "ignored_kept": "Ignoriert",
+        "ignored_until": "Ignoriert bis {2}",
         "installed": "{0} {2} installiert",
         "installed_detail": "Es ist gut gestartet. Der vorherige Build, {2}, bleibt erhalten: Die Entwicklerwerkzeuge können zu ihm zurück.",
+        "none": "Nichts erfordert Ihre Aufmerksamkeit.",
+        "open_in": "In {2} öffnen",
+        "open_manual": "Öffnen Sie {2} über das Homebrew-Menü, um sich darum zu kümmern.",
+        "open_tab": "{2} öffnen",
+        "reactivate": "Wieder zählen",
+        "read_all": "Alle als gelesen markieren",
+        "section_console": "Konsole",
+        "section_ignored": "Ignoriert",
+        "section_info": "Zur Information",
+        "section_todo": "Zu erledigen",
+        "seen": "Als gelesen markieren",
         "send_report": "Bericht senden",
+        "summary": "{2} Benachrichtigungen, davon {3} in Tabs",
+        "title": "Benachrichtigungen",
+        "update_available": "{2} {3} ist verfügbar",
         "updated_from": "Aktualisiert von {2}.",
         "upload": "Bericht gesendet",
         "upload_show": "Link anzeigen",
@@ -576,7 +598,9 @@
         "look_shared": "Gleiches Aussehen wie die anderen Boréale-Homebrews",
         "section_app": "App",
         "support_reminder": "Einmal im Monat daran erinnern, {0} zu unterstützen",
-        "text_size": "Textgröße"
+        "text_size": "Textgröße",
+        "notices_others": "Benachrichtigungen der anderen Boréale-Homebrews",
+        "notices_remind": "Ignorierte Warnungen nach 30 Tagen wieder zählen"
     },
     "tabs": {
         "about": "Info"

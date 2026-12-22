@@ -92,6 +92,16 @@ struct Settings
     bool        support_reminder = true;
     std::string support_reminded;
     std::string seen_version;
+    // The notification bell (action/notices). notices_read: the entries for
+    // information marked as read ("id:hash of the text"); notices_acked: those
+    // to do that the user ignores ("id:print:YYYY-MM-DD"); both the newest
+    // last (notice_logic::tidy bounds them when the app reads its file).
+    // notices_ack_remind: one ignored counts again after 30 days;
+    // notices_others: the other Boréale homebrews' notices are listed and counted.
+    std::vector<std::string> notices_read;
+    std::vector<std::string> notices_acked;
+    bool        notices_ack_remind = true;
+    bool        notices_others     = true;
 };
 
 // The app's instance (its config::get()).

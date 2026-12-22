@@ -536,9 +536,31 @@
         "title": "로그"
     },
     "notices": {
+        "console_count": "확인할 항목 {2}개",
+        "console_show": "보기",
+        "hint_count": "알림 ({2})",
+        "ignore": "무시",
+        "ignore_confirm": "“{2}”\n\n이 경고는 더 이상 벨에 표시되는 개수에 포함되지 않습니다. 30일 후에, 또는 해결된 뒤 다시 발생하면 그보다 일찍 다시 나타납니다.",
+        "ignore_confirm_kept": "“{2}”\n\n이 경고는 더 이상 벨에 표시되는 개수에 포함되지 않습니다. 해결된 뒤 다시 발생할 때만 다시 나타납니다.",
+        "ignored_kept": "무시됨",
+        "ignored_until": "{2}까지 무시",
         "installed": "{0} {2} 설치됨",
         "installed_detail": "정상적으로 시작되었습니다. 이전 빌드 {2}은(는) 보관되어 있어 개발자 도구에서 되돌릴 수 있습니다.",
+        "none": "확인이 필요한 항목이 없습니다.",
+        "open_in": "{2}에서 열기",
+        "open_manual": "홈브루 메뉴에서 {2}을(를) 열어 처리하세요.",
+        "open_tab": "{2} 열기",
+        "reactivate": "다시 표시",
+        "read_all": "모두 읽음으로 표시",
+        "section_console": "본체",
+        "section_ignored": "무시됨",
+        "section_info": "참고",
+        "section_todo": "할 일",
+        "seen": "읽음으로 표시",
         "send_report": "보고서 보내기",
+        "summary": "알림 {2}개, 그중 탭에 {3}개",
+        "title": "알림",
+        "update_available": "{2} {3} 사용 가능",
         "updated_from": "{2}에서 업데이트되었습니다.",
         "upload": "보고서를 보냈습니다",
         "upload_show": "링크 보기",
@@ -576,7 +598,9 @@
         "look_shared": "다른 Boréale 홈브류와 같은 모양",
         "section_app": "앱",
         "support_reminder": "한 달에 한 번 {0} 후원 알림 표시",
-        "text_size": "글자 크기"
+        "text_size": "글자 크기",
+        "notices_others": "다른 Boréale 홈브루의 알림",
+        "notices_remind": "무시한 경고를 30일 후 다시 표시"
     },
     "tabs": {
         "about": "정보"

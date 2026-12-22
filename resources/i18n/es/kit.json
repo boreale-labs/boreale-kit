@@ -536,9 +536,31 @@
         "title": "Registro"
     },
     "notices": {
+        "console_count": "{2} para revisar",
+        "console_show": "Mostrar",
+        "hint_count": "Notificaciones ({2})",
+        "ignore": "Ignorar",
+        "ignore_confirm": "«{2}»\n\nEste aviso dejará de contarse en la campana. Volverá dentro de 30 días, o antes si se corrige y vuelve a ocurrir.",
+        "ignore_confirm_kept": "«{2}»\n\nEste aviso dejará de contarse en la campana. Solo volverá si se corrige y vuelve a ocurrir.",
+        "ignored_kept": "Ignorado",
+        "ignored_until": "Ignorado hasta el {2}",
         "installed": "{0} {2} instalado",
         "installed_detail": "Se inició bien. La compilación anterior, {2}, se conserva: las herramientas de desarrollo pueden volver a ella.",
+        "none": "Nada requiere tu atención.",
+        "open_in": "Abrir en {2}",
+        "open_manual": "Abre {2} desde el menú de homebrew para ocuparte de ello.",
+        "open_tab": "Abrir {2}",
+        "reactivate": "Volver a contar",
+        "read_all": "Marcar todo como leído",
+        "section_console": "Consola",
+        "section_ignored": "Ignorados",
+        "section_info": "Para tu información",
+        "section_todo": "Pendiente",
+        "seen": "Marcar como leída",
         "send_report": "Enviar un informe",
+        "summary": "{2} notificaciones, {3} de ellas en pestañas",
+        "title": "Notificaciones",
+        "update_available": "{2} {3} está disponible",
         "updated_from": "Actualizado desde {2}.",
         "upload": "Informe enviado",
         "upload_show": "Mostrar el enlace",
@@ -576,7 +598,9 @@
         "look_shared": "Mismo aspecto que los otros homebrews de Boréale",
         "section_app": "Aplicación",
         "support_reminder": "Recordarme una vez al mes que apoye {0}",
-        "text_size": "Texto"
+        "text_size": "Texto",
+        "notices_others": "Las notificaciones de los otros homebrews de Boréale",
+        "notices_remind": "Volver a contar los avisos ignorados tras 30 días"
     },
     "tabs": {
         "about": "Acerca de"

@@ -37,6 +37,7 @@ class DevBuildsActivity : public aurore::Activity
 
     // Shows `cache`: in this screen when it is open, else in a new one.
     static void show(const dev_builds::Cache& cache);
+    static bool is_open();
     // The bar, at `done` (0..1), over `text`, while the screen is open;
     // `steady`: it fills slowly by itself (the length is not known).
     static void loading(const std::string& text, float done, bool steady = false);

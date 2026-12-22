@@ -5,18 +5,14 @@
 #include "util/keep_awake.hpp"
 
 #include <algorithm>
-#include <atomic>
-#include <format>
 #include <aurore.hpp>
-#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
+#include <map>
 #include <memory>
 #include <vector>
 
-#include <aurore/cadran/ui/cadran_kit.hpp>
-#include <aurore/cadran/ui/cadran_modal.hpp>
 #include <aurore/cadran/util/text.hpp>
 
 #include "action/github_login_flow.hpp"
@@ -36,8 +32,7 @@
 #include "util/migrations.hpp"
 #include "util/paths.hpp"
 #include "util/rollback.hpp"
-
-using namespace aurore::literals;
+#include "view/download_progress.hpp"
 
 namespace dev_build_flow
 {
@@ -46,37 +41,46 @@ namespace
 {
 bool s_busy = false;   // one list or download at a time
 
-// The last list fetched (dev_builds::Cache), read from the SD card on the
-// first opening of this run.
-dev_builds::Cache s_cache;
-bool              s_cache_read = false;
-
-std::string cache_file() { return paths::cache_dir() + "/dev_builds.json"; }
-
-void read_cache()
+// What the screens show: the app until a component's page opens them.
+Target app_target();
+Target& current()
 {
-    if (s_cache_read) return;
-    s_cache_read = true;
-    std::string text;
-    const bool read = paths::read_file(cache_file(), text);
-    if (read && !dev_builds::decode_cache(text, &s_cache)) {
-        klog::warn("dev-builds", "cache unreadable ({} B), dropped", text.size());
-        s_cache = {};
-    } else {
-        klog::debug("dev-builds", "cache {}: {} build(s)", read ? "read" : "absent", s_cache.builds.size());
-    }
+    static Target t = app_target();
+    return t;
 }
 
-void keep(const dev_builds::Cache& cache)
+// The last list fetched of each component (dev_builds::Cache), read from the SD
+// card on its first opening of this run.
+std::map<std::string, dev_builds::Cache> s_caches;
+
+std::string cache_file(const component::Component& c) { return paths::cache_dir() + "/" + component::cache_name(c); }
+
+dev_builds::Cache& cache_of(const component::Component& c)
 {
-    s_cache = cache;
+    const auto [it, first] = s_caches.try_emplace(component::cache_name(c));
+    dev_builds::Cache& cache = it->second;
+    if (!first) return cache;
+    std::string text;
+    const bool read = paths::read_file(cache_file(c), text);
+    if (read && !dev_builds::decode_cache(text, &cache)) {
+        klog::warn("dev-builds", "{}: cache unreadable ({} B), dropped", c.id, text.size());
+        cache = {};
+    } else {
+        klog::debug("dev-builds", "{}: cache {}: {} build(s)", c.id, read ? "read" : "absent", cache.builds.size());
+    }
+    return cache;
+}
+
+void keep(const component::Component& c, const dev_builds::Cache& cache)
+{
+    s_caches[component::cache_name(c)] = cache;
     std::string err;
     // Only saves time on the next start: a write that fails is just logged.
     if (!paths::ensure_dir(paths::cache_dir()) ||
-        !paths::atomic_write(cache_file(), dev_builds::encode_cache(cache), &err))
+        !paths::atomic_write(cache_file(c), dev_builds::encode_cache(cache), &err))
         aurore::Logger::warning("dev builds: cannot keep the list ({})", err);
     else
-        klog::debug("dev-builds", "list kept: {} build(s), fetched at {}", cache.builds.size(), cache.fetched_at);
+        klog::debug("dev-builds", "{}: list kept: {} build(s), fetched at {}", c.id, cache.builds.size(), cache.fetched_at);
 }
 
 // The .nro to replace, from the SD card root: the running one. On desktop,
@@ -97,128 +101,6 @@ std::string file_path(const std::string& sd)
     const std::string root = paths::sd_root();
     return root == "/" ? sd : root + sd;
 }
-
-// "4,7" (MB, one decimal, the language's decimal mark).
-std::string mb_text(uint64_t bytes)
-{
-    std::string text = std::format("{:.1f}", (double)bytes / (1024.0 * 1024.0));
-    const size_t dot = text.find('.');
-    if (dot != std::string::npos) text.replace(dot, 1, kit_text::str("games/decimal_mark"));
-    return text;
-}
-
-// The download's dialog (cadran::progress_body): what is under way (the
-// download, then the checks, then the install), the build, a bar, the share
-// and "3,2 of 4,7 MB · 1,1 MB/s", what it replaces, and Cancel (B too),
-// updated from the download thread (at most once per percent, through
-// aurore::sync). Cancel sets the flag the download checks (it stops within a
-// second) and closes the dialog at once; nothing touches the dialog after it
-// closed, whichever way (Cancel, B, the download's end) it did. Once the
-// build is being put in place (installing()), Cancel goes: nothing can stop
-// that.
-class DownloadProgress
-{
-  public:
-    DownloadProgress(const std::string& name, uint64_t bytes, const std::string& replaces) : size(bytes)
-    {
-        this->body = cadran::progress_body(kit_text::str("dev_build/downloading"), name, replaces);
-        // Its own button, not the dialog's: a dialog's button acts once the
-        // dialog is gone, and the download must stop updating it before.
-        this->button = new aurore::Button();
-        this->button->setText("hints/cancel"_i18n);
-        cadran::style_button(this->button);
-        this->button->setWidth(260);
-        this->button->setMarginTop(28);
-        this->button->setAlignSelf(aurore::AlignSelf::CENTER);
-        this->button->registerClickAction([this](aurore::View*) {
-            this->cancel();
-            return true;
-        });
-        this->body.box->addView(this->button);
-        this->dialog = new aurore::Dialog(this->body.box);
-        this->dialog->setCancelable(false);   // B: below, through cancel()
-        this->dialog->getAppletFrame()->registerAction(
-            "hints/cancel"_i18n, aurore::BUTTON_B, [this](aurore::View*) {
-                this->cancel();
-                return true;
-            },
-            false, false, aurore::SOUND_BACK);
-        this->show(0, bytes);
-        this->dialog->open();
-    }
-
-    // From the download thread.
-    void received(uint64_t done, uint64_t total)
-    {
-        if (!total) total = this->size;
-        const int now = total ? (int)std::min<uint64_t>(100, done * 100 / total) : 0;
-        if (now == this->percent.exchange(now)) return;
-        // `this` outlives every update: the shared_ptr is held by the
-        // close() task, queued after them.
-        aurore::sync([this, done, total]() { this->show(done, total); });
-    }
-
-    // What the download checks.
-    const std::atomic<bool>* cancel_flag() const { return &this->cancelled; }
-    bool was_cancelled() const { return this->cancelled.load(); }
-
-    // The build is put in place: said, and Cancel goes.
-    void installing()
-    {
-        if (!this->dialog) return;
-        this->placing = true;
-        this->body.heading->setText(kit_text::str("dev_build/installing"));
-        this->body.show(1.0f, "");
-        ui::set_visible(this->button, false);
-    }
-
-    void close()
-    {
-        if (this->dialog) this->dialog->close();
-        this->dialog = nullptr;
-    }
-
-  private:
-    const uint64_t size;
-    std::atomic<int> percent{ -1 };
-    std::atomic<bool> cancelled{ false };
-    // The first bytes seen, and when: the speed is counted from them (a
-    // download resumed starts with what an earlier attempt kept).
-    uint64_t first_done = 0;
-    std::chrono::steady_clock::time_point first_at;
-    bool first_seen = false;
-    aurore::Dialog* dialog = nullptr;   // null once it is closing: never touched again
-    aurore::Button* button = nullptr;
-    bool placing = false;   // installing(): nothing to cancel any more
-    cadran::Progress body;
-
-    void cancel()
-    {
-        if (!this->dialog || this->placing) return;
-        this->cancelled = true;
-        this->close();
-    }
-
-    void show(uint64_t done, uint64_t total)
-    {
-        if (!this->dialog) return;
-        const float part = total ? std::min(1.0f, (float)done / (float)total) : 0.0f;
-        // Everything in: what follows is the checks (the digest, the zip, the NRO header).
-        if (total && done >= total) this->body.heading->setText(kit_text::str("dev_build/verifying"));
-        std::string detail = kit_text::str("dev_build/downloaded_mb", mb_text(std::min(done, total)), mb_text(total));
-        // The speed, once a second has gone by and while it is coming in.
-        const auto now = std::chrono::steady_clock::now();
-        if (!this->first_seen && done > 0) {
-            this->first_seen = true;
-            this->first_done = done;
-            this->first_at = now;
-        }
-        const double elapsed = this->first_seen ? std::chrono::duration<double>(now - this->first_at).count() : 0;
-        if (elapsed >= 1 && done > this->first_done && done < total)
-            detail += " · " + kit_text::str("dev_build/speed", mb_text((uint64_t)((double)(done - this->first_done) / elapsed)));
-        this->body.show(part, detail);
-    }
-};
 
 void installed_now(const dev_builds::Build& b)
 {
@@ -266,8 +148,10 @@ void install(const dev_builds::Build& b)
     klog::info("dev-builds", "install of {}: {} B, to {}", label(b), b.size, target);
     // What it replaces: the running build's name, as Go back to the previous
     // build will give it (rollback_flow).
-    auto progress = std::make_shared<DownloadProgress>(label(b), b.size,
-                                                       kit_text::str("dev_build/replacing", rollback_flow::running_label()));
+    auto progress = std::make_shared<DownloadProgress>(
+        DownloadProgress::Texts{ kit_text::str("dev_build/downloading"), kit_text::str("dev_build/installing"), label(b),
+                                 kit_text::str("dev_build/replacing", rollback_flow::running_label()) },
+        b.size);
     // Not behind the play log or the game icons (ui::in_background).
     ui::in_background("dev build download", [b, target, progress]() {
         keep_awake::Guard awake("dev build download");   // not asleep halfway through the download
@@ -289,12 +173,10 @@ void install(const dev_builds::Build& b)
                 ui::notify(kit_text::str("dev_build/cancelled"));
                 return;
             }
-            auto end = [b, progress](bool done, std::string why) {
+            auto end = [b, progress](bool done, const std::string& why) {
                 s_busy = false;
                 progress->close();
-                // The one reason a user can act on, said in their language.
-                if (why == dev_builds::NO_DIGEST) why = kit_text::str("dev_build/no_digest");
-                if (!done) ui::error(kit_text::str("dev_build/failed", why));
+                if (!done) ui::error(kit_text::str("dev_build/failed", error_text(why)));
                 else installed_now(b);
             };
             if (!ok) {
@@ -321,7 +203,50 @@ void install(const dev_builds::Build& b)
     });
 }
 
+bool app_installed(const dev_builds::Build& b)
+{
+    // A release is told by its version (a release build has no commit).
+    if (b.kind == dev_builds::Kind::Release) return app::is_release() && b.version == app::version();
+    return !app::commit().empty() && b.commit == app::commit();
+}
+
+void app_go_back()
+{
+    std::string previous;
+    bool newer_layout = false;
+    if (s_busy || !rollback_flow::previous(&previous, &newer_layout)) return;
+    const std::string running = rollback_flow::running_label();
+    std::string body = kit_text::str("dev_build/back_body", running, previous);
+    if (newer_layout) body += "\n\n" + kit_text::str("dev_build/back_newer", previous);
+    ui::confirm(body, kit_text::str("dev_build/back_confirm"),
+                []() {
+                    const auto& may = ui::app_hooks::get().may_replace_self;
+                    if (may && !may(false)) return;
+                    rollback_flow::go_back_now();
+                });
+}
+
+Target app_target()
+{
+    Target t;
+    t.note = kit_text::str("dev_build/note");
+    t.installed = app_installed;
+    t.version = []() { return std::string(app::version()); };
+    t.replaces = [](const dev_builds::Build&) { return kit_text::str("dev_build/replaces", rollback_flow::running_label()); };
+    t.previous = [](std::string* label) { return rollback_flow::previous(label); };
+    t.go_back = app_go_back;
+    t.install = install_now;
+    return t;
+}
+
+// The list of what is shown now, fetched when it is not fresh (or `force`).
+void open_current(bool force);
 }   // namespace
+
+const Target& target()
+{
+    return current();
+}
 
 std::string nro_sd_path()
 {
@@ -386,9 +311,7 @@ const dev_builds::Build* running_build(const std::vector<dev_builds::Build>& all
 
 bool installed(const dev_builds::Build& b)
 {
-    // A release is told by its version (a release build has no commit).
-    if (b.kind == dev_builds::Kind::Release) return app::is_release() && b.version == app::version();
-    return !app::commit().empty() && b.commit == app::commit();
+    return current().installed && current().installed(b);
 }
 
 std::string release_text(const dev_builds::Build& b)
@@ -419,6 +342,20 @@ void choose(const dev_builds::Build& b, bool newer)
     DevBuildActivity::show(b, newer);
 }
 
+std::string error_text(const std::string& error)
+{
+    if (error == dev_builds::NO_DIGEST) return kit_text::str("dev_build/no_digest");
+    if (error == dev_builds::OTHER_CONTRACT) return kit_text::str("dev_build/other_contract");
+    if (error == dev_builds::NOT_BUILT) return kit_text::str("dev_build/not_built");
+    if (error == dev_builds::RELEASES_ONLY) return kit_text::str("dev_build/releases_only");
+    return error;
+}
+
+void install_shown(const dev_builds::Build& b)
+{
+    if (current().install) current().install(b);
+}
+
 void install_now(const dev_builds::Build& b)
 {
     // Nothing to check it against: refused before the PIN and the download
@@ -439,23 +376,12 @@ void install_now(const dev_builds::Build& b)
 
 void sign_in()
 {
-    github_login_flow::sign_in([]() { open(); });
+    github_login_flow::sign_in([]() { open_current(false); });
 }
 
 void go_back()
 {
-    std::string previous;
-    bool newer_layout = false;
-    if (s_busy || !rollback_flow::previous(&previous, &newer_layout)) return;
-    const std::string running = rollback_flow::running_label();
-    std::string body = kit_text::str("dev_build/back_body", running, previous);
-    if (newer_layout) body += "\n\n" + kit_text::str("dev_build/back_newer", previous);
-    ui::confirm(body, kit_text::str("dev_build/back_confirm"),
-                []() {
-                    const auto& may = ui::app_hooks::get().may_replace_self;
-                    if (may && !may(false)) return;
-                    rollback_flow::go_back_now();
-                });
+    if (current().go_back) current().go_back();
 }
 
 void find()
@@ -477,15 +403,15 @@ void find()
         // A few requests, a few seconds: the bar fills at a steady pace meanwhile.
         DevBuildsActivity::loading(kit_text::str("dev_build/finding", what), 0.0f, true);
         klog::info("dev-builds", "find {}", what);
-        ui::in_background("dev build find", [q]() {
-            auto found = dev_builds::find(q);
+        ui::in_background("dev build find", [q, c = current().component]() {
+            auto found = dev_builds::find(q, c);
             if (found) klog::debug("dev-builds", "find: found {}", found->version);
             else klog::debug("dev-builds", "find: {}", found.error());
             aurore::sync([found]() {
                 s_busy = false;
                 DevBuildsActivity::loaded();
                 if (found) choose(*found);
-                else ui::error(kit_text::str("dev_build/find_failed", found.error()));
+                else ui::error(kit_text::str("dev_build/find_failed", error_text(found.error())));
             });
         });
     });
@@ -493,10 +419,33 @@ void find()
 
 void refresh()
 {
-    if (!s_busy) open(true);
+    if (!s_busy) open_current(true);
+}
+
+void fetch_again()
+{
+    open_current(true);
 }
 
 void open(bool force)
+{
+    open(app_target(), force);
+}
+
+void open(const Target& about, bool force)
+{
+    if (s_busy) {
+        ui::notify(kit_text::str("dev_build/busy"));
+        return;
+    }
+    klog::debug("dev-builds", "about: {}", component::key(about.component));
+    current() = about;
+    open_current(force);
+}
+
+namespace
+{
+void open_current(bool force)
 {
     if (s_busy) {
         ui::notify(kit_text::str("dev_build/busy"));
@@ -505,13 +454,14 @@ void open(bool force)
     // A list fetched a few minutes ago, in the same sign-in state, is shown at
     // once; an older one is fetched again (and still shown if GitHub cannot
     // be reached).
-    read_cache();
-    const bool needs_login = github_auth::token().empty();
-    const bool fresh_enough = dev_builds::cache_fresh(s_cache, now(), needs_login);
+    const component::Component c = current().component;
+    const dev_builds::Cache& kept = cache_of(c);
+    const bool needs_login = c.test_builds && github_auth::token().empty();
+    const bool fresh_enough = dev_builds::cache_fresh(kept, now(), needs_login);
     klog::debug("dev-builds", "open: force {}, signed in {}, cache fresh {} ({} build(s))", force, !needs_login, fresh_enough,
-                s_cache.builds.size());
+                kept.builds.size());
     if (!force && fresh_enough) {
-        DevBuildsActivity::show(s_cache);
+        DevBuildsActivity::show(kept);
         return;
     }
     s_busy = true;
@@ -519,13 +469,14 @@ void open(bool force)
     // The screen opens at once, the list kept (if any) under a bar that shows
     // how far the fetch is: a toast alone looked like nothing was happening.
     // Nothing kept yet: an empty list, Sign in already there when signed out.
-    dev_builds::Cache shown = s_cache;
+    dev_builds::Cache shown = kept;
     if (shown.builds.empty()) shown.needs_login = needs_login;
     DevBuildsActivity::show(shown);
     DevBuildsActivity::loading(kit_text::str("dev_build/step_releases"), 0.0f);
     // Not behind the play log or the game icons (ui::in_background).
-    ui::in_background("dev build list", []() {
+    ui::in_background("dev build list", [c]() {
         dev_builds::Cache fresh;
+        std::vector<dev_builds::Pull> without;
         auto listed = dev_builds::fetch(&fresh.needs_login, [](float done, dev_builds::Step step) {
             aurore::sync([done, step]() {
                 const char* key = step == dev_builds::Step::Releases    ? "dev_build/step_releases"
@@ -534,22 +485,25 @@ void open(bool force)
                                                                         : "dev_build/step_runs";
                 DevBuildsActivity::loading(kit_text::str(key), done);
             });
-        });
+        }, c, &without);
+        for (const dev_builds::Pull& p : without) fresh.not_built.push_back(p.number);
         const bool        ok = listed.has_value();
         const std::string err = ok ? "" : listed.error();
         if (ok) klog::info("dev-builds", "list fetched: {} build(s){}", listed->size(), fresh.needs_login ? ", signed out" : "");
         else klog::warn("dev-builds", "list not fetched: {}", err);
         if (ok) fresh.builds = std::move(*listed);
         fresh.fetched_at = now();
-        aurore::sync([ok, fresh, err]() {
+        aurore::sync([ok, fresh, err, c]() {
             s_busy = false;
             DevBuildsActivity::loaded();
+            if (ok) keep(c, fresh);
+            // Left meanwhile: kept for the next time, nothing comes up over another screen.
+            if (!DevBuildsActivity::is_open()) return;
             if (ok) {
-                keep(fresh);
                 DevBuildsActivity::show(fresh);
-            } else if (!s_cache.builds.empty()) {
+            } else if (!cache_of(c).builds.empty()) {
                 ui::notify(kit_text::str("dev_build/list_stale", err));
-                DevBuildsActivity::show(s_cache);
+                DevBuildsActivity::show(cache_of(c));
             } else if (fresh.needs_login) {
                 DevBuildsActivity::show(fresh);   // signing in may still list them
             } else {
@@ -558,5 +512,6 @@ void open(bool force)
         });
     });
 }
+}   // namespace
 
 }   // namespace dev_build_flow

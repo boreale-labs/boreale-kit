@@ -5,7 +5,9 @@
 #include "kit_text.hpp"
 #include <aurore/cadran/ui/cadran_kit.hpp>
 #include <aurore/cadran/ui/cadran_list.hpp>
+#include <aurore/cadran/util/markdown.hpp>
 #include <aurore/cadran/util/text.hpp>
+#include <aurore/cadran/view/markdown_view.hpp>
 
 #include "ui/ui.hpp"
 #include "util/paths.hpp"
@@ -222,6 +224,21 @@ void fill_release(aurore::Box* box, const std::vector<changelog::Line>& lines)
     lists->setMarginTop(28);
     fill(lists, { lines.begin() + (long)end, lines.end() });
     box->addView(lists);
+}
+
+void fill_build(aurore::Header* header, aurore::Box* box, const dev_builds::Build& b)
+{
+    box->clearViews(true);
+    const bool release = b.kind == dev_builds::Kind::Release;
+    std::vector<changelog::Line> lines;
+    if (release) lines = changelog::release_notes(b.notes, b.version);
+    const std::vector<markdown::Block> blocks = lines.empty() ? markdown::parse(b.notes) : std::vector<markdown::Block>{};
+    const bool any = !lines.empty() || !blocks.empty();
+    header->setTitle(release ? kit_text::str("dev_build/notes_release", b.version) : kit_text::str("dev_build/notes_pr"));
+    ui::set_visible(header, any);
+    ui::set_visible(box, any);
+    if (!lines.empty()) fill(box, lines);
+    else markdown_view::fill(box, blocks);
 }
 
 }   // namespace release_notes

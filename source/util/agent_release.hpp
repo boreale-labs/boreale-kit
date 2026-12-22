@@ -10,9 +10,13 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
+#include <atomic>
+#include <cstdint>
+#include <functional>
 #include <string>
 
 #include "util/component.hpp"
+#include "util/dev_builds.hpp"
 #include "util/sysmodule.hpp"
 
 namespace agent_release
@@ -63,7 +67,14 @@ bool unasked(const sysmodule::State& installed, const Check& check);
 Check check(const component::Component& c, const sysmodule::State& installed, const sysmodule::Bundle& carried);
 // Fetches the file of `release`, checks it against the manifest (size, SHA-256) and
 // puts it in `dir`/<id>/ (component_install::stage): where sysmodule::bundled()
-// reads a copy. "" when it went through, else why not, in English.
-std::string download(const component::Component& c, const Manifest& release, const std::string& dir);
+// reads a copy. "" when it went through, else why not, in English. `progress` (when
+// set) gets the bytes received and the total, from the calling thread; `cancel`
+// (when given), set by another thread, stops it ("cancelled").
+std::string download(const component::Component& c, const Manifest& release, const std::string& dir,
+                     std::function<void(uint64_t done, uint64_t total)> progress = nullptr,
+                     const std::atomic<bool>* cancel = nullptr);
+// What GitHub says of that release (its date, size, notes and page): false when it
+// does not answer, or already answers another release than `release`.
+bool details(const component::Component& c, const Manifest& release, dev_builds::Build* out);
 
 }   // namespace agent_release

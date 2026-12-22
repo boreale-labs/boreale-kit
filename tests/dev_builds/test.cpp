@@ -498,6 +498,13 @@ static void test_cache()
     CHECK(dev_builds::decode_cache(R"({"schema": 1, "fetched_at": 6, "mirror": "x", "builds": []})", &none) && none.fetched_at == 6);
     CHECK(!dev_builds::decode_cache(R"({"schema": 2, "builds": []})", &none) && !dev_builds::decode_cache(R"({"builds": []})", &none));
     CHECK(!dev_builds::cache_fresh(none, 0, false));
+    // The pull requests that did not build the component: only when there are some, and only real numbers.
+    CHECK(dev_builds::encode_cache(c).find("not_built") == std::string::npos);
+    c.not_built = { 105, 7 };
+    CHECK(dev_builds::decode_cache(dev_builds::encode_cache(c), &back) && back.not_built == c.not_built);
+    CHECK(dev_builds::decode_cache(R"({"schema": 1, "builds": [], "not_built": [5, "6", -1, 0, 7.5, 99999999999]})", &none) &&
+          none.not_built == std::vector<int>{ 5 });
+    CHECK(dev_builds::decode_cache(R"({"schema": 1, "builds": [], "not_built": "5"})", &none) && none.not_built.empty());
 }
 
 static std::string nro(size_t size)

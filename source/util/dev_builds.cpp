@@ -514,8 +514,9 @@ std::string encode_cache(const Cache& cache)
         // Only a component's: the app's list stays what it was.
         if (!b.manifest_url.empty()) list.back()["manifest_url"] = b.manifest_url;
     }
-    const json j = { { "schema", CACHE_SCHEMA }, { "fetched_at", cache.fetched_at }, { "needs_login", cache.needs_login },
-                     { "builds", list } };
+    json j = { { "schema", CACHE_SCHEMA }, { "fetched_at", cache.fetched_at }, { "needs_login", cache.needs_login },
+               { "builds", list } };
+    if (!cache.not_built.empty()) j["not_built"] = cache.not_built;
     return j.dump(1) + "\n";
 }
 
@@ -531,6 +532,10 @@ bool decode_cache(const std::string& text, Cache* out)
         Cache c;
         c.fetched_at = json_util::integer_or(j, "fetched_at");
         c.needs_login = j.value("needs_login", true);
+        if (const json* numbers = json_util::array_at(j, "not_built"))
+            for (const auto& n : *numbers)
+                if (n.is_number_integer() && n.get<int64_t>() > 0 && n.get<int64_t>() < 10000000 && c.not_built.size() < 50)
+                    c.not_built.push_back(n.get<int>());
         for (const auto& x : *builds) {
             if (!x.is_object()) continue;
             Build b;

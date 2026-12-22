@@ -63,13 +63,46 @@ std::string version_txt(const component::Component& c, const component::Manifest
     return sysmodule::version_txt(b);
 }
 
+namespace
+{
+// Where sysmodule::bundled() looks for a module's.
+std::string staging_folder(const component::Component& c, const std::string& dir)
+{
+    return dir + "/" + (c.place == component::Place::Module ? std::string(c.module.name) : c.id);
+}
+
+std::string staged_file(const component::Component& c, const std::string& dir)
+{
+    return staging_folder(c, dir) + "/" + (c.place == component::Place::Module ? "exefs.nsp" : c.file);
+}
+}   // namespace
+
+std::expected<sysmodule::Bundle, std::string> staged(const component::Component& c, const std::string& dir)
+{
+    if (c.place == component::Place::Self) return std::unexpected("the app is not staged");
+    sysmodule::Bundle b;
+    sysmodule::State  s;
+    std::string       bytes;
+    b.nsp = staged_file(c, dir);
+    if (!paths::read_file(b.nsp, bytes)) return std::unexpected("cannot read " + b.nsp);
+    s.sha256 = sha256_of(bytes);
+    sysmodule::read_note(staging_folder(c, dir) + "/version.txt", &s);
+    if (s.version.empty()) return std::unexpected(b.nsp + " is not the copy its version.txt describes");
+    b.present = true;
+    b.version = s.version;
+    b.commit = s.commit;
+    b.sha256 = s.sha256;
+    b.source = s.source;
+    b.channel = s.channel;
+    return b;
+}
+
 std::expected<sysmodule::Bundle, std::string> stage(const component::Component& c, const component::Manifest& m,
                                                     const std::string& channel, const std::string& file, const std::string& dir)
 {
     if (c.place == component::Place::Self) return std::unexpected("the app is not staged");
-    // Where sysmodule::bundled() looks for a module's.
-    const std::string folder = dir + "/" + (c.place == component::Place::Module ? std::string(c.module.name) : c.id);
-    const std::string target = folder + "/" + (c.place == component::Place::Module ? "exefs.nsp" : c.file);
+    const std::string folder = staging_folder(c, dir);
+    const std::string target = staged_file(c, dir);
     if (!paths::ensure_dir(folder)) return std::unexpected("cannot create " + folder);
     // Without its version.txt a copy is not one (sysmodule::bundled): it goes
     // first and comes back last, so that a stop in between leaves none.

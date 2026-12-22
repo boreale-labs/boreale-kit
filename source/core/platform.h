@@ -46,6 +46,11 @@ bool platform_set_next_load_args(const char *path, const char *args);
 // Nothing in applet (album) mode, where there is no game to close.
 void platform_exit_to_home(void);
 
+// Restarts the console, now: nothing after it runs. What must be on the SD card
+// is written first (the caller's part). False when the console refuses.
+//   <APP>_SIM_RESTART_FAIL=1  the console refuses
+bool platform_restart(void);
+
 // romfs:/ (the app's own resources) is read from its .nro, which stays open
 // while it is mounted, and the SD card will not rename an open file. Released
 // around the replacement of that file (action/dev_build_flow.cpp), then

@@ -432,7 +432,10 @@ Done download(const Build& b, const std::string& path, std::function<void(uint64
     if (!c.manifest.empty() && !b.artifact) {
         std::string text;
         if (const auto got = manifest_of(c, b, &text); !got) return got;
-        if (const auto fits = read_manifest(c, b, text, &described); !fits) return fits;
+        if (const auto fits = read_manifest(c, b, text, &described); !fits) {
+            if (manifest) *manifest = described;
+            return fits;
+        }
     }
     // Why it stopped, written by the steps below.
     std::string why;
@@ -580,6 +583,7 @@ Done download(const Build& b, const std::string& path, std::function<void(uint64
     if (!ok) {
         klog::warn("dev-builds", "download failed: {}", why);
         std::remove(path.c_str());
+        if (manifest) *manifest = described;
         return std::unexpected(why);
     }
     klog::info("dev-builds", "download complete and verified: {}", path);

@@ -7,11 +7,16 @@
 // GitHub (its page as a QR code, for a phone); then its notes: a release's
 // changelog, a pull request's description, in GitHub's Markdown
 // (view/markdown_view.hpp). B goes back to the list.
+// A component's build that has another contract with the app says so in place
+// (refused()): what it has, what the app reads, and Update the app instead of
+// Install.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
 #include <aurore.hpp>
+#include <optional>
 
+#include "action/dev_build_flow.hpp"
 #include "util/dev_builds.hpp"
 
 class DevBuildActivity : public aurore::Activity
@@ -21,16 +26,20 @@ class DevBuildActivity : public aurore::Activity
 
     // `newer`: it came after the running build (the list knows).
     static void show(const dev_builds::Build& build, bool newer = false);
+    // `build` was refused for its contract: its page, when it is still open, says so.
+    static void refused(const dev_builds::Build& build, const component::Manifest& manifest);
 
-    DevBuildActivity(const dev_builds::Build& shown, bool after_running) : build(shown), newer(after_running) {}
+    DevBuildActivity(const dev_builds::Build& shown, bool after_running);
+    ~DevBuildActivity() override;
 
     void onContentAvailable() override;
 
   private:
     dev_builds::Build build;
     bool              newer;
+    std::optional<dev_build_flow::Target::Refusal> refusal;
 
-    void add_fact(const std::string& name, const std::string& value, const char* color);   // a theme key
+    void fill();
     // Its page on GitHub ("" when there is none to show).
     std::string page() const;
     void show_page();

@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "util/changelog.hpp"
+#include "util/dev_builds.hpp"
 
 namespace release_notes
 {
@@ -41,5 +42,10 @@ void fill_highlights(aurore::Box* box, const std::vector<changelog::Line>& lines
 // Adds a release's notes to `box`: its summary (changelog::summary_end()) as
 // highlights, then release-please's lists as by fill().
 void fill_release(aurore::Box* box, const std::vector<changelog::Line>& lines);
+
+// What a build says of itself, in `box` (emptied first), under `header`: a
+// release's changelog, in release-please's form when it is, else any notes and a
+// pull request's description as GitHub's Markdown. Both hidden when it says nothing.
+void fill_build(aurore::Header* header, aurore::Box* box, const dev_builds::Build& build);
 
 }   // namespace release_notes

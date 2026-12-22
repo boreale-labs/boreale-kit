@@ -40,11 +40,6 @@ void link_back()
     if (hooks().link_back) hooks().link_back();
 }
 
-bool allowed()
-{
-    return !hooks().allowed || hooks().allowed();
-}
-
 std::string bundle_dir()
 {
     return hooks().bundle_dir ? hooks().bundle_dir() : "";
@@ -143,14 +138,14 @@ void tell(const sysmodule_flow::Outcome& o)
 }
 
 // One operation at a time, with `done` called whatever happens.
-bool begin()
+bool begin(bool ask = true)
 {
     if (s_busy || sysmodule_flow::running()) {
         klog::debug("agent", "refused: an operation is under way");
         ui::notify(kit_text::str("agent/busy"));
         return false;
     }
-    if (!allowed()) return false;
+    if (ask && !allowed()) return false;
     s_busy = true;
     return true;
 }
@@ -193,6 +188,22 @@ Status status()
 bool busy()
 {
     return s_busy || sysmodule_flow::running();
+}
+
+bool allowed()
+{
+    return !hooks().allowed || hooks().allowed();
+}
+
+bool put(const sysmodule::Bundle& bundle, std::function<void(const sysmodule_flow::Outcome&)> done)
+{
+    if (!begin(false)) return false;
+    klog::debug("agent", "put: {} (channel \"{}\")", bundle.version, bundle.channel);
+    sysmodule_flow::run(host(), module(), bundle, [done = std::move(done)](const sysmodule_flow::Outcome& o) {
+        s_busy = false;
+        if (done) done(o);
+    });
+    return true;
 }
 
 void install(std::function<void()> done)

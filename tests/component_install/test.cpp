@@ -232,6 +232,9 @@ static void test_each_component_and_channel()
             CHECK(copy->present && copy->version == "0.3.0" && copy->commit == COMMIT && copy->source == c.source && copy->channel == channel);
             CHECK(fs::content_of(copy->nsp) == m.content);
             CHECK(!paths::file_exists(DIR + "/" + c.id + ".new"));
+            const auto there = component_install::staged(c, DIR);
+            CHECK(there && there->present && there->nsp == copy->nsp && there->sha256 == copy->sha256 && there->version == "0.3.0" &&
+                  there->commit == COMMIT && there->channel == channel && there->source == c.source);
             // A module's is read back as the copy an app carries.
             if (c.place == component::Place::Module) {
                 const sysmodule::Bundle again = sysmodule::bundled(DIR, c.module);
@@ -342,7 +345,11 @@ static void test_mismatches()
             reset();
             Made m = made(c, "a");
             m.protocol = c.contract + 1;
-            CHECK(error_of(c, publish(c, kind, m)) == dev_builds::OTHER_CONTRACT);
+            // Refused, and what it is said all the same: its page names both contracts.
+            component::Manifest what;
+            const auto refused = component_install::fetch(c, publish(c, kind, m), DIR, nullptr, nullptr, &what);
+            CHECK(!refused && refused.error() == dev_builds::OTHER_CONTRACT);
+            CHECK(what.protocol == c.contract + 1 && what.version == "0.3.0" && what.sha256 == sha(m.content));
             CHECK(!paths::file_exists(DIR + "/" + c.id + "/exefs.nsp"));
         }
     }
@@ -527,6 +534,33 @@ static void test_latest_release()
         s_web[url] = m.content;
         CHECK(agent_release::download(c, found.release, DIR).empty());
         const std::string note = fs::content_of(DIR + "/" + c.id + "/version.txt");
+        const auto staged = component_install::staged(c, DIR);
+        CHECK(staged && staged->version == "0.3.0" && staged->sha256 == sha(m.content) && staged->channel == "release");
+        CHECK(!paths::file_exists(DIR + "/" + c.id + ".new"));
+        // Cancelled: said so by the network, and what was staged before stays.
+        s_down = "cancelled";
+        CHECK(agent_release::download(c, found.release, DIR) == "cancelled" && component_install::staged(c, DIR));
+        s_down.clear();
+        // Changed since: no longer what its note describes.
+        fs::write(staged->nsp, "other");
+        CHECK(!component_install::staged(c, DIR));
+        // What GitHub lists of it: nothing, that release, then a later one.
+        Build listed;
+        CHECK(!agent_release::details(c, found.release, &listed));
+        const std::string tag = "v0.3.0", base = "https://github.com/" + c.repo + "/releases/download/";
+        const auto of = [&](const std::string& t, const std::string& digest) {
+            return R"({"tag_name": ")" + t + R"(", "prerelease": false, "draft": false, "body": "- new", "published_at": "2026-12-21T09:00:00Z", "assets": [{"name": ")" +
+                   c.file + R"(", "size": 600, "updated_at": "2026-12-21T09:00:00Z", "digest": "sha256:)" + digest + R"(", "browser_download_url": ")" + base + t + "/" + c.file +
+                   R"("}, {"name": ")" + c.manifest + R"(", "size": 10, "updated_at": "2026-12-21T09:00:00Z", "digest": "sha256:)" + digest +
+                   R"(", "browser_download_url": ")" + base + t + "/" + c.manifest + R"("}]})";
+        };
+        const std::string api = "https://api.github.com/repos/" + c.repo + "/releases/latest";
+        s_web[api] = of(tag, sha(m.content));
+        CHECK(agent_release::details(c, found.release, &listed) && listed.version == "0.3.0" && listed.size == 600 && listed.notes == "- new");
+        s_web[api] = of("v0.4.0", sha(m.content));
+        CHECK(!agent_release::details(c, found.release, &listed));
+        s_web[api] = of(tag, std::string(64, 'a'));
+        CHECK(!agent_release::details(c, found.release, &listed));
         CHECK(note == "version=0.3.0\ncommit=" + COMMIT + "\nsha256=" + sha(m.content) + "\nsource=" + c.source + "\nchannel=release\n");
         if (c.contract) {
             agent_release::Manifest other = found.release;

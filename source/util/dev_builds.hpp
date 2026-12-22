@@ -280,6 +280,7 @@ struct Cache
     std::vector<Build> builds;
     bool    needs_login = false;   // as fetch() set it: signing in or out makes the list stale
     int64_t fetched_at = 0;        // POSIX seconds
+    std::vector<int> not_built;    // the open pull requests without a build of the component (fetch()'s `without`)
 };
 
 // A list older than this is fetched again before it is shown.
@@ -343,7 +344,8 @@ using Progress = std::function<void(float done, Step step)>;
 // (the error "cancelled").
 // A component's manifest is read before the file of a release, and out of the
 // zip of an artifact; `manifest` (when given) receives it. A build it does not
-// describe, or with another contract, leaves nothing behind.
+// describe, or with another contract, leaves nothing behind (`manifest` then says
+// what the build is, when it could be read: which contract it has).
 [[nodiscard]] Done download(const Build& b, const std::string& path,
                             std::function<void(uint64_t done, uint64_t total)> progress = nullptr,
                             const std::atomic<bool>* cancel = nullptr, const component::Component& c = component::app(),

@@ -13,6 +13,7 @@
 #include "util/dev_builds.hpp"
 #include "util/http.hpp"
 #include "util/http_cache.hpp"
+#include "util/klog.hpp"
 #include "util/paths.hpp"
 #include "util/sha256.hpp"
 
@@ -80,30 +81,56 @@ Check check(const component::Component& c, const sysmodule::State& installed, co
     return r;
 }
 
-std::string download(const component::Component& c, const Manifest& release, const std::string& dir)
+std::string download(const component::Component& c, const Manifest& release, const std::string& dir,
+                     std::function<void(uint64_t done, uint64_t total)> progress, const std::atomic<bool>* cancel)
 {
     // The answer the user saw may be old by now: the contract is asked again.
     if (!component::compatible(c, release)) return dev_builds::OTHER_CONTRACT;
-    std::string body;
-#ifndef __SWITCH__
-    if (sim()) body = sim_body(c, release.version);
-    else
-#endif
-    {
-        auto got = http::get(file_url(c, release.version), (size_t)c.max_size, 60);
-        if (!got) return got.error().error;
-        body = std::move(got->body);
-    }
-    if (release.size && body.size() != release.size) return "the download does not have its size";
-    if (sha256_of(body) != release.sha256) return "the download does not match its checksum";
+    if (release.size > c.max_size) return "too large for " APP_NAME;
     if (!paths::ensure_dir(dir)) return "cannot create " + dir;
     const std::string file = dir + "/" + c.id + ".new";
-    std::string why;
-    if (!paths::atomic_write(file, body, &why)) return why;
-    const auto staged = component_install::stage(c, release, sysmodule::CHANNEL_RELEASE, file, dir);
-    if (staged) return "";
+    // Nothing of a download that did not end well stays on the card.
+    const auto fail = [&file](const std::string& why) {
+        std::remove(file.c_str());
+        return why;
+    };
     std::remove(file.c_str());
-    return staged.error();
+#ifndef __SWITCH__
+    if (sim()) {
+        const std::string body = sim_body(c, release.version);
+        if (std::string why; !paths::atomic_write(file, body, &why)) return fail(why);
+        if (progress) progress(body.size(), body.size());
+    } else
+#endif
+    {
+        const auto got = http::download(file_url(c, release.version), file, (size_t)c.max_size, 600, std::move(progress), 0, cancel);
+        if (!got) return fail(got.error().error);
+    }
+    std::string body;
+    if (!paths::read_file(file, body)) return fail("cannot read the download");
+    if (release.size && body.size() != release.size) return fail("the download does not have its size");
+    if (sha256_of(body) != release.sha256) return fail("the download does not match its checksum");
+    const auto staged = component_install::stage(c, release, sysmodule::CHANNEL_RELEASE, file, dir);
+    return staged ? "" : fail(staged.error());
+}
+
+bool details(const component::Component& c, const Manifest& release, dev_builds::Build* out)
+{
+#ifndef __SWITCH__
+    // A simulated release is on no GitHub, unless its answers are given too.
+    if (sim() && !sim_net::value(APP_ENV "_SIM_DEV_BUILDS")) return false;
+#endif
+    const auto got = dev_builds::fetch_release(c);
+    if (!got) {
+        klog::debug("component", "{}: nothing more is known of {}: {}", c.id, release.version, got.error());
+        return false;
+    }
+    if (got->version != release.version || got->sha256 != release.sha256) {
+        klog::debug("component", "{}: GitHub lists {} as the latest, the manifest says {}: not told apart yet", c.id, got->version, release.version);
+        return false;
+    }
+    *out = *got;
+    return true;
 }
 
 }   // namespace agent_release

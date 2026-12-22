@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- One component's page: tags, its name and version, a card of facts, what the main button
+     does, that button and See on GitHub, what else can be done, then what is new. Filled by
+     activity/component_activity.cpp. -->
+
+<aurore:AppletFrame
+    iconInterpolation="linear">
+
+    <ScrollView
+        title="@i18n/kit/component/title"
+        icon="@res/img/app_icon.png"
+        width="auto"
+        height="auto"
+        axis="column"
+        alignItems="stretch"
+        grow="1.0">
+
+        <aurore:Box
+            width="auto"
+            height="auto"
+            axis="column"
+            alignItems="stretch"
+            paddingTop="20"
+            paddingRight="72"
+            paddingBottom="28"
+            paddingLeft="72">
+
+            <aurore:Box id="cp_tags" width="auto" height="auto" axis="row" marginBottom="8"/>
+            <aurore:Label id="cp_headline" text="" fontSize="26" marginBottom="12"/>
+            <aurore:Box id="cp_facts" width="auto" height="auto" axis="column" alignItems="stretch"
+                paddingTop="6" paddingBottom="6" paddingLeft="24" paddingRight="24" marginBottom="12"/>
+            <aurore:Label id="cp_hint" text="" fontSize="18" marginBottom="16" textColor="@theme/cadran/text3"/>
+            <aurore:Box width="auto" height="auto" axis="row">
+                <aurore:Button id="cp_main" style="primary" text=" " grow="1.0" marginRight="12"/>
+                <aurore:Button id="cp_github" style="default" text="@i18n/kit/component/github"/>
+            </aurore:Box>
+            <aurore:Box id="cp_rows" width="auto" height="auto" axis="column" alignItems="stretch" marginTop="22"/>
+            <aurore:Header id="cp_notes_header" marginTop="32" marginBottom="8"/>
+            <aurore:Box id="cp_notes" width="auto" height="auto" axis="column" alignItems="stretch"/>
+
+        </aurore:Box>
+
+    </ScrollView>
+
+</aurore:AppletFrame>

@@ -67,6 +67,13 @@ void stop(std::function<void()> done);      // a clean "offline" first
 void remove(std::function<void()> done);   // stops it first, then deletes its folder
 void set_at_boot(bool on);
 bool busy();
+// The app's gate (hooks().allowed), for a change started elsewhere (the
+// component's page asks once, before the download).
+bool allowed();
+// Puts `bundle` (a copy already checked, whatever it comes from) in place as
+// install() does, without asking anything nor saying how it went: `done` (UI
+// thread) gets the outcome. False (and no `done`) when a change is under way.
+bool put(const sysmodule::Bundle& bundle, std::function<void(const sysmodule_flow::Outcome&)> done);
 
 // boreale-link's latest release: is there a newer agent than the one on the card
 // and the copy this app carries, and does it speak this build's protocol? Asks

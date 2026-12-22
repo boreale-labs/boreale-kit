@@ -70,6 +70,8 @@ UPWARD = re.compile(r'^\s*#\s*include\s+"((?:activity|tab)/[^"]+)"', re.M)
 # A flow that opens its own screen includes it (the flow is the screen's way
 # in); nothing else of action/ includes a screen.
 ACTION_SCREENS = {
+    "source/action/component_flow.cpp": {"activity/component_activity.hpp", "activity/components_activity.hpp",
+                                         "activity/dev_build_activity.hpp"},   # "Components", one of them, its test build
     "source/action/dev_build_flow.cpp": {"activity/dev_build_activity.hpp", "activity/dev_builds_activity.hpp"},   # its two screens
     "source/action/github_login_flow.cpp": {"activity/sign_in_activity.hpp"},   # the shared sign-in screen
     "source/action/support_flow.cpp": {"activity/whats_new_activity.hpp"},   # "What's new" after an update

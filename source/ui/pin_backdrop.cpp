@@ -61,13 +61,13 @@ namespace pin_backdrop
 void show(const std::string& reason)
 {
     using aurore::Application;
-    if (!Application::getPlatform()) {   // before the window (the rollback at start-up): the console is behind, not the app
+    VideoContext* video = Application::getPlatform() ? Application::getPlatform()->getVideoContext() : nullptr;
+    if (!video) {   // before the window (the rollback at start-up): the console is behind, not the app
         klog::debug("pin", "no backdrop: the app has no window yet");
         return;
     }
     const aurore::Time start = aurore::getCPUTimeUsec();
-    VideoContext* video = Application::getPlatform()->getVideoContext();
-    NVGcontext* vg      = Application::getNVGContext();
+    NVGcontext* vg           = video->getNVGContext();
 
     aurore::FrameContext ctx;
     ctx.vg    = vg;

@@ -187,11 +187,6 @@ int NoticeBell::attach(aurore::View* content)
         return true;
     };
     content->registerAction(kit_text::str("notices/title"), aurore::BUTTON_Y, open);
-#if !defined(__SWITCH__) && !defined(__EMSCRIPTEN__)
-    // The desktop build: the keyboard has no Ⓨ, so the Y key. Not in a
-    // browser, where the page presses Ⓨ itself for the Y key.
-    content->registerAction(aurore::AuroreKeyCombination(aurore::AURORE_KBD_KEY_Y), open);
-#endif
     show_counts(content);
     // Next frame, once this screen is there: the entries may change.
     aurore::sync([]() { notices::follow_language(); });

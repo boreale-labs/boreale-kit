@@ -1,10 +1,10 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "action/support_flow.hpp"
 
+#include "action/notices.hpp"
 #include "activity/whats_new_activity.hpp"
 #include "kit_app.hpp"
 #include "kit_text.hpp"
-#include "ui/app_hooks.hpp"
 #include "ui/ui.hpp"
 #include "kit_settings.hpp"
 #include "util/support.hpp"
@@ -38,10 +38,10 @@ void at_start(aurore::Activity* main)
     // Another version than the last one started: the bell says it was
     // installed (an update in place says it with the previous build).
     const std::string seen = kit_settings::get().seen_version;
-    if (!seen.empty() && seen != app::version() && ui::app_hooks::get().notice_set)
-        ui::app_hooks::get().notice_set("installed", kit_text::str("notices/installed", app::version()),
-                                    kit_text::str("notices/updated_from", seen), kit_text::str("notices/whats_new"),
-                                    []() { aurore::Application::pushActivity(new WhatsNewActivity()); }, false);
+    if (!seen.empty() && seen != app::version())
+        notices::set("installed", notices::Level::Info, kit_text::str("notices/installed", app::version()),
+                     kit_text::str("notices/updated_from", seen), kit_text::str("notices/whats_new"),
+                     []() { aurore::Application::pushActivity(new WhatsNewActivity()); });
 
     aurore::delay(START_DELAY_MS, [main]() {
         if (!ui::on_top(main)) return;   // something else first: next start

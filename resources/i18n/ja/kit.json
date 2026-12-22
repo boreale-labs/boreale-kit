@@ -536,9 +536,31 @@
         "when": "日時"
     },
     "notices": {
+        "console_count": "確認が必要な項目：{2}",
+        "console_show": "表示",
+        "hint_count": "お知らせ（{2}）",
+        "ignore": "無視する",
+        "ignore_confirm": "「{2}」\n\nこの警告はベルの件数に含まれなくなります。30日後、または解決後に再び起きた時点で、もう一度表示されます。",
+        "ignore_confirm_kept": "「{2}」\n\nこの警告はベルの件数に含まれなくなります。解決後に再び起きた場合にのみ、もう一度表示されます。",
+        "ignored_kept": "無視中",
+        "ignored_until": "{2} まで無視",
         "installed": "{0} {2} をインストールしました",
         "installed_detail": "正常に起動しました。前のビルド {2} は残してあり、開発者ツールから戻せます。",
+        "none": "対応が必要なことはありません。",
+        "open_in": "{2}で開く",
+        "open_manual": "homebrewメニューから{2}を開いて対応してください。",
+        "open_tab": "{2}を開く",
+        "reactivate": "再び数える",
+        "read_all": "すべて既読にする",
+        "section_console": "本体",
+        "section_ignored": "無視中",
+        "section_info": "お知らせ",
+        "section_todo": "対応が必要",
+        "seen": "既読にする",
         "send_report": "レポートを送信",
+        "summary": "通知 {2} 件（うちタブに {3} 件）",
+        "title": "お知らせ",
+        "update_available": "{2} {3} が利用可能です",
         "updated_from": "{2} からアップデートしました。",
         "upload": "レポートを送信しました",
         "upload_show": "リンクを表示",
@@ -576,7 +598,9 @@
         "look_shared": "ほかの Boréale のHomebrewと同じ見た目",
         "section_app": "アプリ",
         "support_reminder": "月に一度、{0}の応援についてお知らせする",
-        "text_size": "文字の大きさ"
+        "text_size": "文字の大きさ",
+        "notices_others": "ほかの Boréale homebrew の通知",
+        "notices_remind": "無視した警告を30日後に再び数える"
     },
     "tabs": {
         "about": "情報"

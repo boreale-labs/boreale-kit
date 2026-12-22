@@ -5,11 +5,11 @@
 #include <cstdio>
 
 #include "action/dev_build_flow.hpp"
+#include "action/notices.hpp"
 #include "action/upload_flow.hpp"
 #include "kit_app.hpp"
 #include "kit_text.hpp"
 #include "core/platform.h"
-#include "ui/app_hooks.hpp"
 #include "ui/ui.hpp"
 #include "util/critical_section.hpp"
 #include "util/klog.hpp"
@@ -181,9 +181,8 @@ void started()
         std::string previous;
         if (!rollback::read_label(label_file(), &previous)) previous = "?";
         klog::debug("rollback", "first screen reached after installing {} (previous {})", check.label, previous);
-        if (ui::app_hooks::get().notice_set)
-            ui::app_hooks::get().notice_set("installed", kit_text::str("notices/installed", check.label),
-                                        kit_text::str("notices/installed_detail", previous), "", nullptr, false);
+        notices::set("installed", notices::Level::Info, kit_text::str("notices/installed", check.label),
+                     kit_text::str("notices/installed_detail", previous));
     }
     // A start that follows a crash after a version change: this build started
     // well, so the migration from the one that crashed is checked.
@@ -206,15 +205,13 @@ void note_went_back()
     std::remove(back_file().c_str());
     klog::info("rollback", "gone back from {} ({})", back.label.empty() ? "?" : back.label, back.starts ? "its start crashed" : "asked for");
     const std::string from = back.label.empty() ? "?" : back.label;
-    const auto& h = ui::app_hooks::get();
-    if (!h.notice_set) return;
-    h.notice_set("went_back", kit_text::str("notices/went_back"),
+    notices::set("went_back", back.starts ? notices::Level::Action : notices::Level::Info, kit_text::str("notices/went_back"),
                  kit_text::str(back.starts ? "notices/went_back_crash" : "notices/went_back_detail",
                               from, running_label()),
                  back.starts ? kit_text::str("notices/send_report") : "", []() {
-                     if (ui::app_hooks::get().notice_clear) ui::app_hooks::get().notice_clear("went_back");
+                     notices::clear("went_back");
                      upload_flow::choose();
-                 }, back.starts);
+                 });
 }
 
 std::string running_label()

@@ -536,9 +536,31 @@
         "when": "時間"
     },
     "notices": {
+        "console_count": "需查看的項目：{2}",
+        "console_show": "顯示",
+        "hint_count": "通知（{2}）",
+        "ignore": "忽略",
+        "ignore_confirm": "「{2}」\n\n此警告將不再計入鈴鐺。30 天後會再次出現；如果問題解決後又再次發生，會更早出現。",
+        "ignore_confirm_kept": "「{2}」\n\n此警告將不再計入鈴鐺。只有在問題解決後又再次發生時才會再次出現。",
+        "ignored_kept": "已忽略",
+        "ignored_until": "忽略至 {2}",
         "installed": "已安裝 {0} {2}",
         "installed_detail": "啟動正常。先前的版本 {2} 已保留：可在開發者工具中退回。",
+        "none": "沒有需要處理的事項。",
+        "open_in": "在 {2} 中開啟",
+        "open_manual": "從 homebrew 選單開啟 {2} 進行處理。",
+        "open_tab": "開啟{2}",
+        "reactivate": "重新計入",
+        "read_all": "全部標為已讀",
+        "section_console": "主機",
+        "section_ignored": "已忽略",
+        "section_info": "供參考",
+        "section_todo": "待處理",
+        "seen": "標為已讀",
         "send_report": "傳送報告",
+        "summary": "{2} 則通知，其中 {3} 則在分頁上",
+        "title": "通知",
+        "update_available": "{2} {3} 可用",
         "updated_from": "從 {2} 更新而來。",
         "upload": "報告已傳送",
         "upload_show": "顯示連結",
@@ -576,7 +598,9 @@
         "look_shared": "與其他 Boréale 自製軟體外觀相同",
         "section_app": "應用程式",
         "support_reminder": "每月提醒一次支持 {0}",
-        "text_size": "文字大小"
+        "text_size": "文字大小",
+        "notices_others": "其他 Boréale homebrew 的通知",
+        "notices_remind": "30 天後重新計入已忽略的警告"
     },
     "tabs": {
         "about": "關於"

@@ -22,7 +22,6 @@ struct Hooks
     std::function<aurore::View*()>      make_dev_tab;           // Developer screen (help, diagnostics, developer mode), for a screen of its own
     std::function<void(const char* what, bool ok)> note_write;   // a write that failed, for the app to say
     std::function<void()>             mode_changed;           // what runs only in developer mode
-    std::function<void()>             open_notices;           // the notification bell's list
     std::function<void()>             open_firmware_screen;   // the firmware screen, when the app has one
     std::function<bool()>             lock_screen_up;         // the app's lock screen is open (the title says so)
 
@@ -77,15 +76,6 @@ struct Hooks
     // written by a newer version, and writes it otherwise. False with `error`
     // when it could not. Unset: the agent keeps its own server.
     std::function<bool(const std::string& host, bool* changed, std::string* error)> save_agent_ntp;
-
-    // News for the app's notifications, when it has some: `id` names the
-    // entry (set again: replaced), `action` is its button (`button` its
-    // label; nullptr: none). Unset: nothing is kept.
-    // `action_needed`: the entry asks for something to be done (not only news).
-    std::function<void(const std::string& id, const std::string& title, const std::string& text,
-                       const std::string& button, std::function<void()> action, bool action_needed)>
-                                                   notice_set;
-    std::function<void(const std::string& id)> notice_clear;
 };
 
 // The one set, filled in at start-up.

@@ -536,9 +536,31 @@
         "when": "Quando"
     },
     "notices": {
+        "console_count": "{2} da controllare",
+        "console_show": "Mostra",
+        "hint_count": "Notifiche ({2})",
+        "ignore": "Ignora",
+        "ignore_confirm": "«{2}»\n\nQuesto avviso non sarà più contato sulla campanella. Tornerà tra 30 giorni, o prima se viene risolto e poi si ripresenta.",
+        "ignore_confirm_kept": "«{2}»\n\nQuesto avviso non sarà più contato sulla campanella. Tornerà solo se viene risolto e poi si ripresenta.",
+        "ignored_kept": "Ignorato",
+        "ignored_until": "Ignorato fino al {2}",
         "installed": "{0} {2} installato",
         "installed_detail": "Si è avviato bene. La build precedente, {2}, è conservata: gli strumenti per sviluppatori possono tornarci.",
+        "none": "Niente richiede la tua attenzione.",
+        "open_in": "Apri in {2}",
+        "open_manual": "Apri {2} dal menu degli homebrew per occupartene.",
+        "open_tab": "Apri {2}",
+        "reactivate": "Conta di nuovo",
+        "read_all": "Segna tutto come letto",
+        "section_console": "Console",
+        "section_ignored": "Ignorati",
+        "section_info": "Per informazione",
+        "section_todo": "Da fare",
+        "seen": "Segna come letta",
         "send_report": "Invia un rapporto",
+        "summary": "{2} notifiche, di cui {3} nelle schede",
+        "title": "Notifiche",
+        "update_available": "{2} {3} è disponibile",
         "updated_from": "Aggiornato da {2}.",
         "upload": "Rapporto inviato",
         "upload_show": "Mostra il link",
@@ -576,7 +598,9 @@
         "look_shared": "Stesso aspetto degli altri homebrew Boréale",
         "section_app": "Applicazione",
         "support_reminder": "Ricordami una volta al mese di sostenere {0}",
-        "text_size": "Testo"
+        "text_size": "Testo",
+        "notices_others": "Le notifiche degli altri homebrew Boréale",
+        "notices_remind": "Conta di nuovo gli avvisi ignorati dopo 30 giorni"
     },
     "tabs": {
         "about": "Informazioni"

@@ -5,6 +5,7 @@
 
 #include "action/appearance_flow.hpp"
 #include "action/led_flow.hpp"
+#include "action/notices.hpp"
 #include "kit_settings.hpp"
 #include "kit_text.hpp"
 #include "ui/festive_overlay.hpp"
@@ -153,6 +154,22 @@ void Rows::add_reminders(aurore::Box* column)
     });
 }
 
+void Rows::add_notices(aurore::Box* column)
+{
+    this->notices_remind = toggle(column, ID_NOTICES_REMIND, kit_text::str("prefs/notices_remind"),
+                                  kit_settings::get().notices_ack_remind, [](bool on) {
+        kit_settings::get().notices_ack_remind = on;
+        ui::save_config();
+        notices::apply_preferences();
+    });
+    this->notices_others = toggle(column, ID_NOTICES_OTHERS, kit_text::str("prefs/notices_others"),
+                                  kit_settings::get().notices_others, [](bool on) {
+        kit_settings::get().notices_others = on;
+        ui::save_config();
+        notices::apply_preferences();
+    });
+}
+
 void Rows::refresh()
 {
     const auto& cfg = kit_settings::get();
@@ -171,6 +188,8 @@ void Rows::refresh()
     if (this->haptics) this->haptics->setOn(cfg.haptics, false);
     if (this->support) this->support->setOn(cfg.support_reminder, false);
     if (this->awake) this->awake->setOn(cfg.keep_awake, false);
+    if (this->notices_remind) this->notices_remind->setOn(cfg.notices_ack_remind, false);
+    if (this->notices_others) this->notices_others->setOn(cfg.notices_others, false);
 }
 
 }   // namespace prefs_rows

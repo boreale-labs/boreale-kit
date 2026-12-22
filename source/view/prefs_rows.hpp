@@ -2,7 +2,7 @@
 // together with its own rows: "App" (language, theme, palette, text size,
 // visual effects, appearance (where the system has a profile), the look shared with the other Boréale homebrews) and the
 // start-up and reminder switches (intro, seasonal decor, controller light, the monthly support
-// reminder). The same words, order and ids in every app: the app puts its own
+// reminder); and the notification bell's two switches, for the app's own "Notifications". The same words, order and ids in every app: the app puts its own
 // rows (start tab, week start, sidebar) between the two.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
@@ -26,6 +26,8 @@ inline constexpr const char* ID_LED       = "pf_controller_led";
 inline constexpr const char* ID_HAPTICS   = "pf_haptics";
 inline constexpr const char* ID_SUPPORT   = "pf_support_reminder";
 inline constexpr const char* ID_AWAKE     = "pf_keep_awake";
+inline constexpr const char* ID_NOTICES_REMIND = "pf_notices_ack_remind";
+inline constexpr const char* ID_NOTICES_OTHERS = "pf_notices_others";
 
 struct Icon
 {
@@ -37,7 +39,7 @@ inline constexpr Icon TILES[] = { { ID_LANGUAGE, "language" }, { ID_THEME, "cont
                                   { ID_TEXT_SIZE, "eye" } };
 inline constexpr Icon ICONS[] = { { ID_EFFECTS, "sparkle" }, { ID_APPEARANCE, "palette" }, { ID_LOOK, "palette" }, { ID_INTRO, "bolt" },
                                   { ID_FESTIVE, "sparkle" }, { ID_HAPTICS, "bolt" }, { ID_LED, "bolt" }, { ID_SUPPORT, "heart" },
-                                  { ID_AWAKE, "bolt" } };
+                                  { ID_AWAKE, "bolt" }, { ID_NOTICES_REMIND, "alert" }, { ID_NOTICES_OTHERS, "list" } };
 
 // Two switches live in the app's own settings.
 struct Hooks
@@ -57,6 +59,10 @@ class Rows
     void add_look(aurore::Box* column);
     // Intro, seasonal decor, controller light, the monthly support reminder, keep the console awake.
     void add_reminders(aurore::Box* column);
+    // The notification bell's (action/notices), under the app's own header and
+    // the kinds of entries it lets turn off: an ignored warning counted again
+    // after 30 days, the other homebrews' notices listed and counted.
+    void add_notices(aurore::Box* column);
 
     // Reads the settings again; `then` (the screen's own refresh) runs after
     // a picker changed something.
@@ -79,6 +85,8 @@ class Rows
     aurore::BooleanCell*  haptics = nullptr;
     aurore::BooleanCell*  support = nullptr;
     aurore::BooleanCell*  awake = nullptr;
+    aurore::BooleanCell*  notices_remind = nullptr;
+    aurore::BooleanCell*  notices_others = nullptr;
 };
 
 }   // namespace prefs_rows

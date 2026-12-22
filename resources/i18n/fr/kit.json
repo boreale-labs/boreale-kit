@@ -536,9 +536,31 @@
         "when": "Quand"
     },
     "notices": {
+        "console_count": "{2} à regarder",
+        "console_show": "Afficher",
+        "hint_count": "Notifications ({2})",
+        "ignore": "Ignorer",
+        "ignore_confirm": "« {2} »\n\nCet avertissement ne sera plus compté sur la cloche. Il reviendra dans 30 jours, ou plus tôt s'il est corrigé puis se reproduit.",
+        "ignore_confirm_kept": "« {2} »\n\nCet avertissement ne sera plus compté sur la cloche. Il ne reviendra que s'il est corrigé puis se reproduit.",
+        "ignored_kept": "Ignoré",
+        "ignored_until": "Ignoré jusqu'au {2}",
         "installed": "{0} {2} installé",
         "installed_detail": "Il a bien démarré. La version précédente, {2}, est gardée : les outils de développement peuvent y revenir.",
+        "none": "Rien ne demande votre attention.",
+        "open_in": "Ouvrir dans {2}",
+        "open_manual": "Ouvrez {2} depuis le menu des homebrews pour vous en occuper.",
+        "open_tab": "Ouvrir {2}",
+        "reactivate": "Réactiver",
+        "read_all": "Tout marquer comme lu",
+        "section_console": "Console",
+        "section_ignored": "Ignorés",
+        "section_info": "Pour information",
+        "section_todo": "À faire",
+        "seen": "Marquer comme lu",
         "send_report": "Envoyer un rapport",
+        "summary": "{2} notifications, dont {3} sur des onglets",
+        "title": "Notifications",
+        "update_available": "{2} {3} est disponible",
         "updated_from": "Mis à jour depuis {2}.",
         "upload": "Rapport envoyé",
         "upload_show": "Afficher le lien",
@@ -576,7 +598,9 @@
         "look_shared": "Même apparence que les autres homebrews Boréale",
         "section_app": "Application",
         "support_reminder": "Me rappeler une fois par mois de soutenir {0}",
-        "text_size": "Taille du texte"
+        "text_size": "Taille du texte",
+        "notices_others": "Les notifications des autres homebrews Boréale",
+        "notices_remind": "Rappeler les avertissements ignorés après 30 jours"
     },
     "tabs": {
         "about": "À propos"

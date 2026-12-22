@@ -536,9 +536,31 @@
         "when": "Wanneer"
     },
     "notices": {
+        "console_count": "{2} om te bekijken",
+        "console_show": "Tonen",
+        "hint_count": "Meldingen ({2})",
+        "ignore": "Negeren",
+        "ignore_confirm": "‘{2}’\n\nDeze waarschuwing telt niet meer mee op de bel. Ze komt over 30 dagen terug, of eerder als ze is opgelost en opnieuw optreedt.",
+        "ignore_confirm_kept": "‘{2}’\n\nDeze waarschuwing telt niet meer mee op de bel. Ze komt pas terug als ze is opgelost en opnieuw optreedt.",
+        "ignored_kept": "Genegeerd",
+        "ignored_until": "Genegeerd tot {2}",
         "installed": "{0} {2} geïnstalleerd",
         "installed_detail": "Het is goed gestart. De vorige build, {2}, blijft bewaard: de ontwikkelaarstools kunnen ernaar terug.",
+        "none": "Niets vraagt je aandacht.",
+        "open_in": "Openen in {2}",
+        "open_manual": "Open {2} via het homebrewmenu om dit af te handelen.",
+        "open_tab": "{2} openen",
+        "reactivate": "Weer meetellen",
+        "read_all": "Alles als gelezen markeren",
+        "section_console": "Console",
+        "section_ignored": "Genegeerd",
+        "section_info": "Ter informatie",
+        "section_todo": "Te doen",
+        "seen": "Markeren als gelezen",
         "send_report": "Rapport versturen",
+        "summary": "{2} meldingen, waarvan {3} op tabbladen",
+        "title": "Meldingen",
+        "update_available": "{2} {3} is beschikbaar",
         "updated_from": "Bijgewerkt vanaf {2}.",
         "upload": "Rapport verstuurd",
         "upload_show": "Link tonen",
@@ -576,7 +598,9 @@
         "look_shared": "Hetzelfde uiterlijk als de andere Boréale-homebrews",
         "section_app": "App",
         "support_reminder": "Herinner me één keer per maand om {0} te steunen",
-        "text_size": "Tekstgrootte"
+        "text_size": "Tekstgrootte",
+        "notices_others": "Meldingen van de andere Boréale-homebrews",
+        "notices_remind": "Genegeerde waarschuwingen na 30 dagen weer meetellen"
     },
     "tabs": {
         "about": "Info"

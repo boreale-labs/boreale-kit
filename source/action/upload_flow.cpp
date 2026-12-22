@@ -12,6 +12,7 @@
 
 #include "action/diagnostic_flow.hpp"
 #include "action/github_login_flow.hpp"
+#include "action/notices.hpp"
 #include "kit_app.hpp"
 #include "kit_text.hpp"
 #include "ui/app_hooks.hpp"
@@ -152,10 +153,10 @@ void send_gist(const Parts& parts, const Kind& kind)
                 remember(r);
                 ui::haptic(haptics::Event::DONE);
                 show_link(r, kind.report);
-                // A report's link stays in the app's notifications, for later.
-                if (!kind.report || !ui::app_hooks::get().notice_set) return;
-                ui::app_hooks::get().notice_set("upload", kit_text::str("notices/upload"), text::short_url(r.url),
-                                            kit_text::str("notices/upload_show"), [r]() { show_link(r, true); }, false);
+                // A report's link stays in the notifications, for later.
+                if (kind.report)
+                    notices::set("upload", notices::Level::Info, kit_text::str("notices/upload"), text::short_url(r.url),
+                                 kit_text::str("notices/upload_show"), [r]() { show_link(r, true); });
             });
         });
     });

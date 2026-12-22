@@ -74,6 +74,7 @@ ACTION_SCREENS = {
                                          "activity/dev_build_activity.hpp"},   # "Components", one of them, its test build
     "source/action/dev_build_flow.cpp": {"activity/dev_build_activity.hpp", "activity/dev_builds_activity.hpp"},   # its two screens
     "source/action/github_login_flow.cpp": {"activity/sign_in_activity.hpp"},   # the shared sign-in screen
+    "source/action/notices.cpp": {"activity/notices_activity.hpp"},   # the bell's list
     "source/action/support_flow.cpp": {"activity/whats_new_activity.hpp"},   # "What's new" after an update
     "source/action/update_flow.cpp": {"activity/update_activity.hpp"},   # the update offer
 }

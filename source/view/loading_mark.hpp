@@ -28,8 +28,15 @@ class LoadingMark : public aurore::View
 
     static aurore::View* create();
 
+    // No movement: the glow at rest, no curtains (a single frame, ui/pin_backdrop).
+    void setStill() { still = true; }
+
+    // The aurora's three curtains, from teal to violet, `half` to each side of
+    // (cx, cy), swaying by `sway`, where they are `seconds` into their loop.
+    static void draw_aurora(NVGcontext* vg, float cx, float cy, float half, float sway, double seconds, float alpha);
+
   private:
-    bool still = false;   // desktop smoke test: the glow at rest
+    bool still = false;   // desktop smoke test, setStill(): the glow at rest
     // The theme's pictures for the variant in use: its loading picture,
     // its logo (nullptr without one).
     std::shared_ptr<aurore::ThemeImage> art, logo;

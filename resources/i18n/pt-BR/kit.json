@@ -874,5 +874,11 @@
             "3": "PDF"
         },
         "title": "Formato de exportação"
+    },
+    "pin": {
+        "title": "PIN necessário",
+        "to_open": "Para abrir o {0}",
+        "to_change": "Para alterar uma configuração",
+        "to_reveal": "Para mostrar o PIN"
     }
 }

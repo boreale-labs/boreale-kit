@@ -874,5 +874,11 @@
             "3": "PDF"
         },
         "title": "匯出格式"
+    },
+    "pin": {
+        "title": "需要PIN碼",
+        "to_open": "用於開啟{0}",
+        "to_change": "用於變更設定",
+        "to_reveal": "用於顯示PIN碼"
     }
 }

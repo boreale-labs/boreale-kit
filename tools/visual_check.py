@@ -86,10 +86,12 @@ def area_pixels(src):
     out = subprocess.run(IM + ["convert", src, "-crop", f"{w}x{h}+{x}+{y}", "+repage", "-depth", "8", "txt:-"],
                          capture_output=True, text=True, check=True).stdout
     px = {}
-    for line in out.splitlines()[1:]:   # "12,3: (235,235,235)  #EBEBEB  srgb(...)"
-        m = re.match(r"(\d+),(\d+): \((\d+),(\d+),(\d+)", line)
+    # "12,3: (235,235,235)  #EBEBEB  srgb(...)". The colour is read from its hex
+    # form: ImageMagick 7 gives a screen without any colour as "(235)  #EBEBEB".
+    for line in out.splitlines()[1:]:
+        m = re.match(r"(\d+),(\d+): \([^)]*\)\s+#(..)(..)(..)", line)
         if m:
-            px[(int(m[1]), int(m[2]))] = (int(m[3]), int(m[4]), int(m[5]))
+            px[(int(m[1]), int(m[2]))] = (int(m[3], 16), int(m[4], 16), int(m[5], 16))
     return px
 
 

@@ -16,7 +16,7 @@ constexpr size_t npos = string_view::npos;
 
 constexpr size_t SERIAL_LETTERS = 3, SERIAL_DIGITS = 11;
 constexpr size_t CONSOLE_ID = 8, DEVICE_ID = 16, ACCOUNT_UID = 32;
-constexpr size_t GITHUB_TOKEN_MIN = 20, MARK_MAX = 16;
+constexpr size_t GITHUB_TOKEN_MIN = 20, MARK_MAX = 16, KEY_MAX = 64;
 constexpr size_t ADDRESS_MAX = 320;   // the longest e-mail address: a longer run is no address, and is not read again at each of its words
 
 // ASCII only, whatever the locale.
@@ -71,16 +71,35 @@ bool is_serial(string_view word, string_view after)
     return (after.starts_with("_PRODINFO") || after.starts_with("_BISKEYS")) && std::any_of(word.begin(), word.end(), digit);
 }
 
+// What comes just before the topic in the agent's and its library's lines
+// (boreale-link: mqtt_client.c, bl_session.c, sync_engine.c, agent/source/main.c).
+constexpr std::array<string_view, 7> TOPIC_LEADS = { "publish ",      "publish to ",     "message in: ",    "filter ", "base ",
+                                                     "topics under ", "broker refused " };
+
+// `before` ends where a console id stands in a name of the remote link:
+//   "<prefix>/<id>/…"             a topic; the prefix is one level, the user's
+//   "boreale_<id>", "playguard_"  Home Assistant's discovery, its entities
+//   "bl-<id>-link", "pg-<id>-…"   the client's name on the broker
+bool names_console(string_view before)
+{
+    for (const string_view name : { "boreale/", "playguard/", "boreale_", "playguard_", "bl-", "pg-" })
+        if (ends_with_ci(before, name) && (before.size() == name.size() || !alnum(before[before.size() - name.size() - 1]))) return true;
+    if (!before.ends_with('/')) return false;
+    before.remove_suffix(1);
+    size_t prefix = before.size();
+    while (prefix > 0 && (alnum(before[prefix - 1]) || before[prefix - 1] == '_' || before[prefix - 1] == '-')) prefix--;
+    const string_view lead = before.substr(0, prefix);
+    return prefix < before.size() && std::ranges::any_of(TOPIC_LEADS, [lead](string_view l) { return lead.ends_with(l); });
+}
+
 bool is_id(string_view word, string_view before, string_view line)
 {
     if (!std::all_of(word.begin(), word.end(), hex)) return false;
     switch (word.size()) {
         case CONSOLE_ID:
-            // On its own, or in a topic: "<prefix>/<console id>/…".
-            if (line.contains("console id") || line.contains("link.conf says")) return true;
-            if (!before.ends_with('/')) return false;
-            before.remove_suffix(1);
-            return before.ends_with("boreale") || before.ends_with("playguard") || line.contains("engine: base ");
+            for (const string_view said : { "console id", "console_id", "former_id", "link.conf says" })
+                if (contains_ci(line, said)) return true;
+            return names_console(before);
         case DEVICE_ID: return contains_ci(line, "device id") || contains_ci(line, "device_id");
         case ACCOUNT_UID: return contains_ci(line, "account") || contains_ci(line, "uid");
         default: return false;
@@ -164,6 +183,16 @@ Match lan_host(string_view rest)
 
 constexpr std::array<string_view, 7> SECRET_KEYS = { "password", "passwd", "token", "access_token", "refresh_token", "secret", "api_key" };
 
+// `before` without the start of a longer key: "mqtt_" of "mqtt_password". Only
+// so far back: a long run of words is no key, and is not read again at each.
+string_view before_key(string_view before)
+{
+    if (!before.ends_with('_') && !before.ends_with('-')) return before;
+    for (size_t n = 0; n < KEY_MAX && !before.empty() && (alnum(before.back()) || before.back() == '_' || before.back() == '-'); n++)
+        before.remove_suffix(1);
+    return before;
+}
+
 // `rest` starts at a key followed by `after`: its length, 0 when it is none of ours.
 size_t secret_key(string_view rest, char after)
 {
@@ -186,6 +215,7 @@ Match secret(string_view rest, string_view before)
         const size_t size = run(rest.substr(7), [](char c) { return alnum(c) || string_view("-._~+/=").contains(c); });
         if (size) return Hit{ 7, size, "<secret>" };
     }
+    before = before_key(before);
     if (before.ends_with('?') || before.ends_with('&')) {
         if (const size_t key = secret_key(rest, '=')) {
             const size_t end = std::min(rest.find_first_of("&# \t\r\n\"'<", key + 1), rest.size());
@@ -280,8 +310,10 @@ private:
         if (!starts[(unsigned char)lower(rest[0])]) return {};
         for (const Word& w : words) {
             if (!starts_with_ci(rest, w.value)) continue;
-            if (word_char(w.value.front()) && !before.empty() && word_char(before.back())) continue;
-            if (word_char(w.value.back()) && rest.size() > w.value.size() && word_char(rest[w.value.size()])) continue;
+            // An id ends at any separator: "boreale_<id>_…", "bl-<id>-link".
+            const auto joins = w.mark == "<id>" ? alnum : word_char;
+            if (joins(w.value.front()) && !before.empty() && joins(before.back())) continue;
+            if (joins(w.value.back()) && rest.size() > w.value.size() && joins(rest[w.value.size()])) continue;
             return Hit{ 0, w.value.size(), w.mark };
         }
         return {};

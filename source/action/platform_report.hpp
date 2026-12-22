@@ -8,7 +8,7 @@ namespace platform_report
 {
 
 // Writes the lines once. An app calls it after the journal is open and
-// before its first screen (PlayShelf and PlayGuard: right after klog setup).
+// before its first screen (Pulka and PlayGuard: right after klog setup).
 void log_startup();
 
 }   // namespace platform_report

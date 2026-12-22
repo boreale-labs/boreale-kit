@@ -645,7 +645,7 @@
         "later_done": "提醒已推迟到 {2}。",
         "later_title": "多久后提醒",
         "later_week": "1 周",
-        "manual_body": "如需更新，请打开sphaira（其GitHub菜单已包含{0}）或Homebrew App Store，或从{2}下载playshelf.nro并复制到SD卡的/switch/{1}/。",
+        "manual_body": "如需更新，请打开sphaira（其GitHub菜单已包含{0}）或Homebrew App Store，或从{2}下载{1}.nro并复制到SD卡的/switch/{1}/。",
         "method_title": "{0} 应如何更新?",
         "no_release": "{0} 尚未发布任何版本：{2} 是开发版本。",
         "notes_none": "无法读取此版本的说明。所有版本:{2}",

@@ -645,7 +645,7 @@
         "later_done": "{2} まで通知を延期しました。",
         "later_title": "あとで通知",
         "later_week": "1週間後",
-        "manual_body": "アップデートするには、sphaira（GitHubメニューに{0}が登録済み）かHomebrew App Storeを開くか、{2}からplayshelf.nroをダウンロードしてSDカードの/switch/{1}/にコピーしてください。",
+        "manual_body": "アップデートするには、sphaira（GitHubメニューに{0}が登録済み）かHomebrew App Storeを開くか、{2}から{1}.nroをダウンロードしてSDカードの/switch/{1}/にコピーしてください。",
         "method_title": "{0} のアップデート方法は?",
         "no_release": "{0} のリリースはまだ公開されていません：{2} は開発版です。",
         "notes_none": "このバージョンのノートを読み込めませんでした。すべてのバージョン:{2}",

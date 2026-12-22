@@ -5,7 +5,7 @@
 // here) puts the pieces back together.
 //
 // A piece is "<magic><schema>.<id>.<index>.<count>.<crc>:<base64>": the magic
-// says whose report it is ("PS" PlayShelf, "PG" PlayGuard), `schema` is the
+// says whose report it is ("PS" Pulka, "PG" PlayGuard), `schema` is the
 // format's version (1), `id` ties the pieces of one report together (8 hex),
 // `index` counts from 1, `crc` is the CRC-32 of the piece's bytes (8 hex). A
 // reader skips a piece of a newer schema without an error and never reads

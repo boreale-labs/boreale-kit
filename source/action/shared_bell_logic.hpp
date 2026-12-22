@@ -64,9 +64,9 @@ struct Notice
 
 struct Other
 {
-    std::string         module;   // "playshelf"
+    std::string         module;   // "pulka"
     std::string         name;     // its registry's (config/boreale/apps/), else the module
-    std::string         nro;      // from the SD card's root, with its '/': "/switch/PlayShelf/PlayShelf.nro"; "" unknown
+    std::string         nro;      // from the SD card's root, with its '/': "/switch/Pulka/Pulka.nro"; "" unknown
     std::vector<Notice> notices;
     // Its newest release when newer than the one installed (its registry
     // file's version), as the last update check made for all found it

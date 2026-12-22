@@ -76,8 +76,24 @@ FrameScopes take_frame();
 // timers, or none) in the journal and to the hook (the app writes it to the
 // SD card), once per freeze, while it lasts: a hang no timer ever ends.
 // The loop sleeps `poll_ms` between looks and reads only atomics.
+// The console asleep is no freeze: every thread stops, the clock goes on. The
+// watch knows it by its own look coming late, and counts again from the wake,
+// so a screen that hangs right after it is still told. Nor is the time in the
+// background, counted again from the return.
 using FreezeHook = void (*)(const std::string& line);
-void start_watch(FreezeHook hook, int freeze_ms = 250, int poll_ms = 50);
+// What the watch asks of the console, both on its own thread (perf stays plain C++).
+struct WatchHost
+{
+    // Puts the watch ahead of the UI thread, once as it starts. True when done:
+    // a late look can then only be a sleep. Without it, a UI thread busy on
+    // the same core holds the watch back too, and only a look
+    // LATE_UNSURE_MS late is taken for a sleep.
+    bool (*run_ahead)() = nullptr;
+    // The app has the screen; asked at every look. Without it, always.
+    bool (*in_focus)() = nullptr;
+};
+constexpr int LATE_UNSURE_MS = 5000;
+void start_watch(FreezeHook hook, int freeze_ms = 250, int poll_ms = 50, WatchHost host = {});
 // The loading scene (the app sets it while the loading screen shows): its
 // freezes are still told, but not counted in the report.
 void set_loading(bool on);

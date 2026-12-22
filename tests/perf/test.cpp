@@ -6,6 +6,10 @@
 #include <string>
 #include <thread>
 
+#include <csignal>
+#include <sys/wait.h>
+#include <unistd.h>
+
 #include "util/perf.hpp"
 
 static void sleep_ms(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
@@ -104,6 +108,123 @@ static void test_watch()
     perf::stop_watch();
     perf::stop_watch();   // twice is harmless
     perf::beat();         // and a beat with no watch costs nothing
+}
+
+// Runs `app` in a process of its own that the console can put to sleep: when
+// it stops itself (sleep_console), every one of its threads stops while the
+// clock goes on, and it is woken SLEEP_MS later.
+constexpr int SLEEP_MS = 600;
+static void on_console(void (*app)())
+{
+    std::fflush(nullptr);
+    const pid_t pid = fork();
+    if (pid == 0) {
+        *check_failures_() = 0;   // its own, not those counted before the fork
+        app();
+        std::fflush(nullptr);
+        _exit(*check_failures_() ? 1 : 0);
+    }
+    REQUIRE(pid > 0);
+    int status = 0;
+    while (waitpid(pid, &status, WUNTRACED) == pid && WIFSTOPPED(status)) {
+        sleep_ms(SLEEP_MS);
+        kill(pid, SIGCONT);
+    }
+    CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 0);
+}
+static void sleep_console() { kill(getpid(), SIGSTOP); }
+
+static bool run_ahead() { return true; }
+static std::atomic<bool> g_in_focus{ true };
+static bool in_focus() { return g_in_focus; }
+
+// The gap of the last freeze told.
+static double told_ms()
+{
+    std::lock_guard<std::mutex> l(g_text_lock);
+    double ms = 0;
+    CHECK(std::sscanf(g_text.c_str(), "frozen for %lf ms", &ms) == 1);
+    return ms;
+}
+
+static void begin_watch(perf::WatchHost host)
+{
+    perf::reset();
+    perf::set_enabled(true);
+    g_told = 0;
+    perf::start_watch(on_freeze, 100, 10, host);
+    perf::beat();
+    sleep_ms(30);
+}
+
+static void test_watch_sleep()
+{
+    // Asleep between two frames: not a freeze, whichever thread wakes first.
+    begin_watch({ .run_ahead = run_ahead });
+    perf::beat();
+    sleep_console();
+    sleep_ms(30);
+    perf::beat();
+    sleep_ms(30);
+    CHECK(g_told == 0);
+    CHECK(perf::freeze_count() == 0);
+    CHECK(perf::freeze_summary().find("freezes: 0 longest_ms: 0 ") == 0);
+
+    // The frame the console slept in never ends: told, without the sleep.
+    perf::beat();
+    sleep_console();
+    sleep_ms(300);
+    CHECK(g_told == 1);
+    CHECK(perf::freeze_count() == 1);
+    CHECK(told_ms() >= 100.0 && told_ms() < 500.0);
+
+    // A frame after the wake, then a hang: told too.
+    perf::beat();
+    sleep_console();
+    perf::beat();
+    sleep_ms(300);
+    CHECK(g_told == 2);
+    CHECK(perf::freeze_count() == 2);
+    CHECK(told_ms() >= 100.0 && told_ms() < 500.0);
+    perf::stop_watch();
+}
+
+static void test_watch_held_back()
+{
+    // A watch that may be held back by the UI thread cannot take a short late
+    // look for a sleep: it may be the freeze itself.
+    begin_watch({});
+    perf::beat();
+    sleep_console();
+    sleep_ms(50);
+    CHECK(g_told == 1);
+    CHECK(told_ms() >= 500.0);
+    perf::stop_watch();
+}
+
+static void test_watch_background()
+{
+    begin_watch({ .run_ahead = run_ahead, .in_focus = in_focus });
+    // No frame in the background: not a freeze, nor is the return.
+    g_in_focus = false;
+    sleep_ms(400);
+    CHECK(g_told == 0);
+    g_in_focus = true;
+    sleep_ms(20);
+    perf::beat();
+    sleep_ms(30);
+    CHECK(g_told == 0);
+    CHECK(perf::freeze_count() == 0);
+
+    // Back on the screen and no frame comes: told, without the time away.
+    g_in_focus = false;
+    sleep_ms(400);
+    g_in_focus = true;
+    sleep_ms(300);
+    CHECK(g_told == 1);
+    CHECK(perf::freeze_count() == 1);
+    CHECK(told_ms() >= 100.0 && told_ms() < 350.0);
+    perf::stop_watch();
 }
 
 static void test_bounded()
@@ -288,6 +409,9 @@ int main()
     test_threads();
     test_deep();
     test_watch();
+    on_console(test_watch_sleep);
+    on_console(test_watch_held_back);
+    test_watch_background();
     test_report();
     test_timed();
     test_bounded();

@@ -20,6 +20,12 @@ extern "C" {
 // False while the HOME menu or another applet has the screen.
 bool platform_in_focus(void);
 
+// Puts the calling thread just ahead of the main one, so a main thread that
+// never yields cannot hold it back (both run on the same core). For a thread
+// that mostly sleeps: the freeze watch (util/perf). False when the console
+// refuses, and always on desktop, where threads have cores of their own.
+bool platform_run_ahead_of_main(void);
+
 // A game is open, so it counts play time and the console would suspend it:
 // the app itself run over a game (title override), or, in applet (album)
 // mode, a game left open on the HOME menu. *known false (and true returned)

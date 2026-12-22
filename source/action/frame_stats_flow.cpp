@@ -23,6 +23,7 @@
 #include "kit_app.hpp"
 #include "kit_text.hpp"
 #include "core/local_time.h"
+#include "core/platform.h"
 #include "core/sim_env.h"
 #include "ui/ui.hpp"
 #include "kit_settings.hpp"
@@ -176,7 +177,8 @@ void apply()
     // on the console (sim_env_flag is false there), nothing changes.
     const bool watch = app::dev_mode() || sim_env_flag(APP_ENV "_SIM_FREEZE_WATCH");
     perf::set_enabled(watch);   // the timings of the diagnostic report
-    if (watch) perf::start_watch(on_freeze);   // from the UI thread: it is the one watched
+    if (watch)   // from the UI thread: it is the one watched
+        perf::start_watch(on_freeze, 250, 50, { .run_ahead = platform_run_ahead_of_main, .in_focus = platform_in_focus });
     else perf::stop_watch();
     if (app::dev_mode() && kit_settings::get().frame_stats) start();
     else stop();

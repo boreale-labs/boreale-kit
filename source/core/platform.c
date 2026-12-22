@@ -11,6 +11,13 @@ bool platform_in_focus(void)
     return appletGetFocusState() == AppletFocusState_InFocus;
 }
 
+bool platform_run_ahead_of_main(void)
+{
+    s32 priority = 0;   // the lower, the sooner it runs
+    if (R_FAILED(svcGetThreadPriority(&priority, envGetMainThreadHandle())) || priority <= 0) return false;
+    return R_SUCCEEDED(svcSetThreadPriority(CUR_THREAD_HANDLE, (u32)priority - 1));
+}
+
 bool platform_game_open(bool *known)
 {
     if (known) *known = true;

@@ -221,10 +221,26 @@ def cmd_zip(a):
     return 0
 
 
+def label_font():
+    """-font and a font file for the sheet's labels: ImageMagick has no font
+    of its own on a runner. Aurore's when the app has it checked out (not the
+    release page), else the system's, else none and the rows go unnamed."""
+    path = os.path.join(ROOT, "library", "aurore", "resources", "font", "aurore_text.ttf")
+    if not os.path.exists(path):
+        try:
+            path = subprocess.run(["fc-match", "-f", "%{file}", "sans"], capture_output=True, text=True).stdout.strip()
+        except OSError:
+            path = ""
+    return ["-font", path] if path and os.path.exists(path) else []
+
+
 def sheet_rows(before, after, screens, tmp):
     """One row an image: the screen's name above, before | after (a blank
     where there is none), each 480 px wide."""
     rows = []
+    font = label_font()
+    if not font:
+        print("no font for the screens' names: the sheet goes without")
     for i, (sc, name, state) in enumerate(screens):
         b = os.path.join(before, sc, name + ".png")
         n = os.path.join(after, sc, name + ".png")
@@ -234,7 +250,7 @@ def sheet_rows(before, after, screens, tmp):
         right = [n, "-resize", "480x"] if os.path.exists(n) else blank
         label = f"{sc}/{name}" + {"changed": "", "new": "  (new)", "gone": "  (gone)"}[state]
         subprocess.run(IM + ["convert", *left, *right, "+append", "-background", "#1b1f2a", "-gravity", "NorthWest",
-                             "-splice", "0x30", "-fill", "white", "-pointsize", "18", "-annotate", "+8+6", label,
+                             "-splice", "0x30", *([*font, "-fill", "white", "-pointsize", "18", "-annotate", "+8+6", label] if font else []),
                              "-bordercolor", "#1b1f2a", "-border", "0x6", row], check=True)
         rows.append(row)
     return rows

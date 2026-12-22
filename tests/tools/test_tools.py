@@ -180,6 +180,15 @@ class Visual(ToolCase):
         rc, out = self.run_tool("visual_refs.py", "diff", "fetched", ".visual-refs", "--json", "d.json", "--sheet", "d.png")
         self.assertEqual(rc, 0, out)
         self.assertEqual(json.loads(self.read("d.json")), {"changed": ["smoke/home"], "new": [], "gone": [], "sheet": "d.png"})
+        # No Aurore, and no font on the system either: the sheet still comes out.
+        os.remove(self.path("library/aurore"))
+        os.remove(self.path("d.png"))
+        self.write("bin/fc-match", "#!/bin/sh\nexit 1\n", True)
+        rc, out = self.run_tool("visual_refs.py", "diff", "fetched", ".visual-refs", "--sheet", "d.png",
+                                PATH=self.path("bin") + os.pathsep + os.environ["PATH"])
+        self.assertEqual(rc, 0, out)
+        self.assertIn("no font", out)
+        self.assertTrue(os.path.exists(self.path("d.png")))
 
 
 class Perf(ToolCase):

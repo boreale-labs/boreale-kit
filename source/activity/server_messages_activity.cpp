@@ -367,8 +367,8 @@ void ServerMessagesActivity::send()
     klog::info("messages", "sending a message ({} bytes)", this->draft.text.size());
     this->fill_foot();
     if (ui::has_focus(this)) aurore::Application::giveFocus(foot->getDefaultFocus());
-    ui::in_background("Send a message", [this, weak = ui::Weak(alive), send = service.send, draft = this->draft]() {
-        const server_space::SendReply answer = send(draft);
+    ui::in_background("Send a message", [this, weak = ui::Weak(alive), send = service.send, what = this->draft]() {
+        const server_space::SendReply answer = send(what);
         aurore::sync(ui::guarded(weak, [this, answer]() { this->sent(answer); }));
     });
 }

@@ -15,16 +15,16 @@
         "release_candidate": "RC #{2}",
         "reminder_never": "不再顯示",
         "reminder_off": "每月提醒已關閉。可在「偏好設定 › 通知」重新開啟。",
-        "reminder_title": "{0} 對您有幫助嗎？",
+        "reminder_title": "{0} 對你有幫助嗎？",
         "section_changelog": "{2} 更新內容",
         "section_help": "說明",
         "section_support": "支持 {0}",
-        "support_body": "{0} 免費、開源且無廣告。如果它對您有幫助，可以支持它的開發：用手機掃描 QR 碼。",
-        "support_note": "{0} 免費、開源且無廣告。如果它對您的家庭有幫助，可以支持它的開發：用手機掃描 QR 碼（選取可放大）。",
+        "support_body": "{0} 免費、開源且無廣告。如果它對你有幫助，可以支持它的開發：用手機掃描 QR 碼。",
+        "support_note": "{0} 免費、開源且無廣告。如果它對你的家庭有幫助，可以支持它的開發：用手機掃描 QR 碼（選取可放大）。",
         "version": "版本 {2}"
     },
     "agent": {
-        "about": "Boréale 代理程式在背景維持主機與您的 broker（Home Assistant）的連線，供所有 Boréale 自製軟體共用。{0} 內附一份副本，可以安裝、更新、啟動和停止它。",
+        "about": "Boréale 代理程式在背景維持主機與你的 broker（Home Assistant）的連線，供所有 Boréale 自製軟體共用。{0} 內附一份副本，可以安裝、更新、啟動和停止它。",
         "at_boot": "隨主機啟動",
         "bundled_version": "{0} 內附版本 {2}（{3}）",
         "busy": "正在對代理程式進行另一項變更",
@@ -394,7 +394,7 @@
         "off": "關"
     },
     "fw_gate": {
-        "status_latest": "目前尚無支援此韌體的{0}版本：您使用的已是最新版本（{2}）。",
+        "status_latest": "目前尚無支援此韌體的{0}版本：你使用的已是最新版本（{2}）。",
         "status_no_support": "{0} {2}已推出，但尚未支援韌體{3}。",
         "status_supports": "{0} {2}支援韌體{3}：請更新，以便安全使用所有功能。",
         "status_unknown": "無法尋找新版本（{2}）。"
@@ -412,7 +412,7 @@
         "signed_out": "已登出 GitHub。"
     },
     "link": {
-        "about": "與您的 broker（Home Assistant）的連線，由所有 Boréale 自製軟體共用：{0} 和其他軟體讀取同一個檔案 {2}。",
+        "about": "與你的 broker（Home Assistant）的連線，由所有 Boréale 自製軟體共用：{0} 和其他軟體讀取同一個檔案 {2}。",
         "anonymous": "匿名",
         "console_default": "主機本身的名稱",
         "console_name": "主機名稱",

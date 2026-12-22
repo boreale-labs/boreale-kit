@@ -574,7 +574,7 @@
         "save_err": "Une modification n'a pas pu être enregistrée sur la carte SD ; elle le sera à la suivante"
     },
     "tools": {
-        "restart_needed": "Redémarre la console : l'Atmosphère de la carte SD n'est pas celui qui tourne.",
+        "restart_needed": "Redémarrez la console : l'Atmosphère de la carte SD n'est pas celui qui tourne.",
         "section_update": "Mises à jour",
         "sphaira_entry": "Entrée dans le menu GitHub de sphaira",
         "storage_emummc": "Copie sur la carte SD (emuMMC)",

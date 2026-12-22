@@ -15,16 +15,16 @@
         "release_candidate": "RC #{2}",
         "reminder_never": "不再显示",
         "reminder_off": "每月提醒已关闭。可在“偏好设置 › 通知”重新开启。",
-        "reminder_title": "{0} 对您有帮助吗？",
+        "reminder_title": "{0} 对你有帮助吗？",
         "section_changelog": "{2} 更新内容",
         "section_help": "帮助",
         "section_support": "支持 {0}",
-        "support_body": "{0} 免费、开源且无广告。如果它对您有帮助，可以支持它的开发：用手机扫描二维码。",
-        "support_note": "{0} 免费、开源且无广告。如果它对您的家庭有帮助，可以支持它的开发：用手机扫描二维码（选中可放大）。",
+        "support_body": "{0} 免费、开源且无广告。如果它对你有帮助，可以支持它的开发：用手机扫描二维码。",
+        "support_note": "{0} 免费、开源且无广告。如果它对你的家庭有帮助，可以支持它的开发：用手机扫描二维码（选中可放大）。",
         "version": "版本 {2}"
     },
     "agent": {
-        "about": "Boréale 代理在后台保持主机与您的 broker（Home Assistant）的连接，供所有 Boréale 自制软件共用。{0} 自带一份副本，可以安装、更新、启动和停止它。",
+        "about": "Boréale 代理在后台保持主机与你的 broker（Home Assistant）的连接，供所有 Boréale 自制软件共用。{0} 自带一份副本，可以安装、更新、启动和停止它。",
         "at_boot": "随主机启动",
         "bundled_version": "{0} 自带版本 {2}（{3}）",
         "busy": "正在对代理进行另一项更改",
@@ -412,7 +412,7 @@
         "signed_out": "已退出 GitHub 登录。"
     },
     "link": {
-        "about": "与您的 broker（Home Assistant）的连接，由所有 Boréale 自制软件共用：{0} 和其他软件读取同一个文件 {2}。",
+        "about": "与你的 broker（Home Assistant）的连接，由所有 Boréale 自制软件共用：{0} 和其他软件读取同一个文件 {2}。",
         "anonymous": "匿名",
         "console_default": "主机自身的名称",
         "console_name": "主机名称",

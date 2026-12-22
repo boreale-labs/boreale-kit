@@ -850,5 +850,11 @@
             "3": "PDF"
         },
         "title": "Exportformat"
+    },
+    "pin": {
+        "title": "Geheimzahl erforderlich",
+        "to_open": "Zum Öffnen von {0}",
+        "to_change": "Zum Ändern einer Einstellung",
+        "to_reveal": "Zum Anzeigen der Geheimzahl"
     }
 }

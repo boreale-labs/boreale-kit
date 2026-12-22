@@ -850,5 +850,11 @@
             "3": "PDF"
         },
         "title": "Exportformaat"
+    },
+    "pin": {
+        "title": "Pincode vereist",
+        "to_open": "Om {0} te openen",
+        "to_change": "Om een instelling te wijzigen",
+        "to_reveal": "Om de pincode te tonen"
     }
 }

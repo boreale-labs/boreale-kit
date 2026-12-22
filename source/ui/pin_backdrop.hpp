@@ -12,7 +12,7 @@
 // UI thread and not while drawing: the call blocks that thread, so nothing
 // drawn later would be seen. One frame, presented at once, no screen pushed;
 // the next frame of the main loop is the app's own again. Call it only when
-// the PIN screen will open, else the backdrop flashes.
+// the PIN screen will open, else the backdrop flashes. Before the window exists, it does nothing.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 

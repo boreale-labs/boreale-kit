@@ -190,6 +190,20 @@ class Visual(ToolCase):
         self.assertIn("no font", out)
         self.assertTrue(os.path.exists(self.path("d.png")))
 
+    def test_diff_not_compared(self):
+        # A comparison that could not be made is an error, never "0 changed".
+        self.keep()
+        shutil.copytree(self.path(".visual-refs"), self.path("before"))
+        os.makedirs(self.path("empty"))
+        rc, out = self.run_tool("visual_refs.py", "diff", "before", ".visual-refs", PATH=self.path("empty"))
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("ImageMagick is needed", out)
+        self.write("before/smoke/home.png", b"not an image")
+        rc, out = self.run_tool("visual_refs.py", "diff", "before", ".visual-refs", "--json", "d.json")
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("smoke: not compared: home", out)
+        self.assertFalse(os.path.exists(self.path("d.json")))
+
 
 class Perf(ToolCase):
     """perf_frames.sh with stand-ins for the display's programs: the app

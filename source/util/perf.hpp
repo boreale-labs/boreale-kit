@@ -72,14 +72,18 @@ FrameScopes take_frame();
 // <APP_ENV>_SIM_FREEZE_WATCH set, for the smoke scenarios; a thread of its own started here and
 // stopped by stop_watch): the thread that calls start_watch is the UI's; its
 // timers publish their stack, the main loop beats once a frame, and a beat
-// missing for freeze_ms makes the watch name what the UI was in (the stack of
-// timers, or none) in the journal and to the hook (the app writes it to the
-// SD card), once per freeze, while it lasts: a hang no timer ever ends.
+// missing for freeze_ms is a freeze. Once it is over, the watch tells how long
+// it lasted and what the UI was in when it was first seen (the stack of timers,
+// or none), in the journal and to the hook (the app writes it to the SD card).
+// A freeze still going on after STUCK_MS is told then too, once: it may never
+// end, and the app be closed before its length is known.
 // The loop sleeps `poll_ms` between looks and reads only atomics.
 // The console asleep is no freeze: every thread stops, the clock goes on. The
 // watch knows it by its own look coming late, and counts again from the wake,
-// so a screen that hangs right after it is still told. Nor is the time in the
-// background, counted again from the return.
+// so a screen that hangs right after it is still told. Nor is the time without
+// the screen: the HOME menu, or a system applet the app opened (the PIN screen,
+// the keyboard), whose call holds the UI thread until it closes. Either one in
+// the middle of a freeze already seen is taken off its length.
 using FreezeHook = void (*)(const std::string& line);
 // What the watch asks of the console, both on its own thread (perf stays plain C++).
 struct WatchHost
@@ -89,10 +93,14 @@ struct WatchHost
     // the same core holds the watch back too, and only a look
     // LATE_UNSURE_MS late is taken for a sleep.
     bool (*run_ahead)() = nullptr;
-    // The app has the screen; asked at every look. Without it, always.
+    // The app has the screen; asked at each look when no frame came since the
+    // one before. The UI thread is then likely held in a call, so this must be
+    // the console's answer now, not one that thread keeps up to date. Without
+    // it, always.
     bool (*in_focus)() = nullptr;
 };
 constexpr int LATE_UNSURE_MS = 5000;
+constexpr int STUCK_MS       = 2000;
 void start_watch(FreezeHook hook, int freeze_ms = 250, int poll_ms = 50, WatchHost host = {});
 // The loading scene (the app sets it while the loading screen shows): its
 // freezes are still told, but not counted in the report.
@@ -103,7 +111,7 @@ int freeze_count();
 // One line a script reads: "freezes: <n> longest_ms: <ms> limit_ms: <ms>"
 // (the loading scene apart). The desktop smoke tests fail when n is not 0.
 std::string freeze_summary();
-void stop_watch();
+void stop_watch();   // from the UI thread
 void beat();   // once a frame, from the UI thread
 
 // The report's section: one line per kind of work, in the order first seen,

@@ -158,6 +158,9 @@ shared_look_CFLAGS := -std=gnu11 -Ilibrary/boreale-link/source
 boreale_apps_logic_SRC   := source/action/boreale_apps_logic.cpp source/action/shared_bell_logic.cpp source/util/date.cpp source/util/update.cpp tests/boreale_apps_logic/test.cpp
 boreale_apps_logic_CSRC  := library/boreale-link/source/bl_kv.c library/boreale-link/source/bl_json.c library/boreale-link/source/bl_jread.c library/boreale-link/source/bl_app.c library/boreale-link/source/bl_notices.c library/boreale-link/source/bl_updates.c $(CALENDAR_C)
 boreale_apps_logic_CFLAGS := -std=gnu11 -Ilibrary/boreale-link/source -Isource/core
+updates_for_all_SRC   := source/action/updates_for_all.cpp source/action/boreale_apps_logic.cpp source/action/shared_bell_logic.cpp source/util/paths.cpp source/util/date.cpp source/util/update.cpp tests/updates_for_all/test.cpp
+updates_for_all_CSRC  := $(boreale_apps_logic_CSRC)
+updates_for_all_CFLAGS := $(boreale_apps_logic_CFLAGS)
 
 # ---------------------------------------------------------------- the runner
 TESTS := $(sort $(patsubst %_SRC,%,$(filter %_SRC,$(.VARIABLES))))

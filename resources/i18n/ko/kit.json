@@ -874,5 +874,11 @@
             "3": "PDF"
         },
         "title": "내보내기 형식"
+    },
+    "pin": {
+        "title": "PIN이 필요합니다",
+        "to_open": "{0} 열기",
+        "to_change": "설정 변경하기",
+        "to_reveal": "PIN 표시하기"
     }
 }

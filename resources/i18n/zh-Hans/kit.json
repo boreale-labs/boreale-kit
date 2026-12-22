@@ -874,5 +874,11 @@
             "3": "PDF"
         },
         "title": "导出格式"
+    },
+    "pin": {
+        "title": "需要PIN",
+        "to_open": "用于打开{0}",
+        "to_change": "用于更改设置",
+        "to_reveal": "用于显示PIN"
     }
 }

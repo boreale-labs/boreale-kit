@@ -83,9 +83,9 @@ bool github_url(const std::string& url)
 
 namespace
 {
-// A release's <app>.nro, with its notes. False when it has none (or a
+// A release's file of the component (<app>.nro), with its notes. False when it has none (or a
 // malformed one), or is a draft; a pre-release only when `prerelease_ok`.
-bool release_build(const json& r, bool prerelease_ok, Build* out)
+bool release_build(const json& r, bool prerelease_ok, const component::Component& c, Build* out)
 {
     if (!r.is_object() || r.value("draft", true)) return false;
     const bool prerelease = r.value("prerelease", true);
@@ -93,11 +93,18 @@ bool release_build(const json& r, bool prerelease_ok, Build* out)
     const json* assets = json_util::array_at(r, "assets");
     if (!assets) return false;
     const std::string tag = json_util::string_at(r, "tag_name");
+    std::string manifest_url;
+    if (!c.manifest.empty()) {
+        for (const auto& a : *assets)
+            if (a.is_object() && json_util::string_at(a, "name") == c.manifest) manifest_url = json_util::string_at(a, "browser_download_url");
+        if (!https(manifest_url)) return false;
+    }
     for (const auto& a : *assets) {
-        if (!a.is_object() || json_util::string_at(a, "name") != APP_ID ".nro") continue;
+        if (!a.is_object() || json_util::string_at(a, "name") != c.file) continue;
         Build b;
         b.kind = Kind::Release;
         b.prerelease = prerelease;
+        b.manifest_url = manifest_url;
         b.version = tag.size() > 1 && tag[0] == 'v' ? tag.substr(1) : tag;
         if (!safe_text::is_version(b.version)) return false;
         b.page = page_url(json_util::string_at(r, "html_url"));
@@ -115,45 +122,39 @@ bool release_build(const json& r, bool prerelease_ok, Build* out)
 }
 }   // namespace
 
-bool parse_release(const std::string& text, Build* out)
+bool parse_release(const std::string& text, Build* out, const component::Component& c)
 {
-    return json_util::parse_with(text, [out](const json& r) { return release_build(r, false, out); });
+    return json_util::parse_with(text, [out, &c](const json& r) { return release_build(r, false, c, out); });
 }
 
-bool parse_releases(const std::string& text, std::vector<Build>* out, size_t keep)
+bool parse_releases(const std::string& text, std::vector<Build>* out, size_t keep, const component::Component& c)
 {
-    return json_util::parse_with(text, [out, keep](const json& j) {
+    return json_util::parse_with(text, [out, keep, &c](const json& j) {
         if (!j.is_array()) return false;
         std::set<std::string> seen;
         for (const auto& r : j) {
             if (out->size() >= keep) break;
             Build b;
-            if (!release_build(r, true, &b) || !seen.insert(b.version).second) continue;
+            if (!release_build(r, true, c, &b) || !seen.insert(b.version).second) continue;
             out->push_back(b);
         }
         return true;
     });
 }
 
-bool is_build_artifact(const std::string& name)
+bool is_build_artifact(const std::string& name, const component::Component& c)
 {
-    // A shim: the runs before 1.0.0 (2026-10-12) named it so, and their
-    // artifacts expire 90 days later (GitHub's default; the -nro upload sets
-    // no retention-days). This line can go in the first release after
-    // 2027-01-10, its test with it.
-    if (name == APP_ID "_release") return true;
-    const std::string head = APP_ID "-", tail = "-nro";
-    return name.size() > head.size() + tail.size() && text::starts_with(name, head) && text::ends_with(name, tail);
+    return component::is_artifact(name, c);
 }
 
-bool parse_artifacts(const std::string& text, std::vector<Artifact>* out, size_t* listed)
+bool parse_artifacts(const std::string& text, std::vector<Artifact>* out, size_t* listed, const component::Component& c)
 {
-    return json_util::parse_with(text, [out, listed](const json& j) {
+    return json_util::parse_with(text, [out, listed, &c](const json& j) {
         const json* artifacts = json_util::array_at(j, "artifacts");
         if (!artifacts) return false;
         if (listed) *listed = artifacts->size();
         for (const auto& a : *artifacts) {
-            if (!a.is_object() || !is_build_artifact(json_util::string_at(a, "name")) || a.value("expired", true)) continue;
+            if (!a.is_object() || !is_build_artifact(json_util::string_at(a, "name"), c) || a.value("expired", true)) continue;
             const json* workflow_run = json_util::object_at(a, "workflow_run");
             if (!workflow_run) continue;
             const auto& run = *workflow_run;
@@ -503,13 +504,16 @@ const char* kind_name(Kind k)
 std::string encode_cache(const Cache& cache)
 {
     json list = json::array();
-    for (const Build& b : cache.builds)
+    for (const Build& b : cache.builds) {
         list.push_back({ { "kind", kind_name(b.kind) }, { "artifact", b.artifact }, { "version", b.version },
                          { "prerelease", b.prerelease },
                          { "pr", b.pr }, { "title", b.title }, { "commit", b.commit }, { "date", b.date },
                          { "url", b.url }, { "size", b.size }, { "sha256", b.sha256 }, { "notes", b.notes },
                          { "branch", b.branch }, { "expires", b.expires }, { "run", b.run }, { "ci", ci_name(b.ci) },
                          { "page", b.page } });
+        // Only a component's: the app's list stays what it was.
+        if (!b.manifest_url.empty()) list.back()["manifest_url"] = b.manifest_url;
+    }
     const json j = { { "schema", CACHE_SCHEMA }, { "fetched_at", cache.fetched_at }, { "needs_login", cache.needs_login },
                      { "builds", list } };
     return j.dump(1) + "\n";
@@ -549,6 +553,8 @@ bool decode_cache(const std::string& text, Cache* out)
             b.notes = cut_notes(json_util::string_at(x, "notes"));
             b.branch = line_text(json_util::string_at(x, "branch"));
             b.page = page_url(json_util::string_at(x, "page"));
+            b.manifest_url = json_util::string_at(x, "manifest_url");
+            if (!b.manifest_url.empty() && !github_url(b.manifest_url)) continue;
             b.expires = iso_time(json_util::string_at(x, "expires"));
             b.run = json_util::integer_or(x, "run");
             b.ci = ci_named(json_util::string_at(x, "ci"));
@@ -588,6 +594,9 @@ bool is_nro(const std::string& head)
 }
 
 const char* const NO_DIGEST = "GitHub gives no SHA-256 for this file: not installed";
+const char* const OTHER_CONTRACT = "this build needs another version of " APP_NAME;
+const char* const NOT_BUILT = "this component was not built there, or its artifacts expired";
+const char* const RELEASES_ONLY = "only the releases of this component can be installed";
 
 Done verify_file(const std::string& path, uint64_t size, const std::string& sha256)
 {
@@ -618,6 +627,39 @@ Done verify_nro(const std::string& path)
     if (f) std::fclose(f);
     if (!is_nro(std::string(head, n))) return std::unexpected("not an NRO file");
     return {};
+}
+
+Done verify_format(const std::string& path, component::Format format)
+{
+    if (format == component::Format::Nro) return verify_nro(path);
+    FILE* f = std::fopen(path.c_str(), "rb");
+    char head[4] = {};
+    const size_t n = f ? std::fread(head, 1, sizeof(head), f) : 0;
+    if (f) std::fclose(f);
+    if (std::string(head, n) != "PFS0") return std::unexpected("not an NSP file");
+    return {};
+}
+
+Done verify_manifest(const component::Component& c, const component::Manifest& m, const Build& b)
+{
+    if (b.kind == Kind::Release) {
+        if (m.version != b.version) return std::unexpected(c.manifest + " is about " + m.version + ", not " + b.version);
+        // GitHub's own digest and the manifest's are of the same file.
+        if (m.sha256 != b.sha256 || (m.size && m.size != b.size)) return std::unexpected(c.manifest + " is about another file");
+    } else if (b.commit.empty() || !text::starts_with(m.commit, b.commit)) {
+        return std::unexpected(c.manifest + " is about another commit");
+    }
+    if (!component::compatible(c, m)) return std::unexpected(OTHER_CONTRACT);
+    return {};
+}
+
+bool from_repository(const Build& b, const component::Component& c)
+{
+    if (c.repo.empty()) return true;
+    const std::string repo = text::lower_ascii(c.repo), url = text::lower_ascii(b.url);
+    if (b.kind != Kind::Release) return b.artifact && text::starts_with(url, "https://api.github.com/repos/" + repo + "/actions/artifacts/");
+    const std::string releases = "https://github.com/" + repo + "/releases/download/";
+    return !b.artifact && text::starts_with(url, releases) && text::starts_with(text::lower_ascii(b.manifest_url), releases);
 }
 
 Done replace(const std::string& target, const std::string& fresh, const std::string& keep_as)

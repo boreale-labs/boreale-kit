@@ -4,7 +4,7 @@
 // offers, a first install (boot2.flag, toolbox.json, version.txt), an update
 // keeping the previous module until confirmed or put back, whose version a
 // module has (`source=`) and which channel it follows (`channel=`), the version
-// kept after an update, what an app from before those lines leaves, the boot
+// kept after an update, the build left for another, what an app from before those lines leaves, the boot
 // switch, removing a module with everything in its folder, and the update's plan.
 #include "check.h"
 #include <cstdio>
@@ -317,6 +317,42 @@ static void test_previous_kept()
     CHECK(!is_dir(d) && !previous(sd, AGENT).present);
 }
 
+// The build left for the one in place: gone back from on purpose, or one that did
+// not start. It is not proposed again unasked; a screen still offers it.
+static void test_left_build()
+{
+    const Bundle v1 = agent_copy("v1", "0.4.0", RELEASE), v2 = agent_copy("v2", "0.5.0", RELEASE), v3 = agent_copy("v3", "0.6.0", RELEASE);
+    const std::string sd = card_with(v1);
+    CHECK(unasked(state(sd, AGENT), v2) && !unasked(state(sd, AGENT), v1) && unasked(State{}, v1));
+
+    CHECK(install(sd, AGENT, v2, false));
+    CHECK(state(sd, AGENT).left.empty());
+    CHECK(install(sd, AGENT, previous(sd, AGENT), false));
+    State s = state(sd, AGENT);
+    CHECK(s.version == "0.4.0" && s.commit == v1.commit && s.left == v2.sha256);
+    CHECK(offer(s, v2) == Offer::Update && !unasked(s, v2));
+    CHECK(unasked(s, v3));   // the version after it
+
+    // The other way round, then a version picked: nothing is left any more.
+    CHECK(install(sd, AGENT, previous(sd, AGENT), false));
+    CHECK(state(sd, AGENT).left == v1.sha256 && state(sd, AGENT).version == "0.5.0");
+    CHECK(install(sd, AGENT, v3, true));
+    CHECK(state(sd, AGENT).left.empty());
+
+    // It did not answer: put back, and noted with what the one back is.
+    CHECK(rollback(sd, AGENT));
+    s = state(sd, AGENT);
+    CHECK(s.version == "0.5.0" && s.source == AGENT_SOURCE && s.channel == "release" && s.left == v3.sha256);
+    CHECK(offer(s, v3) == Offer::Update && !unasked(s, v3));
+
+    // Over a module nothing is known of: still unknown, the failure noted.
+    const std::string hand = fresh("sd");
+    put(dir(hand, AGENT) + "/exefs.nsp", "by hand");
+    CHECK(install(hand, AGENT, v1, true) && rollback(hand, AGENT));
+    s = state(hand, AGENT);
+    CHECK(s.version.empty() && s.source.empty() && s.left == v1.sha256 && !unasked(s, v1) && unasked(s, v2));
+}
+
 // An app from before the new lines updates a card where this kit kept a version:
 // it writes its own exefs.nsp and version.txt and knows nothing of the rest.
 static void test_older_app_on_the_same_card()
@@ -389,6 +425,7 @@ int main()
     test_source_and_channel();
     test_offer_by_version();
     test_previous_kept();
+    test_left_build();
     test_older_app_on_the_same_card();
     test_update_plan();
 

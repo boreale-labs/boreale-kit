@@ -18,6 +18,12 @@
 // into memory, so it can be overwritten once romfs:/ lets go of it
 // (platform_romfs_release, dev_build_flow.cpp); then hbloader starts it.
 //
+// All of it is about the app by default; given another component's sheet
+// (util/component.hpp: the agent, the probe, an app's recovery module), it lists
+// and downloads that one's builds the same way, from its own repository. Such a
+// build comes with a manifest, checked as well: the component, the console, the
+// commit, the size, the SHA-256 of the file itself and the contract with the app.
+//
 // Everything but fetch() and download() is plain C++ for the host tests
 // (tests/dev_builds); those two are in dev_builds_net.cpp.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
@@ -30,6 +36,8 @@
 #include <expected>
 #include <string>
 #include <vector>
+
+#include "util/component.hpp"
 
 namespace dev_builds
 {
@@ -68,6 +76,7 @@ struct Build
     std::string notes;     // Release: its notes; PullRequest: its description (Markdown, at most MAX_NOTES bytes)
     std::string expires;   // artifact: when GitHub deletes it ("2027-01-07T12:03:00Z")
     std::string page;      // Release / PullRequest: its page on GitHub ("https://github.com/…"; else empty)
+    std::string manifest_url;   // Release: its manifest's download, for a component that has one
     int64_t     run = 0;   // artifact: the workflow run that made it
     Ci          ci = Ci::Unknown;   // artifact: how that run ended
 };
@@ -112,19 +121,24 @@ struct Run
 // its notes (at most MAX_NOTES bytes, cut on a line). False for anything
 // else (a pre-release, no such asset, a tag that is not a version, malformed).
 constexpr size_t MAX_NOTES = 16 * 1024;
-bool parse_release(const std::string& json, Build* out);
+bool parse_release(const std::string& json, Build* out, const component::Component& c = component::app());
 // The releases (GET /repos/…/releases), newest first as listed: each one with
 // an <app>.nro, pre-releases included (Build::prerelease), drafts left
 // out, at most `keep`, one per version. False when the answer is not a list.
+// For a component with a manifest, a release without it is left out too (it
+// could not be checked).
 constexpr size_t MAX_RELEASES = 20;
-bool parse_releases(const std::string& json, std::vector<Build>* out, size_t keep = MAX_RELEASES);
+bool parse_releases(const std::string& json, std::vector<Build>* out, size_t keep = MAX_RELEASES,
+                    const component::Component& c = component::app());
 // The artifact holding <app>.nro: "<app>-<version>-<ref>-<commit>-nro",
-// or "<app>_release", the name the runs before that scheme gave it.
-bool is_build_artifact(const std::string& name);
+// or "<app>_release", the name the runs before that scheme gave it (another
+// component: component::is_artifact).
+bool is_build_artifact(const std::string& name, const component::Component& c = component::app());
 // The build artifacts (is_build_artifact) that have not expired, newest first
 // as listed. *listed (when given) is how many artifacts the page held, of
 // any name: a short page is the last one.
-bool parse_artifacts(const std::string& json, std::vector<Artifact>* out, size_t* listed = nullptr);
+bool parse_artifacts(const std::string& json, std::vector<Artifact>* out, size_t* listed = nullptr,
+                     const component::Component& c = component::app());
 bool parse_pulls(const std::string& json, std::vector<Pull>* out);
 // One pull request (GET /repos/…/pulls/<n>).
 bool parse_pull(const std::string& json, Pull* out);
@@ -237,6 +251,20 @@ using Done = std::expected<void, std::string>;
 [[nodiscard]] Done verify_file(const std::string& path, uint64_t size, const std::string& sha256);
 // Checks that `path` is an NRO.
 [[nodiscard]] Done verify_nro(const std::string& path);
+// Checks that `path` is what the component's file must be (an NRO, or an exefs).
+[[nodiscard]] Done verify_format(const std::string& path, component::Format format);
+
+// The other refusals a screen words itself, as markers like NO_DIGEST:
+extern const char* const OTHER_CONTRACT;   // a build that does not speak this app's contract
+extern const char* const NOT_BUILT;        // find(): the component was not built there, or its artifacts expired
+extern const char* const RELEASES_ONLY;    // a component whose builds of main and pull requests are not open
+
+// Whether the manifest `m` is the one of the build `b`: its commit, or for a
+// release its version and file; then whether it has this app's contract.
+[[nodiscard]] Done verify_manifest(const component::Component& c, const component::Manifest& m, const Build& b);
+// Whether `b` downloads from the component's own repository (not asked of the
+// app's builds, whose kept list may name the repository before a move).
+bool from_repository(const Build& b, const component::Component& c);
 
 // Replaces `target` with `fresh` (both on the same file system), through
 // paths::replace_file: target moves aside to "<target>.old", fresh takes
@@ -286,18 +314,25 @@ using Progress = std::function<void(float done, Step step)>;
 // whether or not the fetch succeeds.
 // On the desktop build <APP_ENV>_SIM_DEV_BUILDS ("offline", or a folder
 // holding releases.json, artifacts.json and pulls.json; latest.json for
-// fetch_release) replaces the network.
-[[nodiscard]] std::expected<std::vector<Build>, std::string> fetch(bool* needs_login, Progress progress = nullptr);
+// fetch_release) replaces the network; another component's files are in its
+// <id> folder there.
+// `without` (when set) receives the open pull requests of this repository that
+// have no build of the component: a run builds only the components it touches
+// (the probe for the Switch 2, only when asked for), so a screen can say it
+// rather than leave them out in silence.
+[[nodiscard]] std::expected<std::vector<Build>, std::string> fetch(bool* needs_login, Progress progress = nullptr,
+                                                                   const component::Component& c = component::app(),
+                                                                   std::vector<Pull>* without = nullptr);
 
 // Find a build: the newest build of pull request `q.pr` (open or closed), or
 // of commit `q.commit`, from a branch of this repository (a fork's is
 // refused). Needs the token. Blocking (network); simulated like fetch() with
 // pull_<n>.json, commit.json, runs.json and run_artifacts.json.
-[[nodiscard]] std::expected<Build, std::string> find(const Query& q);
+[[nodiscard]] std::expected<Build, std::string> find(const Query& q, const component::Component& c = component::app());
 
 // The latest release alone (no account needed): what Update in place
 // installs. Blocking (network); simulated like fetch().
-[[nodiscard]] std::expected<Build, std::string> fetch_release();
+[[nodiscard]] std::expected<Build, std::string> fetch_release(const component::Component& c = component::app());
 
 // Downloads `b` to `path` (<app>.nro itself, out of the zip for an
 // artifact) and verifies it. Blocking. On the desktop build, with
@@ -306,8 +341,12 @@ using Progress = std::function<void(float done, Step step)>;
 // calling thread.
 // `cancel` (when given), set by another thread, stops it within a second
 // (the error "cancelled").
+// A component's manifest is read before the file of a release, and out of the
+// zip of an artifact; `manifest` (when given) receives it. A build it does not
+// describe, or with another contract, leaves nothing behind.
 [[nodiscard]] Done download(const Build& b, const std::string& path,
                             std::function<void(uint64_t done, uint64_t total)> progress = nullptr,
-                            const std::atomic<bool>* cancel = nullptr);
+                            const std::atomic<bool>* cancel = nullptr, const component::Component& c = component::app(),
+                            component::Manifest* manifest = nullptr);
 
 }   // namespace dev_builds

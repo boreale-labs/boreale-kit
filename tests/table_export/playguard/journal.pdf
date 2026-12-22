@@ -1,0 +1,65 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [ 7 0 R ] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Title <FEFF0050006C0061007900470075006100720064002020140020004A006F00750072006E0061006C> /Producer (PlayGuard) >>
+endobj
+6 0 obj
+<< /Length 1033 >>
+stream
+BT /F2 16.00 Tf 36.00 543.00 Td (PlayGuard \227 Journal) Tj ET
+0.4 g
+BT /F1 9.00 Tf 36.00 527.00 Td (2026-12-22 11:30) Tj ET
+0 g
+BT /F2 8.00 Tf 40.00 487.00 Td (Quand) Tj ET
+BT /F2 8.00 Tf 604.28 497.00 Td (Niveau) Tj ET
+BT /F2 8.00 Tf 604.28 487.00 Td (affich\351) Tj ET
+BT /F2 8.00 Tf 639.16 487.00 Td (Module) Tj ET
+BT /F2 8.00 Tf 675.49 487.00 Td (D\351tails) Tj ET
+0.6 w 36.00 481.00 m 806.00 481.00 l S
+BT /F1 8.50 Tf 40.00 468.00 Td (12:00:05.042) Tj ET
+BT /F1 8.50 Tf 604.28 468.00 Td (debug) Tj ET
+BT /F1 8.50 Tf 639.16 468.00 Td (net) Tj ET
+BT /F1 8.50 Tf 675.49 468.00 Td (took 12 ms) Tj ET
+0.94 g 36.00 451.50 770.00 13.00 re f 0 g
+BT /F1 8.50 Tf 40.00 455.00 Td (12:00:06.000) Tj ET
+BT /F1 8.50 Tf 604.28 455.00 Td (error) Tj ET
+BT /F1 8.50 Tf 639.16 455.00 Td (sync) Tj ET
+BT /F1 8.50 Tf 675.49 455.00 Td (refused by <broker>, "retry" in 5 s) Tj ET
+BT /F1 8.50 Tf 604.28 442.00 Td (info) Tj ET
+BT /F1 8.50 Tf 675.49 442.00 Td (a line with no time and a tab) Tj ET
+0.4 g
+BT /F1 8.00 Tf 790.43 18.00 Td (1 / 1) Tj ET
+0 g
+
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000123 00000 n 
+0000000220 00000 n 
+0000000322 00000 n 
+0000000455 00000 n 
+0000001540 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R /Info 5 0 R >>
+startxref
+1676
+%%EOF

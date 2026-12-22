@@ -20,6 +20,9 @@ std::string reports_dir();
 std::string crashes_dir();
 std::string sessions_dir();
 std::string uploads_dir();
+// The tables the user exports (util/table_export): theirs to keep, no cleanup
+// ever empties it.
+std::string exports_dir();
 std::string config_file();
 // The user's theme files (*.theme) and theme folders (<id>/theme.theme with
 // its pictures), listed by the palette picker (Aurore's Theme::listThemes):

@@ -27,6 +27,7 @@ std::string data_dir()
 }
 
 std::string logs_dir()     { return data_dir() + "/logs"; }
+std::string exports_dir()  { return data_dir() + "/exports"; }
 std::string reports_dir()  { return logs_dir() + "/reports"; }
 std::string crashes_dir()  { return logs_dir() + "/crashes"; }
 std::string sessions_dir() { return logs_dir() + "/sessions"; }

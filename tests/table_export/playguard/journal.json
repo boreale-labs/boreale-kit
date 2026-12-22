@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "title": "PlayGuard — Journal",
+  "subtitle": "2026-12-22 11:30",
+  "rows": [
+    {
+      "when": "12:00:05.042",
+      "level": "debug",
+      "module": "net",
+      "text": "took 12 ms"
+    },
+    {
+      "when": "12:00:06.000",
+      "level": "error",
+      "module": "sync",
+      "text": "refused by <broker>, \"retry\" in 5 s"
+    },
+    {
+      "when": "",
+      "level": "info",
+      "module": "",
+      "text": "a line with no time\tand a tab"
+    }
+  ]
+}

@@ -84,6 +84,9 @@ struct Settings
     // region (util/ntp_servers). custom_servers: the ones the user saved.
     std::string ntp_server;
     std::vector<std::string> custom_servers;
+    // The format an export was last written in (action/export_flow), selected
+    // the next time: a table_export::Format (0 CSV, 1 JSON, 2 XLSX, 3 PDF).
+    int         export_format = 0;
     std::string dev_builds_order = "newest";   // Install another build's pull requests: "newest" or "number"
     // The monthly "Support the app" reminder (off stays off, updates
     // included) and "What's new" once after each update (util/support.hpp).

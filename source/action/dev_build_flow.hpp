@@ -54,6 +54,7 @@ struct Target
         std::string       title;   // the page's headline
         std::vector<Fact> facts;
         std::string       text;    // what would happen, and what to do first
+        bool              app_first = true;   // the button updates the app; false: there is nothing to update it for
     };
     std::function<Refusal(const dev_builds::Build&, const component::Manifest&)> refusal;
 };

@@ -43,8 +43,15 @@ struct Hooks
     // Info (the agent's protocol is the one this build speaks). Unset: the kit's.
     std::function<void(std::function<void()> then)>  leave;
     std::function<sysmodule_flow::Answer(std::string& why)> answers;
+    // For an app with a session of its own with the agent (pg:agent): the protocol
+    // it speaks there (AGENT_PROTOCOL). A release with another is not for it. 0: none.
+    int ipc = 0;
 };
+// Filled before component_flow::set(), which reads `ipc`.
 Hooks& hooks();
+
+// The agent's sheet, with every protocol this app speaks.
+component::Component sheet();
 
 // The agent as the screens know it (program id AGENT_TID, resident, "Boreale Link").
 const sysmodule::Module& module();

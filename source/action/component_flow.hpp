@@ -115,6 +115,12 @@ void at_start();
 std::string summary(const Entry& e, const char** color = nullptr);
 // How many have something to say (component_logic::View::attention).
 int attention();
+// Why the release `version` cannot be used and what to do first, in a sentence
+// or two; "" when it can.
+std::string why_held(const Entry& e, const std::string& version, const compat::Answer& why);
+// The same in a few words, for a line of its own ("Needs PlayGuard 1.6.0"), and
+// what is said of one that can be used; the colour's theme key.
+std::string answer_text(const compat::Answer& a, const char** color = nullptr);
 // Why `m` cannot be used: the contract it has, the app's, its checksum.
 std::vector<dev_build_flow::Target::Refusal::Fact> contract_facts(const Entry& e, const component::Manifest& m);
 // Its installed version in a few words ("0.5.0", "main 9c20e4d", "unknown version").

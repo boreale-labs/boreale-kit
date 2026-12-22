@@ -570,6 +570,57 @@ static void test_latest_release()
     }
 }
 
+// The latest release is not for this app: the newest that is, once its own manifest agrees.
+static void test_usable()
+{
+    using agent_release::Verdict;
+    const Component   c = component::agent(1, 3);
+    const std::string latest = agent_release::manifest_url(c), older = agent_release::manifest_url(c, "0.5.0");
+    CHECK(older == "https://github.com/boreale-labs/boreale-link/releases/download/v0.5.0/boreale-link.json");
+    const auto manifest = [](const char* version, int relay, int ipc) {
+        return std::string(R"({"schema": 1, "name": "boreale-link", "version": ")") + version + R"(", "protocol": )" + std::to_string(relay) +
+               R"(, "protocols": {"relay": )" + std::to_string(relay) + R"(, "ipc": )" + std::to_string(ipc) + R"(}, "sha256": ")" + sha(version) + "\"}";
+    };
+    const std::string doc = R"({"schema": 1, "agents": [
+        {"version": "0.6.0", "protocols": {"relay": 1, "ipc": 4}, "apps": {"kittest": "1.6.0"}},
+        {"version": "0.5.0", "protocols": {"relay": 1, "ipc": 3}, "apps": {"kittest": "1.4.0"}}]})";
+    const auto check = [&c]() { return agent_release::check(c, {}, {}, "1.5.0"); };
+
+    reset();
+    s_web[latest] = manifest("0.6.0", 1, 4);
+    s_web[c.compat] = doc;
+    s_web[older] = manifest("0.5.0", 1, 3);
+    agent_release::Check r = check();
+    CHECK(r.verdict == Verdict::Incompatible && r.release.version == "0.6.0" && r.release.ipc == 4 && r.compat.read);
+    CHECK(r.has_usable && r.usable.version == "0.5.0" && r.usable.sha256 == sha("0.5.0"));
+    // Its manifest has the last word, and must be there.
+    s_web[older] = manifest("0.5.0", 1, 4);
+    CHECK(!check().has_usable);
+    s_web[older] = manifest("0.4.0", 1, 3);
+    CHECK(!check().has_usable);
+    s_web.erase(older);
+    CHECK(!check().has_usable && check().verdict == Verdict::Incompatible);
+    // The document gone, damaged or from later: the answer on the latest stands, nothing else is claimed.
+    for (const char* text : { "", "<html>", R"({"schema": 2, "agents": []})" }) {
+        s_web[older] = manifest("0.5.0", 1, 3);
+        s_web[c.compat] = text;
+        r = check();
+        CHECK(r.verdict == Verdict::Incompatible && !r.compat.read && !r.has_usable && r.error.empty());
+    }
+    s_web.erase(c.compat);
+    CHECK(check().verdict == Verdict::Incompatible && !check().compat.read);
+    // The latest is for this app: no other manifest is asked for.
+    s_web[c.compat] = doc;
+    s_web[latest] = manifest("0.5.0", 1, 3);
+    s_asked.clear();
+    r = check();
+    CHECK(r.verdict == Verdict::Newer && !r.has_usable && r.compat.read && s_asked.size() == 2);
+    // No answer at all: nothing asked after it.
+    s_web.clear();
+    s_asked.clear();
+    CHECK(check().verdict != Verdict::Incompatible && s_asked.back() == latest);
+}
+
 // The desktop's stand-ins, by component.
 static void test_simulated()
 {
@@ -580,6 +631,16 @@ static void test_simulated()
     CHECK(found.verdict == agent_release::Verdict::Newer && agent_release::download(agent, found.release, DIR).empty());
     const auto also = agent_release::check(probe, {}, {});
     CHECK(also.verdict == agent_release::Verdict::Newer && agent_release::download(probe, also.release, DIR).empty());
+    // Another protocol, then a compat document: its first agent is the latest.
+    setenv("KITTEST_SIM_AGENT_RELEASE", "1.2.0:2", 1);
+    auto held = agent_release::check(agent, {}, {});
+    CHECK(held.verdict == agent_release::Verdict::Incompatible && held.release.protocol == 2 && !held.compat.read);
+    fs::write("sim/compat.json", R"({"schema": 1, "agents": [{"version": "0.6.0", "protocols": {"relay": 2, "ipc": 3}, "apps": {"kittest": null}},
+        {"version": "0.5.0", "protocols": {"relay": 1, "ipc": 3}, "apps": {"kittest": "1.4.0"}}]})");
+    setenv("KITTEST_SIM_AGENT_RELEASE", "sim/compat.json", 1);
+    held = agent_release::check(agent, {}, {});
+    CHECK(held.verdict == agent_release::Verdict::Incompatible && held.release.version == "0.6.0" && held.compat.agents.front().none);
+    CHECK(held.has_usable && held.usable.version == "0.5.0" && agent_release::download(agent, held.usable, DIR).empty());
     setenv("KITTEST_SIM_AGENT_RELEASE", "none", 1);
     CHECK(agent_release::check(agent, {}, {}).verdict == agent_release::Verdict::NoRelease);
     setenv("KITTEST_SIM_AGENT_RELEASE", "offline", 1);
@@ -637,6 +698,7 @@ int main()
     test_mismatches();
     test_list();
     test_latest_release();
+    test_usable();
     test_simulated();
     test_file_on_card();
 

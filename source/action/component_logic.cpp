@@ -1,8 +1,11 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "action/component_logic.hpp"
 
+#include <algorithm>
+
 #include <aurore/cadran/util/text.hpp>
 
+#include "app_id.h"
 #include "util/json_util.hpp"
 
 using nlohmann::json;
@@ -16,6 +19,7 @@ json manifest_json(const component::Component& c, const component::Manifest& m)
 {
     json j = { { "schema", component::MANIFEST_SCHEMA }, { "version", m.version }, { "protocol", m.protocol },
                { "sha256", m.sha256 }, { "kit", m.kit }, { "commit", m.commit } };
+    if (m.ipc) j["protocols"] = { { "relay", m.protocol }, { "ipc", m.ipc } };
     // The size is only said there (component::parse_manifest).
     if (m.size)
         j["files"] = json::array({ { { "platform", c.platform }, { "name", c.file }, { "size", m.size }, { "sha256", m.sha256 } } });
@@ -26,6 +30,27 @@ json manifest_json(const component::Component& c, const component::Manifest& m)
 bool about(const dev_builds::Build& b, const component::Manifest& m)
 {
     return b.kind == dev_builds::Kind::Release && b.version == m.version && b.sha256 == m.sha256;
+}
+
+compat::Answer say(const Facts& f, const component::Manifest& m)
+{
+    return compat::say(f.component, f.known.compat, m.protocol, m.ipc, m.version, f.app_version);
+}
+
+// Whether the numbers of the version on the card are the component's releases'.
+bool from_releases(const Facts& f)
+{
+    return f.installed.installed && f.installed.source == f.component.source && sysmodule::is_release(f.installed.channel);
+}
+
+// decide(), and what was tried on a console.
+agent_release::Check judge(const Facts& f, const component::Manifest& release)
+{
+    agent_release::Check c;
+    c.release = release;
+    c.verdict = agent_release::decide(f.component, f.installed, f.carried, release);
+    if (c.verdict == agent_release::Verdict::Newer && !compat::usable(say(f, release).word)) c.verdict = agent_release::Verdict::Incompatible;
+    return c;
 }
 
 bool is_date(const std::string& s)
@@ -65,6 +90,8 @@ Cache decode(const std::string& text, const std::vector<component::Component>& c
                     k.detailed = true;
                 }
             }
+            if (const json* m = k.read ? json_util::object_at(*one, "compat") : nullptr) compat::parse(m->dump(), APP_ID, &k.compat);
+            if (const json* m = k.read ? json_util::object_at(*one, "usable") : nullptr) k.has_usable = component::parse_manifest(m->dump(), c, &k.usable);
             if (k.read || k.none) cache.found[component::key(c)] = k;
         }
         return true;
@@ -85,7 +112,7 @@ std::string encode(const Cache& cache, const std::vector<component::Component>& 
         if (it == cache.found.end()) continue;
         const Known& k = it->second;
         json one = json_util::object_at(all, component::key(c).c_str()) ? all[component::key(c)] : json::object();
-        for (const char* name : { "none", "manifest", "release" }) one.erase(name);
+        for (const char* name : { "none", "manifest", "release", "compat", "usable" }) one.erase(name);
         if (k.none) one["none"] = true;
         if (k.read) one["manifest"] = manifest_json(c, k.release);
         if (k.read && k.detailed) {
@@ -93,6 +120,8 @@ std::string encode(const Cache& cache, const std::vector<component::Component>& 
             kept.builds = { k.build };
             one["release"] = json::parse(dev_builds::encode_cache(kept), nullptr, false);
         }
+        if (k.read && k.compat.read) one["compat"] = json::parse(compat::encode(k.compat, APP_ID), nullptr, false);
+        if (k.read && k.has_usable) one["usable"] = manifest_json(c, k.usable);
         all[component::key(c)] = one;
     }
     return j.dump(1, ' ', false, json::error_handler_t::replace) + "\n";
@@ -104,15 +133,19 @@ View view(const Facts& f)
     const sysmodule::State& on_card = f.installed;
     const bool released = sysmodule::is_release(on_card.channel);
     agent_release::Check check;
-    if (f.known.read) {
-        check.release = f.known.release;
-        check.verdict = agent_release::decide(f.component, on_card, f.carried, f.known.release);
+    if (f.known.read) check = judge(f, f.known.release);
+    const agent_release::Verdict latest = check.verdict;
+    if (latest == agent_release::Verdict::Incompatible) {
+        v.held = { f.known.release.version, say(f, f.known.release) };
+        // An older one that this app can take is still to be had.
+        if (f.known.has_usable) check = judge(f, f.known.usable);
     }
 
     // The release first; decide() answers UpToDate when the copy carried is as new and is offered.
     if (check.verdict == agent_release::Verdict::Newer) {
         v.from = From::Release;
-        v.version = f.known.release.version;
+        v.release = check.release;
+        v.version = check.release.version;
     } else if (f.carried.present && sysmodule::offer(on_card, f.carried) != sysmodule::Offer::None) {
         v.from = From::Carried;
         v.version = f.carried.version;
@@ -120,6 +153,14 @@ View view(const Facts& f)
     const bool by_itself = on_card.installed && (v.from == From::Release   ? agent_release::unasked(on_card, check)
                                                  : v.from == From::Carried ? sysmodule::unasked(on_card, f.carried)
                                                                            : false);
+
+    // Another app may have put an agent there that this one is behind: that comes
+    // before the latest release. One that this app is ahead of comes last.
+    compat::Answer there;
+    if (installed_answer(f, &there) && !compat::usable(there.word) && (v.held.version.empty() || compat::ahead(there.word))) {
+        v.held = { on_card.version, there };
+        v.held_installed = true;
+    }
 
     if (on_card.installed && f.restart_pending) {
         v.status = Status::Restart;
@@ -135,14 +176,62 @@ View view(const Facts& f)
         v.main = on_card.installed ? Main::Update : Main::Install;
         v.set_aside = on_card.installed && !by_itself;
         v.attention = by_itself;
-    } else if (check.verdict == agent_release::Verdict::Incompatible) {
+    } else if (!v.held.version.empty()) {
         v.status = Status::Incompatible;
-        v.main = Main::UpdateApp;
-        v.version = f.known.release.version;
+        // Only when there is a version of the app to go to.
+        v.main = compat::app_first(v.held.why.word) ? Main::UpdateApp : Main::Check;
+        v.version = v.held.version;
     } else if (on_card.installed) {
-        v.status = check.verdict == agent_release::Verdict::UpToDate ? Status::UpToDate : Status::Installed;
+        v.status = latest == agent_release::Verdict::UpToDate ? Status::UpToDate : Status::Installed;
     }
     return v;
+}
+
+bool installed_answer(const Facts& f, compat::Answer* out)
+{
+    const sysmodule::State& s = f.installed;
+    if (!s.installed) return false;
+    const Known& k = f.known;
+    const component::Manifest* m = s.sha256.empty()                                   ? nullptr
+                                   : k.read && k.release.sha256 == s.sha256           ? &k.release
+                                   : k.read && k.has_usable && k.usable.sha256 == s.sha256 ? &k.usable
+                                                                                      : nullptr;
+    if (m) {
+        *out = say(f, *m);
+        return true;
+    }
+    const compat::Agent* a = from_releases(f) && f.known.compat.read ? compat::find(f.known.compat, s.version) : nullptr;
+    if (a) {
+        *out = compat::say(f.component, f.known.compat, a->relay, a->ipc, a->version, f.app_version);
+        return true;
+    }
+    // The copy the app carries was made for it.
+    if (!f.carried.present || f.carried.sha256 != s.sha256) return false;
+    *out = {};
+    return true;
+}
+
+compat::Answer offered_answer(const Facts& f, const View& v)
+{
+    if (v.from == From::Release) return say(f, v.release);
+    // The copy the app carries was made for it; that release may have been tried too.
+    const component::Component& c = f.component;
+    return compat::say(c, f.known.compat, c.contract, c.ipc, f.carried.source == c.source ? f.carried.version : "", f.app_version);
+}
+
+std::vector<Release> releases(const Facts& f, size_t limit)
+{
+    std::vector<Release> all;
+    if (!f.known.compat.read || !limit) return all;
+    for (const compat::Agent& a : f.known.compat.agents)
+        all.push_back({ a.version, compat::say(f.component, f.known.compat, a.relay, a.ipc, a.version, f.app_version),
+                        from_releases(f) && a.version == f.installed.version });
+    if (all.size() <= limit) return all;
+    // The one installed takes the last line when it is older than the others.
+    const auto here = std::find_if(all.begin() + (std::ptrdiff_t)limit, all.end(), [](const Release& r) { return r.installed; });
+    if (here != all.end()) all[limit - 1] = *here;
+    all.resize(limit);
+    return all;
 }
 
 bool check_due(const Cache& cache, const std::string& today, bool daily)

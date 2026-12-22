@@ -33,6 +33,11 @@ std::string manifest_url(const component::Component& c)
     return "https://github.com/" + c.repo + "/releases/latest/download/" + c.manifest;
 }
 
+std::string manifest_url(const component::Component& c, const std::string& version)
+{
+    return "https://github.com/" + c.repo + "/releases/download/v" + version + "/" + c.manifest;
+}
+
 std::string file_url(const component::Component& c, const std::string& version)
 {
     return "https://github.com/" + c.repo + "/releases/download/v" + version + "/" + c.file;

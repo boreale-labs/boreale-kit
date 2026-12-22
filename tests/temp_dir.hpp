@@ -1,11 +1,11 @@
 // A fresh folder under /tmp for a suite that writes files, removed with the
-// object: TempDir tmp("config") makes /tmp/kittest_config_XXXXXX;
+// object: TempDir tmp("config") makes /tmp/boreale_config_XXXXXX;
 // TempDir tmp("config", TempDir::Enter) also makes it the working directory
-// (paths::data_dir() is ./kittest_data on the host) until it is removed,
+// (paths::data_dir() is ./<app id>_data on the host) until it is removed,
 // when the previous one comes back. CHECK(tmp.remove()) where a suite checks
 // that the folder went; the destructor removes it otherwise.
-#ifndef KITTEST_TESTS_TEMP_DIR_HPP
-#define KITTEST_TESTS_TEMP_DIR_HPP
+#ifndef BOREALE_KIT_TESTS_TEMP_DIR_HPP
+#define BOREALE_KIT_TESTS_TEMP_DIR_HPP
 
 #include <climits>
 #include <cstdlib>
@@ -21,7 +21,7 @@ class TempDir
 
     explicit TempDir(const char* name, Cwd cwd = Stay)
     {
-        std::string tmpl = std::string("/tmp/kittest_") + name + "_XXXXXX";
+        std::string tmpl = std::string("/tmp/boreale_") + name + "_XXXXXX";
         REQUIRE(mkdtemp(tmpl.data()) != nullptr);
         path_ = tmpl;
         if (cwd == Enter) {

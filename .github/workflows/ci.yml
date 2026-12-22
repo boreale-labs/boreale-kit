@@ -1,8 +1,8 @@
 name: ci
 
-# The host tests under gcc and clang with the sanitizers, and the layer rules
-# (tools/check_sources.py), and the files that stand on libnx built for the
-# Switch in devkitPro's image, as the apps build them.
+# The host tests under gcc and clang with the sanitizers, the layer rules
+# (tools/check_sources.py), the tools the apps share, and the files that stand
+# on libnx built for the Switch in devkitPro's image, as the apps build them.
 #
 # The shape follows workbench's docs/ci.md: `changes` reads the diff and skips
 # the jobs it does not touch, `ci-ok` is the only required check. A pull request
@@ -35,6 +35,7 @@ jobs:
       tests: ${{ steps.plan.outputs.tests }}
       screens: ${{ steps.plan.outputs.screens }}
       sources: ${{ steps.plan.outputs.sources }}
+      tools: ${{ steps.plan.outputs.tools }}
       switch: ${{ steps.plan.outputs.switch }}
       cc: ${{ steps.plan.outputs.cc }}
       cxx: ${{ steps.plan.outputs.cxx }}
@@ -64,6 +65,11 @@ jobs:
               - 'tools/**'
               - 'tests/stub/**'
               - 'library/**'
+            tools:
+              - '.github/workflows/ci.yml'
+              - 'tools/**'
+              - 'tests/tools/**'
+              - 'library/aurore'
             switch:
               - '.github/workflows/ci.yml'
               - 'source/core/**'
@@ -83,6 +89,7 @@ jobs:
           F_TESTS: ${{ steps.filter.outputs.tests }}
           F_SCREENS: ${{ steps.filter.outputs.screens }}
           F_SOURCES: ${{ steps.filter.outputs.sources }}
+          F_TOOLS: ${{ steps.filter.outputs.tools }}
           F_SWITCH: ${{ steps.filter.outputs.switch }}
           F_WIDE: ${{ steps.filter.outputs.wide }}
         run: |
@@ -99,6 +106,7 @@ jobs:
             echo "tests=$(pick "$F_TESTS")"
             echo "screens=$(pick "$F_SCREENS")"
             echo "sources=$(pick "$F_SOURCES")"
+            echo "tools=$(pick "$F_TOOLS")"
             echo "switch=$(pick "$F_SWITCH")"
             if [ "$full" = true ]; then
               echo 'cc=["gcc","clang"]'
@@ -176,6 +184,22 @@ jobs:
       - name: String catalogs
         run: python3 tools/check_resources.py .
 
+  # The tools the apps share (tools/README.md), on a made-up app.
+  tools:
+    needs: changes
+    if: needs.changes.outputs.tools == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+      - name: ImageMagick, for the visual check
+        run: |
+          command -v convert magick || { sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick; }
+      - name: The shared tools' tests
+        run: python3 -m unittest discover -v -s tests/tools
+
   switch:
     needs: changes
     if: needs.changes.outputs.switch == 'true'
@@ -205,7 +229,7 @@ jobs:
   # when the jobs the diff does not touch were skipped.
   ci-ok:
     if: always()
-    needs: [ changes, host-tests, screens, sources, switch ]
+    needs: [ changes, host-tests, screens, sources, tools, switch ]
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:

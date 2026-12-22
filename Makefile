@@ -1,7 +1,8 @@
 # boreale-kit's host tests: `make test` builds and runs every suite in
 # parallel with the sanitizers, as CI does (gcc and clang). The library itself
 # is built by each app from source/ (its own toolchain, flags and list of
-# files); `make check` also runs the layer rules (tools/check_sources.py).
+# files); `make check` also runs the layer rules (tools/check_sources.py), the
+# string catalogs and the tests of the tools the apps share (tools/README.md).
 #
 # A suite is three variables: <name>_SRC (its sources, the test last),
 # <name>_FLAGS (the standard, defines, include paths; a C++ suite without one
@@ -180,6 +181,7 @@ test:
 check: test
 	python3 tools/check_sources.py --allow-unreleased-aurore .
 	python3 tools/check_resources.py .
+	python3 -m unittest discover -s tests/tools
 
 clean:
 	rm -rf $(BUILD)

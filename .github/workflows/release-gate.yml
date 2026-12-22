@@ -2,8 +2,8 @@ name: release-gate
 
 # The commit status `release-ready`: pending on a release pull request
 # (release-please's) until it carries the `release-ready` label, then green only
-# if library/aurore is on a vX.Y.Z tag (tools/check_sources.py; main may follow a
-# commit). Green on any other pull request. It blocks a merge only where main's
+# if library/aurore and library/boreale-link are on a vX.Y.Z tag
+# (tools/check_sources.py; main may follow a commit). Green on any other pull request. It blocks a merge only where main's
 # ruleset requires it. A workflow of its own, so a label rebuilds nothing.
 on:
   pull_request:
@@ -33,7 +33,7 @@ jobs:
         with:
           persist-credentials: false
           submodules: true
-      - name: Aurore is on a release
+      - name: Every library is on a release
         id: pins
         if: steps.gate.outputs.check == 'true'
         continue-on-error: true

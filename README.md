@@ -19,7 +19,7 @@
 
 ---
 
-boreale-kit is the library the [Boréale](https://boreale.dev/?utm_source=github&utm_medium=readme) apps ([PlayGuard](https://github.com/boreale-labs/PlayGuard), [PlayShelf](https://github.com/boreale-labs/PlayShelf)) share, so a screen or a flow that two of them have is written once. It sits on top of [Aurore](https://github.com/boreale-labs/Aurore) (the interface) and [boreale-link](https://github.com/boreale-labs/boreale-link) (the remote link), and knows nothing of any app in particular: the app tells it who it is, what its settings are and which screens to hook.
+boreale-kit is the library the [Boréale](https://boreale.dev/?utm_source=github&utm_medium=readme) apps ([PlayGuard](https://github.com/boreale-labs/PlayGuard), [Pulka](https://github.com/boreale-labs/Pulka)) share, so a screen or a flow that two of them have is written once. It sits on top of [Aurore](https://github.com/boreale-labs/Aurore) (the interface) and [boreale-link](https://github.com/boreale-labs/boreale-link) (the remote link), and knows nothing of any app in particular: the app tells it who it is, what its settings are and which screens to hook.
 
 > [!NOTE]
 > A library for the Boréale apps, not an app: it is not meant to be installed on a console by itself. Each app pins it as a submodule.
@@ -67,7 +67,7 @@ make check   # the tests, the layer rules and the string catalogs
 
 ## 📖 Documentation
 
-The code is the reference: `source/<layer>/` (util, core, sim, action, activity, view, ui) with the layer rules in `tools/check_sources.py`, the host tests in `tests/<suite>/`, and the string catalogs checked by `tools/check_resources.py`. The apps also share its [tools](tools/README.md) (visual check, draw budget, web simulator) and its test headers. What each app does with it is described on its own page: [PlayGuard](https://guard.boreale.dev/?utm_source=github&utm_medium=readme) and [PlayShelf](https://github.com/boreale-labs/PlayShelf).
+The code is the reference: `source/<layer>/` (util, core, sim, action, activity, view, ui) with the layer rules in `tools/check_sources.py`, the host tests in `tests/<suite>/`, and the string catalogs checked by `tools/check_resources.py`. The apps also share its [tools](tools/README.md) (visual check, draw budget, web simulator) and its test headers. What each app does with it is described on its own page: [PlayGuard](https://guard.boreale.dev/?utm_source=github&utm_medium=readme) and [Pulka](https://github.com/boreale-labs/Pulka).
 
 ## 🤝 Contributing
 

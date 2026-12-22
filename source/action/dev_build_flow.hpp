@@ -78,7 +78,7 @@ void fetch_again();
 bool installed(const dev_builds::Build& b);
 // "Release 1.2.0", "· pre-release" after it for one.
 std::string release_text(const dev_builds::Build& b);
-// Now, in POSIX seconds (on desktop, PLAYSHELF_SIM_NOW when set).
+// Now, in POSIX seconds (on desktop, PULKA_SIM_NOW when set).
 int64_t now();
 // How long ago `iso` was: "just now", "12 min ago", "5 h ago", "3 d ago" ("" when malformed).
 std::string age_text(const std::string& iso);

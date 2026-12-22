@@ -16,10 +16,10 @@ namespace boreale_apps_logic
 
 struct App
 {
-    std::string module;    // "playshelf"
+    std::string module;    // "pulka"
     std::string name;      // its registry's, else the module
     std::string version;   // "1.4.0"; "" unknown
-    std::string nro;       // from the SD card's root, with its '/': "/switch/PlayShelf/PlayShelf.nro"; "" unknown
+    std::string nro;       // from the SD card's root, with its '/': "/switch/Pulka/Pulka.nro"; "" unknown
     std::string repo;      // where its releases are, "owner/name" on GitHub; "" unknown
     bool        self = false;   // the app
 };

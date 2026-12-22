@@ -19,6 +19,11 @@ bool platform_in_focus(void)
     return !sim_env_flag(APP_ENV "_SIM_BACKGROUND");
 }
 
+bool platform_run_ahead_of_main(void)
+{
+    return false;
+}
+
 bool platform_game_open(bool* known)
 {
     if (known) *known = true;

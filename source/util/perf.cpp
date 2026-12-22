@@ -221,7 +221,7 @@ std::string freeze_summary()
     return std::format("freezes: {} longest_ms: {:.0f} limit_ms: {}", s_freezes, s_freeze_max_ms, s_freeze_limit_ms);
 }
 
-void start_watch(FreezeHook hook, int freeze_ms, int poll_ms)
+void start_watch(FreezeHook hook, int freeze_ms, int poll_ms, WatchHost host)
 {
     if (g_watching.exchange(true)) return;
     {
@@ -231,13 +231,22 @@ void start_watch(FreezeHook hook, int freeze_ms, int poll_ms)
     t_ui = true;
     g_ui_depth.store(t_stack.depth, std::memory_order_release);
     g_beat_ns.store(0);
-    s_watch = std::thread([hook, freeze_ms, poll_ms] {
+    s_watch = std::thread([hook, freeze_ms, poll_ms, host] {
+        const bool   ahead   = host.run_ahead && host.run_ahead();
+        const double late_ms = ahead ? freeze_ms : std::max(freeze_ms, LATE_UNSURE_MS);
+        long long last_look  = now_ns();
+        long long since      = 0;    // nothing before this counts: the last wake, or the last look in the background
         long long reported = -1;   // the beat of the freeze already told
         while (g_watching.load(std::memory_order_relaxed)) {
             std::this_thread::sleep_for(std::chrono::milliseconds(poll_ms));
+            // The beat before the clock: a sleep between the two makes this look late.
             const long long beat = g_beat_ns.load(std::memory_order_relaxed);
+            const long long now  = now_ns();
+            const double    late = (double)(now - last_look) / 1e6 - poll_ms;
+            last_look            = now;
+            if (late >= late_ms || (host.in_focus && !host.in_focus())) since = now;
             if (beat == 0 || beat == reported) continue;
-            const double gap = (double)(now_ns() - beat) / 1e6;
+            const double gap = (double)(now - std::max(beat, since)) / 1e6;
             if (gap < freeze_ms) continue;
             reported = beat;
             const int   depth = std::min(g_ui_depth.load(std::memory_order_acquire), MAX_DEPTH);

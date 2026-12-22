@@ -132,7 +132,8 @@ void tell_bell()
                      restart ? kit_text::str("component/restart") : kit_text::str("component/notice_update", e.title + " " + v.version),
                      restart ? kit_text::str("component/notice_restart_text", name_of(e, version_text(f.installed)))
                              : kit_text::str("component/notice_update_text", version_text(f.installed)),
-                     kit_text::str("component/notice_open"), [which = e.component.id]() { open(which); });
+                     kit_text::str("component/notice_open"), [which = e.component.id]() { open(which); },
+                     restart ? "" : v.version);
     }
 }
 

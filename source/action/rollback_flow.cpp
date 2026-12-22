@@ -182,7 +182,7 @@ void started()
         if (!rollback::read_label(label_file(), &previous)) previous = "?";
         klog::debug("rollback", "first screen reached after installing {} (previous {})", check.label, previous);
         notices::set("installed", notices::Level::Info, kit_text::str("notices/installed", check.label),
-                     kit_text::str("notices/installed_detail", previous));
+                     kit_text::str("notices/installed_detail", previous), "", nullptr, previous + " > " + check.label);
     }
     // A start that follows a crash after a version change: this build started
     // well, so the migration from the one that crashed is checked.
@@ -211,7 +211,7 @@ void note_went_back()
                  back.starts ? kit_text::str("notices/send_report") : "", []() {
                      notices::clear("went_back");
                      upload_flow::choose();
-                 });
+                 }, from + " > " + running_label());
 }
 
 std::string running_label()

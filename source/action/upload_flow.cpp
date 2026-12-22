@@ -156,7 +156,7 @@ void send_gist(const Parts& parts, const Kind& kind)
                 // A report's link stays in the notifications, for later.
                 if (kind.report)
                     notices::set("upload", notices::Level::Info, kit_text::str("notices/upload"), text::short_url(r.url),
-                                 kit_text::str("notices/upload_show"), [r]() { show_link(r, true); });
+                                 kit_text::str("notices/upload_show"), [r]() { show_link(r, true); }, r.url);
             });
         });
     });

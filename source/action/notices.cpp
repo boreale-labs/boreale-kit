@@ -2,10 +2,12 @@
 #include "action/notices.hpp"
 
 #include <aurore.hpp>
+#include <aurore/core/hook_types.hpp>
 #include <aurore/core/timer.hpp>
 #include <ctime>
 #include <map>
 #include <memory>
+#include <optional>
 
 #include "action/shared_bell_logic.hpp"
 #include "activity/notices_activity.hpp"
@@ -37,6 +39,8 @@ bool                                    s_published = false;   // publish() ran:
 int                                     s_others    = 0;       // the other homebrews' to do or failed, as last read
 int                                     s_reading   = 0;       // the last count asked for: an older one's answer is dropped
 std::unique_ptr<aurore::RepeatingTimer> s_minute;
+std::vector<notice_logic::Past>         s_recent;
+std::string                             s_language;   // the main screen's, the last time it was built
 
 notice_logic::Saved saved()
 {
@@ -89,6 +93,22 @@ bool kind_shown(const std::string& id)
     return kind.empty() || !s_setup.kind_shown || s_setup.kind_shown(kind);
 }
 
+// Every toast is kept for the list, and made as before. For the whole run,
+// whichever way it ends: detached, so no token is left to unplug from a list
+// already destroyed.
+void keep_toasts()
+{
+    static bool done = false;
+    if (done) return;
+    done = true;
+    aurore::hooks().notice_sink.subscribe([](const aurore::Notice& notice) -> std::optional<bool> {
+        // Not the list's own "nothing to see".
+        if (notice.text != kit_text::str("notices/none"))
+            notice_logic::remember_toast(s_recent, notice.text, (int64_t)std::time(nullptr));
+        return std::nullopt;
+    }).detach();
+}
+
 std::vector<Entry> with_actions(const std::vector<notice_logic::Item>& items)
 {
     std::vector<Entry> out;
@@ -110,10 +130,16 @@ void start(Setup setup)
     // Set before the app said what it knows of its entries (a setting that
     // could not be read): set again, in their place.
     const std::vector<Entry> early = list();
+    std::vector<std::string> prints;
+    for (const Entry& e : early) prints.push_back(s_store.print_of(e.item.id));
     if (!early.empty()) klog::warn("notices", "{} entry(ies) set before the start: set again", early.size());
     s_setup = std::move(setup);
     s_store = notice_logic::Store(s_setup.rules);
-    for (const Entry& e : early) set(e.item.id, e.item.level, e.item.title, e.item.detail, e.action_label, e.action);
+    for (size_t i = 0; i < early.size(); i++) {
+        const Entry& e = early[i];
+        set(e.item.id, e.item.level, e.item.title, e.item.detail, e.action_label, e.action, prints[i]);
+    }
+    keep_toasts();
     const auto& cfg = kit_settings::get();
     klog::info("notices", "started: {} read and {} ignored remembered, {} badged tab(s)", cfg.notices_read.size(),
                cfg.notices_acked.size(), s_setup.tabs.size());
@@ -304,6 +330,18 @@ void publish()
         count_others();
     });
     s_minute->start();
+}
+
+std::vector<notice_logic::Past> recent() { return s_recent; }
+
+void follow_language()
+{
+    const std::string now = aurore::Application::getLocale();
+    const bool        changed = !s_language.empty() && s_language != now;
+    s_language = now;
+    if (!changed || !s_setup.refresh) return;
+    klog::debug("notices", "language now {}: the app's entries read again", now);
+    s_setup.refresh();
 }
 
 void open() { NoticesActivity::open(); }

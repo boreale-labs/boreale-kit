@@ -3,8 +3,9 @@
 // eye, set and cleared by the part of the app that sees it. Two kinds: "to
 // do", which stays until what it says is fixed (only its source clears it),
 // and "for information", which the user can mark as read; one read comes back
-// only when its text changes, or when its source says it was over (resolved)
-// before setting it again. A few to do (Rule::ignorable) the user can also
+// only when what it says changes (its `print` when its source gives one, else
+// its text), or when its source says it was over (resolved) before setting it
+// again. A few to do (Rule::ignorable) the user can also
 // ignore: no longer counted, listed apart, for 30 days or until fixed.
 //
 // What the app says of its entries is one table, Rules: their fixed order,
@@ -107,9 +108,11 @@ class Store
     explicit Store(Rules r) : table(std::move(r)) {}
     const Rules& rules() const { return this->table; }
 
-    // Adds the entry, or replaces the one with the same id. Information read
-    // before, with the same text, stays read; an entry ignored about the same
-    // `print` (what it is about: never a secret) stays ignored.
+    // Adds the entry, or replaces the one with the same id. `print` is what
+    // it is about, whatever the words and the language (a version: never a
+    // secret): information read about the same one stays read, an entry to do
+    // ignored about it stays ignored. Without it, information stays read for as
+    // long as its text is the same.
     Change set(Saved& saved, const std::string& id, Level level, const std::string& title, const std::string& detail,
                const std::string& print = "");
     // Its source has nothing to say, for now or any more: gone, but what was
@@ -182,6 +185,11 @@ void tidy(std::vector<std::string>& read, std::vector<std::string>& acked);
 // An entry read: its id and a hash of its text ("week:1a2b3c4d").
 std::string read_key(const std::string& id, const std::string& title, const std::string& detail);
 
+// The same for an entry whose source gives a `print`: a new wording or another
+// language does not bring it back. One read by its text before that stays read:
+// set() replaces its key.
+std::string print_key(const std::string& id, const std::string& print);
+
 // An entry ignored: its id, what it was about (`print`, "" for nothing) and
 // the day ("pin_weak:4:2026-10-17").
 std::string ack_key(const std::string& id, const std::string& print, const std::string& day);
@@ -194,5 +202,15 @@ bool ack_holds(const std::vector<std::string>& keys, const std::string& id, cons
 std::string ack_until(const std::vector<std::string>& keys, const std::string& id, const std::string& print, bool remind);
 // `keys` without `id`'s. True when one went.
 bool ack_forget(std::vector<std::string>& keys, const std::string& id);
+
+// The toasts gone by since the app started, for who looked away: the newest
+// first, a text said again only at its last time. Never saved nor counted.
+struct Past
+{
+    std::string text;
+    int64_t     when = 0;   // seconds since 1970
+};
+constexpr size_t MAX_RECENT = 10;
+void remember_toast(std::vector<Past>& recent, const std::string& text, int64_t when);
 
 }   // namespace notice_logic

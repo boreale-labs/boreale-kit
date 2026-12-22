@@ -555,6 +555,7 @@
         "section_console": "Console",
         "section_ignored": "Ignored",
         "section_info": "For information",
+        "section_recent": "Recent messages",
         "section_todo": "To do",
         "seen": "Mark as read",
         "send_report": "Send a report",

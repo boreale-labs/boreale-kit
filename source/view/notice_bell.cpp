@@ -193,5 +193,7 @@ int NoticeBell::attach(aurore::View* content)
     content->registerAction(aurore::AuroreKeyCombination(aurore::AURORE_KBD_KEY_Y), open);
 #endif
     show_counts(content);
+    // Next frame, once this screen is there: the entries may change.
+    aurore::sync([]() { notices::follow_language(); });
     return notices::listen([content]() { show_counts(content); });
 }

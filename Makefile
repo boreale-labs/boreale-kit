@@ -84,8 +84,8 @@ game_control_SRC := source/core/game_control.c source/core/nacp.c source/core/na
 game_control_FLAGS := -std=gnu11 -DNX_HOST_TEST -Itests/game_control -Isource -Isource/core -Ilibrary/boreale-link/source
 game_control_LIBS := -lz
 icon_cache_SRC := source/util/icon_cache.cpp tests/icon_cache/test.cpp
-# stb_image is Aurore's (nanovg's copy, in its submodule since Aurore#312).
-STB_INCLUDES := $(addprefix -isystem library/aurore/library/,include/aurore/extern/nanovg lib/extern/nanovg/src)
+# stb_image is Aurore's: the stb fork, a submodule of its nanovg since Aurore#354.
+STB_INCLUDES := $(addprefix -isystem library/aurore/library/,include/aurore/extern/nanovg lib/extern/nanovg/src lib/extern/nanovg/extern/stb)
 icon_decode_SRC := source/util/icon_cache.cpp source/util/icon_decode.cpp tests/icon_decode/test.cpp
 icon_decode_FLAGS := $(TEST_CXXFLAGS) $(STB_INCLUDES)
 led_pattern_SRC := source/util/led_pattern.c tests/led_pattern/test.c

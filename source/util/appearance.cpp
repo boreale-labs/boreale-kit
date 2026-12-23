@@ -1,6 +1,8 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "util/appearance.hpp"
 
+#include <algorithm>
+
 #include "util/klog.hpp"
 
 namespace appearance
@@ -26,10 +28,11 @@ std::string native_profile(std::string_view system, std::string_view console)
     return console == "aurore" ? std::string() : std::string(console);
 }
 
-std::vector<std::string> choices(std::string_view native, const Known& known)
+std::vector<std::string> choices(std::string_view native, const Known& known, const Looks& homes)
 {
     std::vector<std::string> out{ BOREALE };
-    if (known(MOSAIQUE)) out.emplace_back(MOSAIQUE);
+    for (const std::string& look : homes)
+        if (known(look)) out.push_back(look);
     if (!native.empty())
     {
         if (known(native)) out.emplace_back(NATIVE);
@@ -48,7 +51,7 @@ size_t selected(std::string_view saved, const std::vector<std::string>& offered)
     return 0;
 }
 
-std::string profile_for(std::string_view saved, std::string_view native)
+std::string profile_for(std::string_view saved, std::string_view native, const Looks& homes)
 {
     const std::string choice = normalize(saved);
     std::string       id     = choice;
@@ -56,6 +59,11 @@ std::string profile_for(std::string_view saved, std::string_view native)
     {
         id = native.empty() ? std::string(BOREALE) : std::string(native);
         if (native.empty()) klog::info("appearance", "native asked but the system has no profile: {}", BOREALE);
+    }
+    if ((choice == MOSAIQUE || choice == HORIZON) && std::ranges::find(homes, choice) == homes.end())
+    {
+        klog::info("appearance", "'{}' has no main screen in this app: {}", choice, BOREALE);
+        id = BOREALE;
     }
     klog::debug("appearance", "'{}' (system '{}') -> profile '{}'", choice, native, id);
     return id;

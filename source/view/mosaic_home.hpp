@@ -11,38 +11,29 @@
 // app says what the tiles are and what each opens (Setup); nothing of an app is
 // known here. The wording is the app's too, so are the pictures of its place.
 //
-// The pictures, those of the theme on screen alone, are read and decoded off
-// the UI thread, then made textures one per frame: the tiles are there from the
-// first frame, the landscape a moment later. They go with the screen, or with
-// release_pictures(). There is none in applet (album) mode, where memory is
-// short: a plain sky in the theme's colours.
+// The pictures (view/scene_pictures) go with the screen, or with
+// release_pictures(). Where there is none, in applet (album) mode: a plain sky
+// in the theme's colours.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
 #include <cstddef>
 #include <functional>
-#include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
 #include <aurore.hpp>
-#include <aurore/cadran/ui/guarded.hpp>
 #include <aurore/cadran/ui/mosaic.hpp>
+
+#include "view/scene_pictures.hpp"
 
 namespace mosaic_home
 {
 
 using Tone = cadran::mosaic::Tone;
 
-// A picture of the landscape: two PNG or JPEG of the resources ("img/home/sky_dark.jpg"),
-// one for each theme, and where it stands on a screen of 1280 x 720.
-struct Picture
-{
-    std::string dark;
-    std::string light;
-    float       x = 0, y = 0;
-    float       width = 1280, height = 720;
-};
+using Picture = scene_pictures::Picture;
 
 // What a tile says now under its title; "" for nothing.
 struct Says
@@ -142,9 +133,9 @@ class MosaicHome : public aurore::Box
     bool focus(const std::string& which);
 
     void load_pictures();      // done by the constructor
-    void release_pictures();   // their textures freed at once, the tiles stay
+    void release_pictures() { this->pictures->release(); }   // their textures freed at once, the tiles stay
     // What the textures take now, in bytes.
-    size_t picture_bytes() const { return this->bytes; }
+    size_t picture_bytes() const { return this->pictures->bytes(); }
 
     // The stage first: the screen is about it.
     aurore::View* getDefaultFocus() override { return this->stage; }
@@ -163,7 +154,6 @@ class MosaicHome : public aurore::Box
         aurore::Box* view = nullptr;
         ShortcutSays said;
     };
-    struct Decoded;
 
     aurore::View* make_header();
     void          make_tiles(cadran::mosaic::Grid* grid);
@@ -172,7 +162,6 @@ class MosaicHome : public aurore::Box
     void          update(ShownTile& tile, bool first);
     void          update(ShownShortcut& shortcut);
     void          show_status();
-    void          place_pictures(std::shared_ptr<std::vector<Decoded>> all, size_t next);
 
     Setup                      setup;
     cadran::mosaic::Landscape* landscape = nullptr;
@@ -184,11 +173,9 @@ class MosaicHome : public aurore::Box
     cadran::mosaic::State*     status_view  = nullptr;
     aurore::Label*             date_label   = nullptr;
     aurore::RepeatingTimer     timer;
-    int                        bell       = 0;
-    int                        generation = 0;   // of the pictures: a load a release overtook changes nothing
-    size_t                     bytes      = 0;
-    aurore::ThemeVariant       variant{};           // the pictures'
-    ui::Alive                  alive = ui::make_alive();
+    int                        bell = 0;
+    // Made with the landscape
+    std::optional<scene_pictures::ScenePictures> pictures;
 };
 
 }   // namespace mosaic_home

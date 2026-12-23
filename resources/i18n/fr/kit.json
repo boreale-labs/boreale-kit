@@ -585,6 +585,7 @@
         "appearance_values": {
             "boreale": "Boréale",
             "mosaique": "Mosaïque",
+            "horizon": "Horizon",
             "native": "Natif : {2}"
         },
         "controller_led": "Lumière des manettes (bouton HOME)",

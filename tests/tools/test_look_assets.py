@@ -1,18 +1,19 @@
-"""looks/: the font has the letters the catalogs need, the landscape's inks read on
-its pictures, and nothing grows unseen. The standard library alone, and ImageMagick
-for the landscape's pixels (tools/look_assets.py, which makes the files, needs
+"""looks/: the fonts have the letters the catalogs need, the inks read on the
+landscapes, and nothing grows unseen. The standard library alone, and ImageMagick
+for the pixels (tools/look_assets.py, which makes the files, needs
 more)."""
 import glob
 import importlib.util
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
 import unittest
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
-LOOK = os.path.join(ROOT, "looks/mosaique")
+LOOKS = os.path.join(ROOT, "looks")
 FROM_THE_CONSOLE = {"ja", "ko", "zh-Hans", "zh-Hant"}   # scripts read from the system's fonts
 
 spec = importlib.util.spec_from_file_location("look_assets", os.path.join(ROOT, "tools/look_assets.py"))
@@ -68,24 +69,100 @@ class Fonts(unittest.TestCase):
                 continue
             with open(path, encoding="utf-8") as file:
                 needed = {p for p in letters(json.load(file)) if not ideographic(p)}
-            for name, (_, _, asked) in look_assets.FONTS.items():
-                has = characters(f"{LOOK}/font/{name}")
-                missing = {p for p in needed & set(asked) if p not in has}
+            for name, parts in look_assets.FONTS.items():
+                asked = set().union(*(part[2] for part in parts))
+                has = characters(f"{LOOKS}/{name}")
+                missing = {p for p in needed & asked if p not in has}
                 missing |= {p for p in needed - has if p < 0x2000}
                 self.assertEqual("", "".join(map(chr, sorted(missing))), f"{name}, {language}")
         self.assertEqual(15, len(languages))
 
     def test_figures(self):
         for name in look_assets.FONTS:
-            self.assertLessEqual(set(map(ord, "0123456789,.:%+-")), characters(f"{LOOK}/font/{name}"), name)
+            self.assertLessEqual(set(map(ord, "0123456789,.:%+-")), characters(f"{LOOKS}/{name}"), name)
 
     def test_licences(self):
-        with open(f"{LOOK}/font/OFL-Inter.txt", encoding="utf-8") as file:
-            self.assertIn("SIL Open Font License, Version 1.1", file.read())
+        for name, parts in look_assets.FONTS.items():
+            for upstream, *_ in parts:
+                licence = f"{LOOKS}/{os.path.dirname(name)}/OFL-{upstream.split('[')[0]}.txt"
+                with open(licence, encoding="utf-8") as file:
+                    self.assertIn("SIL Open Font License, Version 1.1", file.read())
 
     def test_weight(self):
         for name in look_assets.FONTS:
-            self.assertLess(os.path.getsize(f"{LOOK}/font/{name}"), 64 * 1024, name)
+            self.assertLess(os.path.getsize(f"{LOOKS}/{name}"), 64 * 1024, name)
+
+
+def luminance(r, g, b):
+    def linear(c):
+        c /= 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+
+
+def contrast(a, b):
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
+def raw_pixels(path, *options, kind="rgb"):
+    tool = "magick" if shutil.which("magick") else "convert"
+    return subprocess.run([tool, path, *options, "-depth", "8", f"{kind}:-"], check=True, capture_output=True).stdout
+
+
+@unittest.skipUnless(shutil.which("convert") or shutil.which("magick"), "needs ImageMagick")
+class Horizon(unittest.TestCase):
+    """looks/horizon: what the kit's horizon_scene lays over the pictures reads, and the shore is where it is said to be."""
+    FOLDER = os.path.join(LOOKS, "horizon/img/horizon")
+    WIDTH, SHORE = 1280, 446
+    # The words of a headline (horizon_scene.cpp: HEAD_TOP, HEAD_WIDTH, SIDES): left, top, right, bottom
+    HEADLINE = (64, 98, 704, 320)
+    # cadran/text2 and the text of Aurore's horizon.theme
+    INKS = {"dark": ("c3cfe2", "eef3fb"), "light": ("3b4a68", "0e1a33")}
+
+    def test_the_headline_reads_on_the_sky(self):
+        left, top, right, bottom = self.HEADLINE
+        for theme, worst in (("dark", max), ("light", min)):
+            raw = raw_pixels(f"{self.FOLDER}/sky_{theme}.jpg", "-crop", f"{right - left}x{bottom - top}+{left}+{top}")
+            self.assertEqual((right - left) * (bottom - top) * 3, len(raw))
+            ground = worst(luminance(*pixel) for pixel in set(zip(raw[0::3], raw[1::3], raw[2::3])))
+            for ink in self.INKS[theme]:
+                self.assertGreaterEqual(contrast(luminance(*bytes.fromhex(ink)), ground), 4.5, f"{theme}: {ink} on the worst pixel, without the veil")
+
+    def test_no_sun_in_the_dawn(self):
+        """The app draws the light at the present time: over the valley, where the websites' sun
+        is, the sky is no lighter than a fifth of the screen away."""
+        def light(x):
+            raw = raw_pixels(f"{self.FOLDER}/sky_light.jpg", "-crop", f"40x40+{x}+290", "-resize", "1x1!")
+            return luminance(*raw[:3])
+        self.assertLess(abs(light(730) - light(470)), 0.06)
+
+    def test_the_trees_end_on_the_water(self):
+        for theme in ("dark", "light"):
+            raw = raw_pixels(f"{self.FOLDER}/trees_{theme}.png", kind="rgba")
+            self.assertEqual(self.WIDTH * 72 * 4, len(raw))
+            alpha = raw[3::4]
+            self.assertEqual({255}, set(alpha[-self.WIDTH:]), "whole at the shore")
+            self.assertEqual({0}, set(alpha[:self.WIDTH]), "none cut at the top")
+
+    def test_the_shore_is_where_the_screens_have_it(self):
+        with open(f"{ROOT}/source/view/horizon_scene.hpp", encoding="utf-8") as file:
+            self.assertIn(f"SHORE = {look_assets.HORIZON['shore']},", file.read())
+        self.assertEqual(self.SHORE, look_assets.HORIZON["shore"])
+        with open(f"{ROOT}/source/view/horizon_scene.cpp", encoding="utf-8") as file:
+            height = int(re.search(r"SKY_HEIGHT = (\d+)", file.read())[1])
+        for theme in ("dark", "light"):
+            path = f"{self.FOLDER}/sky_{theme}.jpg"
+            self.assertEqual(self.WIDTH * height * 3, len(raw_pixels(path)), "the screens lay it out at its own size")
+            # Row by row, the sharpest change of light is where the land meets the water
+            raw  = raw_pixels(path, "-resize", f"1x{height}!")
+            rows = [luminance(*raw[i:i + 3]) for i in range(0, len(raw), 3)]
+            edge = max(range(self.SHORE - 100, height), key=lambda y: abs(rows[y] - rows[y - 1]))
+            self.assertLessEqual(abs(edge - self.SHORE), 8, f"{theme}: the water starts at {edge}")
+
+    def test_weight(self):
+        files = glob.glob(f"{self.FOLDER}/*")
+        self.assertEqual(4, len(files))
+        self.assertLess(sum(map(os.path.getsize, files)), 300 * 1024)
 
 
 @unittest.skipUnless(shutil.which("convert") or shutil.which("magick"), "needs ImageMagick")
@@ -94,13 +171,6 @@ class Landscape(unittest.TestCase):
     FOLDER = os.path.join(ROOT, "looks/landscape")
     INKS = ("cadran/text2", "cadran/text3", "aurore/text_secondary", "aurore/header/subtitle", "cadran/blue", "cadran/violet",
             "text", "accent", "warning", "danger")
-
-    @staticmethod
-    def luminance(r, g, b):
-        def linear(c):
-            c /= 255
-            return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
 
     def theme(self):
         """The file's colours by section, "" for the top."""
@@ -117,8 +187,7 @@ class Landscape(unittest.TestCase):
         return found
 
     def pixels(self, name):
-        tool = "magick" if shutil.which("magick") else "convert"
-        raw = subprocess.run([tool, f"{self.FOLDER}/{name}", "-depth", "8", "rgb:-"], check=True, capture_output=True).stdout
+        raw = raw_pixels(f"{self.FOLDER}/{name}")
         self.assertEqual(1280 * 720 * 3, len(raw), name)
         return set(zip(raw[0::3], raw[1::3], raw[2::3]))
 
@@ -126,10 +195,10 @@ class Landscape(unittest.TestCase):
         theme = self.theme()
         for variant, worst in (("dark", max), ("light", min)):
             colours = theme[variant]
-            ground = worst(self.luminance(*pixel) for pixel in self.pixels(colours["background_image"]))
+            ground = worst(luminance(*pixel) for pixel in self.pixels(colours["background_image"]))
             for name in self.INKS:
-                ink = self.luminance(*bytes.fromhex(colours[name].lstrip("#")))
-                ratio = (max(ink, ground) + 0.05) / (min(ink, ground) + 0.05)
+                ink = luminance(*bytes.fromhex(colours[name].lstrip("#")))
+                ratio = contrast(ink, ground)
                 self.assertGreaterEqual(ratio, 4.5, f"{variant}: {name} on the worst pixel of the picture")
 
     def test_inks_read_on_the_tinted_cards(self):
@@ -143,11 +212,11 @@ class Landscape(unittest.TestCase):
             for tint, inks in (("cadran/teal_soft", ("accent", "text", "cadran/text2", "cadran/text3")),
                                ("cadran/coral_soft", ("danger", "text", "cadran/text2"))):
                 card = bytes.fromhex(colours[tint].lstrip("#"))
-                grounds = [self.luminance(*(c * opacity + p * (1 - opacity) for c, p in zip(card, pixel))) for pixel in pixels]
+                grounds = [luminance(*(c * opacity + p * (1 - opacity) for c, p in zip(card, pixel))) for pixel in pixels]
                 for name in inks:
-                    ink = self.luminance(*bytes.fromhex(colours[name].lstrip("#")))
+                    ink = luminance(*bytes.fromhex(colours[name].lstrip("#")))
                     for ground in (min(grounds), max(grounds)):
-                        ratio = (max(ink, ground) + 0.05) / (min(ink, ground) + 0.05)
+                        ratio = contrast(ink, ground)
                         self.assertGreaterEqual(ratio, 4.5, f"{variant}: {name} on {tint}")
 
     def test_weight(self):

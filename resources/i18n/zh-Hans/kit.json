@@ -585,6 +585,7 @@
         "appearance_values": {
             "boreale": "Boréale",
             "mosaique": "马赛克",
+            "horizon": "地平线",
             "native": "原生：{2}"
         },
         "controller_led": "手柄指示灯（HOME 键）",

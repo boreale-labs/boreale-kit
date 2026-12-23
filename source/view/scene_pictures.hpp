@@ -1,0 +1,65 @@
+// ScenePictures — the pictures of a landscape (Aurore's mosaic::Landscape)
+// behind a main screen, whichever look it is of (view/mosaic_home,
+// view/horizon_scene): those of the theme on screen alone, read and decoded
+// off the UI thread, then made textures one per frame, so that the screen is
+// there from the first frame and its landscape a moment later.
+//
+// None is loaded in applet (album) mode, where memory is short, nor when the
+// theme has a picture of its own behind every screen.
+// Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#pragma once
+
+#include <cstddef>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include <aurore.hpp>
+#include <aurore/cadran/ui/guarded.hpp>
+#include <aurore/cadran/ui/mosaic.hpp>
+
+namespace scene_pictures
+{
+
+// A picture of the landscape: two PNG or JPEG of the resources ("img/home/sky_dark.jpg"),
+// one for each theme, and where it stands on a screen of 1280 x 720.
+struct Picture
+{
+    std::string dark;
+    std::string light;
+    float       x = 0, y = 0;
+    float       width = 1280, height = 720;
+};
+
+// Whether a picture may be shown now; the journal says why not.
+bool allowed();
+
+class ScenePictures
+{
+  public:
+    // `of` holds them, and outlives this.
+    explicit ScenePictures(cadran::mosaic::Landscape& of) : landscape(of) {}
+
+    // In place of those shown, from the furthest, for the theme in use.
+    void show(const std::vector<Picture>& pictures);
+    // Their textures freed at once. What else the landscape holds stays.
+    void release();
+    // What the textures take now, in bytes.
+    size_t bytes() const { return this->taken; }
+    // Those shown are the other theme's: show() again.
+    bool outdated() const { return this->variant != aurore::Application::getThemeVariant(); }
+
+  private:
+    struct Decoded;
+
+    void place(std::shared_ptr<std::vector<Decoded>> all, size_t next);
+
+    cadran::mosaic::Landscape&  landscape;
+    std::vector<aurore::Image*> views;            // of the landscape
+    int                         generation = 0;   // a load a release overtook changes nothing
+    size_t                      taken      = 0;
+    aurore::ThemeVariant        variant{};
+    ui::Alive                   alive = ui::make_alive();
+};
+
+}   // namespace scene_pictures

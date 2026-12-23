@@ -4,6 +4,8 @@
 //     whatever the system is.
 //   * "mosaique": large tiles, when the Aurore the app is built with has that
 //     profile.
+//   * "horizon": a few places over a landscape that shows the app's data, on
+//     the same condition, and only in an app that says it has that main screen.
 //   * "native": the profile of the system the app runs on (the Switch,
 //     Windows, macOS, GNOME…), when Aurore has one for it.
 // A saved id that is a profile's own ("windows", "gnome"…) is also kept and
@@ -23,6 +25,7 @@ namespace appearance
 
 inline constexpr const char* BOREALE  = "boreale";    // the app's own look (Aurore's PROFILE_DEFAULT)
 inline constexpr const char* MOSAIQUE = "mosaique";   // large tiles
+inline constexpr const char* HORIZON  = "horizon";    // places over a landscape
 inline constexpr const char* NATIVE   = "native";     // the system's profile
 
 // Whether Aurore has a profile of that id (ProfileRegistry::find).
@@ -37,9 +40,12 @@ std::string normalize(std::string_view saved);
 // the neutral profile, when there is none). Empty: no profile of its own.
 std::string native_profile(std::string_view system, std::string_view console);
 
-// The choices offered: "boreale", "mosaique" when Aurore has it, then "native"
+// The looks that need a main screen made for them, among those the app has one for.
+using Looks = std::vector<std::string>;
+
+// The choices offered: "boreale", each of `homes` Aurore has, then "native"
 // when the system has a profile (`native` not empty) that Aurore has.
-std::vector<std::string> choices(std::string_view native, const Known& known);
+std::vector<std::string> choices(std::string_view native, const Known& known, const Looks& homes = { MOSAIQUE });
 
 // Which of the choices offered the saved one is, 0 ("boreale") when it is not
 // one of them: "mosaique" saved by a build that had it, a developer's id.
@@ -47,8 +53,9 @@ size_t selected(std::string_view saved, const std::vector<std::string>& offered)
 
 // The profile id to give Aurore (Application::setUserProfile) for a saved
 // choice: "native" is the system's profile, "boreale" when there is none;
-// another id is handed over as it is (Aurore wears its default for one it does
-// not know).
-std::string profile_for(std::string_view saved, std::string_view native);
+// "mosaique" or "horizon" is "boreale" when it is not one of `homes`; another
+// id is handed over as it is (Aurore wears its default for one it does not
+// know).
+std::string profile_for(std::string_view saved, std::string_view native, const Looks& homes = { MOSAIQUE });
 
 }   // namespace appearance

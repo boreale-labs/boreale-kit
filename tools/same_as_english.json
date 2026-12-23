@@ -88,6 +88,7 @@
   "prefs/appearance_profiles/web": "*",
   "prefs/appearance_profiles/windows": "*",
   "prefs/appearance_values/boreale": "*",
+  "prefs/appearance_values/horizon": ["fr", "fr-CA", "nl"],
   "prefs/appearance_values/native": ["nl"],
   "prefs/section_app": ["de", "nl", "pt-BR"],
   "server/software": ["de", "es", "es-419", "it", "nl", "pt", "pt-BR"],

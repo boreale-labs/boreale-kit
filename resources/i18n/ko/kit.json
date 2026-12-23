@@ -585,6 +585,7 @@
         "appearance_values": {
             "boreale": "Boréale",
             "mosaique": "모자이크",
+            "horizon": "호라이즌",
             "native": "기본: {2}"
         },
         "controller_led": "컨트롤러 조명(HOME 버튼)",

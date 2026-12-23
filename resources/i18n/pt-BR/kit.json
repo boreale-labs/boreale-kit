@@ -1130,5 +1130,41 @@
             "boreale": "Uma barra lateral, com cada tela à mão.",
             "mosaique": "Blocos grandes sobre uma paisagem."
         }
+    },
+    "setting_help": {
+        "hint": "Ajuda",
+        "practice": "Na prática",
+        "advice": "Dica",
+        "limits": "Bom saber",
+        "effects": {
+            "what": "O brilho atrás das telas, o movimento do anel de seleção e as animações ao abrir uma tela ou uma lista.",
+            "practice": "“Automático” desenha tudo na TV e deixa a imagem mais leve no modo portátil. “Menos movimento” para tudo o que se move como enfeite; o brilho continua.",
+            "advice": "Escolha “Automático” para poupar a bateria no modo portátil, ou “Menos movimento” se o movimento na tela cansar você."
+        },
+        "look_shared": {
+            "what": "O idioma, o tema, o tamanho do texto e os efeitos visuais são os mesmos em todos os homebrews Boréale com esta configuração ligada.",
+            "practice": "Mude um deles aqui e os outros passam a usá-lo na próxima vez que abrirem. A paleta e a aparência continuam próprias de cada app."
+        },
+        "controller_led": {
+            "what": "A luz em volta do botão HOME dos controles mostra como está uma tarefa longa, mesmo sem olhar para a tela.",
+            "practice": "Ela pulsa enquanto a tarefa está em andamento, pisca duas vezes quando termina e três vezes quando falha. Apaga ao fechar o app."
+        },
+        "haptics": {
+            "what": "O controle vibra rapidamente nos momentos importantes.",
+            "practice": "Quando você confirma uma escolha importante, quando uma tarefa longa termina e quando algo falha. Nunca ao navegar pelas telas."
+        },
+        "keep_awake": {
+            "what": "O console não entra mais sozinho em suspensão enquanto este app está aberto.",
+            "limits": "A bateria acaba mais rápido no modo portátil. As tarefas longas (um download, uma restauração) já mantêm o console ativo por conta própria, então raramente é necessário. O botão POWER ainda o suspende."
+        },
+        "notices_remind": {
+            "what": "Um aviso ignorado no sino volta a contar depois de 30 dias, para que um problema que continua não seja esquecido. Desligado, ele só volta se tiver sido resolvido e acontecer de novo."
+        },
+        "notices_others": {
+            "what": "O sino também mostra e conta o que os outros homebrews Boréale deste console têm a dizer."
+        },
+        "log": {
+            "what": "O registro do app e o do agente da conexão remota seguem estas configurações. Depuração e Detalhado, oferecidos no modo desenvolvedor, registram muito mais e enchem os arquivos mais rápido. Um arquivo é cortado no tamanho escolhido e os anteriores são mantidos até o número escolhido."
+        }
     }
 }

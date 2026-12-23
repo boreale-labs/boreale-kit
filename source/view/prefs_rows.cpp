@@ -15,6 +15,7 @@
 #include "ui/ui.hpp"
 #include "util/klog.hpp"
 #include "util/look_extra.hpp"
+#include "view/setting_help.hpp"
 
 namespace prefs_rows
 {
@@ -86,6 +87,7 @@ void Rows::add_look(aurore::Box* column)
             again();
         }, true, {}, icons);
     });
+    setting_help::attach(this->effects, "kit/setting_help/effects");
     // Appearance: the app's own look, or another profile Aurore has: large
     // tiles, the system's (action/appearance_flow).
     const auto choices = appearance_flow::choices();
@@ -109,6 +111,7 @@ void Rows::add_look(aurore::Box* column)
                                this->hooks.look_shared ? this->hooks.look_shared() : false, [this](bool on) {
         if (this->hooks.set_look_shared) this->hooks.set_look_shared(on);
     });
+    setting_help::attach(this->look_shared, "kit/setting_help/look_shared");
 }
 
 void Rows::add_reminders(aurore::Box* column)
@@ -128,6 +131,7 @@ void Rows::add_reminders(aurore::Box* column)
         led_flow::set_enabled(on, true);
         ui::save_config();
     });
+    setting_help::attach(this->controller_led, "kit/setting_help/controller_led");
     // A short vibration of the controller at a confirmation, a task done or an
     // error (ui/haptics); off until turned on, and it shows what it does once.
     this->haptics = toggle(column, ID_HAPTICS, kit_text::str("prefs/haptics"), kit_settings::get().haptics, [](bool on) {
@@ -136,6 +140,7 @@ void Rows::add_reminders(aurore::Box* column)
         ui::save_config();
         if (on) ui::haptic(haptics::Event::CONFIRM);
     });
+    setting_help::attach(this->haptics, "kit/setting_help/haptics");
     // The app once a month at start-up (action/support_flow).
     this->support = toggle(column, ID_SUPPORT, kit_text::str("prefs/support_reminder"), kit_settings::get().support_reminder, [](bool on) {
         kit_settings::get().support_reminder = on;
@@ -148,6 +153,7 @@ void Rows::add_reminders(aurore::Box* column)
         keep_awake::set_always(on);
         ui::save_config();
     });
+    setting_help::attach(this->awake, "kit/setting_help/keep_awake");
 }
 
 void Rows::add_notices(aurore::Box* column)
@@ -158,12 +164,14 @@ void Rows::add_notices(aurore::Box* column)
         ui::save_config();
         notices::apply_preferences();
     });
+    setting_help::attach(this->notices_remind, "kit/setting_help/notices_remind");
     this->notices_others = toggle(column, ID_NOTICES_OTHERS, kit_text::str("prefs/notices_others"),
                                   kit_settings::get().notices_others, [](bool on) {
         kit_settings::get().notices_others = on;
         ui::save_config();
         notices::apply_preferences();
     });
+    setting_help::attach(this->notices_others, "kit/setting_help/notices_others");
 }
 
 void Rows::refresh()

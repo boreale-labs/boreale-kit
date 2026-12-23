@@ -1130,5 +1130,41 @@
             "boreale": "A sidebar, with every screen one press away.",
             "mosaique": "Large tiles over a landscape."
         }
+    },
+    "setting_help": {
+        "hint": "Help",
+        "practice": "In practice",
+        "advice": "Advice",
+        "limits": "Good to know",
+        "effects": {
+            "what": "The glow behind the screens, the movement of the focus ring and the animations when a screen or a list opens.",
+            "practice": "“Automatic” draws everything on the TV and lightens the drawing in handheld mode. “Reduced motion” stops everything that moves for show; the glow stays.",
+            "advice": "Choose “Automatic” to spare the battery in handheld mode, or “Reduced motion” if movement on the screen tires you."
+        },
+        "look_shared": {
+            "what": "The language, the theme, the text size and the visual effects are the same in every Boréale homebrew that has this setting on.",
+            "practice": "Change one of them here: the others take it the next time they start. The palette and the appearance stay each app's own."
+        },
+        "controller_led": {
+            "what": "The light around the controllers' HOME button says where a long task stands, even when you look away from the screen.",
+            "practice": "It pulses while the task runs, flashes twice when it is done and blinks three times when it failed. It goes out when the app closes."
+        },
+        "haptics": {
+            "what": "The controller vibrates briefly at the moments that matter.",
+            "practice": "When you confirm an important choice, when a long task ends and when something fails. Never while you move around the screens."
+        },
+        "keep_awake": {
+            "what": "The console no longer goes to sleep by itself while this app is open.",
+            "limits": "The battery drains faster in handheld mode. Long tasks (a download, a restore) already keep the console awake on their own, so this is rarely needed. The POWER button still puts it to sleep."
+        },
+        "notices_remind": {
+            "what": "A warning you ignored on the bell counts again after 30 days, so that a lasting problem is not forgotten. Off, it comes back only once it has been fixed and happens again."
+        },
+        "notices_others": {
+            "what": "The bell also lists what the other Boréale homebrews of this console have to tell you, and counts it."
+        },
+        "log": {
+            "what": "The app's journal and the remote link agent's follow these settings. Debug and Verbose, offered in developer mode, record much more and fill the files faster. A file is cut at the size set and the older ones are kept, up to the number set."
+        }
     }
 }

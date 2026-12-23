@@ -1130,5 +1130,41 @@
             "boreale": "Una barra laterale, ogni schermata a portata di mano.",
             "mosaique": "Grandi riquadri su un paesaggio."
         }
+    },
+    "setting_help": {
+        "hint": "Aiuto",
+        "practice": "In pratica",
+        "advice": "Consiglio",
+        "limits": "Buono a sapersi",
+        "effects": {
+            "what": "Il bagliore dietro le schermate, il movimento dell'anello di selezione e le animazioni all'apertura di una schermata o di un elenco.",
+            "practice": "«Automatico» disegna tutto sulla TV e alleggerisce la grafica in modalità portatile. «Meno movimento» ferma tutto ciò che si muove per decorazione; il bagliore resta.",
+            "advice": "Scegli «Automatico» per risparmiare batteria in modalità portatile, oppure «Meno movimento» se i movimenti sullo schermo ti affaticano."
+        },
+        "look_shared": {
+            "what": "La lingua, il tema, la dimensione del testo e gli effetti visivi sono gli stessi in tutti gli homebrew Boréale in cui questa impostazione è attiva.",
+            "practice": "Cambiane una qui: gli altri la riprendono al prossimo avvio. La tavolozza e l'aspetto restano propri di ogni app."
+        },
+        "controller_led": {
+            "what": "La luce intorno al pulsante HOME dei controller indica a che punto è un'operazione lunga, anche senza guardare lo schermo.",
+            "practice": "Pulsa durante l'operazione, lampeggia due volte quando è finita e tre volte quando non è riuscita. Si spegne alla chiusura dell'app."
+        },
+        "haptics": {
+            "what": "Il controller vibra brevemente nei momenti importanti.",
+            "practice": "Quando confermi una scelta importante, quando finisce un'operazione lunga e quando qualcosa non riesce. Mai mentre navighi tra le schermate."
+        },
+        "keep_awake": {
+            "what": "La console non va più in sospensione da sola finché questa app è aperta.",
+            "limits": "La batteria si scarica più in fretta in modalità portatile. Le operazioni lunghe (un download, un ripristino) tengono già attiva la console, quindi serve di rado. Il pulsante POWER la sospende sempre."
+        },
+        "notices_remind": {
+            "what": "Un avviso ignorato nella campanella torna a contare dopo 30 giorni, così un problema che dura non viene dimenticato. Se disattivato, torna solo se è stato risolto e si ripresenta."
+        },
+        "notices_others": {
+            "what": "La campanella elenca e conta anche ciò che gli altri homebrew Boréale di questa console hanno da dirti."
+        },
+        "log": {
+            "what": "Il registro dell'app e quello dell'agente del collegamento remoto seguono queste impostazioni. Debug e Dettagliato, offerti in modalità sviluppatore, registrano molto di più e riempiono i file più in fretta. Un file viene tagliato alla dimensione scelta e quelli più vecchi sono conservati fino al numero scelto."
+        }
     }
 }

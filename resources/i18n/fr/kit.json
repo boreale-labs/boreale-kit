@@ -1130,5 +1130,41 @@
             "boreale": "Une barre latérale, chaque écran à portée de main.",
             "mosaique": "De grandes tuiles sur un paysage."
         }
+    },
+    "setting_help": {
+        "hint": "Aide",
+        "practice": "En pratique",
+        "advice": "Conseil",
+        "limits": "Bon à savoir",
+        "effects": {
+            "what": "Le halo derrière les écrans, le mouvement de l'anneau de sélection et les animations à l'ouverture d'un écran ou d'une liste.",
+            "practice": "« Automatique » dessine tout sur la TV et allège l'affichage en mode portable. « Mouvements réduits » arrête tout ce qui bouge pour le décor ; le halo reste.",
+            "advice": "Choisir « Automatique » pour ménager la batterie en mode portable, ou « Mouvements réduits » si les mouvements à l'écran vous fatiguent."
+        },
+        "look_shared": {
+            "what": "La langue, le thème, la taille du texte et les effets visuels sont les mêmes dans tous les homebrews Boréale où ce réglage est activé.",
+            "practice": "Changez-en un ici : les autres le reprennent à leur prochain démarrage. La palette et l'apparence restent propres à chaque application."
+        },
+        "controller_led": {
+            "what": "La lumière autour du bouton HOME des manettes dit où en est une longue tâche, même sans regarder l'écran.",
+            "practice": "Elle pulse pendant la tâche, clignote deux fois quand elle est finie et trois fois quand elle a échoué. Elle s'éteint à la fermeture de l'application."
+        },
+        "haptics": {
+            "what": "La manette vibre brièvement aux moments importants.",
+            "practice": "Quand vous confirmez un choix important, quand une longue tâche se termine et quand quelque chose échoue. Jamais en parcourant les écrans."
+        },
+        "keep_awake": {
+            "what": "La console ne se met plus en veille toute seule tant que cette application est ouverte.",
+            "limits": "La batterie se vide plus vite en mode portable. Les longues tâches (un téléchargement, une restauration) gardent déjà la console éveillée, ce réglage sert donc rarement. Le bouton POWER la met toujours en veille."
+        },
+        "notices_remind": {
+            "what": "Un avertissement ignoré sur la cloche compte de nouveau après 30 jours, pour qu'un problème qui dure ne soit pas oublié. Désactivé, il ne revient que s'il a été réglé puis se reproduit."
+        },
+        "notices_others": {
+            "what": "La cloche liste et compte aussi ce que les autres homebrews Boréale de cette console ont à vous dire."
+        },
+        "log": {
+            "what": "Le journal de l'app et celui de l'agent du lien distant suivent ces réglages. Debug et Verbose, proposés en mode développeur, enregistrent beaucoup plus et remplissent les fichiers plus vite. Un fichier est coupé à la taille choisie et les plus anciens sont gardés, jusqu'au nombre choisi."
+        }
     }
 }

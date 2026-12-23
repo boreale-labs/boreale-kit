@@ -57,6 +57,10 @@ class HorizonHome : public aurore::Box
 
     horizon_scene::Scene& scene() { return *this->landscape; }
 
+    // The bar over the landscape again, light over a dark picture (Scene::night): for a place
+    // whose picture comes, or goes, once it is shown.
+    void dress_bar();
+
     aurore::View* getDefaultFocus() override { return this->canvas->getDefaultFocus(); }
     void onThemeChanged() override;
 
@@ -66,6 +70,7 @@ class HorizonHome : public aurore::Box
 
     Setup                  setup;
     horizon_scene::Scene*  landscape = nullptr;
+    aurore::Box*           bar       = nullptr;
     cadran::mosaic::Tabs*  tabs      = nullptr;
     horizon_scene::Canvas* canvas    = nullptr;
     aurore::RepeatingTimer timer;

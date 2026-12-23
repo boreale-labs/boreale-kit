@@ -1130,5 +1130,41 @@
             "boreale": "Una barra lateral, con cada pantalla a la mano.",
             "mosaique": "Mosaicos grandes sobre un paisaje."
         }
+    },
+    "setting_help": {
+        "hint": "Ayuda",
+        "practice": "En la práctica",
+        "advice": "Consejo",
+        "limits": "Conviene saber",
+        "effects": {
+            "what": "El brillo detrás de las pantallas, el movimiento del anillo de selección y las animaciones al abrir una pantalla o una lista.",
+            "practice": "«Automático» lo dibuja todo en la TV y aligera la imagen en modo portátil. «Menos movimiento» detiene todo lo que se mueve como adorno; el brillo se mantiene.",
+            "advice": "Elige «Automático» para ahorrar batería en modo portátil, o «Menos movimiento» si el movimiento en pantalla te cansa."
+        },
+        "look_shared": {
+            "what": "El idioma, el tema, el tamaño del texto y los efectos visuales son los mismos en todos los homebrews de Boréale que tienen activado esta configuración.",
+            "practice": "Cambia uno aquí y los demás lo adoptarán la próxima vez que se inicien. La paleta y la apariencia siguen siendo propias de cada app."
+        },
+        "controller_led": {
+            "what": "La luz que rodea el botón HOME de los controles indica cómo va una tarea larga, incluso sin mirar la pantalla.",
+            "practice": "Late mientras la tarea está en curso, parpadea dos veces cuando termina y tres veces cuando falla. Se apaga al cerrar la app."
+        },
+        "haptics": {
+            "what": "El control vibra brevemente en los momentos importantes.",
+            "practice": "Al confirmar una elección importante, al terminar una tarea larga y cuando algo falla. Nunca al moverte por las pantallas."
+        },
+        "keep_awake": {
+            "what": "La consola ya no entra en suspensión por sí sola mientras esta app está abierta.",
+            "limits": "La batería se gasta más rápido en modo portátil. Las tareas largas (una descarga, una restauración) ya mantienen la consola activa por sí mismas, así que rara vez hace falta. El botón POWER sigue suspendiéndola."
+        },
+        "notices_remind": {
+            "what": "Un aviso ignorado en la campana vuelve a contar a los 30 días, para que no se olvide un problema que persiste. Desactivado, solo vuelve si se resolvió y ocurre de nuevo."
+        },
+        "notices_others": {
+            "what": "La campana también muestra y cuenta lo que los otros homebrews de Boréale de esta consola tienen que decirte."
+        },
+        "log": {
+            "what": "El registro de la app y el del agente del enlace remoto siguen estos ajustes. Depuración y Detallado, ofrecidos en modo desarrollador, registran mucho más y llenan los archivos más rápido. Un archivo se corta al tamaño elegido y los anteriores se conservan hasta el número elegido."
+        }
     }
 }

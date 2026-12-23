@@ -11,6 +11,7 @@
 #include "action/notices.hpp"
 #include "ui/ui.hpp"
 #include "util/klog.hpp"
+#include "view/horizon_parts.hpp"
 #include "view/notice_bell.hpp"
 
 namespace horizon = cadran::horizon;
@@ -73,9 +74,9 @@ aurore::View* HorizonHome::make_bar(int selected)
         aurore::Application::giveFocus(this->canvas);
     };
 
-    aurore::Box* bar = horizon::top_bar(scene::brand(), this->tabs, new NoticeBell());
-    bar->setMargins(0, aurore::dp(scene::SIDES), 0, aurore::dp(scene::SIDES));
-    return bar;
+    this->bar = horizon::top_bar(scene::brand(), this->tabs, new NoticeBell());
+    this->bar->setMargins(0, aurore::dp(scene::SIDES), 0, aurore::dp(scene::SIDES));
+    return this->bar;
 }
 
 void HorizonHome::fill()
@@ -86,6 +87,13 @@ void HorizonHome::fill()
     const int    before = this->landscape->changes();
     if (place.make) place.make(*this->canvas, *this->landscape);
     if (this->landscape->changes() == before) this->landscape->show_landscape();
+    this->dress_bar();
+}
+
+void HorizonHome::dress_bar()
+{
+    // The place's name just took its own colours: said again even when nothing else changed
+    horizon_parts::wear_night(this->bar, this->landscape->night());
 }
 
 bool HorizonHome::show_place(const std::string& which)

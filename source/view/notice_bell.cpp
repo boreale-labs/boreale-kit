@@ -79,10 +79,9 @@ void NoticeBell::draw(NVGcontext* vg, float x, float y, float width, float heigh
                       aurore::FrameContext* ctx)
 {
     (void)style;
-    (void)ctx;
     // The bell: a dome over a flared rim, and the clapper under it, in the
     // header's text colour (the notes' grey while nothing is there).
-    const NVGcolor ink = this->total > 0 ? cadran::kit::color("cadran/text") : cadran::kit::color("cadran/text3");
+    const NVGcolor ink = this->total > 0 ? ctx->theme["cadran/text"] : ctx->theme["cadran/text3"];
     const float cx = x + width * 0.42f, top = y + height * 0.14f;
     const float w = width * 0.62f, h = height * 0.6f;
     // Swinging: the bell turns about its crown, less and less.

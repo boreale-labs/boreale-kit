@@ -1118,6 +1118,19 @@
         "view_text": "Con el nombre de la cuenta y el de la consola.",
         "your_messages": "Tus mensajes"
     },
+    "look_choice": {
+        "title": "Elige una apariencia",
+        "native": "La apariencia nativa de Switch sigue disponible en Preferencias › Apariencia, donde puedes cambiar de idea cuando quieras.",
+        "pass": "Más tarde",
+        "keep": "Mantener la actual",
+        "in_use": "Actual",
+        "new": "Nuevo",
+        "about": {
+            "horizon": "Un paisaje sereno que muestra lo esencial.",
+            "boreale": "Una barra lateral, con cada pantalla a mano.",
+            "mosaique": "Mosaicos grandes sobre un paisaje."
+        }
+    },
     "setting_help": {
         "hint": "Ayuda",
         "practice": "En la práctica",

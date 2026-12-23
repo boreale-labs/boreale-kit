@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- The choice of a look, at a first start or after an update: a card for each,
+     and one line on where to find it again. Filled by activity/look_activity.cpp. -->
+
+<aurore:AppletFrame
+    iconInterpolation="linear">
+
+    <ScrollView
+        title="@i18n/kit/look_choice/title"
+        icon="@res/img/app_icon.png"
+        width="auto"
+        height="auto"
+        axis="column"
+        alignItems="stretch"
+        grow="1.0">
+
+        <!-- "cadran_list": dressed here, Cadran does not lay it out again as a list. -->
+        <aurore:Box
+            id="cadran_list"
+            width="auto"
+            height="auto"
+            axis="column"
+            alignItems="stretch"
+            paddingTop="26"
+            paddingRight="64"
+            paddingBottom="16"
+            paddingLeft="64">
+
+            <aurore:Box id="lk_column" width="auto" height="auto" axis="column" alignItems="stretch">
+                <aurore:Box id="lk_cards" width="auto" height="auto" axis="row" alignItems="stretch"/>
+                <aurore:Label id="lk_note" text="" width="auto" height="auto" singleLine="false" fontSize="17" marginTop="26" marginLeft="4" textColor="@theme/cadran/text2"/>
+            </aurore:Box>
+
+        </aurore:Box>
+
+    </ScrollView>
+
+</aurore:AppletFrame>

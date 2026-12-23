@@ -1118,6 +1118,19 @@
         "view_text": "Met de naam van het account en van de console.",
         "your_messages": "Je berichten"
     },
+    "look_choice": {
+        "title": "Kies een uiterlijk",
+        "native": "Het eigen uiterlijk van de Switch blijft beschikbaar via Voorkeuren › Uiterlijk, waar je dit altijd kunt wijzigen.",
+        "pass": "Overslaan",
+        "keep": "Huidige behouden",
+        "in_use": "Huidig",
+        "new": "Nieuw",
+        "about": {
+            "horizon": "Een rustig landschap dat het belangrijkste toont.",
+            "boreale": "Een zijbalk, met elk scherm binnen handbereik.",
+            "mosaique": "Grote tegels boven een landschap."
+        }
+    },
     "setting_help": {
         "hint": "Hulp",
         "practice": "In de praktijk",

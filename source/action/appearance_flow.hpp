@@ -29,6 +29,12 @@ void set_home_looks(std::vector<std::string> looks);
 // again at once and the screens are built again (as for the language).
 void apply(bool live);
 
+// The user's choice, in Preferences or when the looks are offered: kept, with
+// the palette that goes with it (util/look_palette), and applied live. False
+// when the settings come from a newer version: nothing changed. The caller
+// saves.
+bool choose(const std::string& choice);
+
 // The text of a choice for the picker ("Boréale", "Native: Switch").
 std::string label(const std::string& choice);
 

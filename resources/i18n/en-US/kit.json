@@ -1118,6 +1118,19 @@
         "view_text": "With the name of the account and of the console.",
         "your_messages": "Your messages"
     },
+    "look_choice": {
+        "title": "Choose a look",
+        "native": "Switch's native look is also available in Preferences › Appearance, where you can change this at any time.",
+        "pass": "Later",
+        "keep": "Keep the current look",
+        "in_use": "In use",
+        "new": "New",
+        "about": {
+            "horizon": "A calm landscape that shows the essentials.",
+            "boreale": "A sidebar, with every screen one press away.",
+            "mosaique": "Large tiles over a landscape."
+        }
+    },
     "setting_help": {
         "hint": "Help",
         "practice": "In practice",

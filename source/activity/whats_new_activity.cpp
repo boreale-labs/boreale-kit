@@ -1,6 +1,7 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "activity/whats_new_activity.hpp"
 
+#include "action/start_path.hpp"
 #include "activity/changelog_activity.hpp"
 #include "kit_app.hpp"
 #include "kit_text.hpp"
@@ -13,6 +14,14 @@ void WhatsNewActivity::onContentAvailable()
 {
     if (auto* applet = dynamic_cast<aurore::AppletFrame*>(this->getContentView()))
         applet->setTitle(std::string(APP_NAME) + " " + app::version());
+    // Its place among the screens an update opens, when it is one of them
+    if (aurore::View* trail = start_path::trail()) {
+        header->getParent()->addView(trail, 0);
+        this->registerAction(aurore::getStr("hints/continue"), aurore::BUTTON_B, [](aurore::View*) {
+            aurore::Application::popActivity();
+            return true;
+        });
+    }
     std::string date;
     const auto lines      = release_notes::current(&date);
     const auto highlights = release_notes::highlights();

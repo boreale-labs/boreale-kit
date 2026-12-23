@@ -602,6 +602,7 @@
         "section_app": "應用程式",
         "support_reminder": "每月提醒一次支持 {0}",
         "text_size": "文字大小",
+        "theme_landscape": "風景",
         "notices_others": "其他 Boréale homebrew 的通知",
         "notices_remind": "30 天後重新計入已忽略的警告"
     },

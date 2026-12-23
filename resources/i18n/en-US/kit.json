@@ -602,6 +602,7 @@
         "section_app": "App",
         "support_reminder": "Remind me once a month to support {0}",
         "text_size": "Text size",
+        "theme_landscape": "Landscape",
         "notices_others": "The other Boréale homebrews' notifications",
         "notices_remind": "Count ignored warnings again after 30 days"
     },

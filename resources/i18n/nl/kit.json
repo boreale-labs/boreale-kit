@@ -602,6 +602,7 @@
         "section_app": "App",
         "support_reminder": "Herinner me één keer per maand om {0} te steunen",
         "text_size": "Tekstgrootte",
+        "theme_landscape": "Landschap",
         "notices_others": "Meldingen van de andere Boréale-homebrews",
         "notices_remind": "Genegeerde waarschuwingen na 30 dagen weer meetellen"
     },

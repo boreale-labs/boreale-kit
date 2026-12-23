@@ -602,6 +602,7 @@
         "section_app": "アプリ",
         "support_reminder": "月に一度、{0}の応援についてお知らせする",
         "text_size": "文字の大きさ",
+        "theme_landscape": "風景",
         "notices_others": "ほかの Boréale homebrew の通知",
         "notices_remind": "無視した警告を30日後に再び数える"
     },

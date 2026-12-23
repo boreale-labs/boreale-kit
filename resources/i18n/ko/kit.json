@@ -602,6 +602,7 @@
         "section_app": "앱",
         "support_reminder": "한 달에 한 번 {0} 후원 알림 표시",
         "text_size": "글자 크기",
+        "theme_landscape": "풍경",
         "notices_others": "다른 Boréale 홈브루의 알림",
         "notices_remind": "무시한 경고를 30일 후 다시 표시"
     },

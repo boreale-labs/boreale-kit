@@ -257,6 +257,7 @@ test:
 check: test
 	python3 tools/check_sources.py --allow-unreleased .
 	python3 tools/check_resources.py .
+	python3 tools/check_icons.py .
 	python3 -m unittest discover -s tests/tools
 
 clean:

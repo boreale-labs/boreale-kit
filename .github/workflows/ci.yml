@@ -202,6 +202,8 @@ jobs:
           python3 tools/check_sources.py ${{ !(startsWith(github.head_ref, 'release-please--') || startsWith(github.event.pull_request.title, 'chore(main): release')) && '--allow-unreleased' || '' }} .
       - name: String catalogs
         run: python3 tools/check_resources.py .
+      - name: Every icon has a drawing
+        run: python3 tools/check_icons.py .
 
   # The tools the apps share (tools/README.md), on a made-up app.
   tools:

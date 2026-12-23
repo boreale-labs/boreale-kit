@@ -18,6 +18,7 @@ Then a pull request with a conventional title and a scope (`fix(update): …`, `
 |---|---|
 | `source/{util,core,sim,action,activity,view,ui}` | The kit, in layers: a layer only includes the ones below it (`tools/check_sources.py`). The app is seen only through `app_id.h`, `kit_app.hpp`, `kit_settings.hpp`, the `sim_*_set_*` hooks and `ui::app_hooks`. |
 | `resources/i18n/<lang>/kit.json` | The kit's texts, in 15 languages (`tools/check_resources.py` checks the keys, the languages, the arguments, and that no text is left in English). |
+| `looks/<look>/` | The fonts and pictures of an appearance, which an app copies into its resources ([how](looks/README.md)). |
 | `tests/<suite>/` | The host tests, one suite per folder; `tests/stub/` holds the app stand-ins. |
 | `tools/` | The kit's checks, and the tools the apps share ([their list](tools/README.md)), tested in `tests/tools/`. The apps' host tests also use `tests/*.h` and `tests/*.hpp`. |
 | `source/lantern_kit` | What talks to a [Lantern](https://lantern.boreale.dev) server: signing in, the servers and accesses kept, an app's encrypted backups. Each file compiles to nothing in an app without the Lantern SDK on its include path. |

@@ -69,6 +69,8 @@ jobs:
               - '.github/workflows/ci.yml'
               - 'tools/**'
               - 'tests/tools/**'
+              - 'looks/**'
+              - 'resources/i18n/**'
               - 'library/aurore'
             switch:
               - '.github/workflows/ci.yml'

@@ -1,6 +1,6 @@
 # The kit's tools
 
-Two are the kit's own checks (`make check`): `check_sources.py` (the layers of `source/`) and `check_resources.py` (the string catalogs; `same_as_english.json` lists the texts a language rightly writes as English does).
+Three are the kit's own: two checks (`make check`), `check_sources.py` (the layers of `source/`) and `check_resources.py` (the string catalogs; `same_as_english.json` lists the texts a language rightly writes as English does), and `look_assets.py`, which makes the fonts and the pictures of [`looks/`](../looks/README.md) from their sources.
 
 The others are the apps', shared here: an app runs them from its own folder, out of its submodule (`python3 library/boreale-kit/tools/visual_check.py …`), so a job that runs one checks the submodule out. They find the app and its names (`source/app_id.h`) through `app_identity.py`; what else differs from one app to the other is in the app's files, never in a tool.
 

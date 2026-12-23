@@ -11,6 +11,7 @@
 #include "core/sim_env.h"
 #include "kit_settings.hpp"
 #include "kit_text.hpp"
+#include "ui/mosaic_fonts.hpp"
 #include "util/appearance.hpp"
 #include "util/klog.hpp"
 #include "util/look_extra.hpp"
@@ -41,6 +42,7 @@ void choose_again()
 {
     aurore::Application::setUserProfile(appearance::profile_for(saved(), native_profile()));
     aurore::Application::refreshProfile();
+    ui::load_mosaic_fonts();
     klog::info("appearance", "profile '{}' in use", aurore::Application::getProfileId());
 }
 }   // namespace
@@ -71,6 +73,7 @@ void apply(bool live)
         return;
     }
     aurore::Application::setUserProfile(appearance::profile_for(choice, native_profile()));
+    aurore::Application::getWindowCreationDoneEvent()->subscribe([]() { ui::load_mosaic_fonts(); });
 }
 
 std::string label(const std::string& choice)

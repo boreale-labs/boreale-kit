@@ -199,6 +199,7 @@ message_view::Host host_of(const Server& server)
         return done;
     };
     if (s_app.guard) h.guard = guarded;
+    if (s_app.stop_targeting) h.stop_targeting = [server]() { s_app.stop_targeting(server); };
     h.seen = [id = server.id, uid = server.uid](const std::string& message) {
         ui::in_background("Message seen", [id, uid, message]() {
             say_seen(id, uid, keep_seen(uid, [&](seen_messages::Kept& k) { return seen_messages::saw(k, message); }));

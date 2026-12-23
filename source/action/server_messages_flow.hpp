@@ -41,6 +41,9 @@ struct App
     // message_view::Host's, for the messages of `server`.
     std::function<bool(const lantern_kit::Server& server, const rich_message::Button& button)> can;
     std::function<void(const lantern_kit::Server& server, const rich_message::Button& button)> press;
+    // What this console shares with `server`, to see or to stop: on a message
+    // chosen for this console from it. Unset: the message only says so.
+    std::function<void(const lantern_kit::Server& server)> stop_targeting;
     // Runs `then` once the PIN that protects the app was given: before the
     // conversation, its settings and a button. Unset: no PIN.
     std::function<void(std::function<void()> then)> guard;

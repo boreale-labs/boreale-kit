@@ -1,22 +1,21 @@
-// MosaicHome — the main screen in large tiles, the same in every app, for the
-// "mosaique" appearance (util/appearance; the pieces are Aurore's
-// cadran/ui/mosaic.hpp). From the top: the app's mark, name and version, a
-// state and the date; rows of tiles, each with what it says now and pictures
-// that run out of its frame; a line of shortcuts; and, when the app has more to
+// MosaicHome — the main screen of the "mosaique" appearance, the same in every
+// app (util/appearance; the pieces are Aurore's cadran/ui/mosaic.hpp): one
+// landscape behind the whole screen, the app's own place in the middle of it.
+// From the top: the app's mark, name and version, a state and the date; the
+// stage, open on the landscape, with what the app is about; panes of glass at
+// its sides and under it; a line of shortcuts; and, when the app has more to
 // show, that under them, reached by going down.
 //
 // It is a whole content view, footer included: the app gives it as its main
 // screen's when cadran::mosaic::wanted(), instead of its sidebar and tabs. The
 // app says what the tiles are and what each opens (Setup); nothing of an app is
-// known here. The wording is the app's too, so is the size of the figures.
+// known here. The wording is the app's too, so are the pictures of its place.
 //
-// The pictures are read and decoded off the UI thread, then made textures one
-// per frame: the tiles are there from the first frame, their pictures a moment
-// later. They go with the screen, or with release_pictures(). There is none in
-// applet (album) mode, where memory is short.
-//
-// The fonts and pictures are in looks/mosaique/ of the kit (its README says
-// what an app copies into its resources).
+// The pictures, those of the theme on screen alone, are read and decoded off
+// the UI thread, then made textures one per frame: the tiles are there from the
+// first frame, the landscape a moment later. They go with the screen, or with
+// release_pictures(). There is none in applet (album) mode, where memory is
+// short: a plain sky in the theme's colours.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
@@ -33,26 +32,23 @@
 namespace mosaic_home
 {
 
-using Placement = cadran::mosaic::Placement;
-using Tone      = cadran::mosaic::Tone;
+using Tone = cadran::mosaic::Tone;
 
-// A picture of a tile: a PNG or a JPEG of the resources ("img/mosaic/gear.png"),
-// or, with no file, what `fill` puts in it (a cover the app has already).
+// A picture of the landscape: two PNG or JPEG of the resources ("img/home/sky_dark.jpg"),
+// one for each theme, and where it stands on a screen of 1280 x 720.
 struct Picture
 {
-    std::string                         file;
-    Placement                           place;
-    std::function<void(aurore::Image*)> fill = nullptr;
+    std::string dark;
+    std::string light;
+    float       x = 0, y = 0;
+    float       width = 1280, height = 720;
 };
 
-// What a tile says now; "" for what it has not.
+// What a tile says now under its title; "" for nothing.
 struct Says
 {
-    std::string figure;   // "40 min": the figures large, the words after them smaller
-    std::string note;     // a line under the title or the figure
-    std::string pill;     // at the bottom left
-    Tone        tone = Tone::ACCENT;   // the pill's
-    std::string icon;                  // the pill's, a CadranIcon's name
+    std::string text;
+    Tone        tone = Tone::QUIET;
 
     bool operator==(const Says&) const = default;
 };
@@ -60,19 +56,31 @@ struct Says
 struct Tile
 {
     std::string           id;      // for focus(), and the journal
-    std::string           title;   // shown in capitals; "\n" where it may break
-    float                 share       = 1;       // of the row's width, against the others'
-    bool                  filled      = false;   // in the accent: one or two at most
-    float                 figure_size = 84;      // at most: smaller where the texts need the room
-    std::vector<Picture>  pictures;
-    std::function<Says()> says;   // read by refresh(), on the UI thread: from what the app holds already
+    std::string           title;
+    std::string           icon;    // a CadranIcon's name
+    std::function<Says()> says;    // read by refresh(), on the UI thread: from what the app holds already
     std::function<void()> open;
 };
 
-struct Row
+// What the stage says now.
+struct StageSays
 {
-    float             height;   // px of a 1280 x 720 screen: 268 and 192 fill it with the shortcuts
-    std::vector<Tile> tiles;
+    std::string figure;      // "40 min"; "" for the note alone
+    std::string note;        // under it
+    std::string offer;       // what A does, on a button; "" for none
+    std::string icon;        // the button's
+    float       part = -1;   // how much of the arc is behind, 0 to 1; negative: no arc
+    Tone        tone = Tone::ACCENT;   // the arc's
+
+    bool operator==(const StageSays&) const = default;
+};
+
+struct Stage
+{
+    std::string                id;
+    std::string                title;
+    std::function<StageSays()> says;
+    std::function<void()>      open;
 };
 
 struct ShortcutSays
@@ -94,7 +102,7 @@ struct Shortcut
 // The bell's list as a shortcut, with how many there are.
 Shortcut notices_shortcut();
 
-// The state at the right of the header, over the date.
+// The state at the right of the header, before the date.
 struct Status
 {
     std::string text;
@@ -105,7 +113,15 @@ struct Status
 
 struct Setup
 {
-    std::vector<Row>                rows;
+    // The ground of the landscape is GROUND px under the top of a 1280 x 720 screen, its
+    // place in the middle, no higher than PLACE px over the ground nor wider than twice that.
+    static constexpr float GROUND = 404, PLACE = 80;
+
+    std::vector<Picture>            landscape;   // from the furthest
+    Stage                           stage;
+    // At its sides, two and two from the top left (left, right, left, right), the others under it:
+    // six fill the screen; with fewer, both sides keep as many.
+    std::vector<Tile>               tiles;
     std::vector<Shortcut>           shortcuts;
     std::function<Status()>         status;   // unset: the date alone
     std::function<aurore::View*()>  below;    // what comes under the shortcuts (nullptr: nothing); the screen then scrolls
@@ -127,9 +143,11 @@ class MosaicHome : public aurore::Box
 
     void load_pictures();      // done by the constructor
     void release_pictures();   // their textures freed at once, the tiles stay
-    // What the textures of the files take now, in bytes (the app's own not counted).
+    // What the textures take now, in bytes.
     size_t picture_bytes() const { return this->bytes; }
 
+    // The stage first: the screen is about it.
+    aurore::View* getDefaultFocus() override { return this->stage; }
     void onThemeChanged() override;
 
   private:
@@ -138,7 +156,6 @@ class MosaicHome : public aurore::Box
         Tile                  what;
         cadran::mosaic::Tile* view = nullptr;
         Says                  said;
-        float                 row = 0;   // its height
     };
     struct ShownShortcut
     {
@@ -150,22 +167,27 @@ class MosaicHome : public aurore::Box
 
     aurore::View* make_header();
     void          make_tiles(cadran::mosaic::Grid* grid);
+    aurore::View* make_tile(Tile what, bool low);
+    void          update_stage(bool first);
     void          update(ShownTile& tile, bool first);
     void          update(ShownShortcut& shortcut);
     void          show_status();
-    void          follow_background();
     void          place_pictures(std::shared_ptr<std::vector<Decoded>> all, size_t next);
 
     Setup                      setup;
+    cadran::mosaic::Landscape* landscape = nullptr;
+    cadran::mosaic::Stage*     stage     = nullptr;
+    StageSays                  stage_said;
     std::vector<ShownTile>     tiles;
     std::vector<ShownShortcut> shortcuts;
     aurore::Box*               shortcut_row = nullptr;
-    aurore::Label*             status_label = nullptr;
+    cadran::mosaic::State*     status_view  = nullptr;
     aurore::Label*             date_label   = nullptr;
     aurore::RepeatingTimer     timer;
     int                        bell       = 0;
     int                        generation = 0;   // of the pictures: a load a release overtook changes nothing
     size_t                     bytes      = 0;
+    aurore::ThemeVariant       variant{};           // the pictures'
     ui::Alive                  alive = ui::make_alive();
 };
 

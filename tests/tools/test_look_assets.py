@@ -1,6 +1,6 @@
-"""looks/: the fonts have the letters the catalogs need, the pictures are as
-view/mosaic_home expects them, and neither grows unseen. The standard library
-alone (tools/look_assets.py, which makes the files, needs more)."""
+"""looks/: the font has the letters the catalogs need and does not grow
+unseen. The standard library alone (tools/look_assets.py, which makes the file,
+needs more)."""
 import glob
 import importlib.util
 import json
@@ -68,8 +68,7 @@ class Fonts(unittest.TestCase):
             for name, (_, _, asked) in look_assets.FONTS.items():
                 has = characters(f"{LOOK}/font/{name}")
                 missing = {p for p in needed & set(asked) if p not in has}
-                if name != "jersey10_latin.ttf":   # its words in Cyrillic come from the display face
-                    missing |= {p for p in needed - has if p < 0x2000}
+                missing |= {p for p in needed - has if p < 0x2000}
                 self.assertEqual("", "".join(map(chr, sorted(missing))), f"{name}, {language}")
         self.assertEqual(15, len(languages))
 
@@ -78,34 +77,12 @@ class Fonts(unittest.TestCase):
             self.assertLessEqual(set(map(ord, "0123456789,.:%+-")), characters(f"{LOOK}/font/{name}"), name)
 
     def test_licences(self):
-        for name in ("Jersey10", "JetBrainsMono", "Inter"):
-            with open(f"{LOOK}/font/OFL-{name}.txt", encoding="utf-8") as file:
-                self.assertIn("SIL Open Font License, Version 1.1", file.read())
+        with open(f"{LOOK}/font/OFL-Inter.txt", encoding="utf-8") as file:
+            self.assertIn("SIL Open Font License, Version 1.1", file.read())
 
     def test_weight(self):
         for name in look_assets.FONTS:
             self.assertLess(os.path.getsize(f"{LOOK}/font/{name}"), 64 * 1024, name)
-
-
-class Pictures(unittest.TestCase):
-    def test_size_and_weight(self):
-        for colour in look_assets.COLOURS.values():
-            decoded = weight = 0
-            files = glob.glob(f"{LOOK}/{colour}/*.png")
-            self.assertTrue(files, colour)
-            for path in files:
-                name = os.path.splitext(os.path.basename(path))[0]
-                with open(path, "rb") as file:
-                    data = file.read()
-                self.assertEqual(b"\x89PNG\r\n\x1a\n", data[:8], path)
-                width, height, bits, kind = struct.unpack(">LLBB", data[16:26])
-                self.assertEqual((8, 3), (bits, kind), f"{path}: with a palette")
-                self.assertIn(b"tRNS", data[:4096], f"{path}: cut out")
-                self.assertEqual(round(look_assets.PICTURES[name] * look_assets.DOCKED), height, path)
-                decoded += width * height * 4
-                weight += len(data)
-            self.assertLess(decoded, 3 * 1024 * 1024, f"{colour}: memory once decoded")
-            self.assertLess(weight, 200 * 1024, f"{colour}: in the app's file")
 
 
 if __name__ == "__main__":

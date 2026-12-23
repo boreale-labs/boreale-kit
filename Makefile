@@ -188,6 +188,9 @@ $(LANTERN_LIB):
 SAFE_TEXT  := library/aurore/library/lib/cadran/util/safe_text.cpp
 SECRET_BOX := source/util/secret_box.cpp source/util/aes.cpp source/util/sha256.cpp source/util/paths.cpp source/sim/sim_device_key.cpp
 SESSION    := source/lantern_kit/session.cpp source/lantern_kit/server.cpp source/lantern_kit/servers.cpp $(SAFE_TEXT)
+server_address_SRC   := source/util/server_address.cpp source/util/paths.cpp source/util/privacy.cpp source/util/outgoing.cpp tests/server_address/test.cpp
+server_address_CSRC  := library/boreale-link/source/bl_kv.c library/boreale-link/source/bl_link_conf.c
+server_address_CFLAGS := -std=gnu11 -Ilibrary/boreale-link/source
 lantern_servers_SRC   := source/lantern_kit/servers.cpp source/lantern_kit/server.cpp $(SAFE_TEXT) source/util/paths.cpp tests/lantern_servers/test.cpp
 lantern_store_SRC     := source/lantern_kit/credential_store.cpp $(SECRET_BOX) tests/lantern_store/test.cpp
 lantern_session_SRC   := $(SESSION) source/util/paths.cpp tests/lantern_session/test.cpp
@@ -195,7 +198,7 @@ lantern_sign_in_SRC   := source/lantern_kit/sign_in_attempt.cpp $(SESSION) sourc
 lantern_system_SRC    := source/lantern_kit/system.cpp tests/lantern_system/test.cpp
 lantern_discovery_SRC := source/lantern_kit/discovery.cpp $(SAFE_TEXT) tests/lantern_discovery/test.cpp
 key_vault_SRC         := source/lantern_kit/key_vault.cpp $(SECRET_BOX) tests/key_vault/test.cpp
-app_backups_SRC       := source/lantern_kit/app_backups.cpp source/lantern_kit/key_vault.cpp source/lantern_kit/backup_choice.cpp source/util/app_backup.cpp source/util/recovery_phrase.cpp source/util/rich_message.cpp source/util/server_space.cpp source/util/date.cpp $(SESSION) $(SECRET_BOX) tests/app_backups/test.cpp
+app_backups_SRC       := source/lantern_kit/app_backups.cpp source/lantern_kit/backup_offer.cpp source/lantern_kit/key_vault.cpp source/lantern_kit/backup_choice.cpp source/util/app_backup.cpp source/util/recovery_phrase.cpp source/util/rich_message.cpp source/util/server_space.cpp source/util/date.cpp $(SESSION) $(SECRET_BOX) tests/app_backups/test.cpp
 message_parts_SRC     := source/lantern_kit/message_parts.cpp source/util/rich_message.cpp source/util/message_settings.cpp source/util/date.cpp source/util/paths.cpp $(SAFE_TEXT) tests/message_parts/test.cpp
 lantern_sharing_SRC   := source/lantern_kit/sharing.cpp source/util/sharing.cpp source/util/server_space.cpp source/util/rich_message.cpp source/util/sha256.cpp $(SESSION) source/util/paths.cpp tests/lantern_sharing/test.cpp
 LANTERN_SUITES := message_parts lantern_store lantern_session lantern_sign_in lantern_system lantern_discovery key_vault app_backups lantern_sharing

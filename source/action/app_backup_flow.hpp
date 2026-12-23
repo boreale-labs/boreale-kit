@@ -37,6 +37,11 @@ struct App
     // Checks all of `content` before it changes anything.
     std::function<bool(const std::string& content, std::string* why)> restore;
     std::function<void()>                                             restored;   // on the UI thread, after
+    // How the app signs in to `server` again, for a console signed in before
+    // the backups were asked for; `done` once it did. Unset:
+    // lantern_sign_in_flow::start, which knows nothing of what the app is
+    // reading from that server nor of what it keeps of it.
+    std::function<void(const lantern_kit::Server& server, std::function<void()> done)> sign_in_again;
 };
 
 // The screen. `server` is in servers.json, signed in to.
@@ -50,5 +55,16 @@ app_backup::Offer offer(const lantern_kit::Server& server);
 // passed and something changed; nothing, and no question, otherwise. Blocking,
 // off the UI thread.
 std::optional<app_backup::Sent> send_if_due(const lantern_kit::Server& server, const App& app);
+
+// The same from the UI thread, once the first screen is there: in the
+// background, and what the next start would not mend by itself goes to the
+// bell, as the entry NOTICE that `see` opens. `sent` after one went.
+constexpr const char* NOTICE = "server_backup";
+struct Bell
+{
+    std::string           label;   // the entry's button
+    std::function<void()> see;
+};
+void start_daily(const lantern_kit::Server& server, App app, Bell bell, std::function<void()> sent = nullptr);
 
 }   // namespace app_backup_flow

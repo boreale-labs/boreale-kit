@@ -24,8 +24,6 @@ using app_backup::Sent;
 using recovery_phrase::Answer;
 using server_space::Got;
 
-constexpr std::string_view RIGHT = "app_backups";
-
 class Content final : public lantern::UploadSource
 {
   public:
@@ -95,11 +93,6 @@ Opened opened_of(Got got)
     return got == Got::UNREACHABLE ? Opened::UNREACHABLE : got == Got::SIGNED_OUT ? Opened::SIGNED_OUT : Opened::FAILED;
 }
 
-bool holds(const lantern::Vector<lantern::String>& scopes, std::string_view scope)
-{
-    return std::ranges::any_of(scopes, [&](const lantern::String& s) { return std::string_view(s) == scope; });
-}
-
 // A connection of its own for one call.
 struct Line
 {
@@ -121,23 +114,6 @@ struct Line
     std::string why;
 };
 }   // namespace
-
-Offer offer_of(lantern::Client& client)
-{
-    if (client.offers(lantern::Family::app_backups) > 0) return client.app_backups_open() ? Offer::OPEN : Offer::CLOSED;
-    // Not to this console. The account's own rights say whether signing in
-    // again would change that; only an access with `account` reads them.
-    if (client.offers(lantern::Family::account) == 0) return Offer::NONE;
-    if (!client.server() || !holds(client.server()->account.scopes, "account")) return Offer::OLD_ACCESS;
-    const auto account = client.account();
-    if (!account || !*account) {
-        klog::debug("backup", "the account's rights are not known");
-        return Offer::NONE;
-    }
-    const bool mine = holds((*account)->scopes, RIGHT);
-    // An access that has the right already: the server's owner turned it off.
-    return mine && !holds(client.server()->account.scopes, RIGHT) ? Offer::PAIR_AGAIN : Offer::NONE;
-}
 
 app_backup::State AppBackups::load()
 {

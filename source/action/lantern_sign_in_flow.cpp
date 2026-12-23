@@ -11,6 +11,7 @@
 
 #include "activity/sign_in_activity.hpp"
 #include "kit_text.hpp"
+#include "lantern_kit/backup_choice.hpp"
 #include "lantern_kit/memory_store.hpp"
 #include "lantern_kit/platform.hpp"
 #include "lantern_kit/sharing.hpp"
@@ -88,6 +89,10 @@ void forget(const lantern_kit::Server& server)
         return;
     }
     klog::info("pairing", "forgetting a server");
+    std::string why;
+    // The yes to its backups first: signed in to it again, it is asked again.
+    if (lantern_kit::load_choice().server == server.uid && !lantern_kit::save_choice({}, &why))
+        klog::warn("pairing", "forget: the yes to its backups is still kept: {}", why);
     lantern_kit::FileCredentialStore store;
     (void)store.erase(server.uid);
     lantern_kit::Sharing::forget(server.uid);
@@ -97,7 +102,6 @@ void forget(const lantern_kit::Server& server)
             s.uid.clear();
             s.asked.clear();
         }
-    std::string why;
     const bool saved = lantern_kit::save_servers(all, &why);
     if (saved) klog::debug("pairing", "forget: credential erased, servers.json saved");
     else klog::error("pairing", "forget: credential erased, servers.json not saved: {}", why);

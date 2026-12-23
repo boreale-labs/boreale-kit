@@ -80,6 +80,22 @@ std::vector<std::string> scopes()
 
 void set_sim(SimHooks hooks) { s_sim = std::move(hooks); }
 
+std::vector<Found> find_servers(std::string* why)
+{
+    if (s_sim.found) return s_sim.found();
+#if defined(__EMSCRIPTEN__)
+    *why = "a browser cannot search a network";
+    return {};
+#else
+    auto socket = BroadcastSocket::open();
+    if (!socket) {
+        *why = describe(socket.error());
+        return {};
+    }
+    return discover(*socket, directed_broadcast().value_or(""));
+#endif
+}
+
 std::string user_agent() { return std::string(APP_NAME "/") + app::version(); }
 
 Platform::Platform()

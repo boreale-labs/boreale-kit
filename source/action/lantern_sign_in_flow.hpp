@@ -25,7 +25,8 @@ namespace lantern_sign_in_flow
 void start(const lantern_kit::Server& server, std::function<void(bool signed_in)> done, std::function<bool()> in_use = nullptr);
 
 // Forgets this console's credentials for `server` and its uid in
-// servers.json, so it signs in again. The server is not told: it lists the
+// servers.json, so it signs in again, and the yes to send it this app's
+// backups (lantern_kit/backup_choice). The server is not told: it lists the
 // access until someone removes it there (lantern_kit::sign_out tells it).
 void forget(const lantern_kit::Server& server);
 

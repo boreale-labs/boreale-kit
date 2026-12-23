@@ -1117,5 +1117,41 @@
         "view": "Tonen aan de beheerders van de server",
         "view_text": "Met de naam van het account en van de console.",
         "your_messages": "Je berichten"
+    },
+    "setting_help": {
+        "hint": "Hulp",
+        "practice": "In de praktijk",
+        "advice": "Advies",
+        "limits": "Goed om te weten",
+        "effects": {
+            "what": "De gloed achter de schermen, de beweging van de selectiering en de animaties bij het openen van een scherm of lijst.",
+            "practice": "‘Automatisch’ tekent alles op de tv en houdt het lichter in de handheldstand. ‘Minder beweging’ stopt alles wat alleen voor de sier beweegt; de gloed blijft.",
+            "advice": "Kies ‘Automatisch’ om de accu te sparen in de handheldstand, of ‘Minder beweging’ als beweging op het scherm je vermoeit."
+        },
+        "look_shared": {
+            "what": "De taal, het thema, de tekstgrootte en de visuele effecten zijn gelijk in alle Boréale-homebrews waarin deze instelling aanstaat.",
+            "practice": "Wijzig je er hier een, dan nemen de andere die over wanneer ze weer starten. Het palet en het uiterlijk blijven per app apart."
+        },
+        "controller_led": {
+            "what": "Het lampje rond de HOME-knop van de controllers laat zien hoe het met een lange taak staat, ook als je niet naar het scherm kijkt.",
+            "practice": "Het pulseert zolang de taak loopt, knippert twee keer als die klaar is en drie keer als die is mislukt. Het gaat uit als de app sluit."
+        },
+        "haptics": {
+            "what": "De controller trilt kort op de momenten die ertoe doen.",
+            "practice": "Als je een belangrijke keuze bevestigt, als een lange taak klaar is en als er iets mislukt. Nooit tijdens het navigeren."
+        },
+        "keep_awake": {
+            "what": "De console gaat niet meer vanzelf in de slaapstand zolang deze app open is.",
+            "limits": "De accu loopt sneller leeg in de handheldstand. Lange taken (een download, een herstel) houden de console al zelf wakker, dus dit is zelden nodig. Met de POWER-knop gaat hij nog steeds in de slaapstand."
+        },
+        "notices_remind": {
+            "what": "Een waarschuwing die je bij de bel hebt genegeerd, telt na 30 dagen weer mee, zodat een blijvend probleem niet wordt vergeten. Uitgeschakeld komt ze alleen terug als het probleem was opgelost en opnieuw optreedt."
+        },
+        "notices_others": {
+            "what": "De bel toont en telt ook wat de andere Boréale-homebrews op deze console te melden hebben."
+        },
+        "log": {
+            "what": "Het logboek van de app en dat van de agent van de externe verbinding volgen deze instellingen. Debug en Uitgebreid, beschikbaar in ontwikkelaarsmodus, leggen veel meer vast en vullen de bestanden sneller. Een bestand wordt op de gekozen grootte afgekapt en de oudere blijven bewaard tot het gekozen aantal."
+        }
     }
 }

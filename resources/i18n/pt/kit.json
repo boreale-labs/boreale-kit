@@ -1117,5 +1117,41 @@
         "view": "Mostrar a quem gere o servidor",
         "view_text": "Com o nome da conta e o da consola.",
         "your_messages": "As suas mensagens"
+    },
+    "setting_help": {
+        "hint": "Ajuda",
+        "practice": "Na prática",
+        "advice": "Conselho",
+        "limits": "Bom saber",
+        "effects": {
+            "what": "O brilho por trás dos ecrãs, o movimento do anel de seleção e as animações ao abrir um ecrã ou uma lista.",
+            "practice": "“Automático” desenha tudo na TV e alivia a imagem no modo portátil. “Menos movimento” para tudo o que se move como decoração; o brilho mantém-se.",
+            "advice": "Escolher “Automático” para poupar a bateria no modo portátil, ou “Menos movimento” se o movimento no ecrã cansar."
+        },
+        "look_shared": {
+            "what": "O idioma, o tema, o tamanho do texto e os efeitos visuais são iguais em todos os homebrews Boréale com esta definição ligada.",
+            "practice": "Ao alterar um deles aqui, os outros adotam-no no próximo arranque. A paleta e a aparência continuam próprias de cada app."
+        },
+        "controller_led": {
+            "what": "A luz à volta do botão HOME dos comandos indica o estado de uma tarefa longa, mesmo sem olhar para o ecrã.",
+            "practice": "Pulsa enquanto a tarefa decorre, pisca duas vezes quando termina e três vezes quando falha. Apaga-se ao fechar a app."
+        },
+        "haptics": {
+            "what": "O comando vibra brevemente nos momentos importantes.",
+            "practice": "Ao confirmar uma escolha importante, no fim de uma tarefa longa e quando algo falha. Nunca ao percorrer os ecrãs."
+        },
+        "keep_awake": {
+            "what": "A consola deixa de entrar sozinha em suspensão enquanto esta app estiver aberta.",
+            "limits": "A bateria gasta-se mais depressa no modo portátil. As tarefas longas (uma transferência, uma reposição) já mantêm a consola ativa, por isso raramente é preciso. O botão POWER continua a suspendê-la."
+        },
+        "notices_remind": {
+            "what": "Um aviso ignorado no sino volta a contar após 30 dias, para que um problema que persiste não seja esquecido. Desligado, só volta se tiver sido resolvido e acontecer de novo."
+        },
+        "notices_others": {
+            "what": "O sino também mostra e conta o que os outros homebrews Boréale desta consola têm para dizer."
+        },
+        "log": {
+            "what": "O registo da app e o do agente da ligação remota seguem estas definições. Depuração e Detalhado, oferecidos no modo programador, registam muito mais e enchem os ficheiros mais depressa. Um ficheiro é cortado no tamanho escolhido e os anteriores são guardados até ao número escolhido."
+        }
     }
 }

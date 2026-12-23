@@ -602,6 +602,7 @@
         "section_app": "Приложение",
         "support_reminder": "Раз в месяц напоминать о поддержке {0}",
         "text_size": "Шрифт",
+        "theme_landscape": "Пейзаж",
         "notices_others": "Уведомления других homebrew Boréale",
         "notices_remind": "Снова учитывать игнорируемые предупреждения через 30 дней"
     },

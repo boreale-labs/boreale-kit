@@ -602,6 +602,7 @@
         "section_app": "Aplicación",
         "support_reminder": "Recordarme una vez al mes que apoye {0}",
         "text_size": "Texto",
+        "theme_landscape": "Paisaje",
         "notices_others": "Las notificaciones de los otros homebrews de Boréale",
         "notices_remind": "Volver a contar los avisos ignorados tras 30 días"
     },

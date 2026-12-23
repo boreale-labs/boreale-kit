@@ -1,11 +1,14 @@
-"""looks/: the font has the letters the catalogs need and does not grow
-unseen. The standard library alone (tools/look_assets.py, which makes the file,
-needs more)."""
+"""looks/: the font has the letters the catalogs need, the landscape's inks read on
+its pictures, and nothing grows unseen. The standard library alone, and ImageMagick
+for the landscape's pixels (tools/look_assets.py, which makes the files, needs
+more)."""
 import glob
 import importlib.util
 import json
 import os
+import shutil
 import struct
+import subprocess
 import unittest
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
@@ -83,6 +86,74 @@ class Fonts(unittest.TestCase):
     def test_weight(self):
         for name in look_assets.FONTS:
             self.assertLess(os.path.getsize(f"{LOOK}/font/{name}"), 64 * 1024, name)
+
+
+@unittest.skipUnless(shutil.which("convert") or shutil.which("magick"), "needs ImageMagick")
+class Landscape(unittest.TestCase):
+    """looks/landscape: every ink of the theme on every pixel of its picture."""
+    FOLDER = os.path.join(ROOT, "looks/landscape")
+    INKS = ("cadran/text2", "cadran/text3", "aurore/text_secondary", "aurore/header/subtitle", "cadran/blue", "cadran/violet",
+            "text", "accent", "warning", "danger")
+
+    @staticmethod
+    def luminance(r, g, b):
+        def linear(c):
+            c /= 255
+            return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+
+    def theme(self):
+        """The file's colours by section, "" for the top."""
+        found, section = {"": {}}, ""
+        with open(f"{self.FOLDER}/theme.theme", encoding="utf-8") as file:
+            for line in file:
+                line = line.strip()
+                if line.startswith("["):
+                    section = line.strip("[]")
+                    found[section] = {}
+                elif "=" in line and not line.startswith("#"):
+                    key, value = line.split("=", 1)
+                    found[section][key.strip()] = value.strip()
+        return found
+
+    def pixels(self, name):
+        tool = "magick" if shutil.which("magick") else "convert"
+        raw = subprocess.run([tool, f"{self.FOLDER}/{name}", "-depth", "8", "rgb:-"], check=True, capture_output=True).stdout
+        self.assertEqual(1280 * 720 * 3, len(raw), name)
+        return set(zip(raw[0::3], raw[1::3], raw[2::3]))
+
+    def test_inks_read_everywhere(self):
+        theme = self.theme()
+        for variant, worst in (("dark", max), ("light", min)):
+            colours = theme[variant]
+            ground = worst(self.luminance(*pixel) for pixel in self.pixels(colours["background_image"]))
+            for name in self.INKS:
+                ink = self.luminance(*bytes.fromhex(colours[name].lstrip("#")))
+                ratio = (max(ink, ground) + 0.05) / (min(ink, ground) + 0.05)
+                self.assertGreaterEqual(ratio, 4.5, f"{variant}: {name} on the worst pixel of the picture")
+
+    def test_inks_read_on_the_tinted_cards(self):
+        """A tinted card or chip lets the picture through (surface_opacity)."""
+        theme = self.theme()
+        for variant in ("dark", "light"):
+            colours = theme[variant]
+            opacity = float(colours["surface_opacity"])
+            # The picture's colours by steps of 4 a channel: the same extremes, in a second
+            pixels = {(r & 252, g & 252, b & 252) for r, g, b in self.pixels(colours["background_image"])}
+            for tint, inks in (("cadran/teal_soft", ("accent", "text", "cadran/text2", "cadran/text3")),
+                               ("cadran/coral_soft", ("danger", "text", "cadran/text2"))):
+                card = bytes.fromhex(colours[tint].lstrip("#"))
+                grounds = [self.luminance(*(c * opacity + p * (1 - opacity) for c, p in zip(card, pixel))) for pixel in pixels]
+                for name in inks:
+                    ink = self.luminance(*bytes.fromhex(colours[name].lstrip("#")))
+                    for ground in (min(grounds), max(grounds)):
+                        ratio = (max(ink, ground) + 0.05) / (min(ink, ground) + 0.05)
+                        self.assertGreaterEqual(ratio, 4.5, f"{variant}: {name} on {tint}")
+
+    def test_weight(self):
+        files = glob.glob(f"{self.FOLDER}/*.jpg")
+        self.assertEqual(4, len(files))
+        self.assertLess(sum(map(os.path.getsize, files)), 260 * 1024)
 
 
 if __name__ == "__main__":

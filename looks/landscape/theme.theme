@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The palette "Landscape" of Preferences > Palette: Boréale's websites on the
+# console, the night of the northern lights over the lake in the dark theme,
+# its dawn in the light one (looks/README.md). Same screens, same places: only
+# the ground, the colours and the surfaces are its own.
+# The format: Aurore's docs/themes.md. The colours come from boreale-site's
+# assets/landscape.css, the inks darkened or lightened until they read on every
+# pixel of the picture (tests/tools/test_look_assets.py), hence no veil.
+schema = 1
+name = @i18n/kit/prefs/theme_landscape
+author = Boréale
+version = 1
+description = The night of the northern lights over the lake, or its dawn.
+icon = moon
+
+background_fit = cover
+background_dim = 0
+
+[light]
+background = #f3f7fc
+surface = #ffffff
+text = #0e1a33
+accent = #00604d
+warning = #7a4700
+danger = #a3211a
+background_image = dawn.jpg
+surface_opacity = 0.78
+preview = preview-dawn.jpg
+aurore/sidebar/background = rgba(255, 255, 255, 0.45)
+aurore/text_secondary = #3f4d69
+aurore/header/subtitle = #3f4d69
+aurore/list/listItem_value_color = #35435f
+cadran/surf2 = #edf3fa
+# The tinted cards and chips, solid as the others (Cadran's own are thin tints)
+cadran/teal_soft = #dff3ee
+cadran/coral_soft = #fbe9e9
+cadran/text2 = #35435f
+cadran/text3 = #3f4d69
+cadran/blue = #1b52a8
+cadran/violet = #5340b8
+cadran/line = rgba(14, 26, 51, 0.12)
+# The focus: a plain line of ink, as on the websites
+aurore/highlight/color1 = #0e1a33
+aurore/highlight/color2 = #0e1a33
+cadran/hl1 = #0e1a33
+cadran/hl2 = #0e1a33
+# The picture is the only light
+cadran/glow = rgba(0, 0, 0, 0)
+cadran/glow_strong = rgba(0, 0, 0, 0)
+
+[dark]
+background = #0b1424
+surface = #101d36
+text = #eef3fb
+accent = #3fe0bd
+warning = #ffbe5c
+danger = #ff9f9a
+background_image = night.jpg
+preview = preview-night.jpg
+surface_opacity = 0.76
+aurore/sidebar/background = rgba(8, 16, 32, 0.45)
+aurore/text_secondary = #a9b8d0
+aurore/header/subtitle = #a9b8d0
+aurore/list/listItem_value_color = #bccadf
+cadran/surf2 = #1c2d4c
+cadran/teal_soft = #123040
+cadran/coral_soft = #2f2238
+cadran/text2 = #bccadf
+cadran/text3 = #a9b8d0
+cadran/blue = #6fd0ff
+cadran/violet = #b9aeff
+cadran/line = rgba(232, 238, 247, 0.12)
+aurore/highlight/color1 = #eef3fb
+aurore/highlight/color2 = #eef3fb
+cadran/hl1 = #eef3fb
+cadran/hl2 = #eef3fb
+cadran/glow = rgba(0, 0, 0, 0)
+cadran/glow_strong = rgba(0, 0, 0, 0)

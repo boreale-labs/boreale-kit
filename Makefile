@@ -186,7 +186,7 @@ $(LANTERN_LIB):
 SAFE_TEXT  := library/aurore/library/lib/cadran/util/safe_text.cpp
 SECRET_BOX := source/util/secret_box.cpp source/util/aes.cpp source/util/sha256.cpp source/util/paths.cpp source/sim/sim_device_key.cpp
 SESSION    := source/lantern_kit/session.cpp source/lantern_kit/server.cpp source/lantern_kit/servers.cpp $(SAFE_TEXT)
-lantern_servers_SRC   := source/lantern_kit/servers.cpp source/util/paths.cpp tests/lantern_servers/test.cpp
+lantern_servers_SRC   := source/lantern_kit/servers.cpp source/lantern_kit/server.cpp $(SAFE_TEXT) source/util/paths.cpp tests/lantern_servers/test.cpp
 lantern_store_SRC     := source/lantern_kit/credential_store.cpp $(SECRET_BOX) tests/lantern_store/test.cpp
 lantern_session_SRC   := $(SESSION) source/util/paths.cpp tests/lantern_session/test.cpp
 lantern_sign_in_SRC   := source/lantern_kit/sign_in_attempt.cpp $(SESSION) source/util/paths.cpp tests/lantern_sign_in/test.cpp

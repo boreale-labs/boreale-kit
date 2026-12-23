@@ -14,6 +14,7 @@
 #include "lantern_kit/backup_choice.hpp"
 #include "lantern_kit/memory_store.hpp"
 #include "lantern_kit/platform.hpp"
+#include "lantern_kit/sharing.hpp"
 #include "lantern_kit/sign_in_attempt.hpp"
 #include "ui/ui.hpp"
 #include "util/klog.hpp"
@@ -71,7 +72,11 @@ void start(const lantern_kit::Server& server, std::function<void(bool)> done, st
     };
     service.done = [done, attempts, server, in_use = std::move(in_use)](bool signed_in) {
         klog::info("pairing", "sign-in screen closed: {}", signed_in ? "signed in" : "not signed in");
-        if (signed_in) withdraw_replaced(*attempts, server, in_use);
+        if (signed_in) {
+            // Another access: what was agreed to share went with the old one.
+            lantern_kit::Sharing::forget(server.uid);
+            withdraw_replaced(*attempts, server, in_use);
+        }
         if (done) done(signed_in);
     };
     if (!SignInActivity::show(std::move(service)) && done) done(false);
@@ -90,6 +95,7 @@ void forget(const lantern_kit::Server& server)
         klog::warn("pairing", "forget: the yes to its backups is still kept: {}", why);
     lantern_kit::FileCredentialStore store;
     (void)store.erase(server.uid);
+    lantern_kit::Sharing::forget(server.uid);
     std::vector<lantern_kit::Server> all = lantern_kit::load_servers();
     for (lantern_kit::Server& s : all)
         if (s.id == server.id) {

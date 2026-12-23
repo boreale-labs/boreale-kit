@@ -96,6 +96,7 @@ void test_former_id()
 // it, none of their own secrets opens under it.
 void test_shared()
 {
+    TempDir    tmp("secret_box", TempDir::Enter);
     const auto box = secret_box::seal_for("boreale", "secret");
     REQUIRE(box);
     CHECK(secret_box::open_for("boreale", *box) == std::string("secret"));

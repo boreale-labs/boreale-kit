@@ -242,6 +242,7 @@ test:
 	@test -f $(JSON_HPP) || { echo "Aurore is missing (nlohmann/json for the tests): run git submodule update --init"; exit 1; }
 	@rm -f $(TEST_OKS)
 	@$(MAKE) --no-print-directory -k $(if $(findstring -j,$(MAKEFLAGS)),,-j$(JOBS)) -Otarget $(TEST_OKS)
+	@set -- *_data; test ! -e "$$1" || { echo "$$*: written here by a suite, which may hold a key: it needs TempDir::Enter (tests/temp_dir.hpp); remove it and run again" >&2; exit 1; }
 
 check: test
 	python3 tools/check_sources.py --allow-unreleased .

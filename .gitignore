@@ -1,4 +1,3 @@
 build/
 __pycache__/
-/playguard_data/
-/playshelf_data/
+/*_data/

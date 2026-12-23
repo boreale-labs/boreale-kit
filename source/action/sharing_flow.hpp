@@ -8,13 +8,16 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
-#include <aurore.hpp>
 #include <functional>
 #include <string>
 
 #include "lantern_kit/servers.hpp"
 #include "util/sharing.hpp"
 
+namespace aurore
+{
+class Activity;
+}
 namespace lantern
 {
 struct Telemetry;

@@ -7,6 +7,7 @@
 #include <memory>
 #include <utility>
 
+#include <aurore.hpp>
 #include <aurore/cadran/util/text.hpp>
 
 #include "action/lantern_sign_in_flow.hpp"

@@ -46,8 +46,9 @@ class ScenePictures
     void release();
     // What the textures take now, in bytes.
     size_t bytes() const { return this->taken; }
-    // Those shown are the other theme's: show() again.
-    bool outdated() const { return this->variant != aurore::Application::getThemeVariant(); }
+    // The theme changed since show(): those of its other variant, or it has a picture of its
+    // own behind every screen now, or no longer. show() again.
+    bool outdated() const;
 
   private:
     struct Decoded;
@@ -59,6 +60,7 @@ class ScenePictures
     int                         generation = 0;   // a load a release overtook changes nothing
     size_t                      taken      = 0;
     aurore::ThemeVariant        variant{};
+    bool                        covered = false;  // the theme had a picture of its own then
     ui::Alive                   alive = ui::make_alive();
 };
 

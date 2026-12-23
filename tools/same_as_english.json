@@ -73,6 +73,8 @@
   "log/sources/1": ["de", "es", "es-419", "fr", "fr-CA", "it", "nl", "pt", "pt-BR"],
   "log/sources/2": ["fr", "fr-CA", "nl"],
   "messages/important": ["fr", "fr-CA"],
+  "messages/set_no": ["es", "es-419", "it"],
+  "messages/show_banner": ["de", "es", "es-419", "it", "nl"],
   "messages/title": ["fr", "fr-CA"],
   "notices/hint_count": ["fr", "fr-CA"],
   "notices/section_console": ["fr", "fr-CA", "it", "nl", "pt-BR"],

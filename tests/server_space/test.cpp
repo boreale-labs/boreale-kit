@@ -245,9 +245,53 @@ static void test_when()
     CHECK(of(TODAY - 1).kind == K::YESTERDAY && of(TODAY - DAY).kind == K::YESTERDAY && of(TODAY - DAY - 1).kind == K::DATE);
 }
 
+void test_images()
+{
+    std::string why;
+    CHECK(image_ok(png(1280, 720, 1280 * 720 * 4 + 720)));
+    CHECK(image_ok(jpeg(640, 360, 3)));
+    CHECK(!image_ok(png(1281, 720, 100), &why) && why == "not of 64x64 to 1280x720 px");
+    CHECK(!image_ok(jpeg(63, 360, 1)));
+    CHECK(!image_ok(png(640, 360, 1000, true), &why) && why == "animated");
+    CHECK(!image_ok(png(64, 64, 9000000), &why) && why == "pixels that do not unpack to its size");
+    CHECK(!image_ok(Bytes(rich_message::IMAGE_BYTES + 1), &why) && why == "over 512 KB");
+}
+
+void test_parts()
+{
+    Conversation c;
+    Message      m;
+    m.id = "a";
+    m.body = "Hello";
+    m.when = 1;
+    m.important = true;   // an app that knows nothing of the levels
+    m.parts.blocks = { { rich_message::Block::Kind::PARAGRAPH, { { { "Hello", true } } } } };
+    c.messages.push_back(m);
+    m.id = "b";
+    m.important = false;
+    m.parts.level = rich_message::Level::IMPORTANT;
+    c.messages.push_back(m);
+    m.id = "c";
+    m.mine = true;
+    c.messages.push_back(m);
+    m.id = "d";
+    m.mine = false;
+    m.important = true;
+    m.parts.level = rich_message::Level::QUIET;
+    c.messages.push_back(m);
+    sanitize(&c);
+    REQUIRE(c.messages.size() == 4);
+    CHECK(c.messages[0].important && c.messages[0].parts.level == rich_message::Level::IMPORTANT && c.messages[0].parts.blocks.size() == 1);
+    CHECK(c.messages[1].important);
+    CHECK(!c.messages[2].important && c.messages[2].parts == rich_message::Parts{});   // one of one's own has no part
+    CHECK(!c.messages[3].important);
+}
+
 int main()
 {
     test_logos();
+    test_images();
+    test_parts();
     test_server();
     test_account();
     test_messages();

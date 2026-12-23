@@ -18,6 +18,8 @@
 #include <string>
 #include <vector>
 
+#include "util/rich_message.hpp"
+
 namespace server_space
 {
 
@@ -47,6 +49,8 @@ constexpr size_t LOGO_BYTES = 256 * 1024;
 constexpr int    LOGO_MIN = 64;
 constexpr int    LOGO_MAX = 512;
 bool logo_ok(std::span<const uint8_t> file, std::string* why = nullptr);
+// The same for a message's image: of any shape, within rich_message's bounds.
+bool image_ok(std::span<const uint8_t> file, std::string* why = nullptr);
 
 // ------------------------------------------------------------- an answer
 enum class Got
@@ -124,6 +128,8 @@ struct Message
     std::string about{};            // the game it speaks of, by its name; may be empty
     std::string body{};             // plain text: nothing in it is ever a link or a mark-up
     int64_t     when = 0;
+    // What it holds beyond that text, from the server's side only.
+    rich_message::Parts parts{};
     bool operator==(const Message&) const = default;
 };
 struct Conversation

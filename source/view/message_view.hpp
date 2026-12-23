@@ -26,7 +26,7 @@ namespace message_view
 // What the app does for the messages of one server. Any may be unset.
 struct Host
 {
-    // Which server, in this console's settings (util/message_settings): its id. "": the settings do not apply.
+    // Which server, in this console's settings (util/message_settings): its uid, the same for every app. "": the settings do not apply.
     std::string server{};
     // The image's file (PNG or JPEG), its digest checked; nothing when there is
     // none to have. Off the UI thread. Unset: messages are shown without theirs.

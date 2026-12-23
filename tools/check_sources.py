@@ -77,6 +77,7 @@ ACTION_SCREENS = {
     "source/action/dev_build_flow.cpp": {"activity/dev_build_activity.hpp", "activity/dev_builds_activity.hpp"},   # its two screens
     "source/action/github_login_flow.cpp": {"activity/sign_in_activity.hpp"},   # the shared sign-in screen
     "source/action/lantern_sign_in_flow.cpp": {"activity/sign_in_activity.hpp"},   # the shared sign-in screen
+    "source/action/message_flow.cpp": {"activity/message_poster_activity.hpp"},   # a server's poster
     "source/action/notices.cpp": {"activity/notices_activity.hpp"},   # the bell's list
     "source/action/sharing_flow.cpp": {"activity/sharing_ask_activity.hpp", "activity/sharing_choices_activity.hpp"},   # what is shared with a server
     "source/action/support_flow.cpp": {"activity/whats_new_activity.hpp"},   # "What's new" after an update

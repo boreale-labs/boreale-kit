@@ -8,6 +8,7 @@
 #include <aurore/cadran/ui/cadran_kit.hpp>
 #include <aurore/cadran/ui/cadran_modal.hpp>
 
+#include "activity/message_poster_activity.hpp"
 #include "core/platform.h"
 #include "kit_text.hpp"
 #include "ui/haptics.hpp"
@@ -25,9 +26,15 @@ namespace
 // Built at once, the older ones a press away: each is a handful of views.
 constexpr size_t PAGE = 40;
 // A bubble never taller than the screen: the focus moves from one to the next.
-constexpr int    BUBBLE_LINES = 8;
-constexpr size_t BUBBLE_BYTES = 360;
+// Its sizes are those of the preview the server's administrators have.
+constexpr int    BUBBLE_LINES = 9;
+constexpr int    LINES_UNDER = 5;   // with an image under them
+constexpr int    COLUMNS = 62;      // of a line
 constexpr float  BUBBLE_WIDTH = 680;
+constexpr float  BUBBLE_SIDE = 18;
+constexpr float  FROM = 16;
+constexpr float  IMAGE_WIDTH = 420, IMAGE_HEIGHT = 210;
+constexpr int    SIGHT_MS = 700;
 // What the console's keyboard takes comfortably, whatever the server allows.
 constexpr size_t KEYBOARD_MAX = 500;
 
@@ -84,8 +91,17 @@ void ServerMessagesActivity::onContentAvailable()
         this->load();
         return true;
     });
+    if (service.host.settings)
+        this->registerAction(kit_text::str("messages/settings"), aurore::BUTTON_START, [this](aurore::View*) {
+            service.host.settings();
+            return true;
+        });
     this->fill(true);
     this->load();
+    if (service.host.seen) {
+        sight_timer.setCallback([this]() { this->look(); });
+        sight_timer.start(SIGHT_MS);
+    }
     if (service.every <= 0) return;
     look_timer.setPeriod((aurore::Time)service.every * 1000);
     look_timer.setCallback([this]() {
@@ -201,6 +217,7 @@ void ServerMessagesActivity::fill(bool to_bottom, const std::string& focus_id)
     this->focus_on  = nullptr;
     ui::batch_layout(list, [this, &focus_id]() {
         list->clearViews(true);
+        this->whole.clear();
         const server_space::Conversation& c = this->reply.conversation;
         if (!this->loaded || this->reply.got != Got::OK || c.messages.empty()) return this->add_notice();
         const size_t from = c.messages.size() - std::min(this->shown, c.messages.size());
@@ -250,80 +267,131 @@ void ServerMessagesActivity::add_notice()
 
 void ServerMessagesActivity::add_message(const Message& m, const std::string& focus_id)
 {
-    auto* block = new aurore::Box(aurore::Axis::COLUMN);
-    block->setAlignItems(aurore::AlignItems::STRETCH);
-    block->setAlignSelf(m.mine ? aurore::AlignSelf::FLEX_END : aurore::AlignSelf::FLEX_START);
-    block->setMaxWidth(BUBBLE_WIDTH);
-    block->setMarginBottom(14);
+    const bool quiet = m.parts.level == rich_message::Level::QUIET;
+    aurore::Box* bubble = cadran::kit::card(false, false);
+    bubble->setId("msg:" + m.id);
+    bubble->setPadding(0);
+    bubble->setMarginBottom(14);
+    bubble->setMaxWidth(BUBBLE_WIDTH);
+    bubble->setAlignSelf(m.mine ? aurore::AlignSelf::FLEX_END : aurore::AlignSelf::FLEX_START);
+    bubble->setThemeColor("backgroundColor", m.mine ? "cadran/teal_soft" : m.important ? "cadran/amber_surf" : "cadran/surf");
+    if (m.important) bubble->setThemeColor("borderColor", "cadran/amber");
+
+    // What the focus takes: the message, its buttons apart.
+    auto* said = new aurore::Box(aurore::Axis::COLUMN);
+    said->setAlignItems(aurore::AlignItems::STRETCH);
+    said->setPadding(12, BUBBLE_SIDE, 14, BUBBLE_SIDE);
+    said->setFocusable(true);
+    said->setHideHighlightBackground(true);
+    said->setHighlightCornerRadius(cadran::kit::corner(cadran::kit::RADIUS_CARD));
+    said->setAccessibilityRole(aurore::AccessibilityRole::CELL);
 
     auto* line = new aurore::Box(aurore::Axis::ROW);
     line->setAlignItems(aurore::AlignItems::CENTER);
-    line->setJustifyContent(m.mine ? aurore::JustifyContent::FLEX_END : aurore::JustifyContent::FLEX_START);
-    line->setMarginBottom(6);
-    line->setPaddingLeft(4);
-    line->setPaddingRight(4);
     if (m.everyone || m.important) {
         aurore::View* icon = cadran::kit::icon(m.important ? "alert" : "bell", 16, m.important ? "cadran/amber" : "cadran/teal");
         icon->setMarginRight(8);
         line->addView(icon);
     }
-    aurore::Label* who = server_card::add_label(line, head_of(m), cadran::kit::TEXT_META, "cadran/text3");
+    aurore::Label* who = server_card::add_label(line, head_of(m), FROM, "cadran/text2");
     who->setSingleLine(true);
     who->setShrink(1);
     std::string state;
     if (m.important) state = kit_text::str("messages/important");
-    else if (m.unread) state = kit_text::str("messages/new");
+    else if (m.unread && !quiet) state = kit_text::str("messages/new");
     if (!state.empty()) {
-        aurore::Label* l = server_card::add_label(line, " · " + state, cadran::kit::TEXT_META, m.important ? "cadran/amber" : "cadran/teal");
+        aurore::Label* l = server_card::add_label(line, state, FROM, m.important ? "cadran/amber" : "cadran/teal");
+        l->setMarginLeft(8);
+        l->setFontWeight(700);
         l->setSingleLine(true);
         l->setShrink(0);
     }
-    block->addView(line);
+    said->addView(line);
 
-    bool         cut = false;
-    const std::string text = server_space::preview(m.body, BUBBLE_LINES, BUBBLE_BYTES, &cut);
-    aurore::Box* bubble = cadran::kit::card(true, false);
-    bubble->setId("msg:" + m.id);
-    bubble->setPadding(12, 18, 12, 18);
-    bubble->setAlignSelf(m.mine ? aurore::AlignSelf::FLEX_END : aurore::AlignSelf::FLEX_START);
-    bubble->setThemeColor("backgroundColor", m.mine ? "cadran/teal_soft" : m.important ? "cadran/amber_surf" : "cadran/surf");
-    server_card::add_label(bubble, text, cadran::kit::TEXT_BODY, "cadran/text");
+    const float               width = BUBBLE_WIDTH - 2 * BUBBLE_SIDE;
+    const message_view::Style style = message_view::bubble_style(width);
+    const bool                pictured = message_view::has_picture(service.host, m);
+    bool                      cut = false;
+    aurore::Box* words = message_view::words(rich_message::excerpt(rich_message::blocks_of(m.parts, m.body), pictured ? LINES_UNDER : BUBBLE_LINES, COLUMNS, &cut), style);
+    words->setMarginTop(10);
+    said->addView(words);
+    if (pictured) {
+        const rich_message::Image& i = *m.parts.image;
+        const float wide = std::min(IMAGE_WIDTH, (float)i.width);
+        auto*       held = new aurore::Box(aurore::Axis::ROW);
+        held->setMarginTop(10);
+        held->addView(message_view::picture(service.host, i, wide, std::min(IMAGE_HEIGHT, wide * (float)i.height / (float)i.width), 12,
+                                            ui::guarded(this->alive, [held]() { held->setVisibility(aurore::Visibility::GONE); })));
+        said->addView(held);
+    }
     if (!m.about.empty()) {
-        aurore::Label* about = server_card::add_label(bubble, kit_text::str("messages/about", m.about), cadran::kit::TEXT_META, "cadran/text2", 8);
+        aurore::Label* about = server_card::add_label(said, kit_text::str("messages/about", m.about), cadran::kit::TEXT_META, "cadran/text2", 8);
         about->setSingleLine(true);
     }
     if (cut) {
-        server_card::add_label(bubble, kit_text::str("messages/read_all"), cadran::kit::TEXT_META, "cadran/teal", 8);
-        bubble->registerAction(kit_text::str("messages/read_all"), aurore::BUTTON_A, [this, m](aurore::View*) {
+        server_card::add_label(said, kit_text::str("messages/read_all"), cadran::kit::TEXT_META, "cadran/teal", 8);
+        said->registerAction(kit_text::str("messages/read_all"), aurore::BUTTON_A, [this, m](aurore::View*) {
             this->read_all(m);
             return true;
         });
-        bubble->addGestureRecognizer(new aurore::TapGestureRecognizer(bubble));
+        said->addGestureRecognizer(new aurore::TapGestureRecognizer(said));
+    } else if (!m.mine) {
+        this->whole.emplace_back(m.id, words);
     }
     if (service.remove)
         bubble->registerAction(kit_text::str("messages/remove"), aurore::BUTTON_X, [this, id = m.id](aurore::View*) {
             this->ask_remove(id);
             return true;
         });
-    block->addView(bubble);
-    list->addView(block);
-    if (m.id == focus_id) this->focus_on = bubble;
+    bubble->addView(said);
+    const auto put = [bubble, said](aurore::Box* row) {
+        if (!row) return;
+        said->setPaddingBottom(4);
+        row->setMargins(6, BUBBLE_SIDE, 16, BUBBLE_SIDE);
+        bubble->addView(row);
+    };
+    put(message_view::why_me(service.host, m, this->alive));
+    put(message_view::buttons(service.host, service.server.name, m, style, this->alive, [this, id = m.id](const std::string& choice) { this->answered(id, choice); }));
+    list->addView(bubble);
+    if (m.id == focus_id) this->focus_on = said;
 }
 
-// The whole of a long message, scrolled when it needs to be. As it is: never
-// through a dialog's own layout, which reads titles and tables in a text.
+void ServerMessagesActivity::answered(const std::string& id, const std::string& choice)
+{
+    for (Message& m : this->reply.conversation.messages)
+        if (m.id == id)
+            for (rich_message::Button& b : m.parts.buttons)
+                if (b.kind == rich_message::Button::Kind::ANSWER) b.chosen = choice;
+    this->fill(false, id);
+}
+
+// Whole, and on the screen for two looks in a row: seen. Not one that goes by
+// as its user scrolls, nor the start of a long one.
+void ServerMessagesActivity::look()
+{
+    std::set<std::string> now;
+    if (ui::has_focus(this))
+        for (const auto& [id, view] : this->whole)
+            if (!this->seen.contains(id) && view->getHeight() > 0 && view->getFrame().inscribed(frame->getFrame())) now.insert(id);
+    for (const std::string& id : now)
+        if (this->in_sight.contains(id)) {
+            klog::verbose("messages", "a message was read here, whole");
+            this->seen.insert(id);
+            service.host.seen(id);
+        }
+    this->in_sight = std::move(now);
+}
+
+// The whole of a long message, on a screen of its own.
 void ServerMessagesActivity::read_all(const Message& m)
 {
-    auto* body = new aurore::Box(aurore::Axis::COLUMN);
-    body->setAlignItems(aurore::AlignItems::STRETCH);
-    body->setPadding(28, 32, 20, 32);
-    server_card::add_label(body, head_of(m), cadran::kit::TEXT_META, "cadran/text3");
-    server_card::add_label(body, m.body, cadran::kit::TEXT_BODY, "cadran/text", 10);
-    aurore::Dialog* dialog = ui::box_dialog(body);
-    dialog->addButton("hints/ok"_i18n, []() {});
-    dialog->setCancelable(true);
-    cadran::style_dialog(dialog);
-    dialog->open();
+    message_view::Host host = service.host;
+    host.seen = [this, weak = ui::Weak(alive), say = service.host.seen](const std::string& id) {
+        if (weak.expired() || !say || !this->seen.insert(id).second) return;
+        say(id);
+    };
+    aurore::Application::pushActivity(new MessagePosterActivity(
+        { service.server, host, m, nullptr, ui::guarded(this->alive, [this, id = m.id](const std::string& choice) { this->answered(id, choice); }) }));
 }
 
 // Under the messages: the line to write one, how the last one went, or what to

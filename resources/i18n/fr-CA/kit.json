@@ -1117,5 +1117,18 @@
         "view": "Le montrer à ceux qui gèrent le serveur",
         "view_text": "Avec le nom du compte et celui de la console.",
         "your_messages": "Vos messages"
+    },
+    "look_choice": {
+        "title": "Choisissez une apparence",
+        "native": "L'apparence native de la Switch reste disponible dans Préférences › Apparence, où vous pourrez changer d'avis en tout temps.",
+        "pass": "Plus tard",
+        "keep": "Garder l'apparence actuelle",
+        "in_use": "Actuelle",
+        "new": "Nouveau",
+        "about": {
+            "horizon": "Un paysage épuré qui montre l'essentiel.",
+            "boreale": "Une barre latérale, chaque écran à portée de main.",
+            "mosaique": "De grandes tuiles sur un paysage."
+        }
     }
 }

@@ -8,6 +8,12 @@
 //     wears (util/appearance, action/appearance_flow): "boreale" (the app's
 //     own look, the default), "mosaique", "native" (the system's, when Aurore
 //     has one) or the id of a profile, kept as it is.
+//   * kit/look_ask: whether the screen that offers the looks
+//     (activity/look_activity) is still to be shown at start-up. "first": a
+//     new install, whose appearance was set without asking; "done": answered,
+//     passed, or an appearance chosen in Preferences. Absent, settings of a
+//     version before it: to be shown unless they hold an appearance.
+//   * kit/palette/<appearance>: util/look_palette.
 // The app calls read() on its config.json once parsed, and write() on what it
 // is about to save; an app may add settings of its own to `extra`, under
 // "<its id>/". In the file:
@@ -39,6 +45,19 @@ bool        festive(const ui::Prefs& look);
 std::string appearance(const ui::Prefs& look);
 // False when `extra` is locked: nothing changed. The caller saves.
 bool set_festive(ui::Prefs& look, bool on);
+// The user's choice: the question of the looks has its answer too (ask()).
 bool set_appearance(ui::Prefs& look, const std::string& choice);
+
+enum class Ask
+{
+    NO,
+    FIRST,     // a new install: `kit/appearance` is the app's default
+    UPGRADE,   // settings from before the looks: what they show stays until a choice
+};
+// Settings of a new install (no file yet): `appearance` worn, and the question to ask.
+void first_run(ui::Prefs& look, const std::string& appearance);
+Ask  ask(const ui::Prefs& look);
+// Asked: never again. False when `extra` is locked.
+bool set_asked(ui::Prefs& look);
 
 }   // namespace look_extra

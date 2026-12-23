@@ -7,6 +7,7 @@
 #include <aurore/cadran/ui/live_prefs.hpp>
 #include <aurore/core/application.hpp>
 #include <aurore/core/profile.hpp>
+#include <aurore/core/theme.hpp>
 
 #include "app_id.h"
 #include "core/sim_env.h"
@@ -16,6 +17,7 @@
 #include "util/appearance.hpp"
 #include "util/klog.hpp"
 #include "util/look_extra.hpp"
+#include "util/look_palette.hpp"
 
 namespace appearance_flow
 {
@@ -45,6 +47,12 @@ std::string saved()
     return look_extra::appearance(kit_settings::get().look);
 }
 
+bool has_picture(const std::string& file)
+{
+    const aurore::ThemeInfo info = aurore::Theme::inspect(file);
+    return info.lightBackground.hasImage() || info.darkBackground.hasImage();
+}
+
 void choose_again()
 {
     aurore::Application::setUserProfile(appearance::profile_for(saved(), native_profile(), home_looks()));
@@ -70,6 +78,8 @@ void set_home_looks(std::vector<std::string> looks)
 void apply(bool live)
 {
     const std::string choice = appearance::normalize(saved());
+    // Saved apart before util/look_palette, or a file changed since. Not written now: the next save has it.
+    if (!live) look_palette::settle(kit_settings::get().look, choice, has_picture);
     klog::info("appearance", "apply: saved '{}' ({})", choice, live ? "live" : "before init");
     if (live)
     {
@@ -87,6 +97,17 @@ void apply(bool live)
     }
     aurore::Application::setUserProfile(appearance::profile_for(choice, native_profile(), home_looks()));
     aurore::Application::getWindowCreationDoneEvent()->subscribe([]() { ui::load_look_font(); });
+}
+
+bool choose(const std::string& choice)
+{
+    ui::Prefs&        look = kit_settings::get().look;
+    const std::string from = appearance::normalize(saved());
+    if (!look_extra::set_appearance(look, choice)) return false;
+    look_palette::change(look, from, choice, has_picture);
+    apply(true);
+    live_prefs::apply_theme();
+    return true;
 }
 
 std::string label(const std::string& choice)

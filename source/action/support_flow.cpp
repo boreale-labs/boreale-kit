@@ -31,33 +31,55 @@ void show_reminder()
     });
     dialog->open();
 }
+
+// Another version than the last one started: the bell says it was
+// installed (an update in place says it with the previous build).
+void note_installed()
+{
+    const std::string seen = kit_settings::get().seen_version;
+    if (seen.empty() || seen == app::version()) return;
+    notices::set("installed", notices::Level::Info, kit_text::str("notices/installed", app::version()),
+                 kit_text::str("notices/updated_from", seen), kit_text::str("notices/whats_new"),
+                 []() { aurore::Application::pushActivity(new WhatsNewActivity()); }, seen + " > " + app::version());
+}
+
+support::Decision decide()
+{
+    const auto& cfg = kit_settings::get();
+    const bool has_notes = !release_notes::current().empty() || !release_notes::highlights().empty();
+    return support::decide({ cfg.support_reminder, cfg.support_reminded, cfg.seen_version }, app::version(), ui::today_date(), has_notes);
+}
+
+void keep(const support::Decision& d)
+{
+    auto& cfg = kit_settings::get();
+    if (d.next.reminded == cfg.support_reminded && d.next.seen_version == cfg.seen_version) return;
+    cfg.support_reminded = d.next.reminded;
+    cfg.seen_version     = d.next.seen_version;
+    ui::save_config();
+}
 }   // namespace
+
+bool take_whats_new()
+{
+    const support::Decision d = decide();
+    if (d.show != support::Show::WhatsNew) return false;
+    note_installed();
+    keep(d);
+    return true;
+}
 
 void at_start(aurore::Activity* main)
 {
-    // Another version than the last one started: the bell says it was
-    // installed (an update in place says it with the previous build).
-    const std::string seen = kit_settings::get().seen_version;
-    if (!seen.empty() && seen != app::version())
-        notices::set("installed", notices::Level::Info, kit_text::str("notices/installed", app::version()),
-                     kit_text::str("notices/updated_from", seen), kit_text::str("notices/whats_new"),
-                     []() { aurore::Application::pushActivity(new WhatsNewActivity()); }, seen + " > " + app::version());
-
+    note_installed();
     aurore::delay(START_DELAY_MS, [main]() {
         if (!ui::on_top(main)) return;   // something else first: next start
 
-        auto& cfg = kit_settings::get();
-        const support::State state{ cfg.support_reminder, cfg.support_reminded, cfg.seen_version };
-        const bool has_notes = !release_notes::current().empty() || !release_notes::highlights().empty();
-        const support::Decision d = support::decide(state, app::version(), ui::today_date(), has_notes);
+        const support::Decision d = decide();
         // Another screen of its own came first this start (First steps, the
         // update): kept, unsaved, for the next.
         if (d.show != support::Show::Nothing && !ui::claim_start_screen("what's new or the reminder")) return;
-        if (d.next.reminded != state.reminded || d.next.seen_version != state.seen_version) {
-            cfg.support_reminded = d.next.reminded;
-            cfg.seen_version     = d.next.seen_version;
-            ui::save_config();
-        }
+        keep(d);
         if (d.show == support::Show::WhatsNew) aurore::Application::pushActivity(new WhatsNewActivity());
         else if (d.show == support::Show::Reminder) show_reminder();
     });

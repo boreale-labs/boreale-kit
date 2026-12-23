@@ -1117,5 +1117,18 @@
         "view": "Den Betreibern des Servers zeigen",
         "view_text": "Mit dem Namen des Kontos und der Konsole.",
         "your_messages": "Ihre Nachrichten"
+    },
+    "look_choice": {
+        "title": "Erscheinungsbild wählen",
+        "native": "Das native Erscheinungsbild der Switch gibt es weiterhin unter Optionen › Erscheinungsbild. Dort lässt sich die Wahl jederzeit ändern.",
+        "pass": "Später",
+        "keep": "Aktuelles behalten",
+        "in_use": "Aktuell",
+        "new": "Neu",
+        "about": {
+            "horizon": "Eine ruhige Landschaft, die das Wesentliche zeigt.",
+            "boreale": "Eine Seitenleiste, jeder Bildschirm sofort erreichbar.",
+            "mosaique": "Große Kacheln über einer Landschaft."
+        }
     }
 }

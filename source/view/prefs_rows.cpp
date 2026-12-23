@@ -96,8 +96,7 @@ void Rows::add_look(aurore::Box* column)
             for (const auto& c : choices) labels.push_back(appearance_flow::label(c));
             const int current = static_cast<int>(appearance::selected(look_extra::appearance(kit_settings::get().look), choices));
             ui::pick(kit_text::str("prefs/appearance"), labels, current, [again, choices](int i) {
-                if (!look_extra::set_appearance(kit_settings::get().look, choices[i])) return;
-                appearance_flow::apply(true);
+                if (!appearance_flow::choose(choices[i])) return;
                 ui::save_config();
                 again();
             });

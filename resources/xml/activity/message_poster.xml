@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- A server's message on the whole screen: its image at the left, from the top
+     to the hints, its words and its buttons at the right. No header: who it is
+     from is its first line. Filled by activity/message_poster_activity.cpp. -->
+
+<aurore:AppletFrame
+    headerHidden="true">
+
+    <aurore:Box
+        id="cadran/standalone"
+        width="auto"
+        height="auto"
+        axis="row"
+        alignItems="stretch"
+        grow="1.0"/>
+
+</aurore:AppletFrame>

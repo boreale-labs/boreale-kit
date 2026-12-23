@@ -4,18 +4,22 @@
 // one. A message that could not be sent is kept there, to try again.
 //
 // The app gives a Service; the data is plain (util/server_space.hpp) and
-// nothing of the protocol is known here. A message is a text and only that: no
-// mark-up, no link to press, and it changes nothing by itself.
+// nothing of the protocol is known here. A message changes nothing by itself:
+// what it holds beyond its text (view/message_view) is what the app takes.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
 #include <aurore.hpp>
 #include <functional>
+#include <set>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include <aurore/cadran/ui/guarded.hpp>
 
 #include "util/server_space.hpp"
+#include "view/message_view.hpp"
 
 class ServerMessagesActivity : public aurore::Activity
 {
@@ -40,6 +44,8 @@ class ServerMessagesActivity : public aurore::Activity
         int every = 0;
         // Opens the sign-in screen, once this one has closed. Unset: not offered.
         std::function<void()> sign_in_again;
+        // What the server's rich messages may do. Unset: their text, in its blocks.
+        message_view::Host host{};
     };
 
     explicit ServerMessagesActivity(Service s);
@@ -67,6 +73,8 @@ class ServerMessagesActivity : public aurore::Activity
     void add_notice();
     void fill_foot();
     void read_all(const server_space::Message& m);
+    void answered(const std::string& id, const std::string& choice);
+    void look();   // says which messages were on the screen, whole
     void write(const std::string& initial);
     void send();
     void sent(const server_space::SendReply& reply);
@@ -89,6 +97,12 @@ class ServerMessagesActivity : public aurore::Activity
     aurore::View*                   focus_on = nullptr;   // fill(): the message to focus
     ui::Alive                       alive = ui::make_alive();
     aurore::RepeatingTimer          look_timer;
+    // The messages shown whole here (their id, and the view that holds them),
+    // and those said seen already.
+    std::vector<std::pair<std::string, aurore::View*>> whole;
+    std::set<std::string>           in_sight;
+    std::set<std::string>           seen;
+    aurore::RepeatingTimer          sight_timer;
 
     AURORE_BIND(aurore::Box, head, "cv_head");
     AURORE_BIND(aurore::ScrollingFrame, frame, "cv_scroll");

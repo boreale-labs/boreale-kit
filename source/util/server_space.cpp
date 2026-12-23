@@ -31,7 +31,19 @@ std::string line(const std::string& text, size_t bytes)
 
 uint32_t be32(const uint8_t* p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
 
-bool sizes_ok(uint32_t w, uint32_t h) { return w == h && w >= (uint32_t)LOGO_MIN && w <= (uint32_t)LOGO_MAX; }
+// The pictures taken, and what is said of one that is not of these sizes.
+struct Bounds
+{
+    size_t      bytes;
+    uint32_t    min, max_w, max_h;
+    bool        square;
+    const char* too_big;
+    const char* wrong_size;
+    bool ok(uint32_t w, uint32_t h) const { return (!square || w == h) && w >= min && w <= max_w && h >= min && h <= max_h; }
+};
+constexpr Bounds LOGO{ LOGO_BYTES, LOGO_MIN, LOGO_MAX, LOGO_MAX, true, "over 256 KB", "not a square of 64 to 512 px" };
+constexpr Bounds PICTURE{ rich_message::IMAGE_BYTES, rich_message::IMAGE_MIN, rich_message::IMAGE_MAX_WIDTH, rich_message::IMAGE_MAX_HEIGHT,
+                          false, "over 512 KB", "not of 64x64 to 1280x720 px" };
 
 // What the pixels unpack to, without keeping them: a few KB of deflate can
 // hold hundreds of MB, which a decoder would allocate.
@@ -71,11 +83,11 @@ class Unpacked
     bool     ready = false, ended = false;
 };
 
-const char* png_fault(std::span<const uint8_t> f)
+const char* png_fault(std::span<const uint8_t> f, const Bounds& b)
 {
     size_t   at = 8;
     bool     first = true;
-    Unpacked pixels((size_t)LOGO_MAX * LOGO_MAX * 8 + 4 * LOGO_MAX);   // 16-bit RGBA, and a byte per line
+    Unpacked pixels(((size_t)b.max_w * 8 + 4) * b.max_h);   // 16-bit RGBA, and a byte per line
     while (f.size() - at >= 12) {
         const uint32_t size = be32(&f[at]);
         const uint8_t* type = &f[at + 4];
@@ -84,7 +96,7 @@ const char* png_fault(std::span<const uint8_t> f)
         if (first != is("IHDR")) return "a PNG without its header";
         if (first) {
             if (size != 13) return "a PNG without its header";
-            if (!sizes_ok(be32(&f[at + 8]), be32(&f[at + 12]))) return "not a square of 64 to 512 px";
+            if (!b.ok(be32(&f[at + 8]), be32(&f[at + 12]))) return b.wrong_size;
             first = false;
         } else if (is("acTL")) {
             return "animated";
@@ -98,7 +110,7 @@ const char* png_fault(std::span<const uint8_t> f)
     return "a cut PNG";
 }
 
-const char* jpeg_fault(std::span<const uint8_t> f)
+const char* jpeg_fault(std::span<const uint8_t> f, const Bounds& b)
 {
     size_t at = 2;
     bool   sized = false;
@@ -116,8 +128,7 @@ const char* jpeg_fault(std::span<const uint8_t> f)
         if (size < 2 || size > f.size() - at - 2) return "a cut JPEG";
         if (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC) {
             if (marker > 0xC2 || sized || size < 8) return "a kind of JPEG that is not read";
-            if (!sizes_ok((uint32_t)f[at + 7] << 8 | f[at + 8], (uint32_t)f[at + 5] << 8 | f[at + 6]))
-                return "not a square of 64 to 512 px";
+            if (!b.ok((uint32_t)f[at + 7] << 8 | f[at + 8], (uint32_t)f[at + 5] << 8 | f[at + 6])) return b.wrong_size;
             sized = true;
         }
         at += 2 + size;
@@ -128,6 +139,17 @@ const char* jpeg_fault(std::span<const uint8_t> f)
         while (at + 1 < f.size() && !(f[at] == 0xFF && f[at + 1] != 0x00 && f[at + 1] != 0xFF && (f[at + 1] & 0xF8) != 0xD0)) at++;
     }
     return scans ? nullptr : "a JPEG without a picture";
+}
+
+bool picture_ok(std::span<const uint8_t> f, const Bounds& b, std::string* why)
+{
+    static constexpr uint8_t PNG[] = { 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A };
+    const char* fault = "neither a PNG nor a JPEG";
+    if (f.size() > b.bytes) fault = b.too_big;
+    else if (f.size() >= sizeof(PNG) && std::memcmp(f.data(), PNG, sizeof(PNG)) == 0) fault = png_fault(f, b);
+    else if (f.size() >= 3 && f[0] == 0xFF && f[1] == 0xD8 && f[2] == 0xFF) fault = jpeg_fault(f, b);
+    if (fault && why) *why = fault;
+    return !fault;
 }
 }   // namespace
 
@@ -146,16 +168,8 @@ void sanitize(Server* s)
     if (!s->logo.empty() && !logo_ok(s->logo)) s->logo.clear();
 }
 
-bool logo_ok(std::span<const uint8_t> f, std::string* why)
-{
-    static constexpr uint8_t PNG[] = { 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A };
-    const char* fault = "neither a PNG nor a JPEG";
-    if (f.size() > LOGO_BYTES) fault = "over 256 KB";
-    else if (f.size() >= sizeof(PNG) && std::memcmp(f.data(), PNG, sizeof(PNG)) == 0) fault = png_fault(f);
-    else if (f.size() >= 3 && f[0] == 0xFF && f[1] == 0xD8 && f[2] == 0xFF) fault = jpeg_fault(f);
-    if (fault && why) *why = fault;
-    return !fault;
-}
+bool logo_ok(std::span<const uint8_t> file, std::string* why) { return picture_ok(file, LOGO, why); }
+bool image_ok(std::span<const uint8_t> file, std::string* why) { return picture_ok(file, PICTURE, why); }
 
 const char* name(Got got)
 {
@@ -219,7 +233,14 @@ void sanitize(Conversation* c)
         m.author = line(m.author, NAME);
         m.device = line(m.device, NAME);
         m.about  = line(m.about, NAME * 2);
-        if (m.mine) m.everyone = m.important = m.unread = false;
+        if (m.mine) {
+            m.everyone = m.important = m.unread = false;
+            m.parts = {};
+        }
+        // Said either way by the app, and the same thing from here on.
+        if (m.important && m.parts.level == rich_message::Level::INFO) m.parts.level = rich_message::Level::IMPORTANT;
+        rich_message::sanitize(&m.parts, m.body);
+        m.important = m.parts.level == rich_message::Level::IMPORTANT;
         kept.push_back(std::move(m));
     }
     std::stable_sort(kept.begin(), kept.end(), [](const Message& x, const Message& y) { return x.when < y.when; });

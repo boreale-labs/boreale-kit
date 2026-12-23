@@ -132,8 +132,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
-      - name: nanovg (Aurore's own submodule, for its headers and stb_image)
-        run: git -C library/aurore submodule update --init --depth 1 library/lib/extern/nanovg
+      - name: nanovg and its stb (Aurore's nested submodules, for their headers)
+        run: git -C library/aurore submodule update --init --recursive --depth 1 library/lib/extern/nanovg
       - name: make test (${{ matrix.cc }})
         run: make test CC=${{ matrix.cc }} CXX=${{ matrix.cc == 'gcc' && 'g++' || 'clang++' }}
 
@@ -157,8 +157,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
-      - name: nanovg (Aurore's own submodule, for its headers and stb_image)
-        run: git -C library/aurore submodule update --init --depth 1 library/lib/extern/nanovg
+      - name: nanovg and its stb (Aurore's nested submodules, for their headers)
+        run: git -C library/aurore submodule update --init --recursive --depth 1 library/lib/extern/nanovg
       - name: Compile the screens (${{ matrix.cxx }}, -Werror)
         run: |
           set -e
@@ -167,7 +167,7 @@ jobs:
             ${{ matrix.cxx }} -std=c++23 -fsyntax-only -Wall -Wextra -Wshadow -Wunused-but-set-variable -Werror \
               -DAURORE_RESOURCES='"resources"' \
               -Isource -Itests/stub -Ilibrary/boreale-link/source \
-              -isystem library/aurore/library/include -isystem "$X" -isystem library/aurore/library/lib/extern/nanovg/src \
+              -isystem library/aurore/library/include -isystem "$X" -isystem library/aurore/library/lib/extern/nanovg/src -isystem library/aurore/library/lib/extern/nanovg/extern/stb \
               -isystem library/aurore/library/lib/extern/yoga \
               -isystem library/lantern-sdk/cpp/include -isystem library/lantern-sdk/cpp/adapters/curl \
               "$f"
@@ -179,7 +179,7 @@ jobs:
             ${{ matrix.cxx }} -std=c++23 -fsyntax-only -Wall -Wextra -Werror \
               -Isource -Itests/stub -Ilibrary/boreale-link/source \
               -isystem library/aurore/library/include -isystem library/aurore/library/include/aurore/extern \
-              -isystem library/aurore/library/lib/extern/nanovg/src -isystem library/aurore/library/lib/extern/yoga "$f"
+              -isystem library/aurore/library/lib/extern/nanovg/src -isystem library/aurore/library/lib/extern/nanovg/extern/stb -isystem library/aurore/library/lib/extern/yoga "$f"
           done
 
   sources:

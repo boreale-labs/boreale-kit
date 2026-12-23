@@ -2,6 +2,7 @@
 #if __has_include(<lantern/client.hpp>)   // an app without the SDK compiles this file to nothing
 
 #include "lantern_kit/sign_in_attempt.hpp"
+#include "lantern_kit/memory_store.hpp"
 
 #include <optional>
 #include <utility>
@@ -17,30 +18,12 @@ namespace
 {
 using sign_in::Outcome;
 
-// The credentials of an attempt, until they are kept.
-struct MemoryStore final : lantern::CredentialStore
-{
-    std::optional<lantern::Credentials> held;
-
-    lantern::Result<std::optional<lantern::Credentials>> load(std::string_view, lantern::Allocator) override { return held; }
-    lantern::Result<void> store(std::string_view, const lantern::Credentials& c) override
-    {
-        held = c;
-        return {};
-    }
-    lantern::Result<void> erase(std::string_view) override
-    {
-        held.reset();
-        return {};
-    }
-};
-
 struct Attempt
 {
     SignInWorld world;
     Pairing     pairing;
     uint32_t    interval = 5;
-    MemoryStore got;
+    MemoryStore got;   // the credentials, until they are kept
     std::string server_id;
 };
 
@@ -113,7 +96,7 @@ sign_in::Reply ask(Attempt& a)
 
 // Both files or none: the credentials, then the uid (and the name, when none
 // was given) of the server's entry.
-bool keep(Attempt& a, std::string* why)
+bool keep(Attempt& a, std::optional<SignIn::Replaced>* replaced, std::string* why)
 {
     if (!a.got.held) {
         *why = "no token to keep";
@@ -131,6 +114,7 @@ bool keep(Attempt& a, std::string* why)
     for (Server& s : all)
         if (s.id == a.server_id) {
             s.uid = uid;
+            s.asked = a.world.env->scopes;
             if (s.name.empty()) s.name = a.pairing.name;
         }
     if (!save_servers(all, why)) {
@@ -139,10 +123,13 @@ bool keep(Attempt& a, std::string* why)
         else (void)store.erase(uid);
         return false;
     }
-    klog::info("pairing", "signed in, uid kept in servers.json");
+    if (before && *before && (*before)->token != a.got.held->token) replaced->emplace(uid, **before);
+    klog::info("pairing", "signed in, uid kept in servers.json, an access replaced: {}", replaced->has_value());
     return true;
 }
 }   // namespace
+
+std::optional<SignIn::Replaced> SignIn::take_replaced() { return std::exchange(*replaced_, std::nullopt); }
 
 sign_in::Started SignIn::start(const sign_in::Request& request)
 {
@@ -189,7 +176,7 @@ sign_in::Started SignIn::start(const sign_in::Request& request)
                           .fingerprint = a->pairing.fingerprint, .interval = (int)a->interval,
                           .expires_in = (int)std::min<uint64_t>(a->pairing.pairing.code.expires, 3600) };
             out.ask  = [a]() { return ask(*a); };
-            out.keep = [a](std::string* why) { return keep(*a, why); };
+            out.keep = [a, replaced = replaced_](std::string* why) { return keep(*a, replaced.get(), why); };
             return out;
         }
         sign_in::Reply reply = reply_of(p.error(), a->world.env->trust);

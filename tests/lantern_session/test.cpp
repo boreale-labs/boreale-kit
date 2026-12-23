@@ -1,6 +1,6 @@
 // source/lantern_kit/session.cpp over a scripted network: the address chosen
 // (LAN, else WAN), a server not paired yet, a paired one, a session closed,
-// another server answering at a known address.
+// another server answering at a known address, signing out told to the server.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include <functional>
 #include <map>
@@ -25,6 +25,7 @@ struct Net final : lantern::Transport
     std::function<Reply(const std::string& url)> respond;
     std::vector<std::string>                     asked;
     std::vector<std::string>                     bearer;
+    bool                                         erased = false;   // the access was asked to be withdrawn
     bool                                         with_token = false;   // the request being answered carries one
 
     lantern::Result<void> send(const lantern::Request& r, lantern::ResponseHandler& h) override
@@ -37,6 +38,7 @@ struct Net final : lantern::Transport
                 bearer.push_back(std::string(hd.value));
                 with_token = true;
             }
+        if (r.method == lantern::Method::delete_) erased = url.ends_with("/account/devices/current");
         const Reply a = respond(url);
         if (a.down) return lantern::fail(lantern::Category::transport, "connection refused");
         if (a.untrusted) return lantern::fail(lantern::Category::refused, "no CA the client trusts vouches for it");
@@ -273,6 +275,34 @@ void test_relocated()
         CHECK(f.status == Status::Failed && w.net.bearer.empty());
     }
 }
+// The server is told first, a suspended account's too; the access is gone from
+// here whatever it answers.
+void test_sign_out()
+{
+    struct Case { const char* state; uint16_t status; SignedOut end; };
+    for (const Case& t : { Case{ "active", 204, SignedOut::Everywhere }, Case{ "frozen", 204, SignedOut::Everywhere },
+                           Case{ "active", 401, SignedOut::Everywhere },   // withdrawn there already
+                           Case{ "active", 404, SignedOut::HereOnly }, Case{ "active", 500, SignedOut::HereOnly } }) {
+        World w;
+        w.store.kept["u-1"].token = "et_fictional";
+        w.net.respond = [&](const std::string& url) {
+            if (!url.ends_with("/account/devices/current")) return lantern_server(url, "u-1", "wan.example.org");
+            return Reply{ t.status, t.status == 204 ? "" : R"({"status":)" + std::to_string(t.status) + (t.status == 401 ? R"(,"code":"unauthorized"})" : "}") };
+        };
+        std::string why;
+        CHECK(sign_out(server("", "https://wan.example.org", "u-1"), w.env, w.store, &why) == t.end);
+        CHECK(w.store.kept.empty() && w.net.erased && w.net.bearer.back() == "Bearer et_fictional" && why.empty() == (t.end == SignedOut::Everywhere));
+    }
+    // No answer, or another server at the address, which is never given the token.
+    for (const char* who : { "", "u-2" }) {
+        World w;
+        w.store.kept["u-1"].token = "et_fictional";
+        w.net.respond = [&](const std::string& url) { return *who ? lantern_server(url, who, "wan.example.org") : Reply{ 0, "", true }; };
+        std::string why;
+        CHECK(sign_out(server("", "https://wan.example.org", "u-1"), w.env, w.store, &why) == SignedOut::HereOnly);
+        CHECK(w.store.kept.empty() && !w.net.erased && w.net.bearer.empty() && !why.empty());
+    }
+}
 }   // namespace
 
 int main()
@@ -286,5 +316,6 @@ int main()
     test_other_server();
     test_down_and_no_address();
     test_relocated();
-    CHECK_DONE("lantern session: address choice, not paired, a session closed, another server refused, a server found again by uid passed");
+    test_sign_out();
+    CHECK_DONE("lantern session: address choice, not paired, a session closed, another server refused, a server found again by uid, signing out passed");
 }

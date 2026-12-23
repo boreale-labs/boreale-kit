@@ -145,7 +145,7 @@ Status sign_in(lantern::Client& client, lantern::CredentialStore& store, std::st
     return Status::Ok;
 }
 
-Connected connect(const Server& server, Env& env, lantern::CredentialStore& store)
+Connected reach(const Server& server, Env& env, lantern::CredentialStore& store)
 {
     Connected c;
     const auto t0 = std::chrono::steady_clock::now();
@@ -211,7 +211,16 @@ Connected connect(const Server& server, Env& env, lantern::CredentialStore& stor
         c.client.reset();
         return c;
     }
-    klog::verbose("lantern", "connect: handshake lan={}", c.on_lan);
+    klog::verbose("lantern", "connect: handshake lan={} in {} ms", c.on_lan, ms_since(t0));
+    c.status = Status::Ok;
+    return c;
+}
+
+Connected connect(const Server& server, Env& env, lantern::CredentialStore& store)
+{
+    const auto t0 = std::chrono::steady_clock::now();
+    Connected  c = reach(server, env, store);
+    if (c.status != Status::Ok) return c;
     c.status = sign_in(*c.client, store, &c.why);
     if (c.status != Status::Ok) {
         klog::warn("lantern", "connect: not signed in: {}", c.why);
@@ -231,6 +240,35 @@ Connected connect(const Server& server, Env& env, lantern::CredentialStore& stor
     klog::info("lantern", "connected ({}) in {} ms", c.on_lan ? "lan" : "wan", ms_since(t0));
     klog::debug("lantern", "connect: grant key {}", c.grant_key.empty() ? "none" : "held");
     return c;
+}
+
+SignedOut sign_out(const Server& server, Env& env, lantern::CredentialStore& store, std::string* why)
+{
+    Connected c = reach(server, env, store);
+    bool      everywhere = false;
+    if (c.status == Status::Ok) {
+        // The token, even of a suspended account: the handshake is not asked
+        // again with it.
+        if (const auto loaded = c.client->sign_in(store); !loaded) klog::warn("lantern", "sign-out: {}", plain(loaded.error()));
+        const auto done = c.client->sign_out(&store);
+        if (!done) {
+            *why = plain(done.error());
+            klog::error("lantern", "sign-out: the access is still kept here: {}", *why);
+            return SignedOut::Failed;
+        }
+        everywhere = *done;
+        if (!everywhere) *why = "the server did not withdraw the access";
+    } else {
+        *why = c.why;
+        if (const auto erased = store.erase(server.uid); !erased) {
+            *why = plain(erased.error());
+            klog::error("lantern", "sign-out: the access is still kept here: {}", *why);
+            return SignedOut::Failed;
+        }
+    }
+    if (everywhere) klog::info("lantern", "signed out, the server withdrew the access");
+    else klog::warn("lantern", "signed out here only: {}", *why);
+    return everywhere ? SignedOut::Everywhere : SignedOut::HereOnly;
 }
 
 lantern::Result<Pairing> begin_pairing(const std::string& endpoint, bool on_lan, const PairingAsk& ask, Env& env)
@@ -265,10 +303,16 @@ lantern::Result<Pairing> begin_pairing(const std::string& endpoint, bool on_lan,
     p.name = safe_text::clean(std::string((*shake)->name), 128, false);
 
     const std::vector<std::string_view> scopes(env.scopes.begin(), env.scopes.end());
+    // "<app>/<version>": the app beside the console's name in the server's lists.
+    lantern::ClientApp app;
+    const size_t       slash = env.user_agent.find('/');
+    app.name.assign(env.user_agent.substr(0, slash));
+    if (slash != std::string::npos) app.version.assign(env.user_agent.substr(slash + 1));
     lantern::PairingOptions opt;
     opt.device = ask.device;
     opt.invitation = ask.invitation;
     opt.scopes = scopes;
+    opt.app    = &app;
     auto started = p.client->start_pairing(opt);
     if (!started) {
         klog::warn("lantern", "pairing: start refused: {}", plain(started.error()));

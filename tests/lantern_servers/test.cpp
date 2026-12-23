@@ -1,7 +1,8 @@
 // lantern_kit/servers.cpp: the servers' file written and read back (their
 // uid, the connection), what a hand-edited file cannot hold dropped; its
-// schema (another one is read as none and never
-// written over) and the keys it does not know.
+// schema (another one is read as none and never written over) and the keys it
+// does not know; then which address of a server is used, and whether two are
+// of one origin.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include <algorithm>
 
@@ -24,6 +25,7 @@ void test_round_trip()
     a.wan_url = "https://shelf.example.org";
     a.connection = Connection::Lan;
     a.uid = "6f1c2a8e-4b7d-4e2a-9c31-8d5e2f0a7b14";
+    a.asked = { "library", "account" };
     Server b;
     b.id = "b2";
     b.wan_url = "https://den.example.org";
@@ -33,6 +35,7 @@ void test_round_trip()
     if (!CHECK(back.size() == 2)) return;
     CHECK(back[0].id == "a1" && back[0].name == "Living room" && back[0].lan_url == a.lan_url && back[0].wan_url == a.wan_url);
     CHECK(back[0].connection == Connection::Lan && back[0].uid == a.uid);
+    CHECK(back[0].asked == a.asked && back[0].kept.empty() && back[1].asked.empty());
     CHECK(back[1].uid.empty() && back[1].connection == Connection::Auto);
     CHECK(text.find("\"schema\": 2") != std::string::npos);
 
@@ -111,6 +114,39 @@ void test_find()
     none.wan_url = "https://x";
     CHECK(check_server(none).empty());
 }
+
+// Which of a server's addresses is used, and what may be sent its token.
+void test_endpoint()
+{
+    int        asked = 0;
+    const auto yes = [&](const std::string&) { return ++asked > 0; };
+    const auto no = [&](const std::string&) {
+        ++asked;
+        return false;
+    };
+    Endpoints e{"https://192.168.1.20:8443", "https://shelf.example.org", Connection::Auto};
+    CHECK(choose_endpoint(e, yes) == e.lan_url);
+    CHECK(choose_endpoint(e, no) == e.wan_url);
+    e.connection = Connection::Lan;
+    asked = 0;
+    CHECK(choose_endpoint(e, no) == e.lan_url && asked == 0);
+    e.connection = Connection::Wan;
+    CHECK(choose_endpoint(e, yes) == e.wan_url && asked == 0);
+    CHECK(choose_endpoint(Endpoints{"", "https://w", Connection::Lan}, yes) == "https://w");
+    CHECK(choose_endpoint(Endpoints{"https://l", "", Connection::Wan}, yes) == "https://l");
+}
+
+void test_same_origin()
+{
+    CHECK(same_origin("https://shelf.example/api/remote", "https://SHELF.example:443/files/a.nsp"));
+    CHECK(same_origin("https://192.168.1.5:8465/", "https://192.168.1.5:8465/files/a.nsp?x=1"));
+    CHECK(!same_origin("https://192.168.1.5:8465/", "https://192.168.1.5/files/a.nsp"));
+    CHECK(!same_origin("https://shelf.example/", "https://shelf.example.evil/a.nsp"));
+    CHECK(!same_origin("https://shelf.example/", "https://evil@other.example/a.nsp"));
+    CHECK(same_origin("https://shelf.example/", "https://me@shelf.example/a.nsp"));
+    CHECK(!same_origin("https://shelf.example/", "http://shelf.example/a.nsp"));
+    CHECK(!same_origin("", ""));
+}
 }   // namespace
 
 int main()
@@ -119,5 +155,7 @@ int main()
     test_schema();
     test_device_name();
     test_find();
-    CHECK_DONE("lantern servers: file written and read back, another schema untouched passed");
+    test_endpoint();
+    test_same_origin();
+    CHECK_DONE("lantern servers: file written and read back, another schema untouched, the address used, one origin passed");
 }

@@ -4,6 +4,7 @@
 #include <string_view>
 #include <utility>
 
+#include <aurore/cadran/ui/hooks.hpp>
 #include <aurore/cadran/ui/live_prefs.hpp>
 #include <aurore/core/application.hpp>
 #include <aurore/core/profile.hpp>
@@ -47,10 +48,14 @@ std::string saved()
     return look_extra::appearance(kit_settings::get().look);
 }
 
-bool has_picture(const std::string& file)
+bool has_picture(const aurore::ThemeInfo& info)
 {
-    const aurore::ThemeInfo info = aurore::Theme::inspect(file);
     return info.lightBackground.hasImage() || info.darkBackground.hasImage();
+}
+
+bool file_has_picture(const std::string& file)
+{
+    return has_picture(aurore::Theme::inspect(file));
 }
 
 void choose_again()
@@ -79,7 +84,13 @@ void apply(bool live)
 {
     const std::string choice = appearance::normalize(saved());
     // Saved apart before util/look_palette, or a file changed since. Not written now: the next save has it.
-    if (!live) look_palette::settle(kit_settings::get().look, choice, has_picture);
+    if (!live) {
+        look_palette::settle(kit_settings::get().look, choice, file_has_picture);
+        // The palette picker lists those that go with the look in use, asked each time it opens.
+        ui::hooks::get().palette_offered = [](const aurore::ThemeInfo& info) {
+            return look_palette::fits(appearance::normalize(saved()), info.path, [&info](const std::string&) { return has_picture(info); });
+        };
+    }
     klog::info("appearance", "apply: saved '{}' ({})", choice, live ? "live" : "before init");
     if (live)
     {
@@ -104,7 +115,7 @@ bool choose(const std::string& choice)
     ui::Prefs&        look = kit_settings::get().look;
     const std::string from = appearance::normalize(saved());
     if (!look_extra::set_appearance(look, choice)) return false;
-    look_palette::change(look, from, choice, has_picture);
+    look_palette::change(look, from, choice, file_has_picture);
     apply(true);
     live_prefs::apply_theme();
     return true;

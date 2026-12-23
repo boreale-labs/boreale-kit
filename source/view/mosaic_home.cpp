@@ -4,7 +4,6 @@
 #include "view/mosaic_home.hpp"
 
 #include <algorithm>
-#include <chrono>
 #include <utility>
 
 #include <aurore/cadran/ui/cadran_kit.hpp>
@@ -14,12 +13,9 @@
 
 #include "action/notices.hpp"
 #include "app_id.h"
-#include "core/sysinfo.h"
 #include "kit_text.hpp"
 #include "ui/ui.hpp"
-#include "util/icon_decode.hpp"
 #include "util/klog.hpp"
-#include "util/paths.hpp"
 
 namespace mosaic = cadran::mosaic;
 
@@ -43,14 +39,6 @@ constexpr float SIDE_SHARE    = 278, STAGE_SHARE = 604;
 constexpr int   REFRESH_MS    = 30000;
 }   // namespace
 
-// A picture read and decoded, on its way to its tile.
-struct MosaicHome::Decoded
-{
-    std::string         file;
-    aurore::Image*      view = nullptr;   // read on the UI thread only, the screen still there
-    icon_decode::Pixels pixels;
-};
-
 Shortcut notices_shortcut()
 {
     return { "notices", "bell",
@@ -66,6 +54,7 @@ MosaicHome::MosaicHome(Setup what) : aurore::Box(aurore::Axis::COLUMN), setup(st
     this->setAlignItems(aurore::AlignItems::STRETCH);
     this->setGrow(1);
     this->landscape = new mosaic::Landscape();
+    this->pictures.emplace(*this->landscape);
     this->addView(this->landscape);
     this->onThemeChanged();
     this->addView(this->make_header());
@@ -105,7 +94,7 @@ MosaicHome::MosaicHome(Setup what) : aurore::Box(aurore::Axis::COLUMN), setup(st
 
 MosaicHome::~MosaicHome()
 {
-    klog::debug("home", "tiles: closed, {} KB of pictures freed", this->bytes / 1024);
+    klog::debug("home", "tiles: closed, {} KB of pictures freed", this->picture_bytes() / 1024);
     this->timer.stop();
     notices::unlisten(this->bell);
 }
@@ -117,7 +106,7 @@ void MosaicHome::onThemeChanged()
     const bool picture = aurore::Theme::getBackground(aurore::Application::getThemeVariant()).hasImage();
     this->setThemeColor("backgroundColor", picture ? "cadran/none" : "aurore/background");
     // The other theme's landscape, night or dawn
-    if (this->stage && this->variant != aurore::Application::getThemeVariant()) this->load_pictures();
+    if (this->stage && this->pictures->outdated()) this->load_pictures();
 }
 
 aurore::View* MosaicHome::make_header()
@@ -287,68 +276,7 @@ bool MosaicHome::focus(const std::string& which)
 
 void MosaicHome::load_pictures()
 {
-    this->release_pictures();
-    this->variant = aurore::Application::getThemeVariant();
-    if (aurore::Theme::getBackground(this->variant).hasImage()) {
-        klog::info("home", "pictures: none, the theme has its own behind the screens");
-        return;
-    }
-    SysInfo console{};
-    sysinfo_get(&console);
-    if (console.applet_mode) {
-        klog::info("home", "pictures: none in applet mode, to save memory");
-        return;
-    }
-    auto wanted = std::make_shared<std::vector<Decoded>>();
-    const bool dark = this->variant == aurore::ThemeVariant::DARK;
-    for (const Picture& picture : this->setup.landscape)
-        wanted->push_back({ dark ? picture.dark : picture.light, this->landscape->add_picture(picture.x, picture.y, picture.width, picture.height), {} });
-    if (wanted->empty()) return;
-
-    const int  mine  = this->generation;
-    const auto begun = std::chrono::steady_clock::now();
-    ui::in_background("Home pictures", [this, wanted, mine, begun, weak = ui::Weak(this->alive)]() {
-        for (Decoded& picture : *wanted) {
-            if (ui::quitting() || weak.expired()) return;
-            std::string file;
-            if (paths::read_file(std::string(AURORE_ASSET("")) + picture.file, file))
-                picture.pixels = icon_decode::decode(reinterpret_cast<const uint8_t*>(file.data()), file.size());
-            if (picture.pixels.empty()) klog::warn("home", "picture {} cannot be read, the landscape goes without", picture.file);
-            else klog::verbose("home", "picture {}: {} x {}", picture.file, picture.pixels.width, picture.pixels.height);
-        }
-        const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begun).count();
-        klog::debug("home", "pictures: {} read and decoded in {} ms", wanted->size(), ms);
-        aurore::sync(ui::guarded(weak, [this, wanted, mine]() {
-            if (mine == this->generation) this->place_pictures(wanted, 0);
-            else klog::debug("home", "pictures: released meanwhile, not shown");
-        }));
-    });
-}
-
-void MosaicHome::place_pictures(std::shared_ptr<std::vector<Decoded>> all, size_t next)
-{
-    if (next >= all->size()) {
-        klog::info("home", "pictures: {} shown, {} KB of textures", all->size(), this->bytes / 1024);
-        return;
-    }
-    Decoded& picture = (*all)[next];
-    if (!picture.pixels.empty()) {
-        picture.view->setImageFromRGBA(picture.pixels.rgba.data(), picture.pixels.width, picture.pixels.height);
-        this->bytes += picture.pixels.rgba.size();
-        picture.pixels = {};   // the texture has them now
-    }
-    // One per frame: a texture is copied to the GPU on this thread
-    aurore::sync(ui::guarded(this->alive, [this, all, next, mine = this->generation]() {
-        if (mine == this->generation) this->place_pictures(all, next + 1);
-    }));
-}
-
-void MosaicHome::release_pictures()
-{
-    this->generation++;
-    this->landscape->clear_pictures();
-    if (this->bytes) klog::debug("home", "pictures: {} KB of textures freed", this->bytes / 1024);
-    this->bytes = 0;
+    this->pictures->show(this->setup.landscape);
 }
 
 }   // namespace mosaic_home

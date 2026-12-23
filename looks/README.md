@@ -20,6 +20,28 @@ COMMAND ${CMAKE_COMMAND} -E copy_directory ${BOREALE_KIT}/../looks/mosaique/font
 
 The landscape behind the main screen is the app's own: it gives its pictures to `view/mosaic_home`, a sky for the night and one for the dawn, and what stands in front.
 
+## `horizon`
+
+`img/` holds the landscape of `view/horizon_scene`, `font/` the look's font and the licences of what it is made of. An app that has made its main screen with `view/horizon_home` copies both, and says it has that screen before it applies the look:
+
+```cmake
+COMMAND ${CMAKE_COMMAND} -E copy_directory ${BOREALE_KIT}/../looks/horizon/img ${MERGED_RESOURCES}/img
+COMMAND ${CMAKE_COMMAND} -E copy_directory ${BOREALE_KIT}/../looks/horizon/font ${MERGED_RESOURCES}/font
+```
+
+```cpp
+appearance_flow::set_home_looks({ appearance::MOSAIQUE, appearance::HORIZON });   // or HORIZON alone
+appearance_flow::apply(false);
+```
+
+| File | What |
+|---|---|
+| `img/horizon/sky_dark.jpg`, `sky_light.jpg` | The night and the dawn of the websites, 1280 x 586, their shore 446 px down a screen of 720: 3 MB of texture, one at a time. The dawn has no sun, as the app draws the light at the present time; the night's green is held back where the large words are, so that they read at 4.5:1 |
+| `img/horizon/trees_dark.png`, `trees_light.png` | The far shore's trees alone, cut out, in front of a game's picture: 0.4 MB of texture |
+| `font/sora_semibold.ttf` | [Sora](https://github.com/sora-xor/sora-font), cut down to the Latin script at one weight, with the Cyrillic of [Inter](https://github.com/rsms/inter), which Sora has not. Both under the SIL Open Font License 1.1. The other scripts are read from the console's own fonts |
+
+The house at the end of the line is drawn by the kit, not a picture. Without the pictures, or in applet mode where none is loaded, hills are drawn on the same shore. `tools/look_assets.py horizon` and `fonts` make the files again; `tests/tools/test_look_assets.py` checks them.
+
 ## `landscape`
 
 The palette *Landscape* (*Preferences › Palette*): Cadran's screens, in their places, over the landscape of Boréale's websites, at night in the dark theme and at dawn in the light one. A theme folder as any other ([Aurore's `docs/themes.md`](https://github.com/boreale-labs/Aurore/blob/main/docs/themes.md)), without a line of code: an app that takes it copies the folder to its resources and tells the palette list where it is.

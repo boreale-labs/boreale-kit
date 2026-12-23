@@ -18,6 +18,11 @@ namespace appearance_flow
 // the row is not shown.
 std::vector<std::string> choices();
 
+// The looks whose main screen the app has made (appearance::MOSAIQUE: view/mosaic_home,
+// appearance::HORIZON: view/horizon_home): only these are offered and worn, beside "boreale" and
+// "native". Before apply(false). Without this call: "mosaique" alone.
+void set_home_looks(std::vector<std::string> looks);
+
 // Application::setUserProfile for the saved choice. Before Aurore runs, the
 // system is not known yet: "native" is then settled as the window is made,
 // before the first screen. `live`: Aurore is running, so the profile is chosen

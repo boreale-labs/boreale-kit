@@ -585,6 +585,7 @@
         "appearance_values": {
             "boreale": "Boréale",
             "mosaique": "Mozaïek",
+            "horizon": "Horizon",
             "native": "Native: {2}"
         },
         "controller_led": "Controllerlampje (HOME-knop)",

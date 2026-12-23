@@ -585,6 +585,7 @@
         "appearance_values": {
             "boreale": "Boréale",
             "mosaique": "Mosaic",
+            "horizon": "Horizon",
             "native": "Native: {2}"
         },
         "controller_led": "Controller light (HOME button)",

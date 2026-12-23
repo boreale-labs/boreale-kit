@@ -2,6 +2,7 @@
 #include "action/appearance_flow.hpp"
 
 #include <string_view>
+#include <utility>
 
 #include <aurore/cadran/ui/live_prefs.hpp>
 #include <aurore/core/application.hpp>
@@ -11,7 +12,7 @@
 #include "core/sim_env.h"
 #include "kit_settings.hpp"
 #include "kit_text.hpp"
-#include "ui/mosaic_fonts.hpp"
+#include "ui/look_fonts.hpp"
 #include "util/appearance.hpp"
 #include "util/klog.hpp"
 #include "util/look_extra.hpp"
@@ -33,6 +34,12 @@ std::string native_profile()
     return appearance::native_profile(platform->getSystemProfile(), platform->getNativeProfile());
 }
 
+std::vector<std::string>& home_looks()
+{
+    static std::vector<std::string> looks{ appearance::MOSAIQUE };
+    return looks;
+}
+
 std::string saved()
 {
     return look_extra::appearance(kit_settings::get().look);
@@ -40,9 +47,9 @@ std::string saved()
 
 void choose_again()
 {
-    aurore::Application::setUserProfile(appearance::profile_for(saved(), native_profile()));
+    aurore::Application::setUserProfile(appearance::profile_for(saved(), native_profile(), home_looks()));
     aurore::Application::refreshProfile();
-    ui::load_mosaic_fonts();
+    ui::load_look_font();
     klog::info("appearance", "profile '{}' in use", aurore::Application::getProfileId());
 }
 }   // namespace
@@ -51,7 +58,13 @@ std::vector<std::string> choices()
 {
     return appearance::choices(native_profile(), [](std::string_view id) {
         return aurore::Application::getProfiles().find(id) != nullptr;
-    });
+    }, home_looks());
+}
+
+void set_home_looks(std::vector<std::string> looks)
+{
+    klog::debug("appearance", "{} look(s) with a main screen of their own", looks.size());
+    home_looks() = std::move(looks);
 }
 
 void apply(bool live)
@@ -72,8 +85,8 @@ void apply(bool live)
         aurore::Application::getWindowCreationDoneEvent()->subscribe([]() { choose_again(); });
         return;
     }
-    aurore::Application::setUserProfile(appearance::profile_for(choice, native_profile()));
-    aurore::Application::getWindowCreationDoneEvent()->subscribe([]() { ui::load_mosaic_fonts(); });
+    aurore::Application::setUserProfile(appearance::profile_for(choice, native_profile(), home_looks()));
+    aurore::Application::getWindowCreationDoneEvent()->subscribe([]() { ui::load_look_font(); });
 }
 
 std::string label(const std::string& choice)

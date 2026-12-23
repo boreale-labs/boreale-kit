@@ -43,6 +43,13 @@ int main()
     CHECK((appearance::choices("switch", has({ "boreale" })) == Ids{ "boreale" }));
     CHECK((appearance::choices("switch", has({ "boreale", "mosaique", "switch" })) == Ids{ "boreale", "mosaique", "native" }));
 
+    // Those with a main screen of their own: only the ones the app has made, in its order.
+    CHECK((appearance::choices("switch", has({ "boreale", "mosaique", "horizon", "switch" })) == Ids{ "boreale", "mosaique", "native" }));
+    CHECK((appearance::choices("switch", has({ "boreale", "mosaique", "horizon", "switch" }), { "horizon" }) == Ids{ "boreale", "horizon", "native" }));
+    CHECK((appearance::choices("", has({ "boreale", "mosaique", "horizon" }), { "mosaique", "horizon" }) == Ids{ "boreale", "mosaique", "horizon" }));
+    CHECK((appearance::choices("", has({ "boreale", "mosaique" }), { "mosaique", "horizon" }) == Ids{ "boreale", "mosaique" }));
+    CHECK((appearance::choices("", has({ "boreale", "mosaique", "horizon" }), {}) == Ids{ "boreale" }));
+
     // The one shown as chosen: "boreale" for one that is not offered.
     CHECK(appearance::selected("native", { "boreale", "native" }) == 1);
     CHECK(appearance::selected("mosaique", { "boreale", "native" }) == 0);
@@ -53,6 +60,9 @@ int main()
     CHECK(appearance::profile_for("native", "switch") == "switch");
     CHECK(appearance::profile_for("native", "") == "boreale");
     CHECK(appearance::profile_for("mosaique", "switch") == "mosaique");
+    CHECK(appearance::profile_for("mosaique", "switch", { "horizon" }) == "boreale");
+    CHECK(appearance::profile_for("horizon", "switch") == "boreale");
+    CHECK(appearance::profile_for("horizon", "switch", { "mosaique", "horizon" }) == "horizon");
     CHECK(appearance::profile_for("macos", "windows") == "macos");
     CHECK(appearance::profile_for("???", "windows") == "boreale");
     CHECK(appearance::profile_for("", "") == "boreale");

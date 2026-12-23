@@ -585,6 +585,7 @@
         "appearance_values": {
             "boreale": "Boréale",
             "mosaique": "Мозаика",
+            "horizon": "Горизонт",
             "native": "Системный: {2}"
         },
         "controller_led": "Подсветка контроллеров (кнопка HOME)",

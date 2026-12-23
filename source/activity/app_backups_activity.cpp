@@ -195,8 +195,11 @@ void AppBackupsActivity::fill_side()
         const bool closed_ones = std::ranges::any_of(state.entries, [](const app_backup::Entry& e) { return !e.readable; });
         if (on && state.key != Key::NEWER && (state.key == Key::UNREADABLE || closed_ones))
             this->add_action("pencil", kit_text::str("backup/enter_phrase"), "", [this]() { this->enter("", [this]() { this->load(); }); });
-        if (on && (state.agreed || !state.entries.empty()))
+        const app_backup::End end = on ? app_backup::end_of(state) : app_backup::End::NOTHING;
+        if (end == app_backup::End::STOP)
             this->add_action("stop", kit_text::str("backup/stop"), "", [this]() { this->ask_stop(); }, true);
+        else if (end == app_backup::End::ERASE)
+            this->add_action("trash", kit_text::str("backup/erase_all"), "", [this]() { this->ask_erase_all(); }, true);
     }
     if (side->getChildren().empty())   // the focus needs one
         this->add_action(nullptr, kit_text::str("signin/back"), "", []() { aurore::Application::popActivity(); });
@@ -374,7 +377,7 @@ void AppBackupsActivity::ask_stop()
     if (ui::refuse_read_only()) return;
     using Tone = ui::Choice::Tone;
     std::vector<ui::Choice> choices;
-    if (state.agreed) choices.emplace_back(kit_text::str("backup/stop_keep"), ui::guarded(this->alive, [this]() { this->stop(false); }), "pause");
+    choices.emplace_back(kit_text::str("backup/stop_keep"), ui::guarded(this->alive, [this]() { this->stop(false); }), "pause");
     if (!state.entries.empty())
         choices.emplace_back(kit_text::str("backup/stop_erase"), ui::guarded(this->alive, [this]() {
                                  ui::confirm_danger(kit_text::str("backup/stop_ask", service.server.name) + "\n\n" + kit_text::str("backup/stop_text"),
@@ -384,17 +387,27 @@ void AppBackupsActivity::ask_stop()
     ui::pick_actions(kit_text::str("backup/stop"), choices, service.server.name);
 }
 
+// Once stopped, the same call only erases: said so, without "stop".
+void AppBackupsActivity::ask_erase_all()
+{
+    if (ui::refuse_read_only()) return;
+    ui::confirm_danger(kit_text::str("backup/stop_ask", service.server.name) + "\n\n" + kit_text::str("backup/stop_text"),
+                       kit_text::str("backup/erase_all_yes"), ui::guarded(this->alive, [this]() { this->stop(true); }));
+}
+
 void AppBackupsActivity::stop(bool erase)
 {
     if (!working.empty()) return;
-    klog::info("backup", "stopping, erase {}", erase);
-    this->busy("backup/stopping");
-    ui::in_background("Stop the backups", [this, erase, weak = ui::Weak(alive), stop = service.stop, server = service.server.name]() {
+    const bool sending = state.agreed;   // else they were stopped before: it only erases
+    klog::info("backup", "{}, erase {}", sending ? "stopping" : "stopped before", erase);
+    this->busy(sending ? "backup/stopping" : "backup/erasing");
+    ui::in_background("Stop the backups", [this, erase, sending, weak = ui::Weak(alive), stop = service.stop, server = service.server.name]() {
         std::string why;
         const Got   got = stop(erase, &why);
-        aurore::sync([this, weak, erase, got, why, server]() {
-            if (got == Got::OK) ui::notify(kit_text::str("backup/stopped"), ui::Toast::Done);
-            else ui::error(kit_text::str(erase ? "backup/stop_not_erased" : "backup/stop_failed"), words_of(got, server, why));
+        aurore::sync([this, weak, erase, sending, got, why, server]() {
+            const char* failed = !sending ? "backup/erase_all_failed" : erase ? "backup/stop_not_erased" : "backup/stop_failed";
+            if (got == Got::OK) ui::notify(kit_text::str(sending ? "backup/stopped" : "backup/erased_all"), ui::Toast::Done);
+            else ui::error(kit_text::str(failed), words_of(got, server, why));
             if (weak.expired()) return;
             this->busy("");
             this->load();

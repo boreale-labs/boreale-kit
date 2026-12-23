@@ -28,6 +28,7 @@ Phase phase_of(Outcome outcome, bool invited, bool early)
         case Outcome::GONE:        return invited ? Phase::INVITATION_REFUSED : early ? Phase::DENIED : Phase::EXPIRED;
         case Outcome::UNREACHABLE: return Phase::UNREACHABLE;
         case Outcome::INSECURE:    return Phase::INSECURE;
+        case Outcome::INSECURE_PAGE: return Phase::INSECURE_PAGE;
         case Outcome::KEY_CHANGED: return Phase::KEY_CHANGED;
         case Outcome::FAILED:      break;
     }
@@ -47,6 +48,7 @@ const char* name(Phase phase)
         case Phase::INVITATION_REFUSED:  return "invitation refused";
         case Phase::UNREACHABLE:         return "unreachable";
         case Phase::INSECURE:            return "insecure";
+        case Phase::INSECURE_PAGE:       return "approval page not https";
         case Phase::KEY_CHANGED:         return "key changed";
         case Phase::FAILED:              break;
     }

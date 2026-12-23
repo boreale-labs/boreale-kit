@@ -71,6 +71,13 @@ bool no_answer(const lantern::Error& e)
     return e.category() == lantern::Category::transport || (e.status() >= 502 && e.status() <= 504);
 }
 
+bool page_not_https(const lantern::Error& e)
+{
+    // The SDK has no code of its own for it, only these words (its pairing.cpp);
+    // tests/lantern_sign_in runs against the SDK and fails if they change.
+    return e.category() == lantern::Category::invalid_response && e.detail() == "a verify address that is not an https URL";
+}
+
 std::string describe(const lantern::Error& e)
 {
     return session_closed(e) ? "the server closed this console's session: sign in again" : plain(e);

@@ -72,6 +72,12 @@ First first_step(const State& state)
     return state.entries.empty() ? First::NEW_KEY : First::PHRASE;
 }
 
+End end_of(const State& state)
+{
+    if (state.agreed) return End::STOP;
+    return state.entries.empty() ? End::NOTHING : End::ERASE;
+}
+
 const char* name(Sent sent)
 {
     switch (sent) {

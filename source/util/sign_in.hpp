@@ -29,6 +29,7 @@ enum class Outcome
                    // a refusal before the code's end, else its expiry
     UNREACHABLE,   // no answer: tried again a few times while a code is waiting
     INSECURE,      // no TLS (http://), or a connection that cannot be trusted at all
+    INSECURE_PAGE, // the server answers over https, but the page it gives to approve on is not https
     KEY_CHANGED,   // the server's key is not the one kept for it
     FAILED,        // anything else (Reply::detail says what)
 };
@@ -85,6 +86,7 @@ enum class Phase
     INVITATION_REFUSED,
     UNREACHABLE,
     INSECURE,
+    INSECURE_PAGE,
     KEY_CHANGED,
     FAILED,
 };

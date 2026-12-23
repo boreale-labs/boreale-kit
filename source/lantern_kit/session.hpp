@@ -48,6 +48,9 @@ std::string describe(const lantern::Error& e);
 // Whether it is no answer at all: nothing came back, or a proxy says that the
 // server behind it is away.
 bool no_answer(const lantern::Error& e);
+// Whether a pairing stopped because the page to approve on is not https: often
+// a proxy in front of the server that does not say it speaks https.
+bool page_not_https(const lantern::Error& e);
 // "category: detail" of it.
 std::string plain(const lantern::Error& e);
 

@@ -76,6 +76,7 @@ class AppBackupsActivity : public aurore::Activity
     void erase(const app_backup::Entry& entry);
     void show_phrase();
     void ask_stop();
+    void ask_erase_all();
     void stop(bool erase);
 
     Service           service;

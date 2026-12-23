@@ -1138,6 +1138,19 @@
         "view_text": "Com o nome da conta e o da consola.",
         "your_messages": "As suas mensagens"
     },
+    "look_choice": {
+        "title": "Escolha um aspeto",
+        "native": "O aspeto nativo da Switch continua disponível em Preferências › Aspeto, onde pode mudar de ideias a qualquer momento.",
+        "pass": "Mais tarde",
+        "keep": "Manter o atual",
+        "in_use": "Atual",
+        "new": "Novo",
+        "about": {
+            "horizon": "Uma paisagem calma que mostra o essencial.",
+            "boreale": "Uma barra lateral, com cada ecrã à mão.",
+            "mosaique": "Mosaicos grandes sobre uma paisagem."
+        }
+    },
     "setting_help": {
         "hint": "Ajuda",
         "practice": "Na prática",

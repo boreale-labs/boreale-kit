@@ -14,6 +14,9 @@ namespace
 constexpr const char* SECTION    = "look_extra";
 constexpr const char* FESTIVE    = "kit/festive";
 constexpr const char* APPEARANCE = "kit/appearance";
+constexpr const char* LOOK_ASK   = "kit/look_ask";
+constexpr const char* ASK_FIRST  = "first";
+constexpr const char* ASKED      = "done";
 // The same two as keys of config.json, before look_extra. Remove them, with
 // adopt() and the two erase() of write(), in the second release of PlayGuard
 // after the first one that writes look_extra.
@@ -110,7 +113,26 @@ bool set_festive(ui::Prefs& look, bool on)
 
 bool set_appearance(ui::Prefs& look, const std::string& choice)
 {
-    return set(look, APPEARANCE, choice);
+    return set(look, APPEARANCE, choice) && set_asked(look);
+}
+
+void first_run(ui::Prefs& look, const std::string& appearance)
+{
+    set(look, APPEARANCE, appearance);
+    set(look, LOOK_ASK, ASK_FIRST);
+}
+
+Ask ask(const ui::Prefs& look)
+{
+    if (look.extra_locked) return Ask::NO;   // the answer could not be kept
+    const std::string state = value(look, LOOK_ASK, "");
+    if (state == ASK_FIRST) return Ask::FIRST;
+    return state.empty() && !look.extra.contains(APPEARANCE) ? Ask::UPGRADE : Ask::NO;
+}
+
+bool set_asked(ui::Prefs& look)
+{
+    return ask(look) == Ask::NO ? !look.extra_locked : set(look, LOOK_ASK, ASKED);
 }
 
 }   // namespace look_extra

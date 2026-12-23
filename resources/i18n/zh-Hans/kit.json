@@ -1138,6 +1138,19 @@
         "view_text": "附带账户名和主机名。",
         "your_messages": "你的消息"
     },
+    "look_choice": {
+        "title": "选择外观",
+        "native": "Switch 原生外观仍可在“偏好设置 › 外观”中选择，您可以随时更改。",
+        "pass": "稍后",
+        "keep": "保留当前外观",
+        "in_use": "使用中",
+        "new": "新",
+        "about": {
+            "horizon": "宁静的风景，只显示要点。",
+            "boreale": "侧边栏让每个界面触手可及。",
+            "mosaique": "风景之上的大磁贴。"
+        }
+    },
     "setting_help": {
         "hint": "帮助",
         "practice": "实际效果",

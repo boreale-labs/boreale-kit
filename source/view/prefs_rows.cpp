@@ -60,7 +60,7 @@ Line toggle(const char* id, std::string title, std::function<bool()> on, std::fu
 }
 
 // `line` with its help (view/setting_help), under its name in the catalog.
-Line helped(Line line, const char* name)
+Line helped(const char* name, Line line)
 {
     line.help = std::string("kit/setting_help/") + name;
     return line;
@@ -101,7 +101,7 @@ Line text_size()
 Line effects()
 {
     const auto name = [](int i) { return kit_text::str(std::string("prefs/effects_values/") + ui::EFFECTS[i]); };
-    return helped(picker(ID_EFFECTS, kit_text::str("prefs/effects"), [name]() { return name(effects_index(kit_settings::get().look.effects)); },
+    return helped("effects", picker(ID_EFFECTS, kit_text::str("prefs/effects"), [name]() { return name(effects_index(kit_settings::get().look.effects)); },
                   [](std::function<void()> after) {
         std::vector<std::string> labels;
         for (const char* e : ui::EFFECTS) labels.push_back(kit_text::str(std::string("prefs/effects_values/") + e));
@@ -114,7 +114,7 @@ Line effects()
             ui::save_config();
             after();
         }, true, {}, icons);
-    }), "effects");
+    }));
 }
 
 // The app's own look, or another profile Aurore has: large tiles, a
@@ -127,8 +127,7 @@ Line appearance()
         for (const auto& c : choices) labels.push_back(appearance_flow::label(c));
         const int current = static_cast<int>(appearance::selected(look_extra::appearance(kit_settings::get().look), choices));
         ui::pick(kit_text::str("prefs/appearance"), labels, current, [after, choices](int i) {
-            if (!look_extra::set_appearance(kit_settings::get().look, choices[i])) return;
-            appearance_flow::apply(true);
+            if (!appearance_flow::choose(choices[i])) return;
             ui::save_config();
             after();
         });
@@ -141,7 +140,7 @@ Line appearance()
 // homebrews: turned on, the app's become theirs at its next start.
 Line look_shared(const Hooks& hooks)
 {
-    return helped(toggle(ID_LOOK, kit_text::str("prefs/look_shared"), hooks.look_shared, hooks.set_look_shared), "look_shared");
+    return helped("look_shared", toggle(ID_LOOK, kit_text::str("prefs/look_shared"), hooks.look_shared, hooks.set_look_shared));
 }
 
 Line intro(const Hooks& hooks)
@@ -160,16 +159,16 @@ Line festive()
 // The HOME light of the controllers as a status; turned on, it flashes once.
 Line controller_led()
 {
-    return helped(setting(ID_LED, "prefs/controller_led", &kit_settings::Settings::controller_led, [](bool on) { led_flow::set_enabled(on, true); }), "controller_led");
+    return helped("controller_led", setting(ID_LED, "prefs/controller_led", &kit_settings::Settings::controller_led, [](bool on) { led_flow::set_enabled(on, true); }));
 }
 
 // A short vibration of the controller at a confirmation, a task done or an
 // error (ui/haptics); off until turned on, and it shows what it does once.
 Line haptics()
 {
-    return helped(setting(ID_HAPTICS, "prefs/haptics", &kit_settings::Settings::haptics, [](bool on) {
+    return helped("haptics", setting(ID_HAPTICS, "prefs/haptics", &kit_settings::Settings::haptics, [](bool on) {
         if (on) ui::haptic(::haptics::Event::CONFIRM);
-    }), "haptics");
+    }));
 }
 
 // The app once a month at start-up (action/support_flow).
@@ -182,17 +181,17 @@ Line support()
 // jobs hold it on their own, util/keep_awake).
 Line keep_awake()
 {
-    return helped(setting(ID_AWAKE, "prefs/keep_awake", &kit_settings::Settings::keep_awake, [](bool on) { ::keep_awake::set_always(on); }), "keep_awake");
+    return helped("keep_awake", setting(ID_AWAKE, "prefs/keep_awake", &kit_settings::Settings::keep_awake, [](bool on) { ::keep_awake::set_always(on); }));
 }
 
 Line notices_remind()
 {
-    return helped(setting(ID_NOTICES_REMIND, "prefs/notices_remind", &kit_settings::Settings::notices_ack_remind, [](bool) { notices::apply_preferences(); }), "notices_remind");
+    return helped("notices_remind", setting(ID_NOTICES_REMIND, "prefs/notices_remind", &kit_settings::Settings::notices_ack_remind, [](bool) { notices::apply_preferences(); }));
 }
 
 Line notices_others()
 {
-    return helped(setting(ID_NOTICES_OTHERS, "prefs/notices_others", &kit_settings::Settings::notices_others, [](bool) { notices::apply_preferences(); }), "notices_others");
+    return helped("notices_others", setting(ID_NOTICES_OTHERS, "prefs/notices_others", &kit_settings::Settings::notices_others, [](bool) { notices::apply_preferences(); }));
 }
 
 Rows::Rows(Hooks h)

@@ -16,7 +16,8 @@
 # screen, none stays on the one the app opens on. PERF_START: the seconds the
 # app gets to open before them (4). PERF_REDRAW=false draws every frame
 # (redraw_on_demand off, the app's default is on: the lines then count the
-# frames drawn, not the frames run). PERF_THEME=light runs the light variant.
+# frames drawn, not the frames run). PERF_THEME=light runs the light variant,
+# PERF_LOOK=horizon (or mosaique) another look than Boréale.
 # Extra VAR=value pairs go to the app: <APP>_SIM_CADRAN_NOGLOW=1 and
 # <APP>_SIM_CADRAN_NORING=1 leave out the look's two custom draws (the
 # background glow, the ring's arcs), any <APP>_SIM_* knob of the simulated
@@ -57,7 +58,7 @@ export "${PREFIX}_SIM_STATS=$DIR/stats.txt"
 
 rm -rf "$DIR"; mkdir -p "$DIR/run/${ID}_data"
 # French, dark (PERF_THEME=light for the other variant).
-echo "{\"language\":\"fr\",\"theme\":\"${PERF_THEME:-dark}\",\"redraw_on_demand\":${PERF_REDRAW:-true}}" > "$DIR/run/${ID}_data/config.json"
+echo "{\"language\":\"fr\",\"theme\":\"${PERF_THEME:-dark}\",\"redraw_on_demand\":${PERF_REDRAW:-true},\"look_extra\":{\"schema\":1,\"values\":{\"kit/appearance\":\"${PERF_LOOK:-boreale}\"}}}" > "$DIR/run/${ID}_data/config.json"
 
 # The steps on the display, as a script: an exported function does not
 # survive xvfb-run and dbus-run-session.

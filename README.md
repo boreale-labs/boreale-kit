@@ -29,7 +29,7 @@ A screen two apps need is written once, and gets better in both.
 [PlayGuard](https://github.com/boreale-labs/PlayGuard) and [Pulka](https://github.com/boreale-labs/Pulka) are built with it, in the same looks and the same 15 languages. An app says who it is, what its settings are and which screens to hook; the kit brings the rest:
 
 - **Updates that can be undone.** The check, the install and the way back, for the app and its sysmodules.
-- **Looks.** The choice of an appearance, a main screen over a landscape, seasonal decor.
+- **Looks.** The choice of an appearance at the first start and in the settings, a main screen over a landscape, seasonal decor.
 - **Everyday screens.** Start-up, notifications, help on a setting, About, What's new, exporting a list.
 - **Care with the console.** It does not fall asleep in the middle of a job, and a write to the SD card is not cut short.
 - **Reports that name no one.** Serial numbers, ids and addresses are masked before anything leaves the console.

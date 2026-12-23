@@ -13,4 +13,9 @@ namespace support_flow
 
 void at_start(aurore::Activity* main);
 
+// For an app that opens "What's new" itself, among the screens of a start
+// (action/start_path): whether it is due, and then handled, as at_start()
+// would, the bell told too. After ui::claim_start_screen.
+bool take_whats_new();
+
 }   // namespace support_flow

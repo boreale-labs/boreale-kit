@@ -92,5 +92,37 @@ int main()
         look_extra::write(config, look);
         CHECK(config["look_extra"]["values"]["kit/festive"] == "off");
     }
+
+    // The question of the looks. A new install: asked, its default worn meanwhile, until an answer.
+    using look_extra::Ask;
+    {
+        ui::Prefs look = read(json::object());
+        look_extra::first_run(look, "horizon");
+        CHECK(look_extra::ask(look) == Ask::FIRST && look_extra::appearance(look) == "horizon");
+        json config = json::object();
+        look_extra::write(config, look);
+        CHECK(look_extra::ask(read(config)) == Ask::FIRST);   // closed before it was answered
+        CHECK(look_extra::set_asked(look) && look_extra::ask(look) == Ask::NO && look_extra::appearance(look) == "horizon");
+        look_extra::first_run(look, "horizon");
+        CHECK(look_extra::set_appearance(look, "mosaique") && look_extra::ask(look) == Ask::NO);
+    }
+    // PlayGuard 1.4.0's settings: asked, the look they had kept; passed, it stays.
+    {
+        json config = { { "schema", 1 }, { "festive", true }, { "theme_file", "" } };
+        ui::Prefs look = read(config);
+        CHECK(look_extra::ask(look) == Ask::UPGRADE && look_extra::appearance(look) == "boreale");
+        look_extra::write(config, look);
+        CHECK(look_extra::ask(read(config)) == Ask::UPGRADE);
+        CHECK(look_extra::set_asked(look) && look_extra::appearance(look) == "boreale");
+        look_extra::write(config, look);
+        CHECK(look_extra::ask(read(config)) == Ask::NO);
+    }
+    // An appearance chosen before the question existed: never asked.
+    CHECK(look_extra::ask(read({ { "look_extra", { { "schema", 1 }, { "values", { { "kit/appearance", "boreale" } } } } } })) == Ask::NO);
+    // A newer version's: not asked, the answer could not be kept.
+    {
+        ui::Prefs look = read({ { "look_extra", { { "schema", 2 } } } });
+        CHECK(look_extra::ask(look) == Ask::NO && !look_extra::set_asked(look));
+    }
     return CHECK_DONE("look_extra assertions passed");
 }

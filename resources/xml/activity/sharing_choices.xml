@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- What a person shares with a server, line by line.
+     Filled by activity/sharing_choices_activity.cpp. What can be done stays in sight at the right
+     while the lines scroll. -->
+
+<aurore:AppletFrame
+    iconInterpolation="linear">
+
+    <aurore:Box
+        title="@i18n/kit/sharing/title"
+        icon="@res/img/app_icon.png"
+        width="auto"
+        height="auto"
+        axis="column"
+        alignItems="stretch"
+        grow="1.0"
+        paddingTop="16"
+        paddingRight="72"
+        paddingLeft="72">
+
+        <aurore:Box id="sc_head" width="auto" height="auto" axis="row" alignItems="center" marginBottom="14"/>
+
+        <!-- "cadran_list": dressed here, Cadran does not lay it out again as a list. -->
+        <aurore:Box id="cadran_list" width="auto" height="0" grow="1.0" axis="row" alignItems="stretch">
+
+            <ScrollView
+                id="sc_scroll"
+                width="0"
+                height="auto"
+                axis="column"
+                alignItems="stretch"
+                grow="1.0">
+
+                <aurore:Box id="sc_main" width="auto" height="auto" axis="column" alignItems="stretch" paddingTop="4" paddingRight="28" paddingBottom="28" paddingLeft="4"/>
+
+            </ScrollView>
+
+            <aurore:Box id="sc_side" width="380" height="auto" axis="column" alignItems="stretch" paddingTop="4"/>
+
+        </aurore:Box>
+
+    </aurore:Box>
+
+</aurore:AppletFrame>

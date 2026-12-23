@@ -533,7 +533,16 @@
             "2": "App + Agent"
         },
         "title": "Protokoll",
-        "when": "Wann"
+        "when": "Wann",
+        "screen": "Protokolle und Berichte",
+        "reports_kept": "Aufbewahrte Berichte",
+        "reports_all": "Alle",
+        "reports_n": "Die {2} neuesten",
+        "reports_days": "Berichte löschen nach",
+        "reports_never": "Nie",
+        "reports_days_n": "{2} Tagen",
+        "reports_mb": "Speicherplatz für Berichte",
+        "reports_no_limit": "Kein Limit"
     },
     "notices": {
         "console_count": "{2} zum Ansehen",
@@ -605,7 +614,18 @@
         "text_size": "Textgröße",
         "theme_landscape": "Landschaft",
         "notices_others": "Benachrichtigungen der anderen Boréale-Homebrews",
-        "notices_remind": "Ignorierte Warnungen nach 30 Tagen wieder zählen"
+        "notices_remind": "Ignorierte Warnungen nach 30 Tagen wieder zählen",
+        "screen_language": "Sprache und Kalender",
+        "screen_start": "Beim Start",
+        "screen_controllers": "Controller und Standby",
+        "intro_on": "Mit Intro",
+        "intro_off": "Ohne Intro",
+        "light_short": "Licht",
+        "haptics_short": "Vibration",
+        "awake_short": "Bleibt wach",
+        "all_off": "Alles aus",
+        "count": "{2} von {3}",
+        "screen_notices": "Benachrichtigungen"
     },
     "tabs": {
         "about": "Info"

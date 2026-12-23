@@ -533,7 +533,16 @@
             "2": "App + agente"
         },
         "title": "Registro",
-        "when": "Quando"
+        "when": "Quando",
+        "screen": "Registri e rapporti",
+        "reports_kept": "Rapporti da conservare",
+        "reports_all": "Tutti",
+        "reports_n": "I {2} più recenti",
+        "reports_days": "Elimina i rapporti dopo",
+        "reports_never": "Mai",
+        "reports_days_n": "{2} giorni",
+        "reports_mb": "Spazio per i rapporti",
+        "reports_no_limit": "Nessun limite"
     },
     "notices": {
         "console_count": "{2} da controllare",
@@ -605,7 +614,18 @@
         "text_size": "Testo",
         "theme_landscape": "Paesaggio",
         "notices_others": "Le notifiche degli altri homebrew Boréale",
-        "notices_remind": "Conta di nuovo gli avvisi ignorati dopo 30 giorni"
+        "notices_remind": "Conta di nuovo gli avvisi ignorati dopo 30 giorni",
+        "screen_language": "Lingua e calendario",
+        "screen_start": "All'avvio",
+        "screen_controllers": "Controller e riposo",
+        "intro_on": "Con l'intro",
+        "intro_off": "Senza intro",
+        "light_short": "Luce",
+        "haptics_short": "Vibrazione",
+        "awake_short": "Sempre sveglia",
+        "all_off": "Tutto disattivato",
+        "count": "{2} di {3}",
+        "screen_notices": "Notifiche"
     },
     "tabs": {
         "about": "Informazioni"

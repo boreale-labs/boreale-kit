@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- A short settings screen: its title and its lines are given by what opens
+     it (activity/settings_activity.cpp). -->
+
+<aurore:AppletFrame
+    iconInterpolation="linear">
+
+    <ScrollView
+        title=" "
+        icon="@res/img/app_icon.png"
+        width="auto"
+        height="auto"
+        axis="column"
+        alignItems="stretch"
+        grow="1.0">
+
+        <aurore:Box
+            id="set_root"
+            width="auto"
+            height="auto"
+            axis="column"
+            alignItems="stretch"
+            paddingTop="20"
+            paddingRight="72"
+            paddingBottom="28"
+            paddingLeft="72"/>
+
+    </ScrollView>
+
+</aurore:AppletFrame>

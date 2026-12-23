@@ -58,4 +58,8 @@ size_t selected(std::string_view saved, const std::vector<std::string>& offered)
 // know).
 std::string profile_for(std::string_view saved, std::string_view native, const Looks& homes = { MOSAIQUE });
 
+// Whether the main screen of the look worn (`profile`, Aurore's
+// getProfileId()) has a sidebar: not the two that are made of places or tiles.
+bool has_sidebar(std::string_view profile);
+
 }   // namespace appearance

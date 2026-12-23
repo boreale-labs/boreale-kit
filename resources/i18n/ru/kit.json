@@ -533,7 +533,16 @@
             "2": "Приложение + агент"
         },
         "title": "Журнал",
-        "when": "Когда"
+        "when": "Когда",
+        "screen": "Журналы и отчёты",
+        "reports_kept": "Хранимые отчёты",
+        "reports_all": "Все",
+        "reports_n": "Последние: {2}",
+        "reports_days": "Удалять отчёты через",
+        "reports_never": "Никогда",
+        "reports_days_n": "{2} дн.",
+        "reports_mb": "Место для отчётов",
+        "reports_no_limit": "Без лимита"
     },
     "notices": {
         "console_count": "Требуют внимания: {2}",
@@ -605,7 +614,18 @@
         "text_size": "Шрифт",
         "theme_landscape": "Пейзаж",
         "notices_others": "Уведомления других homebrew Boréale",
-        "notices_remind": "Снова учитывать игнорируемые предупреждения через 30 дней"
+        "notices_remind": "Снова учитывать игнорируемые предупреждения через 30 дней",
+        "screen_language": "Язык и календарь",
+        "screen_start": "При запуске",
+        "screen_controllers": "Контроллеры и сон",
+        "intro_on": "С заставкой",
+        "intro_off": "Без заставки",
+        "light_short": "Подсветка",
+        "haptics_short": "Вибрация",
+        "awake_short": "Без сна",
+        "all_off": "Всё выключено",
+        "count": "{2} из {3}",
+        "screen_notices": "Уведомления"
     },
     "tabs": {
         "about": "О программе"

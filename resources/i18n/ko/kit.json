@@ -533,7 +533,16 @@
             "2": "앱 + 에이전트"
         },
         "title": "로그",
-        "when": "일시"
+        "when": "일시",
+        "screen": "로그 및 보고서",
+        "reports_kept": "보관할 보고서",
+        "reports_all": "전체",
+        "reports_n": "최근 {2}개",
+        "reports_days": "보고서 삭제 기간",
+        "reports_never": "삭제 안 함",
+        "reports_days_n": "{2}일",
+        "reports_mb": "보고서 공간",
+        "reports_no_limit": "제한 없음"
     },
     "notices": {
         "console_count": "확인할 항목 {2}개",
@@ -605,7 +614,18 @@
         "text_size": "글자 크기",
         "theme_landscape": "풍경",
         "notices_others": "다른 Boréale 홈브루의 알림",
-        "notices_remind": "무시한 경고를 30일 후 다시 표시"
+        "notices_remind": "무시한 경고를 30일 후 다시 표시",
+        "screen_language": "언어 및 달력",
+        "screen_start": "시작할 때",
+        "screen_controllers": "컨트롤러 및 절전",
+        "intro_on": "인트로 표시",
+        "intro_off": "인트로 없음",
+        "light_short": "조명",
+        "haptics_short": "진동",
+        "awake_short": "절전 안 함",
+        "all_off": "모두 꺼짐",
+        "count": "{2} / {3}",
+        "screen_notices": "알림"
     },
     "tabs": {
         "about": "정보"

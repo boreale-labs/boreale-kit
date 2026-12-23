@@ -90,6 +90,8 @@
   "prefs/appearance_values/boreale": "*",
   "prefs/appearance_values/horizon": ["fr", "fr-CA", "nl"],
   "prefs/appearance_values/native": ["nl"],
+  "prefs/haptics_short": ["de", "fr", "fr-CA"],
+  "prefs/screen_notices": ["fr", "fr-CA"],
   "prefs/section_app": ["de", "nl", "pt-BR"],
   "server/software": ["de", "es", "es-419", "it", "nl", "pt", "pt-BR"],
   "server/title": ["de", "it", "nl"],

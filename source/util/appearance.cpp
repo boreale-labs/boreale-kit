@@ -69,4 +69,9 @@ std::string profile_for(std::string_view saved, std::string_view native, const L
     return id;
 }
 
+bool has_sidebar(std::string_view profile)
+{
+    return profile != MOSAIQUE && profile != HORIZON;
+}
+
 }   // namespace appearance

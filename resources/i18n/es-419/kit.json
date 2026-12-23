@@ -533,7 +533,16 @@
             "2": "App + agente"
         },
         "title": "Registro",
-        "when": "Cuándo"
+        "when": "Cuándo",
+        "screen": "Registros y reportes",
+        "reports_kept": "Reportes conservados",
+        "reports_all": "Todos",
+        "reports_n": "Los {2} más recientes",
+        "reports_days": "Borrar reportes después de",
+        "reports_never": "Nunca",
+        "reports_days_n": "{2} días",
+        "reports_mb": "Espacio para reportes",
+        "reports_no_limit": "Sin límite"
     },
     "notices": {
         "console_count": "{2} para revisar",
@@ -605,7 +614,18 @@
         "text_size": "Texto",
         "theme_landscape": "Paisaje",
         "notices_others": "Las notificaciones de los otros homebrews de Boréale",
-        "notices_remind": "Volver a contar los avisos ignorados después de 30 días"
+        "notices_remind": "Volver a contar los avisos ignorados después de 30 días",
+        "screen_language": "Idioma y calendario",
+        "screen_start": "Al iniciar",
+        "screen_controllers": "Controles y reposo",
+        "intro_on": "Con intro",
+        "intro_off": "Sin intro",
+        "light_short": "Luz",
+        "haptics_short": "Vibración",
+        "awake_short": "Sin reposo",
+        "all_off": "Todo desactivado",
+        "count": "{2} de {3}",
+        "screen_notices": "Notificaciones"
     },
     "tabs": {
         "about": "Información"

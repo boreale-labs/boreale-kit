@@ -533,7 +533,16 @@
             "2": "App + agent"
         },
         "title": "Log",
-        "when": "When"
+        "when": "When",
+        "screen": "Logs and reports",
+        "reports_kept": "Reports kept",
+        "reports_all": "All",
+        "reports_n": "The {2} newest",
+        "reports_days": "Delete reports after",
+        "reports_never": "Never",
+        "reports_days_n": "{2} days",
+        "reports_mb": "Space for reports",
+        "reports_no_limit": "No limit"
     },
     "notices": {
         "console_count": "{2} to look at",
@@ -605,7 +614,18 @@
         "text_size": "Text size",
         "theme_landscape": "Landscape",
         "notices_others": "The other Boréale homebrews' notifications",
-        "notices_remind": "Count ignored warnings again after 30 days"
+        "notices_remind": "Count ignored warnings again after 30 days",
+        "screen_language": "Language and calendar",
+        "screen_start": "At start-up",
+        "screen_controllers": "Controllers and sleep",
+        "intro_on": "With the intro",
+        "intro_off": "No intro",
+        "light_short": "Light",
+        "haptics_short": "Vibration",
+        "awake_short": "Stays awake",
+        "all_off": "All off",
+        "count": "{2} of {3}",
+        "screen_notices": "Notifications"
     },
     "tabs": {
         "about": "About"

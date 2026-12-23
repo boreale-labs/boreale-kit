@@ -533,7 +533,16 @@
             "2": "应用 + 代理"
         },
         "title": "日志",
-        "when": "时间"
+        "when": "时间",
+        "screen": "日志与报告",
+        "reports_kept": "保留报告数",
+        "reports_all": "全部",
+        "reports_n": "最新 {2} 份",
+        "reports_days": "报告删除期限",
+        "reports_never": "从不",
+        "reports_days_n": "{2} 天",
+        "reports_mb": "报告占用空间",
+        "reports_no_limit": "无限制"
     },
     "notices": {
         "console_count": "需查看的项目：{2}",
@@ -605,7 +614,18 @@
         "text_size": "文字大小",
         "theme_landscape": "风景",
         "notices_others": "其他 Boréale homebrew 的通知",
-        "notices_remind": "30 天后重新计入已忽略的警告"
+        "notices_remind": "30 天后重新计入已忽略的警告",
+        "screen_language": "语言与日历",
+        "screen_start": "启动时",
+        "screen_controllers": "手柄与休眠",
+        "intro_on": "显示开场画面",
+        "intro_off": "无开场画面",
+        "light_short": "指示灯",
+        "haptics_short": "震动",
+        "awake_short": "保持唤醒",
+        "all_off": "全部关闭",
+        "count": "{2} / {3}",
+        "screen_notices": "通知"
     },
     "tabs": {
         "about": "关于"

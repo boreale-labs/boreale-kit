@@ -533,7 +533,16 @@
             "2": "應用程式 + 代理"
         },
         "title": "紀錄",
-        "when": "時間"
+        "when": "時間",
+        "screen": "日誌與報告",
+        "reports_kept": "保留報告數",
+        "reports_all": "全部",
+        "reports_n": "最新 {2} 份",
+        "reports_days": "報告刪除期限",
+        "reports_never": "從不",
+        "reports_days_n": "{2} 天",
+        "reports_mb": "報告佔用空間",
+        "reports_no_limit": "無限制"
     },
     "notices": {
         "console_count": "需查看的項目：{2}",
@@ -605,7 +614,18 @@
         "text_size": "文字大小",
         "theme_landscape": "風景",
         "notices_others": "其他 Boréale homebrew 的通知",
-        "notices_remind": "30 天後重新計入已忽略的警告"
+        "notices_remind": "30 天後重新計入已忽略的警告",
+        "screen_language": "語言與日曆",
+        "screen_start": "啟動時",
+        "screen_controllers": "手把與休眠",
+        "intro_on": "顯示開場畫面",
+        "intro_off": "無開場畫面",
+        "light_short": "指示燈",
+        "haptics_short": "震動",
+        "awake_short": "保持喚醒",
+        "all_off": "全部關閉",
+        "count": "{2} / {3}",
+        "screen_notices": "通知"
     },
     "tabs": {
         "about": "關於"

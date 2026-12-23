@@ -533,7 +533,16 @@
             "2": "アプリ + エージェント"
         },
         "title": "ログ",
-        "when": "日時"
+        "when": "日時",
+        "screen": "ログとレポート",
+        "reports_kept": "保持するレポート",
+        "reports_all": "すべて",
+        "reports_n": "最新{2}件",
+        "reports_days": "レポートを削除するまで",
+        "reports_never": "削除しない",
+        "reports_days_n": "{2}日",
+        "reports_mb": "レポートの容量",
+        "reports_no_limit": "制限なし"
     },
     "notices": {
         "console_count": "確認が必要な項目：{2}",
@@ -605,7 +614,18 @@
         "text_size": "文字の大きさ",
         "theme_landscape": "風景",
         "notices_others": "ほかの Boréale homebrew の通知",
-        "notices_remind": "無視した警告を30日後に再び数える"
+        "notices_remind": "無視した警告を30日後に再び数える",
+        "screen_language": "言語とカレンダー",
+        "screen_start": "起動時",
+        "screen_controllers": "コントローラーとスリープ",
+        "intro_on": "イントロあり",
+        "intro_off": "イントロなし",
+        "light_short": "ライト",
+        "haptics_short": "振動",
+        "awake_short": "スリープなし",
+        "all_off": "すべてオフ",
+        "count": "{2} / {3}",
+        "screen_notices": "お知らせ"
     },
     "tabs": {
         "about": "情報"

@@ -38,6 +38,7 @@ app_rename_SRC := source/util/app_rename.cpp source/util/secret_box.cpp source/u
 critical_section_SRC := source/util/critical_section.cpp tests/critical_section/test.cpp
 keep_awake_SRC := source/util/keep_awake.cpp tests/keep_awake/test.cpp
 appearance_SRC := source/util/appearance.cpp tests/appearance/test.cpp
+settings_lines_SRC := source/util/settings_lines.cpp tests/settings_lines/test.cpp
 look_extra_SRC := source/util/look_extra.cpp tests/look_extra/test.cpp
 sign_in_SRC := library/aurore/library/lib/cadran/util/safe_text.cpp source/util/sign_in.cpp tests/sign_in/test.cpp
 server_space_SRC := library/aurore/library/lib/cadran/util/safe_text.cpp source/util/rich_message.cpp source/util/server_space.cpp tests/server_space/test.cpp

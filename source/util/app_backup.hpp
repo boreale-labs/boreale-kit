@@ -81,6 +81,15 @@ enum class First
 };
 First first_step(const State& state);
 
+// What the screen's last line ends.
+enum class End
+{
+    NOTHING,
+    STOP,    // this console sends some: stop, and maybe erase
+    ERASE,   // nothing is sent from here any more, the server still has some
+};
+End end_of(const State& state);
+
 enum class Sent
 {
     OK,

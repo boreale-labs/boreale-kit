@@ -78,6 +78,9 @@ sign_in::Reply reply_of(const lantern::Error& e, const lantern::ServerTrust& tru
             r.seen_key  = short_key(*trust.seen());
             r.detail.clear();
         }
+    } else if (page_not_https(e)) {
+        r.outcome = Outcome::INSECURE_PAGE;
+        r.detail.clear();   // the screen says it in the person's language
     } else if (no_answer(e)) {
         r.outcome = Outcome::UNREACHABLE;
     } else if (e.effective_code() == lantern::Code::gone) {

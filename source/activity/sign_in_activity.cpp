@@ -44,6 +44,7 @@ Look look_of(Phase phase)
         case Phase::APPROVED:    return { "check", "cadran/teal", "cadran/teal_soft" };
         case Phase::EXPIRED:     return { "timer", "cadran/amber", "cadran/amber_surf" };
         case Phase::UNREACHABLE: return { "server", "cadran/amber", "cadran/amber_surf" };
+        case Phase::INSECURE_PAGE:
         case Phase::INSECURE:    return { "unlock", "cadran/coral", "cadran/coral_soft" };
         case Phase::KEY_CHANGED: return { "key", "cadran/coral", "cadran/coral_soft" };
         case Phase::DENIED:
@@ -226,6 +227,10 @@ void SignInActivity::build_outcome()
         case Phase::INSECURE:
             title = kit_text::str("signin/insecure");
             text  = kit_text::str("signin/insecure_text");
+            break;
+        case Phase::INSECURE_PAGE:
+            title = kit_text::str("signin/insecure_page");
+            text  = kit_text::str("signin/insecure_page_text", service.server);
             break;
         case Phase::KEY_CHANGED:
             title = kit_text::str("signin/key_changed");

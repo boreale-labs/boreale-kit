@@ -81,12 +81,13 @@ int main()
     CHECK(after(Outcome::EXPIRED) == Phase::EXPIRED);
     CHECK(after(Outcome::GONE) == Phase::DENIED);   // the code had time left
     CHECK(after(Outcome::INSECURE) == Phase::INSECURE);
+    CHECK(after(Outcome::INSECURE_PAGE) == Phase::INSECURE_PAGE);
     CHECK(after(Outcome::FAILED) == Phase::FAILED);
     r = play({ { .outcome = Outcome::KEY_CHANGED, .known_key = "3F9A 1C07 B2E4 55D0", .seen_key = "90AB 11C2 7D3E 0F44" } });
     CHECK(r.end.phase == Phase::KEY_CHANGED && r.end.known_key == "3F9A 1C07 B2E4 55D0" && r.end.seen_key == "90AB 11C2 7D3E 0F44");
 
     // The same at the start, before any code: nothing is asked.
-    for (Outcome o : { Outcome::UNREACHABLE, Outcome::INSECURE, Outcome::KEY_CHANGED, Outcome::FAILED }) {
+    for (Outcome o : { Outcome::UNREACHABLE, Outcome::INSECURE, Outcome::INSECURE_PAGE, Outcome::KEY_CHANGED, Outcome::FAILED }) {
         r = play({}, "", { .outcome = o, .detail = "why\nnot" });
         CHECK(settled(r.end.phase) && r.asked == 0 && r.waits.empty() && r.end.detail == "why not");
     }

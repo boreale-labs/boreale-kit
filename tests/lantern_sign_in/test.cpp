@@ -68,6 +68,7 @@ struct Script
     uint16_t                           refuse_start = 0;  // the status of a pairing request
     std::vector<uint16_t>              polls;             // the status of each question, then 202
     size_t                             asked = 0;
+    std::string                        page = "https://shelf.example.org/pair";   // where to approve
     std::vector<std::string>           bodies, hosts;     // the pairing requests that arrived
 };
 
@@ -99,8 +100,8 @@ struct Net final : lantern::Transport
             s.hosts.push_back(host);
             s.bodies.emplace_back(reinterpret_cast<const char*>(r.body.data()), r.body.size());
             if (s.refuse_start) return say(h, s.refuse_start, "{\"status\":" + std::to_string(s.refuse_start) + "}");
-            return say(h, 200, R"({"schema":1,"code":"KQ4M-7TXD","verify":"https://shelf.example.org/pair",
-              "verify_complete":"https://shelf.example.org/pair?code=KQ4M-7TXD","poll":"/api/lantern/v1/pairing/p_1","interval":5,"expires":600})");
+            return say(h, 200, R"({"schema":1,"code":"KQ4M-7TXD","verify":")" + s.page + R"(",
+              "verify_complete":")" + s.page + R"(?code=KQ4M-7TXD","poll":"/api/lantern/v1/pairing/p_1","interval":5,"expires":600})");
         }
         const uint16_t status = s.asked < s.polls.size() ? s.polls[s.asked] : 202;
         s.asked++;
@@ -273,6 +274,15 @@ void test_failures()
         c.script.refuse_start = 0;
         c.script.polls = { 410 };
         CHECK(c.sign_in.start({ "Den", "" }).ask().outcome == Outcome::GONE);
+    }
+    {
+        // A proxy that does not say it speaks https: the server believes it is http.
+        Case c(saved("", WAN));
+        c.script.page = "http://shelf.example.org/pair";
+        const auto plain_page = c.sign_in.start({ "Den", "" });
+        CHECK(plain_page.reply.outcome == Outcome::INSECURE_PAGE && plain_page.reply.detail.empty() && !plain_page.ask);
+        c.script.page = "https://shelf.example.org/pair";   // put right: tried again
+        CHECK(c.sign_in.start({ "Den", "" }).reply.outcome == Outcome::PENDING);
     }
     {
         Server none;

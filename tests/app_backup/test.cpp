@@ -59,6 +59,18 @@ void test_first_step()
     CHECK(first_step(s) == First::STOP);
 }
 
+void test_end()
+{
+    State s;
+    CHECK(end_of(s) == End::NOTHING);
+    s.agreed = true;
+    CHECK(end_of(s) == End::STOP);   // agreed to, none sent yet
+    s.entries = { entry("a", "den", 1) };
+    CHECK(end_of(s) == End::STOP);
+    s.agreed = false;
+    CHECK(end_of(s) == End::ERASE);   // stopped: only the server's are left to erase
+}
+
 void test_due()
 {
     constexpr int64_t DAY = 24 * 3600, NOW = 1'800'000'000;
@@ -75,6 +87,7 @@ int main()
     test_shown();
     test_sanitize();
     test_first_step();
+    test_end();
     test_due();
-    return CHECK_DONE("app backup: what is shown, the list's order and bounds, the first step, when one is due passed");
+    return CHECK_DONE("app backup: what is shown, the list's order and bounds, the first step, what is left to end, when one is due passed");
 }

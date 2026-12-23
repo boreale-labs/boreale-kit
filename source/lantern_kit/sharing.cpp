@@ -651,16 +651,16 @@ void Sharing::shown(const std::string& print)
     }, &why);
 }
 
-void Sharing::forget(const std::string& uid)
+bool Sharing::forget(const std::string& uid)
 {
-    if (uid.empty() || !paths::file_exists(sharing_file())) return;
+    if (uid.empty() || !paths::file_exists(sharing_file())) return false;
     std::string why;
     const std::lock_guard hold(files);
     bool newer = false;
     json root = read_object(sharing_file(), SHARING_SCHEMA, &newer);
-    if (newer || !json_util::object_at(root, "servers") || !root["servers"].contains(uid)) return;
+    if (newer || !json_util::object_at(root, "servers") || !root["servers"].contains(uid)) return false;
     const Record r = record_in(root, uid);
-    if (r.newer) return;
+    if (r.newer) return !r.out.empty();
     // The server erases it all when it hears of the sign-out, which it may not.
     Record left;
     left.tell = r.tell;
@@ -670,6 +670,21 @@ void Sharing::forget(const std::string& uid)
     else put_record(&root, uid, left);
     if (write_object(sharing_file(), std::move(root), SHARING_SCHEMA, &why)) klog::info("sharing", "the choices for a server are forgotten");
     if (!r.account.empty()) release_console_id(r.account, r.app);
+    return !left.tell.empty();
+}
+
+void Sharing::erased(const std::string& uid)
+{
+    if (uid.empty() || !paths::file_exists(sharing_file())) return;
+    std::string why;
+    const std::lock_guard hold(files);
+    bool newer = false;
+    json root = read_object(sharing_file(), SHARING_SCHEMA, &newer);
+    if (newer || !json_util::object_at(root, "servers") || !root["servers"].contains(uid)) return;
+    // Only what forget() left: a yes given since stands.
+    if (const Record r = record_in(root, uid); r.newer || !r.consent().empty()) return;
+    root["servers"].erase(uid);
+    if (write_object(sharing_file(), std::move(root), SHARING_SCHEMA, &why)) klog::debug("sharing", "nothing left to tell a server that was left");
 }
 
 }   // namespace lantern_kit

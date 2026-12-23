@@ -834,6 +834,7 @@
         "sign_out_text": "Cette console perd son accès. Vos jeux installés et vos sauvegardes restent ; vos autres appareils restent connectés.",
         "signed_out": "Vous êtes déconnecté.",
         "signed_out_here": "Déconnexion sur cette console seulement",
+        "signed_out_here_shared": "Le serveur n'a pas pu être prévenu : cet accès y reste listé, avec ce que cette console a partagé. Retirez-le depuis votre compte : les deux disparaîtront.",
         "signed_out_here_text": "Le serveur n'a pas pu être prévenu : cet accès y reste listé. Retirez-le depuis votre compte.",
         "signing_out": "Déconnexion…",
         "since": "membre depuis {2} {3}",

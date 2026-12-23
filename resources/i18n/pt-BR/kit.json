@@ -834,6 +834,7 @@
         "sign_out_text": "Este console perde o acesso. Seus jogos instalados e jogos salvos continuam; seus outros dispositivos seguem conectados.",
         "signed_out": "Você saiu.",
         "signed_out_here": "Você saiu só neste console",
+        "signed_out_here_shared": "Não foi possível avisar o servidor: este acesso continua na lista dele, com o que este console compartilhou. Remova-o na sua conta e os dois somem.",
         "signed_out_here_text": "Não foi possível avisar o servidor: este acesso continua na lista dele. Remova-o na sua conta.",
         "signing_out": "Saindo…",
         "since": "membro desde {2} de {3}",

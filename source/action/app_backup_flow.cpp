@@ -3,6 +3,7 @@
 
 #if __has_include(<lantern/client.hpp>)   // an app without the SDK compiles this file to nothing
 
+#include <atomic>
 #include <ctime>
 #include <memory>
 #include <utility>
@@ -29,6 +30,8 @@ using app_backup::Opened;
 using app_backup::Sent;
 using lantern_kit::AppBackups;
 using lantern_kit::Parcel;
+
+std::atomic<bool> s_sending = false;   // the backup of the day
 
 // What an open screen works with: one task of it runs at a time.
 struct Desk
@@ -168,10 +171,14 @@ std::optional<Sent> send_if_due(const lantern_kit::Server& server, const App& ap
     return reply.how;
 }
 
+bool sending() { return s_sending; }
+
 void start_daily(const lantern_kit::Server& server, App app, Bell bell, std::function<void()> sent)
 {
+    s_sending = true;
     ui::in_background("Backup of the day", [server, app = std::move(app), bell = std::move(bell), sent = std::move(sent)]() {
         const std::optional<Sent> how = send_if_due(server, app);
+        s_sending = false;
         if (!how) return;
         klog::info("backup", "of the day: {}", app_backup::name(*how));
         if (ui::quitting()) return;

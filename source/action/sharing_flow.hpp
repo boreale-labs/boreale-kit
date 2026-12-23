@@ -39,6 +39,9 @@ struct App
     // Asked before anything is shared, on the UI thread: a parent's code. Never
     // to refuse nor to stop. Unset: yes.
     std::function<bool()> allowed;
+    // Whether what `fill` writes is read by now; false: nothing is sent, the
+    // next send_if_due() is asked again. Any thread, at once. Unset: yes.
+    std::function<bool()> ready;
     // Writes the sections it reads in a document, those it could; leaves one it
     // could not read absent. Blocking, off the UI thread. What the person did
     // not agree to is left out after it.

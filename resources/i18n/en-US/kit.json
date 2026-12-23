@@ -834,6 +834,7 @@
         "sign_out_text": "This console loses its access. Your installed games and your saves stay; your other devices stay signed in.",
         "signed_out": "Signed out.",
         "signed_out_here": "Signed out on this console only",
+        "signed_out_here_shared": "The server could not be told: this access is still listed there, with what this console shared. Remove it from your account, and both go.",
         "signed_out_here_text": "The server could not be told: this access is still listed there. Remove it from your account.",
         "signing_out": "Signing out…",
         "since": "member since {2} {3}",

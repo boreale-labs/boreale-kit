@@ -66,5 +66,7 @@ struct Bell
     std::function<void()> see;
 };
 void start_daily(const lantern_kit::Server& server, App app, Bell bell, std::function<void()> sent = nullptr);
+// That one is on its way (any thread): lantern_sign_in_flow::start's `in_use`.
+bool sending();
 
 }   // namespace app_backup_flow

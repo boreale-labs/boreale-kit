@@ -16,8 +16,8 @@
 // console (a server then counts it once), in
 // sd:/config/boreale/console_ids.json, schema 1 too.
 //
-// Every call blocks, off the UI thread, except forget(), may_show() and
-// shown(): a small file each.
+// Every call blocks, off the UI thread, except forget(), erased(),
+// may_show() and shown(): a small file each.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
@@ -81,8 +81,11 @@ class Sharing
 
     // The person signed out of the server of this uid, or signed in to it
     // again: the server erased what it had, and the yes goes with it. What it
-    // could not be told is kept, for the next time it answers.
-    static void forget(const std::string& uid);
+    // could not be told is kept, for the next time it answers. Whether the
+    // server may still hold something of this console.
+    static bool forget(const std::string& uid);
+    // It heard of the sign-out: nothing is left to tell it.
+    static void erased(const std::string& uid);
 
   private:
     // `told`: what the screen named; of it, what starts; and what is cut.

@@ -834,6 +834,7 @@
         "sign_out_text": "Diese Konsole verliert ihren Zugang. Installierte Spiele und Spielstände bleiben erhalten; Ihre anderen Geräte bleiben angemeldet.",
         "signed_out": "Abgemeldet.",
         "signed_out_here": "Nur auf dieser Konsole abgemeldet",
+        "signed_out_here_shared": "Der Server konnte nicht benachrichtigt werden: Dieser Zugang ist dort noch aufgeführt, mit dem, was diese Konsole geteilt hat. Entfernen Sie ihn in Ihrem Konto, dann verschwindet beides.",
         "signed_out_here_text": "Der Server konnte nicht benachrichtigt werden: Dieser Zugang ist dort noch aufgeführt. Entfernen Sie ihn in Ihrem Konto.",
         "signing_out": "Abmeldung läuft…",
         "since": "Mitglied seit {2} {3}",

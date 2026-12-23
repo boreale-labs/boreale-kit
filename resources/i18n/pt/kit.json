@@ -834,6 +834,7 @@
         "sign_out_text": "Esta consola perde o acesso. Os jogos instalados e os jogos guardados mantêm-se; os seus outros dispositivos continuam com sessão iniciada.",
         "signed_out": "Sessão terminada.",
         "signed_out_here": "Sessão terminada só nesta consola",
+        "signed_out_here_shared": "Não foi possível avisar o servidor: este acesso continua na lista dele, com o que esta consola partilhou. Retire-o na sua conta e ambos desaparecem.",
         "signed_out_here_text": "Não foi possível avisar o servidor: este acesso continua na lista dele. Retire-o na sua conta.",
         "signing_out": "A terminar a sessão…",
         "since": "membro desde {2} de {3}",

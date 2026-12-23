@@ -127,6 +127,10 @@ SharingSent send_if_due(const lantern_kit::Server& server, const App& app)
         klog::verbose("sharing", "nothing is due");
         return SharingSent::NOTHING;
     }
+    if (app.ready && !app.ready()) {
+        klog::debug("sharing", "due, but the app has not read what it sends yet");
+        return SharingSent::NOTHING;
+    }
     const SharingSent how = sharing->send(APP_NAME, app::version(), app.fill);
     klog::debug("sharing", "of the day: {}", lantern_kit::name(how));
     return how;

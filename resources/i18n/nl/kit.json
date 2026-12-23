@@ -834,6 +834,7 @@
         "sign_out_text": "Deze console verliest zijn toegang. Je geïnstalleerde games en opgeslagen spellen blijven; je andere apparaten blijven aangemeld.",
         "signed_out": "Afgemeld.",
         "signed_out_here": "Alleen op deze console afgemeld",
+        "signed_out_here_shared": "De server kon niet worden ingelicht: deze toegang staat daar nog in de lijst, met wat deze console heeft gedeeld. Verwijder hem via je account, dan verdwijnt allebei.",
         "signed_out_here_text": "De server kon niet worden ingelicht: deze toegang staat daar nog in de lijst. Verwijder hem via je account.",
         "signing_out": "Bezig met afmelden…",
         "since": "lid sinds {2} {3}",

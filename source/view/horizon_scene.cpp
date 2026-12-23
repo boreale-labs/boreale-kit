@@ -10,7 +10,10 @@
 
 #include <aurore/cadran/ui/cadran_kit.hpp>
 #include <aurore/cadran/ui/mosaic.hpp>
+#include <aurore/views/bottom_bar.hpp>
 
+#include "app_id.h"
+#include "ui/festive_overlay.hpp"
 #include "util/klog.hpp"
 
 namespace horizon = cadran::horizon;
@@ -31,6 +34,7 @@ constexpr float LINE_DOWN   = 18;    // of the line, under the shore
 constexpr float SMALLEST    = 17;    // of a text shrunk to its room
 constexpr float SMALLEST_NAME = 32;    // of a name, before it is cut
 constexpr float BUTTON      = 54;
+constexpr float MARK = 38, NAME = 25;   // the app's, in the top bar
 // The house's drawing, its ground at 0: from LEFT to RIGHT, TALL high
 constexpr float LEFT = -190, RIGHT = 132, TALL = 96;
 constexpr float DEEP = 0.62f;   // of its reflection: how squat
@@ -80,6 +84,50 @@ void pine(NVGcontext* vg, float x, float tall)
         }
     nvgClosePath(vg);
     nvgRect(vg, x - 1.5f, -tall * 0.12f, 3, tall * 0.12f);
+}
+
+// The pines of the place: where, how tall.
+constexpr std::pair<float, float> PINES[] = { { -150, 84 }, { -172, 54 }, { 118, 66 } };
+
+// Snow along the ridges and on the pines' tops, then the lights along the eaves: still, as
+// the screen draws nothing by itself.
+void draw_winter(NVGcontext* vg, bool night)
+{
+    const NVGcolor snow = night ? nvgRGB(0xd6, 0xe4, 0xf7) : nvgRGB(0xff, 0xff, 0xff);
+    fill(vg, snow, { { { -71.5f, -73 }, { -67, -76 }, { 78, -76 }, { 83, -71 }, { 86, -62 }, { 72, -66 }, { 48, -63 }, { 26, -67 }, { -2, -64 }, { -28, -66 }, { -52, -63 }, { -76, -62 } },
+                     { { 50.5f, -91 }, { 66.5f, -91 }, { 66.5f, -87 }, { 50.5f, -87 } },
+                     { { -40, -94 }, { 13, -35 }, { 8, -34 }, { -40, -87 }, { -88, -34 }, { -93, -35 } } });
+    nvgBeginPath(vg);
+    for (const auto& [x, tall] : PINES) {
+        // A cap on the top, two tiers under it
+        polygon(vg, { { x, -tall - 1 }, { x + tall * 0.055f, -tall * 0.80f }, { x + tall * 0.01f, -tall * 0.83f }, { x - tall * 0.055f, -tall * 0.79f } });
+        polygon(vg, { { x - tall * 0.085f, -tall * 0.60f }, { x + tall * 0.02f, -tall * 0.67f }, { x + tall * 0.085f, -tall * 0.59f }, { x, -tall * 0.625f } });
+        polygon(vg, { { x - tall * 0.125f, -tall * 0.36f }, { x - tall * 0.01f, -tall * 0.44f }, { x + tall * 0.125f, -tall * 0.35f }, { x, -tall * 0.39f } });
+    }
+    nvgFillColor(vg, snow);
+    nvgFill(vg);
+
+    static const NVGcolor BULBS[] = { nvgRGB(0xff, 0xd2, 0x7a), nvgRGB(0xff, 0x7d, 0x6b), nvgRGB(0x6f, 0xe0, 0xb4) };
+    constexpr int COLOURS = 3;
+    for (int colour = 0; colour < COLOURS; colour++) {
+        nvgBeginPath(vg);
+        int n = 0;
+        const auto bulb = [&](float x, float y) {
+            if (n++ % COLOURS == colour) nvgCircle(vg, x, y, 1.9f);
+        };
+        // Down both sides of the gable, along the long eave
+        for (int i = 0; i <= 5; i++) bulb(-88 + 9.6f * static_cast<float>(i), -34 - 9.6f * static_cast<float>(i));
+        for (int i = 1; i <= 5; i++) bulb(-40 + 9.6f * static_cast<float>(i), -82 + 9.6f * static_cast<float>(i));
+        for (int i = 0; i < 8; i++) bulb(20 + 11.0f * static_cast<float>(i), -32 + (i % 2 ? 1.5f : 0.0f));
+        // Zigzag down the tallest pine
+        const auto& [x, tall] = PINES[0];
+        for (int i = 1; i <= 8; i++) {
+            const float k = static_cast<float>(i) / 9;
+            bulb(x + (i % 2 ? 1.0f : -1.0f) * tall * 0.11f * k, -tall * (1 - k * 0.92f));
+        }
+        nvgFillColor(vg, BULBS[colour]);
+        nvgFill(vg);
+    }
 }
 }   // namespace
 
@@ -173,20 +221,29 @@ float House::tall() const
     return aurore::dp(TALL * this->scale);
 }
 
-void House::draw_place(NVGcontext* vg, bool mirrored)
+void House::set_lit(float how)
+{
+    how = std::clamp(how, 0.0f, 1.0f);
+    if (how == this->lit) return;
+    this->lit = how;
+    aurore::Application::requestRedraw();
+}
+
+void House::draw_place(NVGcontext* vg, bool below, bool snowed)
 {
     const bool     night = dark();
     const NVGcolor walls = night ? nvgRGB(0x19, 0x32, 0x5a) : nvgRGB(0x3a, 0x56, 0x88);
     const NVGcolor roof  = night ? nvgRGB(0x05, 0x0b, 0x18) : nvgRGB(0x22, 0x37, 0x5f);
-    const NVGcolor lit   = night ? nvgRGB(0xff, 0xc9, 0x83) : nvgRGB(0xff, 0xe0, 0xa3);
+    const NVGcolor dim   = nvgLerpRGBA(walls, roof, 0.55f);   // of a window nobody lights
+    const NVGcolor panes = nvgLerpRGBA(dim, night ? nvgRGB(0xff, 0xc9, 0x83) : nvgRGB(0xff, 0xe0, 0xa3), this->lit);
 
     nvgBeginPath(vg);
-    for (const auto& [x, tall] : { std::pair{ -150.0f, 84.0f }, std::pair{ -172.0f, 54.0f }, std::pair{ 118.0f, 66.0f } }) pine(vg, x, tall);
+    for (const auto& [x, tall] : PINES) pine(vg, x, tall);
     nvgFillColor(vg, roof);
     nvgFill(vg);
-    if (!mirrored) {
+    if (!below && this->lit > 0) {
         NVGcolor glow = nvgRGB(0xff, 0xb4, 0x5e), gone = glow;
-        glow.a = 0.45f;
+        glow.a = 0.45f * this->lit;
         gone.a = 0;
         nvgBeginPath(vg);
         nvgRect(vg, -140, -125, 200, 125);
@@ -198,25 +255,31 @@ void House::draw_place(NVGcontext* vg, bool mirrored)
     fill(vg, walls, { { { -82, -34 }, { 92, -34 }, { 92, 0 }, { -82, 0 } } });
     fill(vg, roof, { { { -92, -34 }, { -40, -90 }, { 12, -34 } }, { { 18, -28 }, { 33, -28 }, { 33, 0 }, { 18, 0 } } });
     fill(vg, walls, { { { -74, -35 }, { -40, -76 }, { -6, -35 }, { -6, 0 }, { -74, 0 } } });
-    fill(vg, lit, { { { -62, -6 }, { -62, -36 }, { -40, -62 }, { -18, -36 }, { -18, -6 } }, { { 49, -26 }, { 76, -26 }, { 76, -12 }, { 49, -12 } } });
+    fill(vg, panes, { { { -62, -6 }, { -62, -36 }, { -40, -62 }, { -18, -36 }, { -18, -6 } }, { { 49, -26 }, { 76, -26 }, { 76, -12 }, { 49, -12 } } });
     fill(vg, walls, { { { -41.5f, -62 }, { -38.5f, -62 }, { -38.5f, -6 }, { -41.5f, -6 } },
                       { { -62, -33 }, { -18, -33 }, { -18, -30 }, { -62, -30 } },
                       { { 61, -26 }, { 64, -26 }, { 64, -12 }, { 61, -12 } } });
+    if (snowed) draw_winter(vg, night);
 }
 
 void House::draw(NVGcontext* vg, float x, float y, float, float height, aurore::Style, aurore::FrameContext*)
 {
     const float size = aurore::dp(this->scale);
+    const bool  snowed = ui::christmas_now();
     nvgSave(vg);
     nvgTranslate(vg, x - LEFT * size, y + height);
     nvgScale(vg, size, size);
     nvgGlobalAlpha(vg, this->getAlpha());
-    this->draw_place(vg, false);
+    this->draw_place(vg, false, snowed);
+    if (!this->mirrored) {
+        nvgRestore(vg);
+        return;
+    }
     // Under the strip of land
     nvgTranslate(vg, 0, 5 / this->scale);
     nvgScale(vg, 1, -DEEP);
     nvgGlobalAlpha(vg, this->getAlpha() * (dark() ? MIRROR_NIGHT : MIRROR_DAWN));
-    this->draw_place(vg, true);
+    this->draw_place(vg, true, snowed);
     nvgRestore(vg);
 }
 
@@ -255,6 +318,14 @@ Headline::Headline(Kind kind) : aurore::Box(aurore::Axis::COLUMN)
         // labels here: without this, theirs is 0
         view->setMaxHeight(aurore::View::AUTO);
     }
+}
+
+void Headline::set_room(float width)
+{
+    this->setWidth(aurore::dp(width));
+    if (this->figure) this->figure->setFitWidth(aurore::dp(width));
+    for (aurore::Label* label : { this->name, this->title, this->note })
+        if (label) label->setMaxWidth(aurore::dp(width));
 }
 
 void Headline::set(const std::string& large, const std::string& under, const std::string& more)
@@ -317,6 +388,136 @@ aurore::Box* Canvas::row(float y)
     row->setGap(aurore::dp(14));
     this->put(row, y);
     return row;
+}
+
+// ---- Screen
+
+aurore::View* brand()
+{
+    auto* box = new aurore::Box(aurore::Axis::ROW);
+    box->setAlignItems(aurore::AlignItems::CENTER);
+    CadranIcon* mark = cadran::kit::icon("mark", MARK, "cadran/text");
+    mark->setId("cadran_mark");
+    mark->setMarginRight(aurore::dp(10));
+    box->addView(mark);
+    auto* name = new CadranDigits();
+    name->setFontSize(aurore::dp(NAME));
+    name->setText(APP_NAME);
+    name->setThemeColor("textColor", "cadran/text");
+    box->addView(name);
+    return box;
+}
+
+const char* behind_landscape()
+{
+    return aurore::Theme::getBackground(aurore::Application::getThemeVariant()).hasImage() ? "cadran/none" : "aurore/background";
+}
+
+Screen::Screen(aurore::View* end) : aurore::Box(aurore::Axis::COLUMN)
+{
+    this->setAlignItems(aurore::AlignItems::STRETCH);
+    this->setGrow(1);
+    this->landscape = new Scene();
+    this->addView(this->landscape);
+    aurore::Box* bar = horizon::top_bar(brand(), nullptr, end);
+    bar->setMargins(0, aurore::dp(SIDES), 0, aurore::dp(SIDES));
+    this->addView(bar);
+    this->laid = new Canvas(aurore::dp(BAR));
+    this->addView(this->laid);
+    this->addView(new aurore::BottomBar());
+    this->onThemeChanged();
+}
+
+void Screen::onThemeChanged()
+{
+    aurore::Box::onThemeChanged();
+    this->setThemeColor("backgroundColor", behind_landscape());
+}
+
+// ---- Behind the other screens
+
+Hills::Hills(float at, float lit)
+{
+    this->set_shore(at);
+    this->house = new House(0.86f);
+    this->house->set_lit(lit);
+    this->house->set_mirrored(false);   // the footer is there
+    this->house->setPositionType(aurore::PositionType::ABSOLUTE);
+    this->house->setPositionTop(down(at) - this->house->tall());
+    this->house->setPositionRight(aurore::dp(SIDES));
+    this->addView(this->house);
+}
+
+namespace
+{
+// The far hills on a header's line, from the middle of the screen to its right edge.
+class HeaderHills : public aurore::Box
+{
+  public:
+    HeaderHills()
+    {
+        this->setId(HEADER);
+        this->setFocusable(false);
+        this->setPositionType(aurore::PositionType::ABSOLUTE);
+        this->setPositionTop(0);
+        this->setPositionLeft(0);
+        this->setWidth(aurore::Application::contentWidth);
+        this->setHeight(aurore::getStyle().getMetric("aurore/applet_frame/header_height"));
+        auto* house = new House(0.34f);
+        house->set_mirrored(false);
+        house->setPositionType(aurore::PositionType::ABSOLUTE);
+        house->setPositionBottom(0);
+        house->setPositionRight(aurore::dp(SIDES + 8));
+        this->addView(house);
+    }
+
+    static constexpr const char* HEADER = "horizon/header";
+
+    void draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style style, aurore::FrameContext* ctx) override
+    {
+        constexpr int STEPS = 60;
+        const NVGcolor ink = ctx->theme[dark() ? "cadran/teal" : "cadran/text2"];
+        const float left = x + width * 0.42f, wide = width * 0.58f, ground = y + height;
+        for (const int near : { 0, 1 }) {
+            NVGcolor tone = ink, gone = ink;
+            tone.a = near ? 0.20f : 0.11f;
+            gone.a = 0;
+            const float high = height * (near ? 0.34f : 0.62f), turn = near ? 1.9f : 0.4f;
+            nvgBeginPath(vg);
+            nvgMoveTo(vg, left, ground);
+            for (int i = 0; i <= STEPS; i++) {
+                const float u = static_cast<float>(i) / STEPS;
+                // Ridges with points, as the drawn mountains', rising to the right
+                const float peak = std::abs(std::sin(u * 7.3f + turn)) * 0.55f + std::abs(std::sin(u * 17.0f + turn * 3)) * 0.22f + 0.2f;
+                nvgLineTo(vg, left + wide * u, ground - high * peak * std::min(1.0f, u * 2.4f));
+            }
+            nvgLineTo(vg, left + wide, ground);
+            nvgClosePath(vg);
+            nvgFillPaint(vg, this->a(nvgLinearGradient(vg, left, 0, left + wide * 0.6f, 0, gone, tone)));
+            nvgFill(vg);
+        }
+        aurore::Box::draw(vg, x, y, width, height, style, ctx);
+    }
+};
+
+void hills_of(aurore::View* focus)
+{
+    if (!focus || !horizon::wanted()) return;
+    while (focus->hasParent()) focus = focus->getParent();
+    auto* frame = dynamic_cast<aurore::AppletFrame*>(focus);
+    if (!frame || !frame->getHeader() || frame->getHeader()->getVisibility() != aurore::Visibility::VISIBLE) return;
+    if (!frame->getView("cadran_mark") || frame->getView(HeaderHills::HEADER)) return;
+    klog::verbose("horizon", "hills put on a screen's header");
+    // Over the light behind the screen, under the header's words
+    frame->addView(new HeaderHills(), 1);
+}
+}   // namespace
+
+void install_headers()
+{
+    static bool done = false;
+    if (std::exchange(done, true)) return;
+    aurore::Application::getGlobalFocusChangeEvent()->subscribe(hills_of);
 }
 
 // ---- What a row holds

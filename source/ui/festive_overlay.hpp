@@ -25,6 +25,10 @@ namespace ui
 // but for its line in the − menu (ui::quick_settings), on or off.
 void festive_install();
 
+// The Christmas decor is on now: its days, the switch on, festive_install() called. For what
+// dresses itself for them (view/horizon_scene's house). Render or UI thread.
+bool christmas_now();
+
 // The texts of the app's switch in Preferences (look_extra::festive): its label
 // ("Seasonal decor") and its hint, in the app's language (kit_text).
 std::string festive_setting_label();

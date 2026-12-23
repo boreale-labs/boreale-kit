@@ -22,6 +22,8 @@
 
 #include <aurore.hpp>
 
+#include "view/horizon_scene.hpp"
+
 #include <aurore/cadran/view/loading_bar.hpp>
 
 class LoadingActivity : public aurore::Activity
@@ -69,6 +71,9 @@ class LoadingActivity : public aurore::Activity
     // The look of the theme in use: the background (none over a theme's
     // picture), the wordmark, the bar's colours.
     void takeTheme();
+    // Under the look of a landscape: hills and the house behind the rest, in place of the dial.
+    void showShore();
+    horizon_scene::Hills* shore = nullptr;
     // Ⓐ Skip and Ⓑ Quit in the hints (the intro is on).
     void registerHints();
     enum class Wordmark

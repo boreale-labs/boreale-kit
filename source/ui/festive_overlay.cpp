@@ -1849,6 +1849,11 @@ std::string festive_setting_hint()
     return kit_text::str("festive/setting_hint");
 }
 
+bool christmas_now()
+{
+    return installed && look_extra::festive(kit_settings::get().look) && today() == festive::Season::CHRISTMAS;
+}
+
 void festive_install()
 {
     if (installed)

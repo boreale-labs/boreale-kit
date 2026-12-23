@@ -12,6 +12,8 @@
 //   horizon::ShoreLine* day = canvas->shore_line();
 //   canvas->row(532)->addView(horizon_scene::button("child", "user", child_screen, open));
 //
+// Screen is such a screen ready made, with its top bar and its footer.
+//
 // Heights are those of a screen of 720, whatever the window's. An app copies
 // looks/horizon/img and looks/horizon/font of the kit to its resources; without
 // the pictures, or in applet mode where none is loaded, Aurore draws hills on
@@ -37,6 +39,8 @@ namespace horizon_scene
 constexpr float SHORE = 446, PICTURE_SHORE = 452;
 // The margins at both sides, as the hints' in Aurore's horizon.theme.
 constexpr float SIDES = 64;
+// The height of the bar at the top (cadran::horizon::top_bar).
+constexpr float BAR = 84;
 // What may stand on the line, over it.
 constexpr float ABOVE_LINE = 150;
 
@@ -77,7 +81,8 @@ class Scene : public cadran::mosaic::Landscape
 
 // The house by the lake and its pines, its windows lit, mirrored in the water: where the line
 // ends. Drawn, without a picture, so it is there in applet mode too and at any size. It takes
-// no focus.
+// no focus. In December, with the seasonal decor on (look_extra::festive), snow lies on its
+// roofs and its pines, and lights hang along them.
 class House : public aurore::View
 {
   public:
@@ -87,13 +92,21 @@ class House : public aurore::View
     // From its ground to the top of its roof and pines: how far over the shore it is put.
     float tall() const;
 
+    // The windows: lit (1, as at first) to dark (0), someone asleep behind them.
+    void set_lit(float how);
+    // Whether the water shows it, as at first.
+    void set_mirrored(bool on) { this->mirrored = on; }
+
     void draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style style,
               aurore::FrameContext* ctx) override;
 
   private:
-    void draw_place(NVGcontext* vg, bool mirrored);
+    // `below`: its reflection.
+    void draw_place(NVGcontext* vg, bool below, bool snowed);
 
     float scale;
+    float lit = 1;
+    bool  mirrored = true;
 };
 
 // The large words of a place: what it says in a figure or a name, what that is, and more under.
@@ -110,6 +123,8 @@ class Headline : public aurore::Box
 
     // An empty one leaves no room.
     void set(const std::string& figure, const std::string& title, const std::string& note = "");
+    // Where it may go to the right, for a place that has nothing beside it: 640 at first.
+    void set_room(float width);
 
   private:
     CadranDigits*  figure = nullptr;   // of a FIGURE
@@ -142,6 +157,49 @@ class Canvas : public aurore::Box
   private:
     float under;
 };
+
+// The app's mark and name, for the left of a top bar (cadran::horizon::top_bar).
+aurore::View* brand();
+
+// A screen of its own over the landscape, footer included: the top bar with the app's mark and
+// name, and `end` at its right (nullptr: nothing), then the canvas. An activity's content view.
+class Screen : public aurore::Box
+{
+  public:
+    explicit Screen(aurore::View* end = nullptr);
+
+    Scene&  scene() { return *this->landscape; }
+    Canvas& canvas() { return *this->laid; }
+
+    aurore::View* getDefaultFocus() override { return this->laid->getDefaultFocus(); }
+    void onThemeChanged() override;
+
+  private:
+    Scene*  landscape = nullptr;
+    Canvas* laid      = nullptr;
+};
+
+// A still landscape of hills over a shore `at` a height, without a picture, and the house at the
+// right with its windows lit so far (0 to 1): what the kit's own screens draw behind them
+// (the loading screen, the console's PIN screen) when the look is wanted.
+class Hills : public cadran::mosaic::Landscape
+{
+  public:
+    explicit Hills(float at, float lit = 1);
+
+    void set_lit(float how) { this->house->set_lit(how); }
+
+  private:
+    House* house = nullptr;
+};
+
+// Every screen with a header of its own, under this look: far hills stand on the header's
+// line, with the house and its lights. Call it once, after cadran::install_screens().
+void install_headers();
+
+// The colour behind a landscape: nothing over a theme's own picture, which shows through as on
+// the other screens.
+const char* behind_landscape();
 
 // A pill of a row. `id`: for focus and the journal, which says what was opened.
 aurore::Box* button(const std::string& id, const std::string& icon, const std::string& text, std::function<void()> open);

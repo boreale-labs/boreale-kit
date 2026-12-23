@@ -25,7 +25,7 @@ class LookActivity : public aurore::Activity
     // light theme. `palette`: the palette file it is shown with, "" the look's own colours.
     using Picture = std::function<std::string(const std::string& look, const std::string& palette, bool dark)>;
 
-    explicit LookActivity(Picture picture) : picture(std::move(picture)) {}
+    explicit LookActivity(Picture shown) : picture(std::move(shown)) {}
     void onContentAvailable() override;
 
   private:

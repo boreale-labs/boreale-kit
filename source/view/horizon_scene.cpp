@@ -15,6 +15,7 @@
 #include "app_id.h"
 #include "ui/festive_overlay.hpp"
 #include "util/klog.hpp"
+#include "view/horizon_parts.hpp"
 
 namespace horizon = cadran::horizon;
 namespace mosaic  = cadran::mosaic;
@@ -129,6 +130,43 @@ void draw_winter(NVGcontext* vg, bool night)
         nvgFill(vg);
     }
 }
+
+// The dark veil over a picture: behind the words at the left, and behind the bar of the places.
+class NightVeil : public aurore::View
+{
+  public:
+    explicit NightVeil(float shore)
+    {
+        this->setFocusable(false);
+        this->setPositionType(aurore::PositionType::ABSOLUTE);
+        this->setPositionTop(0);
+        this->setPositionLeft(0);
+        this->setWidthPercentage(100);
+        this->setHeight(mosaic::Landscape::down(shore));
+    }
+
+    void draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style, aurore::FrameContext*) override
+    {
+        const NVGcolor ink = aurore::Theme::getDarkTheme()["aurore/background"];
+        const auto shade = [&](float strong, float weak, float x1, float y1, float x2, float y2, float wide, float high) {
+            NVGcolor from = ink, to = ink;
+            from.a = strong;
+            to.a   = weak;
+            nvgBeginPath(vg);
+            nvgRect(vg, x1, y1, wide, high);
+            nvgFillPaint(vg, this->a(nvgLinearGradient(vg, x1, y1, x2, y2, from, to)));
+            nvgFill(vg);
+        };
+        // On whole pixels and without soft edges: the parts meet without a line between them
+        const float held = std::round(x + width * 0.22f), gone = std::round(x + width * 0.69f);
+        nvgSave(vg);
+        nvgShapeAntiAlias(vg, 0);
+        shade(0.93f, 0.80f, x, y, held, y, held - x, height);
+        shade(0.80f, 0, held, y, gone, y, gone - held, height);
+        shade(0.86f, 0, x, y, x, y + aurore::dp(140), width, aurore::dp(140));
+        nvgRestore(vg);
+    }
+};
 }   // namespace
 
 // ---- Scene
@@ -149,7 +187,7 @@ void Scene::show_landscape()
     this->load();
 }
 
-bool Scene::show_picture(const icon_decode::Pixels& picture)
+bool Scene::show_picture(const icon_decode::Pixels& picture, PictureLook how)
 {
     if (picture.empty() || !scene_pictures::allowed(true)) {
         klog::debug("home", "scene: no picture of the app's to show, the landscape instead");
@@ -158,15 +196,20 @@ bool Scene::show_picture(const icon_decode::Pixels& picture)
     }
     this->chosen++;
     this->shown = Shown::PICTURE;
+    this->look  = how;
     this->pictures.release();
     this->drop_picture();
     // Across the screen, 16:9, its lower part under the water
-    this->own = this->add_picture(0, PICTURE_SHORE + SKY_HEIGHT - SHORE - HEIGHT, WIDTH, HEIGHT);
+    this->own = this->add_picture(0, how.shore + SKY_HEIGHT - SHORE - HEIGHT, WIDTH, HEIGHT);
     this->own->setImageFromRGBA(picture.rgba.data(), picture.width, picture.height);
     this->own_bytes = picture.rgba.size();
-    this->set_shore(PICTURE_SHORE);
+    this->set_shore(how.shore);
     this->reflect(this->own);
-    this->set_veil(PICTURE_VEIL, PICTURE_VEIL_WIDTH);
+    if (how.night) {
+        this->set_veil(0, PICTURE_VEIL_WIDTH);
+        this->shade = new NightVeil(how.shore);   // under the trees, which come next
+        this->addView(this->shade);
+    } else this->set_veil(PICTURE_VEIL, PICTURE_VEIL_WIDTH);
     klog::debug("home", "scene: a picture of {} x {} over the lake", picture.width, picture.height);
     this->load();
     return true;
@@ -177,7 +220,7 @@ void Scene::load()
     if (this->shown == Shown::LANDSCAPE)
         this->pictures.show({ { "img/horizon/sky_dark.jpg", "img/horizon/sky_light.jpg", 0, 0, WIDTH, SKY_HEIGHT } });
     else if (this->shown == Shown::PICTURE)
-        this->pictures.show({ { "img/horizon/trees_dark.png", "img/horizon/trees_light.png", 0, PICTURE_SHORE - TREES_HEIGHT, WIDTH, TREES_HEIGHT } });
+        this->pictures.show({ { "img/horizon/trees_dark.png", "img/horizon/trees_light.png", 0, this->look.shore - TREES_HEIGHT, WIDTH, TREES_HEIGHT } });
 }
 
 void Scene::drop_picture()
@@ -186,6 +229,7 @@ void Scene::drop_picture()
     this->reflect(nullptr);
     this->removeView(std::exchange(this->own, nullptr));
     this->own_bytes = 0;
+    if (this->shade) this->removeView(std::exchange(this->shade, nullptr));
 }
 
 void Scene::release()
@@ -199,6 +243,7 @@ void Scene::release()
 
 void Scene::onThemeChanged()
 {
+    horizon_parts::refresh_night();   // behind the rest: before what is over it reads its colours
     mosaic::Landscape::onThemeChanged();
     if (this->shown == Shown::NOTHING || !this->pictures.outdated()) return;
     // Not the app's picture over the theme's own

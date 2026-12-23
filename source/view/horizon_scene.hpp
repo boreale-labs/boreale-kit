@@ -44,6 +44,15 @@ constexpr float BAR = 84;
 // What may stand on the line, over it.
 constexpr float ABOVE_LINE = 150;
 
+// How a picture of the app's is shown.
+struct PictureLook
+{
+    float shore = PICTURE_SHORE;   // how far down it meets the lake
+    // A dark veil behind the words in the light theme too: a game's picture is often dark, and a
+    // pale veil over it is only grey.
+    bool night = false;
+};
+
 // The landscape, night or dawn after the theme, or a picture of the app's over the lake.
 class Scene : public cadran::mosaic::Landscape
 {
@@ -55,7 +64,10 @@ class Scene : public cadran::mosaic::Landscape
     // `picture` (a game's banner, 16:9) fills the sky, trees in front of it, the lake under it
     // mirroring it. False, and the landscape shown, when it is empty or no picture may be loaded.
     // Decode it no larger than it needs (icon_decode::decode's bounds): 854 x 480 is 1.6 MB.
-    bool show_picture(const icon_decode::Pixels& picture);
+    bool show_picture(const icon_decode::Pixels& picture, PictureLook look = {});
+    // A picture is shown under a dark veil, whatever the theme: what is over it wears the night
+    // (horizon_parts::wear_night), and what is under the shore does not.
+    bool night() const { return this->shown == Shown::PICTURE && this->look.night; }
     // How many times what is shown was chosen: the same number, nothing was.
     int changes() const { return this->chosen; }
 
@@ -76,8 +88,10 @@ class Scene : public cadran::mosaic::Landscape
 
     scene_pictures::ScenePictures pictures{ *this, true };
     aurore::Image*                own       = nullptr;   // the app's picture
+    aurore::View*                 shade     = nullptr;   // the dark veil over it
     size_t                        own_bytes = 0;
     int                           chosen    = 0;
+    PictureLook                   look;
     Shown                         shown     = Shown::NOTHING;
 };
 

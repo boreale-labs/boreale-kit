@@ -55,6 +55,10 @@ int main()
     CHECK(appearance::selected("mosaique", { "boreale", "native" }) == 0);
     CHECK(appearance::selected("", { "boreale", "native" }) == 0);
 
+    // A sidebar: under every look but the two whose main screen is made otherwise.
+    for (const char* id : { "boreale", "switch", "windows", "gnome", "" }) CHECK(appearance::has_sidebar(id));
+    for (const char* id : { "mosaique", "horizon" }) CHECK(!appearance::has_sidebar(id));
+
     // The profile handed to Aurore.
     CHECK(appearance::profile_for("boreale", "windows") == "boreale");
     CHECK(appearance::profile_for("native", "switch") == "switch");

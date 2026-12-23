@@ -533,7 +533,16 @@
             "2": "App + agent"
         },
         "title": "Logboek",
-        "when": "Wanneer"
+        "when": "Wanneer",
+        "screen": "Logboeken en rapporten",
+        "reports_kept": "Bewaarde rapporten",
+        "reports_all": "Alle",
+        "reports_n": "De {2} nieuwste",
+        "reports_days": "Rapporten verwijderen na",
+        "reports_never": "Nooit",
+        "reports_days_n": "{2} dagen",
+        "reports_mb": "Ruimte voor rapporten",
+        "reports_no_limit": "Geen limiet"
     },
     "notices": {
         "console_count": "{2} om te bekijken",
@@ -605,7 +614,18 @@
         "text_size": "Tekstgrootte",
         "theme_landscape": "Landschap",
         "notices_others": "Meldingen van de andere Boréale-homebrews",
-        "notices_remind": "Genegeerde waarschuwingen na 30 dagen weer meetellen"
+        "notices_remind": "Genegeerde waarschuwingen na 30 dagen weer meetellen",
+        "screen_language": "Taal en kalender",
+        "screen_start": "Bij het opstarten",
+        "screen_controllers": "Controllers en slaapstand",
+        "intro_on": "Met intro",
+        "intro_off": "Zonder intro",
+        "light_short": "Lampje",
+        "haptics_short": "Trilling",
+        "awake_short": "Blijft wakker",
+        "all_off": "Alles uit",
+        "count": "{2} van {3}",
+        "screen_notices": "Meldingen"
     },
     "tabs": {
         "about": "Info"

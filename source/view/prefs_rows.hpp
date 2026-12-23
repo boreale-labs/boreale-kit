@@ -1,14 +1,23 @@
-// The general preferences every app shows, in two blocks the app strings
-// together with its own rows: "App" (language, theme, palette, text size,
-// visual effects, appearance (where Aurore has another one to offer), the look shared with the other Boréale homebrews) and the
-// start-up and reminder switches (intro, seasonal decor, controller light, the monthly support
-// reminder); and the notification bell's two switches, for the app's own "Notifications". The same words, order and ids in every app: the app puts its own
-// rows (start tab, week start, sidebar) between the two.
+// The general preferences every app shows: the same words, icons, ids and
+// effects in all of them. Each is a line (util/settings_lines): one function a
+// setting. An app shows them either as a menu of short screens
+// (activity/prefs_screens), or in two blocks it strings together with its own
+// rows (Rows): "App" (language, theme, palette, text size, visual effects,
+// appearance where Aurore has another one to offer, the look shared with the
+// other Boréale homebrews) and the start-up and reminder switches (intro,
+// seasonal decor, controller light, haptic feedback, the monthly support
+// reminder, keep the console awake); and the notification bell's two switches,
+// for the app's own "Notifications".
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
 #include <aurore.hpp>
 #include <functional>
+#include <memory>
+#include <vector>
+
+#include "util/settings_lines.hpp"
+#include "view/settings_rows.hpp"
 
 namespace prefs_rows
 {
@@ -50,6 +59,27 @@ struct Hooks
     std::function<void(bool)> set_look_shared;      // saved with the look (ui::save_prefs)
 };
 
+// Each of these lines, for a screen of its own or an app's (util/settings_lines,
+// view/settings_rows). The words, the icon and what a change does are said here
+// once, whichever screen shows the line.
+settings_lines::Line language();
+settings_lines::Line theme();
+settings_lines::Line palette();
+settings_lines::Line text_size();
+settings_lines::Line effects();
+settings_lines::Line appearance();   // applies only where Aurore has another look to offer
+settings_lines::Line look_shared(const Hooks& hooks);
+settings_lines::Line intro(const Hooks& hooks);
+settings_lines::Line festive();
+settings_lines::Line controller_led();
+settings_lines::Line haptics();
+settings_lines::Line support();
+settings_lines::Line keep_awake();
+settings_lines::Line notices_remind();
+settings_lines::Line notices_others();
+
+// The same lines in blocks, for an app whose Preferences are one long screen;
+// activity/prefs_screens has them as a menu of short ones.
 class Rows
 {
   public:
@@ -70,23 +100,11 @@ class Rows
     void set_on_change(std::function<void()> then) { this->on_change = std::move(then); }
 
   private:
+    void add(aurore::Box* column, settings_lines::Lines lines);
+
     Hooks                 hooks;
     std::function<void()> on_change;
-    aurore::DetailCell*   language = nullptr;
-    aurore::DetailCell*   theme = nullptr;
-    aurore::DetailCell*   palette = nullptr;
-    aurore::DetailCell*   text_size = nullptr;
-    aurore::DetailCell*   effects = nullptr;
-    aurore::DetailCell*   appearance = nullptr;   // only where the system has a profile of its own
-    aurore::BooleanCell*  look_shared = nullptr;
-    aurore::BooleanCell*  intro = nullptr;
-    aurore::BooleanCell*  festive = nullptr;
-    aurore::BooleanCell*  controller_led = nullptr;
-    aurore::BooleanCell*  haptics = nullptr;
-    aurore::BooleanCell*  support = nullptr;
-    aurore::BooleanCell*  awake = nullptr;
-    aurore::BooleanCell*  notices_remind = nullptr;
-    aurore::BooleanCell*  notices_others = nullptr;
+    std::vector<std::unique_ptr<settings_rows::Rows>> blocks;
 };
 
 }   // namespace prefs_rows

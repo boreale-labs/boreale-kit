@@ -2,9 +2,11 @@
 #include "action/log_prefs_flow.hpp"
 
 #include <aurore.hpp>
+#include <utility>
 
 #include "action/log_logic.hpp"
 #include "bl_trace.h"
+#include "action/log_prune_flow.hpp"
 #include "action/log_settings_flow.hpp"
 #include "kit_settings.hpp"
 #include "kit_text.hpp"
@@ -34,6 +36,32 @@ void trace_sink(BlLogLevel level, const char* module, const char* text)
 std::string note_for(int index)
 {
     return kit_text::str("log/level_notes/" + std::to_string(index));
+}
+
+const std::vector<int> REPORTS_KEPT = { 0, 5, 10, 20, 50 };
+const std::vector<int> REPORTS_DAYS = { 0, 7, 30, 90, 365 };
+const std::vector<int> REPORTS_MB   = { 0, 1, 5, 20 };
+
+std::string kept_text(int n) { return n == 0 ? kit_text::str("log/reports_all") : kit_text::str("log/reports_n", n); }
+std::string days_text(int n) { return n == 0 ? kit_text::str("log/reports_never") : kit_text::str("log/reports_days_n", n); }
+std::string mb_text(int n) { return n == 0 ? kit_text::str("log/reports_no_limit") : kit_text::str("dev/size_mb", n); }
+
+void pick_limit(const std::string& title, const std::vector<int>& values, int kit_settings::Settings::*field,
+                std::string (*text)(int), std::function<void()> done)
+{
+    std::vector<std::string> labels;
+    int selected = 0;
+    for (size_t i = 0; i < values.size(); i++) {
+        labels.push_back(text(values[i]));
+        if (values[i] == kit_settings::get().*field) selected = (int)i;
+    }
+    ui::pick(title, labels, selected, [values, field, done](int i) {
+        klog::info("logs", "reports kept: limit {} -> {}", kit_settings::get().*field, values[i]);
+        kit_settings::get().*field = values[i];
+        ui::save_config();
+        log_prune_flow::run();
+        if (done) done();
+    });
 }
 }   // namespace
 
@@ -126,6 +154,25 @@ void pick_keep_files(std::function<void()> done)
         apply();
         if (done) done();
     });
+}
+
+std::string reports_kept() { return kept_text(kit_settings::get().logs_keep); }
+std::string reports_days() { return days_text(kit_settings::get().logs_keep_days); }
+std::string reports_mb() { return mb_text(kit_settings::get().logs_keep_mb); }
+
+void pick_reports_kept(std::function<void()> done)
+{
+    pick_limit(kit_text::str("log/reports_kept"), REPORTS_KEPT, &kit_settings::Settings::logs_keep, kept_text, std::move(done));
+}
+
+void pick_reports_days(std::function<void()> done)
+{
+    pick_limit(kit_text::str("log/reports_days"), REPORTS_DAYS, &kit_settings::Settings::logs_keep_days, days_text, std::move(done));
+}
+
+void pick_reports_mb(std::function<void()> done)
+{
+    pick_limit(kit_text::str("log/reports_mb"), REPORTS_MB, &kit_settings::Settings::logs_keep_mb, mb_text, std::move(done));
 }
 
 }   // namespace log_prefs_flow

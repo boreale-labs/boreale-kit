@@ -533,7 +533,16 @@
             "2": "App + agent"
         },
         "title": "Journal",
-        "when": "Quand"
+        "when": "Quand",
+        "screen": "Journaux et rapports",
+        "reports_kept": "Rapports conservés",
+        "reports_all": "Tous",
+        "reports_n": "Les {2} plus récents",
+        "reports_days": "Supprimer les rapports après",
+        "reports_never": "Jamais",
+        "reports_days_n": "{2} jours",
+        "reports_mb": "Espace pour les rapports",
+        "reports_no_limit": "Pas de limite"
     },
     "notices": {
         "console_count": "{2} à regarder",
@@ -605,7 +614,18 @@
         "text_size": "Taille du texte",
         "theme_landscape": "Paysage",
         "notices_others": "Les notifications des autres homebrews Boréale",
-        "notices_remind": "Rappeler les avertissements ignorés après 30 jours"
+        "notices_remind": "Rappeler les avertissements ignorés après 30 jours",
+        "screen_language": "Langue et calendrier",
+        "screen_start": "Au démarrage",
+        "screen_controllers": "Manettes et veille",
+        "intro_on": "Avec l'intro",
+        "intro_off": "Sans intro",
+        "light_short": "Lumière",
+        "haptics_short": "Vibration",
+        "awake_short": "Sans veille",
+        "all_off": "Tout est désactivé",
+        "count": "{2} sur {3}",
+        "screen_notices": "Notifications"
     },
     "tabs": {
         "about": "À propos"

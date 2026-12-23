@@ -1117,5 +1117,41 @@
         "view": "Den Betreibern des Servers zeigen",
         "view_text": "Mit dem Namen des Kontos und der Konsole.",
         "your_messages": "Ihre Nachrichten"
+    },
+    "setting_help": {
+        "hint": "Hilfe",
+        "practice": "In der Praxis",
+        "advice": "Empfehlung",
+        "limits": "Gut zu wissen",
+        "effects": {
+            "what": "Das Leuchten hinter den Bildschirmen, die Bewegung des Auswahlrahmens und die Animationen beim Öffnen eines Bildschirms oder einer Liste.",
+            "practice": "„Automatisch“ zeichnet am Fernseher alles und vereinfacht die Darstellung im Handheld-Modus. „Weniger Bewegung“ hält alles an, was sich nur zur Zierde bewegt; das Leuchten bleibt.",
+            "advice": "„Automatisch“ wählen, um im Handheld-Modus den Akku zu schonen, oder „Weniger Bewegung“, wenn Bewegungen auf dem Bildschirm ermüden."
+        },
+        "look_shared": {
+            "what": "Sprache, Design, Textgröße und visuelle Effekte sind in allen Boréale-Homebrews gleich, in denen diese Einstellung aktiviert ist.",
+            "practice": "Wird hier etwas davon geändert, übernehmen es die anderen beim nächsten Start. Farbpalette und Erscheinungsbild bleiben in jeder App eigenständig."
+        },
+        "controller_led": {
+            "what": "Das Licht um die HOME-Taste der Controller zeigt den Stand einer langen Aufgabe, auch ohne Blick auf den Bildschirm.",
+            "practice": "Es pulsiert, solange die Aufgabe läuft, blinkt zweimal, wenn sie fertig ist, und dreimal, wenn sie fehlgeschlagen ist. Beim Schließen der App geht es aus."
+        },
+        "haptics": {
+            "what": "Der Controller vibriert kurz in den wichtigen Momenten.",
+            "practice": "Beim Bestätigen einer wichtigen Auswahl, am Ende einer langen Aufgabe und bei einem Fehler. Nie beim Navigieren."
+        },
+        "keep_awake": {
+            "what": "Die Konsole geht nicht mehr von selbst in den Ruhemodus, solange diese App geöffnet ist.",
+            "limits": "Im Handheld-Modus leert sich der Akku schneller. Lange Aufgaben (ein Download, eine Wiederherstellung) halten die Konsole ohnehin wach, daher wird dies selten gebraucht. Die POWER-Taste versetzt sie weiterhin in den Ruhemodus."
+        },
+        "notices_remind": {
+            "what": "Eine an der Glocke ignorierte Warnung zählt nach 30 Tagen wieder, damit ein anhaltendes Problem nicht vergessen wird. Deaktiviert kommt sie nur zurück, wenn das Problem behoben war und erneut auftritt."
+        },
+        "notices_others": {
+            "what": "Die Glocke listet und zählt auch, was die anderen Boréale-Homebrews dieser Konsole mitzuteilen haben."
+        },
+        "log": {
+            "what": "Das Protokoll der App und das des Agenten der Fernverbindung folgen diesen Einstellungen. Debug und Verbose, im Entwicklermodus wählbar, zeichnen viel mehr auf und füllen die Dateien schneller. Eine Datei wird bei der gewählten Größe getrennt, die älteren bleiben bis zur gewählten Anzahl erhalten."
+        }
     }
 }

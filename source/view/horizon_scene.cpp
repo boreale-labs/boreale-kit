@@ -229,7 +229,7 @@ void House::set_lit(float how)
     aurore::Application::requestRedraw();
 }
 
-void House::draw_place(NVGcontext* vg, bool mirrored, bool snowed)
+void House::draw_place(NVGcontext* vg, bool below, bool snowed)
 {
     const bool     night = dark();
     const NVGcolor walls = night ? nvgRGB(0x19, 0x32, 0x5a) : nvgRGB(0x3a, 0x56, 0x88);
@@ -241,7 +241,7 @@ void House::draw_place(NVGcontext* vg, bool mirrored, bool snowed)
     for (const auto& [x, tall] : PINES) pine(vg, x, tall);
     nvgFillColor(vg, roof);
     nvgFill(vg);
-    if (!mirrored && this->lit > 0) {
+    if (!below && this->lit > 0) {
         NVGcolor glow = nvgRGB(0xff, 0xb4, 0x5e), gone = glow;
         glow.a = 0.45f * this->lit;
         gone.a = 0;
@@ -436,14 +436,14 @@ void Screen::onThemeChanged()
 
 // ---- Behind the other screens
 
-Hills::Hills(float shore, float lit)
+Hills::Hills(float at, float lit)
 {
-    this->set_shore(shore);
+    this->set_shore(at);
     this->house = new House(0.86f);
     this->house->set_lit(lit);
     this->house->set_mirrored(false);   // the footer is there
     this->house->setPositionType(aurore::PositionType::ABSOLUTE);
-    this->house->setPositionTop(down(shore) - this->house->tall());
+    this->house->setPositionTop(down(at) - this->house->tall());
     this->house->setPositionRight(aurore::dp(SIDES));
     this->addView(this->house);
 }

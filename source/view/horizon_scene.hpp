@@ -101,7 +101,8 @@ class House : public aurore::View
               aurore::FrameContext* ctx) override;
 
   private:
-    void draw_place(NVGcontext* vg, bool mirrored, bool snowed);
+    // `below`: its reflection.
+    void draw_place(NVGcontext* vg, bool below, bool snowed);
 
     float scale;
     float lit = 1;
@@ -178,13 +179,13 @@ class Screen : public aurore::Box
     Canvas* laid      = nullptr;
 };
 
-// A still landscape of hills over a shore at `shore`, without a picture, and the house at the
+// A still landscape of hills over a shore `at` a height, without a picture, and the house at the
 // right with its windows lit so far (0 to 1): what the kit's own screens draw behind them
 // (the loading screen, the console's PIN screen) when the look is wanted.
 class Hills : public cadran::mosaic::Landscape
 {
   public:
-    explicit Hills(float shore, float lit = 1);
+    explicit Hills(float at, float lit = 1);
 
     void set_lit(float how) { this->house->set_lit(how); }
 

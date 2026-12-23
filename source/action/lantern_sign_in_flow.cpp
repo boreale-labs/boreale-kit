@@ -23,6 +23,8 @@ namespace lantern_sign_in_flow
 {
 namespace
 {
+bool s_leaving = false;   // a server is being told of a sign-out (UI thread)
+
 void withdraw_replaced(lantern_kit::SignIn& attempts, lantern_kit::Server server, const std::function<bool()>& in_use)
 {
     auto old = attempts.take_replaced();
@@ -40,12 +42,26 @@ void withdraw_replaced(lantern_kit::SignIn& attempts, lantern_kit::Server server
         (void)lantern_kit::sign_out(server, platform.env(), store, &why);
     });
 }
+
+// Signed in to it again, it is asked again.
+void forget_backups(const lantern_kit::Server& server)
+{
+    std::string why;
+    if (lantern_kit::load_choice().server == server.uid && !lantern_kit::save_choice({}, &why))
+        klog::warn("pairing", "forget: the yes to its backups is still kept: {}", why);
+}
 }   // namespace
 
 void start(const lantern_kit::Server& server, std::function<void(bool)> done, std::function<bool()> in_use)
 {
     if (ui::refuse_read_only()) {
         klog::debug("pairing", "start: refused, read-only mode");
+        if (done) done(false);
+        return;
+    }
+    if (s_leaving) {
+        klog::info("pairing", "start: refused, still signing out");
+        ui::notify(kit_text::str("account/signing_out"));
         if (done) done(false);
         return;
     }
@@ -90,9 +106,7 @@ void forget(const lantern_kit::Server& server)
     }
     klog::info("pairing", "forgetting a server");
     std::string why;
-    // The yes to its backups first: signed in to it again, it is asked again.
-    if (lantern_kit::load_choice().server == server.uid && !lantern_kit::save_choice({}, &why))
-        klog::warn("pairing", "forget: the yes to its backups is still kept: {}", why);
+    forget_backups(server);
     lantern_kit::FileCredentialStore store;
     (void)store.erase(server.uid);
     lantern_kit::Sharing::forget(server.uid);
@@ -105,6 +119,42 @@ void forget(const lantern_kit::Server& server)
     const bool saved = lantern_kit::save_servers(all, &why);
     if (saved) klog::debug("pairing", "forget: credential erased, servers.json saved");
     else klog::error("pairing", "forget: credential erased, servers.json not saved: {}", why);
+}
+
+void leave(const lantern_kit::Server& server, std::function<void(bool)> done)
+{
+    if (s_leaving) return ui::notify(kit_text::str("account/signing_out"));
+    if (server.uid.empty()) {
+        klog::debug("pairing", "leave: server was not paired, nothing to tell");
+        if (done) done(true);
+        return;
+    }
+    klog::info("pairing", "leaving a server");
+    s_leaving = true;
+    // Both yeses first: nothing is sent while the server is asked.
+    forget_backups(server);
+    const bool shared = lantern_kit::Sharing::forget(server.uid);
+    ui::notify(kit_text::str("account/signing_out"));
+    ui::in_background("Sign out", [server, shared, done = std::move(done)]() {
+        lantern_kit::Platform platform;
+        std::string           why;
+        const auto            how = lantern_kit::sign_out(server, platform.env(), platform.store(), &why);
+        if (how == lantern_kit::SignedOut::Everywhere) lantern_kit::Sharing::erased(server.uid);
+        aurore::sync([server, shared, how, why, done]() {
+            s_leaving = false;
+            if (how == lantern_kit::SignedOut::Failed) {
+                ui::error(kit_text::str("account/sign_out_failed"), why);
+                if (done) done(false);
+                return;
+            }
+            forget(server);
+            if (how == lantern_kit::SignedOut::Everywhere) ui::notify(kit_text::str("account/signed_out"), ui::Toast::Done);
+            else
+                ui::notice("alert", ui::Check::Warn, kit_text::str("account/signed_out_here"),
+                           kit_text::str(shared ? "account/signed_out_here_shared" : "account/signed_out_here_text"));
+            if (done) done(true);
+        });
+    });
 }
 
 }   // namespace lantern_sign_in_flow

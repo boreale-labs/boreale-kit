@@ -834,6 +834,7 @@
         "sign_out_text": "Questa console perde il suo accesso. I giochi installati e i salvataggi restano; gli altri dispositivi restano connessi.",
         "signed_out": "Disconnesso.",
         "signed_out_here": "Disconnesso solo su questa console",
+        "signed_out_here_shared": "Non è stato possibile avvisare il server: questo accesso è ancora nel suo elenco, con ciò che questa console ha condiviso. Rimuovilo dal tuo account e spariranno entrambi.",
         "signed_out_here_text": "Non è stato possibile avvisare il server: questo accesso è ancora nel suo elenco. Rimuovilo dal tuo account.",
         "signing_out": "Disconnessione…",
         "since": "membro da {2} {3}",

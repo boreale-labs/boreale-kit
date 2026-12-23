@@ -450,12 +450,22 @@ void test_forget()
     gone.accept_all();
     REQUIRE(gone.send() == SharingSent::OK);
     const std::string first = gone.shelf.at;
-    Sharing::forget("u-other");
+    CHECK(!Sharing::forget("u-other"));
+    Sharing::erased("u-1");   // a yes that stands is left alone
     CHECK(!gone.sharing.load().on.empty());
-    Sharing::forget("u-1");
+    CHECK(Sharing::forget("u-1"));
     auto s = gone.sharing.load();   // tells the server what the sign-out may not have
     CHECK(s.on.empty() && s.ask == (sharing::SECTIONS | sharing::USES) && gone.shelf.requests.back() == "DELETE *" && gone.shelf.document.is_null());
     CHECK(gone.sharing.answer(s, s.ask).kept && gone.send() == SharingSent::OK && gone.shelf.at != first);   // another id
+
+    // The server heard of the sign-out: nothing is kept to tell it, nor of it.
+    CHECK(Sharing::forget("u-1"));
+    Sharing::erased("u-1");
+    std::string left;
+    CHECK(paths::read_file(sharing_file(), left) && left.find("u-1") == std::string::npos);
+    const size_t before = gone.shelf.requests.size();
+    CHECK(!gone.sharing.load().ask.empty() && std::find(gone.shelf.requests.begin() + (long)before, gone.shelf.requests.end(), "DELETE *") == gone.shelf.requests.end());
+    CHECK(!Sharing::forget("u-1"));
 }
 
 void test_shown_twice()

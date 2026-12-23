@@ -27,7 +27,17 @@ void start(const lantern_kit::Server& server, std::function<void(bool signed_in)
 // Forgets this console's credentials for `server` and its uid in
 // servers.json, so it signs in again, and the yes to send it this app's
 // backups (lantern_kit/backup_choice). The server is not told: it lists the
-// access until someone removes it there (lantern_kit::sign_out tells it).
+// access until someone removes it there. leave() tells it.
 void forget(const lantern_kit::Server& server);
+
+// Signs out for good, the person having confirmed: nothing more is sent from
+// now on, the server is asked in the background to withdraw this console's
+// access and to erase what it shared, then all of it is forgotten here,
+// whatever the server answered. The person is told when it could not be: the
+// access is then still listed there. `done(true)` once forgotten (server.uid is
+// empty in servers.json, the rest of it is the caller's to remove);
+// `done(false)` when the access could not be erased from the SD card, which
+// they were told too. UI thread; one at a time, and no sign-in meanwhile.
+void leave(const lantern_kit::Server& server, std::function<void(bool left)> done);
 
 }   // namespace lantern_sign_in_flow

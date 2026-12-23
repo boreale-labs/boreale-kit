@@ -15,18 +15,12 @@ namespace ui
 
 void load_mosaic_fonts()
 {
-    using cadran::mosaic::Face;
     static bool done = false;
     if (done || !cadran::mosaic::wanted()) return;
     done = true;
-    int loaded = 0;
-    for (const auto& [face, file] : { std::pair{ Face::PIXEL, "jersey10_latin.ttf" }, std::pair{ Face::MONO, "jetbrains_mono_medium.ttf" },
-                                      std::pair{ Face::STRONG, "inter_semibold.ttf" } }) {
-        const std::string path = std::string(AURORE_ASSET("font/")) + file;
-        if (!paths::file_exists(path)) klog::debug("appearance", "font {} not in the app's resources", file);
-        else if (cadran::mosaic::load_face(face, path)) loaded++;
-    }
-    klog::info("appearance", "mosaique: {} of its 3 fonts loaded", loaded);
+    const std::string path = AURORE_ASSET("font/inter_semibold.ttf");
+    if (!paths::file_exists(path)) klog::debug("appearance", "font {} not in the app's resources", path);
+    else if (cadran::mosaic::load_strong_face(path)) klog::info("appearance", "mosaique: its font loaded");
 }
 
 }   // namespace ui

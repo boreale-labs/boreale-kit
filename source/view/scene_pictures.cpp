@@ -25,15 +25,17 @@ struct ScenePictures::Decoded
 
 namespace
 {
-bool theme_has_picture()
+// `over_landscape`: the palette Landscape's does not count (allowed()).
+bool theme_covers(bool over_landscape)
 {
-    return aurore::Theme::getBackground(aurore::Application::getThemeVariant()).hasImage();
+    const aurore::ThemeBackground ground = aurore::Theme::getBackground(aurore::Application::getThemeVariant());
+    return ground.hasImage() && !(over_landscape && ground.image.find("themes/landscape/") != std::string::npos);
 }
 }   // namespace
 
-bool allowed()
+bool allowed(bool over_landscape)
 {
-    if (theme_has_picture()) {
+    if (theme_covers(over_landscape)) {
         klog::info("home", "pictures: none, the theme has its own behind the screens");
         return false;
     }
@@ -48,15 +50,15 @@ bool allowed()
 
 bool ScenePictures::outdated() const
 {
-    return this->variant != aurore::Application::getThemeVariant() || this->covered != theme_has_picture();
+    return this->variant != aurore::Application::getThemeVariant() || this->covered != theme_covers(this->over);
 }
 
 void ScenePictures::show(const std::vector<Picture>& pictures)
 {
     this->release();
     this->variant = aurore::Application::getThemeVariant();
-    this->covered = theme_has_picture();
-    if (!allowed()) return;
+    this->covered = theme_covers(this->over);
+    if (!allowed(this->over)) return;
     auto wanted = std::make_shared<std::vector<Decoded>>();
     const bool dark = this->variant == aurore::ThemeVariant::DARK;
     for (const Picture& picture : pictures) {

@@ -65,6 +65,8 @@ class Scene : public cadran::mosaic::Landscape
     size_t bytes() const { return this->pictures.bytes() + this->own_bytes; }
 
     void onThemeChanged() override;
+    void draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style style,
+              aurore::FrameContext* ctx) override;
 
   private:
     enum class Shown { NOTHING, LANDSCAPE, PICTURE };
@@ -72,7 +74,7 @@ class Scene : public cadran::mosaic::Landscape
     void drop_picture();
     void load();   // the files of what is shown, in the theme's colours
 
-    scene_pictures::ScenePictures pictures{ *this };
+    scene_pictures::ScenePictures pictures{ *this, true };
     aurore::Image*                own       = nullptr;   // the app's picture
     size_t                        own_bytes = 0;
     int                           chosen    = 0;

@@ -31,14 +31,16 @@ struct Picture
     float       width = 1280, height = 720;
 };
 
-// Whether a picture may be shown now; the journal says why not.
-bool allowed();
+// Whether a picture may be shown now; the journal says why not. A theme's picture behind every
+// screen comes first, unless `over_landscape`: the palette Landscape (looks/landscape) is the
+// same place, at other heights, and a look whose shore carries figures needs its own there.
+bool allowed(bool over_landscape = false);
 
 class ScenePictures
 {
   public:
     // `of` holds them, and outlives this.
-    explicit ScenePictures(cadran::mosaic::Landscape& of) : landscape(of) {}
+    explicit ScenePictures(cadran::mosaic::Landscape& of, bool over_landscape = false) : landscape(of), over(over_landscape) {}
 
     // In place of those shown, from the furthest, for the theme in use.
     void show(const std::vector<Picture>& pictures);
@@ -56,6 +58,7 @@ class ScenePictures
     void place(std::shared_ptr<std::vector<Decoded>> all, size_t next);
 
     cadran::mosaic::Landscape&  landscape;
+    bool                        over;             // allowed()'s over_landscape
     std::vector<aurore::Image*> views;            // of the landscape
     int                         generation = 0;   // a load a release overtook changes nothing
     size_t                      taken      = 0;

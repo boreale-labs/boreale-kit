@@ -151,7 +151,7 @@ void Scene::show_landscape()
 
 bool Scene::show_picture(const icon_decode::Pixels& picture)
 {
-    if (picture.empty() || !scene_pictures::allowed()) {
+    if (picture.empty() || !scene_pictures::allowed(true)) {
         klog::debug("home", "scene: no picture of the app's to show, the landscape instead");
         this->show_landscape();
         return false;
@@ -202,8 +202,21 @@ void Scene::onThemeChanged()
     mosaic::Landscape::onThemeChanged();
     if (this->shown == Shown::NOTHING || !this->pictures.outdated()) return;
     // Not the app's picture over the theme's own
-    if (this->shown == Shown::PICTURE && !scene_pictures::allowed()) this->show_landscape();
+    if (this->shown == Shown::PICTURE && !scene_pictures::allowed(true)) this->show_landscape();
     else this->load();
+}
+
+void Scene::draw(NVGcontext* vg, float x, float y, float width, float height, aurore::Style style, aurore::FrameContext* ctx)
+{
+    // Aurore's landscape has no ground of its own over a theme's picture: under ours, that
+    // picture would show again below the shore
+    if (this->bytes() && aurore::Theme::getBackground(aurore::Application::getThemeVariant()).hasImage()) {
+        nvgBeginPath(vg);
+        nvgRect(vg, x, y, width, height);
+        nvgFillColor(vg, this->a(ctx->theme["aurore/background"]));
+        nvgFill(vg);
+    }
+    mosaic::Landscape::draw(vg, x, y, width, height, style, ctx);
 }
 
 // ---- House

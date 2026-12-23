@@ -23,9 +23,17 @@ struct ScenePictures::Decoded
     icon_decode::Pixels pixels;
 };
 
+namespace
+{
+bool theme_has_picture()
+{
+    return aurore::Theme::getBackground(aurore::Application::getThemeVariant()).hasImage();
+}
+}   // namespace
+
 bool allowed()
 {
-    if (aurore::Theme::getBackground(aurore::Application::getThemeVariant()).hasImage()) {
+    if (theme_has_picture()) {
         klog::info("home", "pictures: none, the theme has its own behind the screens");
         return false;
     }
@@ -38,10 +46,16 @@ bool allowed()
     return true;
 }
 
+bool ScenePictures::outdated() const
+{
+    return this->variant != aurore::Application::getThemeVariant() || this->covered != theme_has_picture();
+}
+
 void ScenePictures::show(const std::vector<Picture>& pictures)
 {
     this->release();
     this->variant = aurore::Application::getThemeVariant();
+    this->covered = theme_has_picture();
     if (!allowed()) return;
     auto wanted = std::make_shared<std::vector<Decoded>>();
     const bool dark = this->variant == aurore::ThemeVariant::DARK;

@@ -152,7 +152,10 @@ void Scene::release()
 void Scene::onThemeChanged()
 {
     mosaic::Landscape::onThemeChanged();
-    if (this->shown != Shown::NOTHING && this->pictures.outdated()) this->load();
+    if (this->shown == Shown::NOTHING || !this->pictures.outdated()) return;
+    // Not the app's picture over the theme's own
+    if (this->shown == Shown::PICTURE && !scene_pictures::allowed()) this->show_landscape();
+    else this->load();
 }
 
 // ---- House

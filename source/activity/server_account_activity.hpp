@@ -34,6 +34,7 @@ class ServerAccountActivity : public aurore::Activity
     {
         SignedOut   how = SignedOut::FAILED;
         std::string detail{};
+        bool        shared = false;   // HERE_ONLY: the server may still hold what this console shared
     };
 
     struct Service

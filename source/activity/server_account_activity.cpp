@@ -252,12 +252,14 @@ void ServerAccountActivity::sign_out()
             }
             const bool everywhere = done.how == SignedOut::EVERYWHERE;
             if (everywhere) klog::info("account", "signed out");
-            else klog::warn("account", "signed out here only: {}", done.detail);
+            else klog::warn("account", "signed out here only{}: {}", done.shared ? ", what it shared still there" : "", done.detail);
             // On whatever screen is there: it must be read when the access is
             // still listed on the server.
-            const auto say = [everywhere, after]() {
+            const auto say = [everywhere, shared = done.shared, after]() {
                 if (everywhere) ui::notify(kit_text::str("account/signed_out"), ui::Toast::Done);
-                else ui::notice("alert", ui::Check::Warn, kit_text::str("account/signed_out_here"), kit_text::str("account/signed_out_here_text"));
+                else
+                    ui::notice("alert", ui::Check::Warn, kit_text::str("account/signed_out_here"),
+                               kit_text::str(shared ? "account/signed_out_here_shared" : "account/signed_out_here_text"));
                 if (after) after();
             };
             if (here && ui::on_top(this)) aurore::Application::popActivity(aurore::TransitionAnimation::FADE, say);

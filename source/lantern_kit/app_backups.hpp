@@ -22,6 +22,7 @@
 #include <lantern/encrypted_save.hpp>
 #include <lantern/lantern.hpp>
 
+#include "lantern_kit/backup_offer.hpp"
 #include "lantern_kit/key_vault.hpp"
 #include "lantern_kit/servers.hpp"
 #include "lantern_kit/sign_in_attempt.hpp"
@@ -95,8 +96,5 @@ class AppBackups
     std::map<std::string, lantern::AppBackup> listed_;
     std::string                             uid_;
 };
-
-// What the server offers a client signed in to it.
-app_backup::Offer offer_of(lantern::Client& client);
 
 }   // namespace lantern_kit

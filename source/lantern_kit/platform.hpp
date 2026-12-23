@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "lantern_kit/credential_store.hpp"
+#include "lantern_kit/discovery.hpp"
 #include "lantern_kit/session.hpp"
 #include "lantern_kit/system.hpp"
 
@@ -28,6 +29,7 @@ struct SimHooks
 {
     std::function<std::unique_ptr<lantern::Transport>(lantern::ServerTrust&)> transport;
     std::function<std::unique_ptr<lantern::CredentialStore>()> store;
+    std::function<std::vector<Found>()> found;   // what answers on its network
 };
 void set_sim(SimHooks hooks);
 
@@ -47,6 +49,10 @@ struct Setup
 };
 void                     set_up(Setup setup);
 std::vector<std::string> scopes();
+
+// The servers that answer on the console's network. Blocking, off the UI
+// thread; `why` when the network could not be asked.
+std::vector<Found> find_servers(std::string* why);
 
 class Platform
 {

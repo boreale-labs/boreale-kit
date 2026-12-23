@@ -11,12 +11,14 @@
 #include <aurore/cadran/util/text.hpp>
 
 #include "action/lantern_sign_in_flow.hpp"
+#include "action/notices.hpp"
 #include "activity/app_backups_activity.hpp"
 #include "kit_app.hpp"
 #include "kit_text.hpp"
 #include "lantern_kit/app_backups.hpp"
 #include "lantern_kit/backup_choice.hpp"
 #include "lantern_kit/platform.hpp"
+#include "ui/ui.hpp"
 #include "util/klog.hpp"
 
 namespace app_backup_flow
@@ -49,6 +51,20 @@ std::unique_ptr<Parcel> make(const App& app, std::string* why)
     parcel->content = std::move(made.content);
     parcel->print   = std::move(made.print);
     return parcel;
+}
+
+// What to tell of a backup of the day that did not go: "" for what the next
+// start may mend by itself.
+std::string problem_of(Sent how)
+{
+    switch (how) {
+        case Sent::TOO_LARGE:   return kit_text::str("backup/too_large");
+        case Sent::FULL:        return kit_text::str("backup/full");
+        case Sent::CLOSED:      return kit_text::str("backup/closed");
+        case Sent::SIGNED_OUT:  return kit_text::str("account/closed");
+        case Sent::NOT_ALLOWED: return kit_text::str("account/not_allowed");
+        default:                return "";
+    }
 }
 }   // namespace
 
@@ -97,11 +113,14 @@ void open(const lantern_kit::Server& server, App app)
         return desk->backups.take_phrase(phrase, key_id, why);
     };
     s.sign_in_again = [desk, server]() {
-        lantern_sign_in_flow::start(server, [desk, id = server.id](bool signed_in) {
-            if (!signed_in) return;
+        const auto done = [desk, id = server.id]() {
             // As it is now: its uid may be new.
             const auto all = lantern_kit::load_servers();
             if (const auto* fresh = lantern_kit::find_server(all, id)) open(*fresh, desk->app);
+        };
+        if (desk->app.sign_in_again) return desk->app.sign_in_again(server, done);
+        lantern_sign_in_flow::start(server, [done](bool signed_in) {
+            if (signed_in) done();
         });
     };
     s.restored = desk->app.restored;
@@ -147,6 +166,23 @@ std::optional<Sent> send_if_due(const lantern_kit::Server& server, const App& ap
     auto       reply = backups.send(*parcel);
     if (reply.how == Sent::UNREACHABLE) reply = backups.send(*parcel);   // once more, the same bytes
     return reply.how;
+}
+
+void start_daily(const lantern_kit::Server& server, App app, Bell bell, std::function<void()> sent)
+{
+    ui::in_background("Backup of the day", [server, app = std::move(app), bell = std::move(bell), sent = std::move(sent)]() {
+        const std::optional<Sent> how = send_if_due(server, app);
+        if (!how) return;
+        klog::info("backup", "of the day: {}", app_backup::name(*how));
+        if (ui::quitting()) return;
+        aurore::sync([how = *how, bell, sent]() {
+            if (how == Sent::OK) {
+                notices::resolved(NOTICE);
+                if (sent) sent();
+            } else if (const std::string problem = problem_of(how); !problem.empty())
+                notices::set(NOTICE, notices::Level::Action, kit_text::str("backup/notice"), problem, bell.label, bell.see, app_backup::name(how));
+        });
+    });
 }
 
 }   // namespace app_backup_flow

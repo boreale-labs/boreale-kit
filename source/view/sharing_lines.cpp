@@ -33,7 +33,11 @@ const char* icon(Item item)
         case Item::PLAY:       return "timer";
         case Item::VIEW:       return "eye";
         case Item::STATISTICS: return "activity";
+#if __has_include(<aurore/cadran/ui/mosaic.hpp>)
         case Item::MESSAGES:   return "users";
+#else
+        case Item::MESSAGES:   return "user";   // an app on an older Aurore, which draws no "users"
+#endif
         case Item::RANKINGS:   return "list";
         case Item::DOWNLOADS:  return "download";
         case Item::HISTORY:    return "history";

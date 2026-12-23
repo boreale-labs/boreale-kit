@@ -194,9 +194,11 @@ lantern_system_SRC    := source/lantern_kit/system.cpp tests/lantern_system/test
 lantern_discovery_SRC := source/lantern_kit/discovery.cpp $(SAFE_TEXT) tests/lantern_discovery/test.cpp
 key_vault_SRC         := source/lantern_kit/key_vault.cpp $(SECRET_BOX) tests/key_vault/test.cpp
 app_backups_SRC       := source/lantern_kit/app_backups.cpp source/lantern_kit/key_vault.cpp source/lantern_kit/backup_choice.cpp source/util/app_backup.cpp source/util/recovery_phrase.cpp source/util/server_space.cpp source/util/date.cpp $(SESSION) $(SECRET_BOX) tests/app_backups/test.cpp
-LANTERN_SUITES := lantern_store lantern_session lantern_sign_in lantern_system lantern_discovery key_vault app_backups
+lantern_sharing_SRC   := source/lantern_kit/sharing.cpp source/util/sharing.cpp source/util/server_space.cpp source/util/sha256.cpp $(SESSION) source/util/paths.cpp tests/lantern_sharing/test.cpp
+LANTERN_SUITES := lantern_store lantern_session lantern_sign_in lantern_system lantern_discovery key_vault app_backups lantern_sharing
 $(foreach s,$(LANTERN_SUITES),$(eval $s_FLAGS := $(TEST_CXXFLAGS) $(LANTERN_INC))$(eval $s_LIBS := $(LANTERN_LIB) -lz))
 $(addprefix $(TESTOUT)/,$(LANTERN_SUITES)): $(LANTERN_LIB)
+sharing_SRC         := source/util/sharing.cpp tests/sharing/test.cpp
 app_backup_SRC      := source/util/app_backup.cpp $(SAFE_TEXT) tests/app_backup/test.cpp
 recovery_phrase_SRC := source/util/recovery_phrase.cpp tests/recovery_phrase/test.cpp
 backup_choice_SRC   := source/lantern_kit/backup_choice.cpp source/util/paths.cpp tests/backup_choice/test.cpp

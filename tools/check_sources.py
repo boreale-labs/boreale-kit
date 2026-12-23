@@ -79,6 +79,8 @@ ACTION_SCREENS = {
     "source/action/lantern_sign_in_flow.cpp": {"activity/sign_in_activity.hpp"},   # the shared sign-in screen
     "source/action/message_flow.cpp": {"activity/message_poster_activity.hpp"},   # a server's poster
     "source/action/notices.cpp": {"activity/notices_activity.hpp"},   # the bell's list
+    "source/action/server_messages_flow.cpp": {"activity/message_settings_activity.hpp",
+                                               "activity/server_messages_activity.hpp"},   # a server's messages, and how they show
     "source/action/sharing_flow.cpp": {"activity/sharing_ask_activity.hpp", "activity/sharing_choices_activity.hpp"},   # what is shared with a server
     "source/action/support_flow.cpp": {"activity/whats_new_activity.hpp"},   # "What's new" after an update
     "source/action/update_flow.cpp": {"activity/update_activity.hpp"},   # the update offer

@@ -200,6 +200,9 @@ void MessagePosterActivity::fit()
         frame->setHeight(height);
     }
     const bool scrolls = needed > height + 1;
+    // Nothing to scroll: the frame would take the focus going up from the
+    // buttons, and show nothing of it.
+    if (frame->isFocusable() != scrolls) frame->setFocusable(scrolls);
     if (words->isFocusable() == scrolls) return;
     words->setFocusable(scrolls);
     // Read from its start: the words first, then the buttons.

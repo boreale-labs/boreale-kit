@@ -46,7 +46,7 @@ constexpr int     NO_SUMMARY = -1;
 constexpr int64_t FOR_EVER = -1;
 struct Settings
 {
-    std::map<std::string, Server> servers{};   // by the server's id
+    std::map<std::string, Server> servers{};   // by the server's uid
     // The minute of the day the messages are told of together, once.
     int     summary = NO_SUMMARY;
     int64_t summary_day = 0;     // the last day (since 1970, on the console's clock) it was

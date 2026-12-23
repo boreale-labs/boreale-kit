@@ -3,12 +3,14 @@
 #include "ui/pin_backdrop.hpp"
 
 #include <aurore.hpp>
+#include <aurore/cadran/ui/horizon.hpp>
 #include <aurore/cadran/view/cadran_icon.hpp>
 
 #include <memory>
 
 #include "kit_text.hpp"
 #include "util/klog.hpp"
+#include "view/horizon_scene.hpp"
 #include "view/loading_mark.hpp"
 
 namespace
@@ -22,6 +24,7 @@ constexpr float TITLE    = 36.0f;
 constexpr float LOCK     = 34.0f;
 constexpr float REASON_Y = TITLE_Y + 58.0f;
 constexpr float REASON   = 22.0f;
+constexpr float HOUSE_WIDE = 400.0f;   // from the right edge
 
 // The dial of the loading screen, the app's own when it registered one.
 void draw_dial(aurore::FrameContext* ctx, float width)
@@ -80,8 +83,17 @@ void show(const std::string& reason)
     const float width = Application::framebufferWidth / scale;
     nvgScale(vg, scale, scale);
 
-    LoadingMark::draw_aurora(vg, width / 2.0f, BAND / 2.0f, width / 2.0f, BAND * 0.2f, 0.0, 0.5f);
-    draw_dial(&ctx, width);
+    // Under the look of a landscape: the house, asleep on its shore
+    const bool shore = cadran::horizon::wanted();
+    if (shore) {
+        cadran::mosaic::Landscape hills;
+        hills.set_shore(horizon_scene::SHORE);
+        hills.draw(vg, 0.0f, 0.0f, width, HEIGHT, aurore::getStyle(), &ctx);
+        horizon_scene::House house;
+        house.set_lit(0);
+        house.draw(vg, width - HOUSE_WIDE, horizon_scene::SHORE - house.tall(), HOUSE_WIDE, house.tall(), aurore::getStyle(), &ctx);
+    } else LoadingMark::draw_aurora(vg, width / 2.0f, BAND / 2.0f, width / 2.0f, BAND * 0.2f, 0.0, 0.5f);
+    if (!shore) draw_dial(&ctx, width);
     LoadingMark mark;
     mark.setStill();
     mark.draw(vg, LEFT, ICON_Y, ICON, ICON, aurore::getStyle(), &ctx);

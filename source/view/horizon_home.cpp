@@ -6,12 +6,9 @@
 #include <algorithm>
 #include <utility>
 
-#include <aurore/cadran/ui/cadran_kit.hpp>
-#include <aurore/cadran/view/cadran_digits.hpp>
 #include <aurore/views/bottom_bar.hpp>
 
 #include "action/notices.hpp"
-#include "app_id.h"
 #include "ui/ui.hpp"
 #include "util/klog.hpp"
 #include "view/notice_bell.hpp"
@@ -24,9 +21,6 @@ namespace horizon_home
 
 namespace
 {
-constexpr float BAR        = 84;   // horizon::top_bar()'s height
-constexpr float MARK       = 38;
-constexpr float NAME       = 25;
 constexpr int   REFRESH_MS = 30000;
 }   // namespace
 
@@ -40,7 +34,7 @@ HorizonHome::HorizonHome(Setup what) : aurore::Box(aurore::Axis::COLUMN), setup(
 
     const auto first = std::ranges::find(this->setup.places, this->setup.first, &Place::id);
     this->addView(this->make_bar(first == this->setup.places.end() ? 0 : static_cast<int>(first - this->setup.places.begin())));
-    this->canvas = new scene::Canvas(aurore::dp(BAR));
+    this->canvas = new scene::Canvas(aurore::dp(scene::BAR));
     this->addView(this->canvas);
     this->addView(new aurore::BottomBar());
     this->fill();
@@ -64,25 +58,11 @@ HorizonHome::~HorizonHome()
 void HorizonHome::onThemeChanged()
 {
     aurore::Box::onThemeChanged();
-    // The theme's own picture shows through, as through the other screens
-    const bool picture = aurore::Theme::getBackground(aurore::Application::getThemeVariant()).hasImage();
-    this->setThemeColor("backgroundColor", picture ? "cadran/none" : "aurore/background");
+    this->setThemeColor("backgroundColor", scene::behind_landscape());
 }
 
 aurore::View* HorizonHome::make_bar(int selected)
 {
-    auto* brand = new aurore::Box(aurore::Axis::ROW);
-    brand->setAlignItems(aurore::AlignItems::CENTER);
-    CadranIcon* mark = cadran::kit::icon("mark", MARK, "cadran/text");
-    mark->setId("cadran_mark");
-    mark->setMarginRight(aurore::dp(10));
-    brand->addView(mark);
-    auto* name = new CadranDigits();
-    name->setFontSize(aurore::dp(NAME));
-    name->setText(APP_NAME);
-    name->setThemeColor("textColor", "cadran/text");
-    brand->addView(name);
-
     std::vector<std::string> names;
     for (const Place& place : this->setup.places) names.push_back(place.name);
     this->tabs = horizon::places(names, selected);
@@ -93,7 +73,7 @@ aurore::View* HorizonHome::make_bar(int selected)
         aurore::Application::giveFocus(this->canvas);
     };
 
-    aurore::Box* bar = horizon::top_bar(brand, this->tabs, new NoticeBell());
+    aurore::Box* bar = horizon::top_bar(scene::brand(), this->tabs, new NoticeBell());
     bar->setMargins(0, aurore::dp(scene::SIDES), 0, aurore::dp(scene::SIDES));
     return bar;
 }

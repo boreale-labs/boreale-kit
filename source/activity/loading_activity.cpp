@@ -1,6 +1,8 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "activity/loading_activity.hpp"
 
+#include <aurore/cadran/ui/horizon.hpp>
+
 #include "app_id.h"
 #include "kit_text.hpp"
 #include "util/klog.hpp"
@@ -11,6 +13,7 @@ namespace
 {
 // The image slot of the wordmark (declared by the app).
 constexpr const char* WORDMARK_SLOT = APP_ID "/loading/wordmark";
+constexpr float SHORE = 634;   // under the step's text, over the hints
 }   // namespace
 
 LoadingActivity::~LoadingActivity()
@@ -51,6 +54,7 @@ void LoadingActivity::onContentAvailable()
 {
     klog::debug("loading", "opened, {}{}", this->mode == Mode::Closing ? "closing" : "starting", this->offerIntro ? ", with the intro" : "");
     this->tagline->setText(aurore::getStr(APP_ID "/loading/tagline"));
+    this->showShore();
     this->takeTheme();
     this->themeChanged = aurore::Application::getThemeChangedEvent()->subscribe([this](aurore::ThemeVariant) { this->takeTheme(); });
     this->following = true;
@@ -66,6 +70,14 @@ void LoadingActivity::onContentAvailable()
         return;
     }
     this->show(Step::Console);
+}
+
+void LoadingActivity::showShore()
+{
+    if (!cadran::horizon::wanted()) return;
+    this->shore = new horizon_scene::Hills(SHORE, this->mode == Mode::Closing ? 1.0f : 0.0f);
+    this->root->addView(this->shore, 0);
+    if (aurore::View* dial = this->getView("loading_dial")) dial->setVisibility(aurore::Visibility::GONE);
 }
 
 void LoadingActivity::show(Step step)
@@ -89,6 +101,8 @@ void LoadingActivity::show(Step step)
             break;
     }
     if (!this->introStart) this->bar->setProgress(share);
+    // Someone is coming home: the windows light up with the steps
+    if (this->shore) this->shore->set_lit(step == Step::Console ? 0.15f : step == Step::Settings ? 0.55f : 1.0f);
 }
 
 void LoadingActivity::registerHints()

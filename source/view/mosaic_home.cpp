@@ -30,50 +30,24 @@ namespace
 {
 constexpr float SIDES         = 44;
 constexpr float HEADER_HEIGHT = 84;
-constexpr float MARK_SIZE     = 46;
-constexpr float NAME_SIZE     = 50;
-constexpr float SMALL         = 17;
-constexpr float SHORTCUTS     = 46;
-constexpr float ROOM_ABOVE    = 10;   // the first row's focus ring
+constexpr float MARK_SIZE     = 38;
+constexpr float NAME_SIZE     = 27;
+constexpr float SMALL         = 18;
+constexpr float SHORTCUTS     = 44;
+constexpr float ROOM_ABOVE    = 12;   // the first row's focus ring
 constexpr float ROOM_BELOW    = 16;
+constexpr float GAP           = 16;
+constexpr float STAGE         = 364;   // its height, and that of the tiles under it
+constexpr float LOW           = 96;
+constexpr float SIDE_SHARE    = 278, STAGE_SHARE = 604;
 constexpr int   REFRESH_MS    = 30000;
-
-// The tallest figure that leaves the title, the note and the pill their room in a tile,
-// whatever the text size: Aurore's figure keeps its own size, the texts around it do not
-float figure_room(float row, bool note, bool pill)
-{
-    constexpr float EDGES = 42, TITLE = 28, NOTE = 25, NOTE_GAP = 8, PILL = 34, AIR = 5;
-    const float     text = std::max(1.0f, aurore::Application::getTextScale());
-    const float     left = row - EDGES - TITLE * text - (note ? NOTE_GAP + NOTE * text : 0) - (pill ? PILL : 0) - AIR;
-    return (left + 7) / 1.15f;   // what Tile::set_figure() takes for a size
-}
-
-const char* ink_of(Tone tone)
-{
-    switch (tone) {
-        case Tone::ACCENT: return "cadran/teal";
-        case Tone::WARN: return "cadran/amber";
-        case Tone::DANGER: return "cadran/coral";
-        case Tone::QUIET:
-        case Tone::WHITE: break;
-    }
-    return "cadran/text2";
-}
-
-aurore::Label* small_label(const char* color)
-{
-    aurore::Label* label = cadran::kit::label("", SMALL, color);
-    label->setSingleLine(true);
-    label->setHorizontalAlign(aurore::HorizontalAlign::RIGHT);
-    return label;
-}
 }   // namespace
 
 // A picture read and decoded, on its way to its tile.
 struct MosaicHome::Decoded
 {
     std::string         file;
-    mosaic::Picture*    view = nullptr;   // read on the UI thread only, the screen still there
+    aurore::Image*      view = nullptr;   // read on the UI thread only, the screen still there
     icon_decode::Pixels pixels;
 };
 
@@ -91,14 +65,15 @@ MosaicHome::MosaicHome(Setup what) : aurore::Box(aurore::Axis::COLUMN), setup(st
 {
     this->setAlignItems(aurore::AlignItems::STRETCH);
     this->setGrow(1);
+    this->landscape = new mosaic::Landscape();
+    this->addView(this->landscape);
     this->onThemeChanged();
-    this->addView(mosaic::make_backdrop());
     this->addView(this->make_header());
 
     auto* page = new aurore::Box(aurore::Axis::COLUMN);
     page->setAlignItems(aurore::AlignItems::STRETCH);
     page->setPadding(aurore::dp(ROOM_ABOVE), aurore::dp(SIDES), aurore::dp(ROOM_BELOW), aurore::dp(SIDES));
-    auto* grid = new mosaic::Grid();
+    auto* grid = new mosaic::Grid(GAP);
     this->make_tiles(grid);
     page->addView(grid);
 
@@ -124,7 +99,7 @@ MosaicHome::MosaicHome(Setup what) : aurore::Box(aurore::Axis::COLUMN), setup(st
     });
     this->timer.start();
 
-    klog::info("home", "tiles: {} in {} rows, {} shortcuts", this->tiles.size(), this->setup.rows.size(), this->shortcuts.size());
+    klog::info("home", "tiles: {} around the stage, {} shortcuts", this->tiles.size(), this->shortcuts.size());
     this->load_pictures();
 }
 
@@ -141,6 +116,8 @@ void MosaicHome::onThemeChanged()
     // The theme's own picture shows through, as through the other screens
     const bool picture = aurore::Theme::getBackground(aurore::Application::getThemeVariant()).hasImage();
     this->setThemeColor("backgroundColor", picture ? "cadran/none" : "aurore/background");
+    // The other theme's landscape, night or dawn
+    if (this->stage && this->variant != aurore::Application::getThemeVariant()) this->load_pictures();
 }
 
 aurore::View* MosaicHome::make_header()
@@ -153,14 +130,13 @@ aurore::View* MosaicHome::make_header()
 
     CadranIcon* mark = cadran::kit::icon("mark", MARK_SIZE, "cadran/text");
     mark->setId("cadran_mark");
-    mark->setMarginRight(aurore::dp(16));
+    mark->setMarginRight(aurore::dp(10));
     header->addView(mark);
     auto* name = new CadranDigits();
-    name->setFace("cadran/pixel");
-    name->setFontSize(aurore::dp(mosaic::has_face(mosaic::Face::PIXEL) ? NAME_SIZE : NAME_SIZE * 0.7f));
+    name->setFontSize(aurore::dp(NAME_SIZE));
     name->setText(APP_NAME);
-    name->setThemeColor("textColor", "cadran/teal");
-    name->setMarginRight(aurore::dp(16));
+    name->setThemeColor("textColor", "cadran/text");
+    name->setMarginRight(aurore::dp(12));
     header->addView(name);
     header->addView(new VersionBadge());
 
@@ -168,49 +144,42 @@ aurore::View* MosaicHome::make_header()
     room->setGrow(1);
     header->addView(room);
 
-    auto* said = new aurore::Box(aurore::Axis::COLUMN);
-    said->setAlignItems(aurore::AlignItems::FLEX_END);
-    said->setShrink(1);
-    said->setGap(aurore::dp(5));
-    this->status_label = small_label("cadran/teal");
-    mosaic::make_strong(this->status_label, 700);
-    said->addView(this->status_label);
-    this->date_label = small_label("cadran/text2");
-    if (mosaic::has_face(mosaic::Face::MONO)) this->date_label->setFont(aurore::Application::getFont("cadran/mono"));
-    said->addView(this->date_label);
-    header->addView(said);
+    this->status_view = new mosaic::State(SMALL);
+    this->status_view->setMarginRight(aurore::dp(22));
+    header->addView(this->status_view);
+    this->date_label = cadran::kit::label("", SMALL, "cadran/text2");
+    this->date_label->setSingleLine(true);
+    this->date_label->setShrink(0);
+    header->addView(this->date_label);
     this->show_status();
     return header;
 }
 
 void MosaicHome::make_tiles(mosaic::Grid* grid)
 {
-    size_t count = 0;
-    for (const Row& row : this->setup.rows) count += row.tiles.size();
-    this->tiles.reserve(count);
-    for (Row& row : this->setup.rows) {
-        grid->add_row(row.height);
-        for (Tile& what : row.tiles) {
-            ShownTile& tile = this->tiles.emplace_back(ShownTile{ std::move(what), nullptr, {}, row.height });
-            tile.view       = new mosaic::Tile(tile.what.title);
-            // A title of one word is made smaller rather than broken inside the word
-            if (auto* title = dynamic_cast<aurore::Label*>(tile.view->getChildren().front()); title && !tile.what.title.contains(' ')) {
-                title->setSingleLine(true);
-                title->setShrinkToFit(true);
-                title->setShrinkToFitMin(aurore::dp(SMALL));
-            }
-            tile.view->setId("home/" + tile.what.id);
-            tile.view->set_filled(tile.what.filled);
-            tile.view->registerClickAction([id = tile.what.id, open = tile.what.open](aurore::View*) {
-                klog::info("home", "tile '{}' opened", id);
-                if (open) open();
-                return true;
-            });
-            this->update(tile, true);
-            grid->add(tile.view, tile.what.share);
-        }
-        row.tiles.clear();
-    }
+    std::vector<Tile>& all = this->setup.tiles;
+    this->tiles.reserve(all.size());
+    // As many on each side, so that the stage stays in the middle, over the app's place
+    const size_t sides = std::min<size_t>(2, all.size() / 2) * 2;
+    std::vector<aurore::View*> left, right;
+    for (size_t i = 0; i < sides; i++) (i % 2 ? right : left).push_back(this->make_tile(std::move(all[i]), false));
+
+    this->stage = new mosaic::Stage(this->setup.stage.title, Setup::GROUND - HEADER_HEIGHT - ROOM_ABOVE);
+    this->stage->setId("home/" + this->setup.stage.id);
+    this->stage->registerClickAction([id = this->setup.stage.id, open = this->setup.stage.open](aurore::View*) {
+        klog::info("home", "tile '{}' opened", id);
+        if (open) open();
+        return true;
+    });
+    this->update_stage(true);
+
+    grid->add_row(sides < all.size() ? STAGE : STAGE + GAP + LOW);
+    if (!left.empty()) grid->add_stack(left, SIDE_SHARE);
+    grid->add(this->stage, STAGE_SHARE);
+    if (!right.empty()) grid->add_stack(right, SIDE_SHARE);
+    if (sides < all.size()) grid->add_row(LOW);
+    for (size_t i = sides; i < all.size(); i++) grid->add(this->make_tile(std::move(all[i]), true));
+    all.clear();
     if (this->setup.shortcuts.empty()) return;
     grid->add_row(SHORTCUTS);
     this->shortcut_row = static_cast<aurore::Box*>(grid->getChildren().back());
@@ -222,17 +191,38 @@ void MosaicHome::make_tiles(mosaic::Grid* grid)
     this->setup.shortcuts.clear();
 }
 
+aurore::View* MosaicHome::make_tile(Tile what, bool low)
+{
+    ShownTile& tile = this->tiles.emplace_back(ShownTile{ std::move(what), nullptr, {} });
+    tile.view       = new mosaic::Tile(tile.what.title, tile.what.icon, low);
+    tile.view->setId("home/" + tile.what.id);
+    tile.view->registerClickAction([id = tile.what.id, open = tile.what.open](aurore::View*) {
+        klog::info("home", "tile '{}' opened", id);
+        if (open) open();
+        return true;
+    });
+    this->update(tile, true);
+    return tile.view;
+}
+
+void MosaicHome::update_stage(bool first)
+{
+    StageSays now = this->setup.stage.says ? this->setup.stage.says() : StageSays{};
+    if (!first && now == this->stage_said) return;
+    klog::verbose("home", "stage: figure '{}', note '{}', offer '{}', arc {:.2f}", now.figure, now.note, now.offer, now.part);
+    this->stage->set_figure(now.figure);
+    this->stage->set_note(now.note);
+    if (first || now.offer != this->stage_said.offer || now.icon != this->stage_said.icon) this->stage->set_offer(now.offer, now.icon);
+    this->stage->set_arc(now.part, now.tone);
+    this->stage_said = std::move(now);
+}
+
 void MosaicHome::update(ShownTile& tile, bool first)
 {
     Says now = tile.what.says ? tile.what.says() : Says{};
     if (!first && now == tile.said) return;
-    klog::verbose("home", "tile '{}': figure '{}', note '{}', pill '{}'", tile.what.id, now.figure, now.note, now.pill);
-    const bool room_changed = now.note.empty() != tile.said.note.empty() || now.pill.empty() != tile.said.pill.empty();
-    if (first || room_changed || now.figure != tile.said.figure)
-        tile.view->set_figure(now.figure, std::min(tile.what.figure_size, figure_room(tile.row, !now.note.empty(), !now.pill.empty())));
-    if (first || now.note != tile.said.note) tile.view->set_note(now.note);
-    if (first || now.pill != tile.said.pill || now.tone != tile.said.tone || now.icon != tile.said.icon)
-        tile.view->set_pill(now.pill, now.tone, now.icon);
+    klog::verbose("home", "tile '{}': '{}'", tile.what.id, now.text);
+    tile.view->set_state(now.text, now.tone);
     tile.said = std::move(now);
 }
 
@@ -256,7 +246,7 @@ void MosaicHome::update(ShownShortcut& shortcut)
         const auto  at   = std::ranges::find(all, static_cast<aurore::View*>(before));
         const bool  held = aurore::Application::getCurrentFocus() == before;
         this->shortcut_row->addView(made, static_cast<size_t>(at - all.begin()));
-        if (held) aurore::Application::giveFocus(now.text.empty() ? this->tiles.front().view : made);
+        if (held) aurore::Application::giveFocus(now.text.empty() ? static_cast<aurore::View*>(this->stage) : made);
         this->shortcut_row->removeView(before);
     } else {
         this->shortcut_row->addView(made);
@@ -268,14 +258,13 @@ void MosaicHome::update(ShownShortcut& shortcut)
 void MosaicHome::show_status()
 {
     const Status now = this->setup.status ? this->setup.status() : Status{};
-    this->status_label->setVisibility(now.text.empty() ? aurore::Visibility::GONE : aurore::Visibility::VISIBLE);
-    this->status_label->setText(now.text);
-    this->status_label->setThemeColor("textColor", ink_of(now.tone));
+    this->status_view->set(now.text, now.tone);
     this->date_label->setText(cadran::kit::short_date());
 }
 
 void MosaicHome::refresh()
 {
+    this->update_stage(false);
     for (ShownTile& tile : this->tiles) this->update(tile, false);
     for (ShownShortcut& shortcut : this->shortcuts) this->update(shortcut);
     this->show_status();
@@ -283,7 +272,7 @@ void MosaicHome::refresh()
 
 bool MosaicHome::focus(const std::string& which)
 {
-    aurore::View* view = nullptr;
+    aurore::View* view = this->setup.stage.id == which ? this->stage : nullptr;
     for (const ShownTile& tile : this->tiles)
         if (tile.what.id == which) view = tile.view;
     for (const ShownShortcut& shortcut : this->shortcuts)
@@ -299,6 +288,11 @@ bool MosaicHome::focus(const std::string& which)
 void MosaicHome::load_pictures()
 {
     this->release_pictures();
+    this->variant = aurore::Application::getThemeVariant();
+    if (aurore::Theme::getBackground(this->variant).hasImage()) {
+        klog::info("home", "pictures: none, the theme has its own behind the screens");
+        return;
+    }
     SysInfo console{};
     sysinfo_get(&console);
     if (console.applet_mode) {
@@ -306,15 +300,9 @@ void MosaicHome::load_pictures()
         return;
     }
     auto wanted = std::make_shared<std::vector<Decoded>>();
-    for (ShownTile& tile : this->tiles)
-        for (const Picture& picture : tile.what.pictures) {
-            mosaic::Picture* view = tile.view->add_picture(picture.place);
-            if (picture.file.empty()) {
-                if (picture.fill) picture.fill(view);
-            } else {
-                wanted->push_back({ picture.file, view, {} });
-            }
-        }
+    const bool dark = this->variant == aurore::ThemeVariant::DARK;
+    for (const Picture& picture : this->setup.landscape)
+        wanted->push_back({ dark ? picture.dark : picture.light, this->landscape->add_picture(picture.x, picture.y, picture.width, picture.height), {} });
     if (wanted->empty()) return;
 
     const int  mine  = this->generation;
@@ -325,7 +313,7 @@ void MosaicHome::load_pictures()
             std::string file;
             if (paths::read_file(std::string(AURORE_ASSET("")) + picture.file, file))
                 picture.pixels = icon_decode::decode(reinterpret_cast<const uint8_t*>(file.data()), file.size());
-            if (picture.pixels.empty()) klog::warn("home", "picture {} cannot be read, its tile goes without", picture.file);
+            if (picture.pixels.empty()) klog::warn("home", "picture {} cannot be read, the landscape goes without", picture.file);
             else klog::verbose("home", "picture {}: {} x {}", picture.file, picture.pixels.width, picture.pixels.height);
         }
         const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begun).count();
@@ -358,7 +346,7 @@ void MosaicHome::place_pictures(std::shared_ptr<std::vector<Decoded>> all, size_
 void MosaicHome::release_pictures()
 {
     this->generation++;
-    for (ShownTile& tile : this->tiles) tile.view->clear_pictures();
+    this->landscape->clear_pictures();
     if (this->bytes) klog::debug("home", "pictures: {} KB of textures freed", this->bytes / 1024);
     this->bytes = 0;
 }

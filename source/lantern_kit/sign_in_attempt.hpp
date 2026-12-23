@@ -14,6 +14,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 
 #include "lantern_kit/session.hpp"
@@ -43,11 +44,21 @@ class SignIn
     // Blocking, off the UI thread (SignInActivity::Service::start).
     sign_in::Started start(const sign_in::Request& request);
 
+    // The credentials the ones just kept took the place of, once: the server
+    // still lists their access, to be withdrawn. On the UI thread.
+    struct Replaced
+    {
+        std::string          uid;
+        lantern::Credentials credentials;
+    };
+    std::optional<Replaced> take_replaced();
+
   private:
     Server                        server_;
     std::function<SignInWorld()>           make_world_;
     std::mutex                             lock_;
     std::map<std::string, lantern::Digest> shown_;   // by address: the key shown with a code
+    std::shared_ptr<std::optional<Replaced>> replaced_ = std::make_shared<std::optional<Replaced>>();   // the UI thread's
 };
 
 }   // namespace lantern_kit

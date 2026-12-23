@@ -11,6 +11,7 @@
 
 #include "activity/sign_in_activity.hpp"
 #include "kit_text.hpp"
+#include "lantern_kit/memory_store.hpp"
 #include "lantern_kit/platform.hpp"
 #include "lantern_kit/sign_in_attempt.hpp"
 #include "ui/ui.hpp"
@@ -18,7 +19,28 @@
 
 namespace lantern_sign_in_flow
 {
-void start(const lantern_kit::Server& server, std::function<void(bool)> done)
+namespace
+{
+void withdraw_replaced(lantern_kit::SignIn& attempts, lantern_kit::Server server, const std::function<bool()>& in_use)
+{
+    auto old = attempts.take_replaced();
+    if (!old) return;
+    if (in_use && in_use()) {
+        klog::info("pairing", "the access replaced is still in use: left on the server");
+        return;
+    }
+    server.uid = old->uid;
+    ui::in_background("Old access", [server = std::move(server), credentials = std::move(old->credentials)]() {
+        lantern_kit::Platform    platform;
+        lantern_kit::MemoryStore store;
+        store.held = credentials;
+        std::string why;
+        (void)lantern_kit::sign_out(server, platform.env(), store, &why);
+    });
+}
+}   // namespace
+
+void start(const lantern_kit::Server& server, std::function<void(bool)> done, std::function<bool()> in_use)
 {
     if (ui::refuse_read_only()) {
         klog::debug("pairing", "start: refused, read-only mode");
@@ -46,8 +68,9 @@ void start(const lantern_kit::Server& server, std::function<void(bool)> done)
             started.reply.detail = kit_text::str("signin/too_many", started.reply.wait);
         return started;
     };
-    service.done = [done](bool signed_in) {
+    service.done = [done, attempts, server, in_use = std::move(in_use)](bool signed_in) {
         klog::info("pairing", "sign-in screen closed: {}", signed_in ? "signed in" : "not signed in");
+        if (signed_in) withdraw_replaced(*attempts, server, in_use);
         if (done) done(signed_in);
     };
     if (!SignInActivity::show(std::move(service)) && done) done(false);
@@ -64,10 +87,14 @@ void forget(const lantern_kit::Server& server)
     (void)store.erase(server.uid);
     std::vector<lantern_kit::Server> all = lantern_kit::load_servers();
     for (lantern_kit::Server& s : all)
-        if (s.id == server.id) s.uid.clear();
+        if (s.id == server.id) {
+            s.uid.clear();
+            s.asked.clear();
+        }
     std::string why;
     const bool saved = lantern_kit::save_servers(all, &why);
-    klog::debug("pairing", "forget: credential erased, servers.json {}", saved ? "saved" : "not saved: " + why);
+    if (saved) klog::debug("pairing", "forget: credential erased, servers.json saved");
+    else klog::error("pairing", "forget: credential erased, servers.json not saved: {}", why);
 }
 
 }   // namespace lantern_sign_in_flow

@@ -4,6 +4,7 @@
 #include <string>
 
 #include <aurore.hpp>
+#if __has_include(<aurore/cadran/ui/mosaic.hpp>)
 #include <aurore/cadran/ui/mosaic.hpp>
 
 #include "util/klog.hpp"
@@ -29,3 +30,12 @@ void load_mosaic_fonts()
 }
 
 }   // namespace ui
+
+#else   // an app on an older Aurore, without this look
+
+namespace ui
+{
+void load_mosaic_fonts() {}
+}   // namespace ui
+
+#endif

@@ -17,11 +17,16 @@ namespace lantern_sign_in_flow
 // `server` is in servers.json already. `done(true)` once signed in and the
 // screen closed; `done(false)` when it was left, refused or failed (the
 // person was told).
-void start(const lantern_kit::Server& server, std::function<void(bool signed_in)> done);
+//
+// Signed in again, the access the new one took the place of is withdrawn from
+// the server, whose list would show this console twice: in the background, and
+// a failure changes nothing here. Not while `in_use` (asked on the UI thread)
+// says that something still reads with it.
+void start(const lantern_kit::Server& server, std::function<void(bool signed_in)> done, std::function<bool()> in_use = nullptr);
 
 // Forgets this console's credentials for `server` and its uid in
 // servers.json, so it signs in again. The server is not told: it lists the
-// access until someone removes it there.
+// access until someone removes it there (lantern_kit::sign_out tells it).
 void forget(const lantern_kit::Server& server);
 
 }   // namespace lantern_sign_in_flow

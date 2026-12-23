@@ -78,6 +78,20 @@ struct Connected
     std::string                  grant_key;   // the handshake's `peers.key` as 64 hex digits, "" when it gives none
 };
 Connected connect(const Server& server, Env& env, lantern::CredentialStore& store);
+// The same without signing in: Ok once the paired server answered. What
+// signing out needs, which a suspended account does too.
+Connected reach(const Server& server, Env& env, lantern::CredentialStore& store);
+
+enum class SignedOut
+{
+    Everywhere,   // no access is left on the server
+    HereOnly,     // it could not be told: the access is still listed there
+    Failed,       // the credentials are still in `store`
+};
+// Asks the server to withdraw this console's access, then erases it from
+// `store` whatever the answer; `why` unless Everywhere. servers.json is the
+// caller's. Blocks.
+SignedOut sign_out(const Server& server, Env& env, lantern::CredentialStore& store, std::string* why);
 
 // A pairing in progress: the code to enter on the server's page, the
 // address to open (a QR code carries `verify_complete`), the key it showed

@@ -1,4 +1,6 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#if __has_include(<aurore/cadran/ui/mosaic.hpp>)   // an app on an older Aurore, without this look, compiles this file to nothing
+
 #include "view/mosaic_home.hpp"
 
 #include <algorithm>
@@ -362,3 +364,5 @@ void MosaicHome::release_pictures()
 }
 
 }   // namespace mosaic_home
+
+#endif   // Aurore's mosaic

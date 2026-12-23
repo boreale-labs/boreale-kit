@@ -46,8 +46,10 @@ std::string str(const json& j, const char* key, size_t max = 2048)
 
 bool https_or_empty(const std::string& u) { return u.empty() || (u.size() > 8 && u.starts_with("https://")); }
 
+constexpr size_t MAX_ASKED = 32;   // rights, of a file edited by hand
+
 // The keys of a server servers_to_json writes.
-constexpr const char* KNOWN[] = { "id", "name", "lan_url", "wan_url", "connection", "uid" };
+constexpr const char* KNOWN[] = { "id", "name", "lan_url", "wan_url", "connection", "uid", "asked" };
 
 // The schema of servers.json's text: 1 when it has none (files from before
 // it was read), 0 when it is not a whole number.
@@ -78,6 +80,7 @@ std::string servers_to_json(const std::vector<Server>& servers, const std::strin
         j["wan_url"] = s.wan_url;
         j["connection"] = connection_name(s.connection);
         j["uid"] = s.uid;
+        if (!s.asked.empty()) j["asked"] = s.asked;
         list.push_back(j);
     }
     json root = previous.empty() ? json::object() : json::parse(previous, nullptr, false);
@@ -119,6 +122,9 @@ std::vector<Server> servers_from_json(const std::string& text)
         const std::string c = str(j, "connection", 8);
         s.connection = c == "lan" ? Connection::Lan : c == "wan" ? Connection::Wan : Connection::Auto;
         s.uid = str(j, "uid", 64);
+        if (const auto asked = j.find("asked"); asked != j.end() && asked->is_array())
+            for (const json& scope : *asked)
+                if (scope.is_string() && s.asked.size() < MAX_ASKED) s.asked.push_back(scope.get<std::string>());
         // An address that is not https (a file edited by hand) is dropped.
         if (!https_or_empty(s.lan_url)) {
             klog::warn("lantern", "servers.json: server #{} has a lan address that is not https, dropped", out.size() + 1);

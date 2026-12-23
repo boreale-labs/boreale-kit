@@ -28,6 +28,9 @@ struct Server
     Connection  connection = Connection::Auto;
     std::string uid;    // the server's own (its handshake); "" until it paired
     std::string kept;   // keys this build does not know, as JSON, written back
+    // The rights this console asked for when it signed in; empty: it signed in
+    // before they were kept here. One asked for and not given was refused.
+    std::vector<std::string> asked = {};
 };
 
 constexpr size_t MAX_SERVERS = 16;

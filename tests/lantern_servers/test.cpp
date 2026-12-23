@@ -24,6 +24,7 @@ void test_round_trip()
     a.wan_url = "https://shelf.example.org";
     a.connection = Connection::Lan;
     a.uid = "6f1c2a8e-4b7d-4e2a-9c31-8d5e2f0a7b14";
+    a.asked = { "library", "account" };
     Server b;
     b.id = "b2";
     b.wan_url = "https://den.example.org";
@@ -33,6 +34,7 @@ void test_round_trip()
     if (!CHECK(back.size() == 2)) return;
     CHECK(back[0].id == "a1" && back[0].name == "Living room" && back[0].lan_url == a.lan_url && back[0].wan_url == a.wan_url);
     CHECK(back[0].connection == Connection::Lan && back[0].uid == a.uid);
+    CHECK(back[0].asked == a.asked && back[0].kept.empty() && back[1].asked.empty());
     CHECK(back[1].uid.empty() && back[1].connection == Connection::Auto);
     CHECK(text.find("\"schema\": 2") != std::string::npos);
 

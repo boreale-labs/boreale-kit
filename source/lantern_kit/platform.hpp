@@ -1,11 +1,13 @@
 // The Lantern client's world on this platform: its transport (libcurl on a
 // PC, mbedTLS over the console's sockets on the Switch, none in a browser),
 // the trust that transport applies, random bytes, the time, and the
-// credentials on the SD card. One per operation: it holds a connection
-// and the key it saw, and is not shared between threads.
+// credentials on the SD card. One per operation: it holds its connections
+// and the key it saw, and is not shared between threads, but for lane() and
+// close_idle().
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
+#include <cstddef>
 #include <functional>
 #include <memory>
 #include <string>
@@ -39,6 +41,9 @@ struct Setup
     std::vector<std::string> scopes;
     // The console's certificate authorities (PEM): the app ships the file.
     std::string authorities = "romfs:/data/ca-bundle.pem";
+    // The connections a console keeps open between requests, about 40 KB each:
+    // more for an app that reads a file over several at once (Platform::lane).
+    std::size_t kept_connections = 2;
 };
 void                     set_up(Setup setup);
 std::vector<std::string> scopes();
@@ -54,6 +59,21 @@ class Platform
     lantern::CredentialStore& store() { return sim_store_ ? *sim_store_ : store_; }
     // Why the transport could not be made ("" when it was).
     const std::string& problem() const { return problem_; }
+
+    // For one more request at the same time: a transport of its own with the
+    // trust it applies (still to be set), or neither when env()'s transport
+    // serves several threads at once, each request on a connection of its own
+    // (mbedTLS's). Not `ok` when it could not be made. From any thread.
+    struct Lane
+    {
+        bool                                  ok = false;
+        std::unique_ptr<lantern::ServerTrust> trust;
+        std::unique_ptr<lantern::Transport>   transport;
+    };
+    Lane lane();
+    // The connections kept open between requests are closed: after a cut (the
+    // console slept, the network changed) they may be dead too. From any thread.
+    void close_idle();
 
   private:
     lantern::ServerTrust               trust_;

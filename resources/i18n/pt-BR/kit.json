@@ -802,7 +802,12 @@
         "title": "Servidor",
         "website": "Site",
         "website_scan": "O site do servidor, para abrir no celular. O endereço é informado pelo servidor: confira antes de continuar.",
-        "website_text": "Abra no celular"
+        "website_text": "Abra no celular",
+        "order": "Ordem dos servidores",
+        "place": "Lugar na lista",
+        "elsewhere": "Baixar também de outros",
+        "apart": "À parte",
+        "not_saved": "Não foi possível salvar os servidores"
     },
     "account": {
         "activity": "Atividade recente",
@@ -1229,6 +1234,16 @@
         },
         "github": {
             "what": "A conta usada para enviar seus relatórios e baixar as versões de desenvolvimento. Um só login para todos os apps Boréale deste console: sair aqui desconecta todos."
+        },
+        "server_order": {
+            "what": "Quando vários servidores têm o mesmo jogo, o nome, a imagem e a descrição vêm do primeiro da lista.",
+            "practice": "Escolha um servidor para mudar o lugar dele. Os seguintes completam o que falta.",
+            "limits": "A ordem não muda o servidor de onde um jogo é baixado."
+        },
+        "server_elsewhere": {
+            "what": "Um download iniciado neste servidor pode continuar em outro dos seus servidores que tenha o mesmo jogo, por exemplo quando este para de responder. Ele também pode continuar os dos outros.",
+            "practice": "Desativado, este servidor fica à parte: o que vem dele vem só dele, e ele não ajuda os outros.",
+            "limits": "Nenhum servidor fica sabendo que você usa outros."
         }
     },
     "changes": {

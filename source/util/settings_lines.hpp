@@ -56,6 +56,9 @@ struct Line
     std::string help{};
     std::string help_title{};
     std::string help_arg{};
+    // Its title when it changes while the screen is open (a list put in another
+    // order). Unset: `title`.
+    std::function<std::string()> named{};
 };
 using Lines = std::vector<Line>;
 

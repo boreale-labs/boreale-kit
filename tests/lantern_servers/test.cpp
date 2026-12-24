@@ -115,6 +115,57 @@ void test_find()
     CHECK(check_server(none).empty());
 }
 
+std::string order_of(const std::vector<Server>& servers)
+{
+    std::string ids;
+    for (const Server& s : servers) ids += s.id;
+    return ids;
+}
+
+// The user's order, kept by the file, and the servers kept apart from the others.
+void test_order()
+{
+    TempDir             tmp("lantern_servers_order", TempDir::Enter);
+    std::vector<Server> all;
+    for (const char* id : { "a", "b", "c", "d" }) {
+        Server s;
+        s.id = id;
+        s.uid = std::string("uid-") + id;
+        s.wan_url = std::string("https://") + id + ".example.org";
+        all.push_back(s);
+    }
+    CHECK(move_server(all, "d", 0) && order_of(all) == "dabc");
+    CHECK(move_server(all, "d", 2) && order_of(all) == "abdc");
+    CHECK(move_server(all, "a", 99) && order_of(all) == "bdca");
+    CHECK(!move_server(all, "a", 3) && !move_server(all, "a", 99) && !move_server(all, "zz", 0) && order_of(all) == "bdca");
+    std::vector<Server> none;
+    CHECK(!move_server(none, "a", 0));
+
+    std::string why;
+    CHECK(save_servers(all, &why) && order_of(load_servers()) == "bdca");
+    // On unless turned off, and only then in the file.
+    CHECK(fs::read(servers_file()).find("elsewhere") == std::string::npos);
+    all[1].elsewhere = false;
+    CHECK(save_servers(all, &why));
+    auto back = load_servers();
+    if (!CHECK(back.size() == 4)) return;
+    CHECK(back[0].elsewhere && !back[1].elsewhere && back[1].kept.empty());
+    back[1].elsewhere = true;
+    CHECK(save_servers(back, &why) && fs::read(servers_file()).find("elsewhere") == std::string::npos);
+    const auto odd = servers_from_json(R"({"schema":2,"servers":[{"id":"a","wan_url":"https://a.example.org","elsewhere":"no"}]})");
+    CHECK(odd.size() == 1 && odd[0].elsewhere);
+
+    Server a = all[0], b = all[2];
+    CHECK(may_help(a, b) && may_help(b, a) && !may_help(a, a));
+    a.elsewhere = false;   // kept apart both ways
+    CHECK(!may_help(a, b) && !may_help(b, a));
+    a.elsewhere = true;
+    b.uid = a.uid;         // the same server, added twice
+    CHECK(!may_help(a, b));
+    b.uid.clear();         // not signed in to
+    CHECK(!may_help(a, b) && !may_help(b, a));
+}
+
 // Which of a server's addresses is used, and what may be sent its token.
 void test_endpoint()
 {
@@ -155,7 +206,8 @@ int main()
     test_schema();
     test_device_name();
     test_find();
+    test_order();
     test_endpoint();
     test_same_origin();
-    CHECK_DONE("lantern servers: file written and read back, another schema untouched, the address used, one origin passed");
+    CHECK_DONE("lantern servers: file written and read back, another schema untouched, their order and those kept apart, the address used, one origin passed");
 }

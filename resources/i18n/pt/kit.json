@@ -802,7 +802,12 @@
         "title": "Servidor",
         "website": "Site",
         "website_scan": "O site do servidor, para abrir no telemóvel. O endereço é indicado pelo servidor: verifique-o antes de continuar.",
-        "website_text": "Abrir no telemóvel"
+        "website_text": "Abrir no telemóvel",
+        "order": "Ordem dos servidores",
+        "place": "Lugar na lista",
+        "elsewhere": "Transferir também de outros",
+        "apart": "À parte",
+        "not_saved": "Não foi possível guardar os servidores"
     },
     "account": {
         "activity": "Atividade recente",
@@ -1229,6 +1234,16 @@
         },
         "github": {
             "what": "A conta com que os seus relatórios são enviados e as versões de desenvolvimento transferidas. Uma só sessão para todas as apps Boréale desta consola: terminar a sessão aqui termina-a em todas."
+        },
+        "server_order": {
+            "what": "Quando vários servidores têm o mesmo jogo, o nome, a imagem e a descrição vêm do primeiro da lista.",
+            "practice": "Escolha um servidor para mudar o seu lugar. Os seguintes completam o que falta.",
+            "limits": "A ordem não altera o servidor de onde um jogo é transferido."
+        },
+        "server_elsewhere": {
+            "what": "Uma transferência iniciada neste servidor pode continuar noutro dos seus servidores que tenha o mesmo jogo, por exemplo quando este deixa de responder. Também pode continuar as dos outros.",
+            "practice": "Desativado, este servidor fica à parte: o que vem dele vem só dele, e não ajuda os outros.",
+            "limits": "Nenhum servidor fica a saber que usa outros."
         }
     },
     "changes": {

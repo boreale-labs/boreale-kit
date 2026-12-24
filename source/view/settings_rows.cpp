@@ -83,6 +83,7 @@ void Rows::refresh()
             if (auto* card = dynamic_cast<cadran::Card*>(r.cell->getParent())) card->follow_rows();
         }
         if (!shown) continue;
+        if (r.line.named) r.cell->setText(r.line.named());
         if (r.line.kind == Kind::TOGGLE) {
             auto*      cell = static_cast<aurore::BooleanCell*>(r.cell);
             const bool on   = r.line.on && r.line.on();

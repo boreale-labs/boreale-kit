@@ -3,7 +3,7 @@
 // config.json, which "Send a report online" sends. A server is its name,
 // its addresses and its `uid`, learned when it paired; the token, the device
 // key and the pinned server key are in lantern.json (lantern_kit/credential_store),
-// by that uid.
+// by that uid. The order of the list is the user's (move_server).
 //
 // to_json / from_json are plain C++ for the host tests; a file that cannot
 // be read keeps nothing of it (the next save writes what the app has).
@@ -31,6 +31,9 @@ struct Server
     // The rights this console asked for when it signed in; empty: it signed in
     // before they were kept here. One asked for and not given was refused.
     std::vector<std::string> asked = {};
+    // "Also download elsewhere": off, this server is kept apart, neither helped
+    // by another one nor helping one (may_help). Written only when off.
+    bool elsewhere = true;
 };
 
 constexpr size_t MAX_SERVERS = 16;
@@ -60,6 +63,16 @@ std::string new_server_id();
 
 // The server of this id in `servers`, nullptr when there is none.
 const Server* find_server(const std::vector<Server>& servers, const std::string& id);
+
+// The server of this id moved to the place `to` (0: first; past the end: last),
+// the others keeping their order. False when nothing moved. The order says whose
+// words and pictures a game of several servers shows, never where it is downloaded.
+bool move_server(std::vector<Server>& servers, const std::string& id, size_t to);
+
+// Whether a download from one of these servers may go on, or be shared, with
+// the other: two servers signed in to, neither kept apart. The same one added
+// twice (one uid) counts for one.
+bool may_help(const Server& a, const Server& b);
 
 // What is wrong with a server as set up, for the editor: "" when nothing.
 // Each address https:// (http:// refused: a token goes there), one at least.

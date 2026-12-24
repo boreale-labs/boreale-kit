@@ -802,7 +802,12 @@
         "title": "Server",
         "website": "Sito web",
         "website_scan": "Il sito del server, da aprire sul telefono. L'indirizzo è fornito dal server: controllalo prima di continuare.",
-        "website_text": "Aprilo sul telefono"
+        "website_text": "Aprilo sul telefono",
+        "order": "Ordine dei server",
+        "place": "Posto nell'elenco",
+        "elsewhere": "Scarica anche altrove",
+        "apart": "A parte",
+        "not_saved": "Impossibile salvare i server"
     },
     "account": {
         "activity": "Attività recente",
@@ -1229,6 +1234,16 @@
         },
         "github": {
             "what": "L'account con cui vengono inviati i rapporti e scaricate le build di sviluppo. Un solo accesso per tutte le app Boréale di questa console: uscire qui le disconnette tutte."
+        },
+        "server_order": {
+            "what": "Quando più server hanno lo stesso gioco, nome, immagine e descrizione vengono dal primo dell'elenco.",
+            "practice": "Scegli un server per cambiarne il posto. I successivi completano ciò che manca.",
+            "limits": "L'ordine non cambia il server da cui si scarica un gioco."
+        },
+        "server_elsewhere": {
+            "what": "Un download iniziato su questo server può continuare su un altro dei tuoi server che ha lo stesso gioco, per esempio quando questo non risponde più. Può anche subentrare agli altri.",
+            "practice": "Se disattivato, questo server resta a parte: ciò che viene da lui viene solo da lui, e non aiuta gli altri.",
+            "limits": "Nessun server viene a sapere che ne usi altri."
         }
     },
     "changes": {

@@ -2,7 +2,6 @@
 #include "view/about_rows.hpp"
 
 #include <aurore/cadran/ui/cadran_kit.hpp>
-#include <aurore/cadran/util/text.hpp>
 #include <aurore/cadran/view/cadran_digits.hpp>
 
 #include "app_id.h"
@@ -10,7 +9,6 @@
 #include "kit_text.hpp"
 #include "ui/ui.hpp"
 #include "util/klog.hpp"
-#include "view/funding.hpp"
 
 namespace about_rows
 {
@@ -36,7 +34,6 @@ void open_credits(const Credits& more)
     text += "\n" + line(kit_text::str("about/credit_ui"), "Aurore (Apache 2.0)");
     text += "\n" + line(kit_text::str("about/credit_family"), "Boréale (boreale.dev)");
     text += "\n" + line(kit_text::str("about/credit_license"), "GPLv3");
-    text += "\n" + line(kit_text::str("about/credit_source"), text::short_url(app::repo_url()));
     ui::qr_dialog(text, app::repo_url());
 }
 
@@ -117,78 +114,8 @@ void Rows::add_hero(aurore::Box* column)
     this->refresh();
 }
 
-void Rows::add_help(aurore::Box* column)
-{
-    auto* header = new aurore::Header();
-    header->setTitle(kit_text::str("about/section_help"));
-    header->setMarginTop(24);
-    header->setMarginBottom(8);
-    column->addView(header);
-
-    if (this->hooks.open_help) {
-        auto* help = new aurore::DetailCell();
-        help->setId(ID_HELP);
-        help->setText(kit_text::str("prefs/help"));
-        help->registerClickAction([this](aurore::View*) {
-            klog::debug("about", "A: help and diagnostics");
-            this->hooks.open_help();
-            return true;
-        });
-        column->addView(help);
-    }
-    if (this->hooks.open_dev) {
-        this->dev = new aurore::DetailCell();
-        this->dev->setId(ID_DEV);
-        this->dev->setText(kit_text::str("dev/section"));
-        this->dev->registerClickAction([this](aurore::View*) {
-            klog::debug("about", "A: developer");
-            this->hooks.open_dev();
-            return true;
-        });
-        column->addView(this->dev);
-    }
-}
-
-void Rows::add_credits(aurore::Box* column)
-{
-    auto* credits = new aurore::DetailCell();
-    credits->setId(ID_CREDITS);
-    credits->setMarginTop(24);
-    credits->setText(kit_text::str("about/credits_open"));
-    credits->setDetailText("GPLv3 ›");
-    credits->registerClickAction([this](aurore::View*) {
-        open_credits(this->hooks.credits);
-        return true;
-    });
-    column->addView(credits);
-}
-
-void Rows::add_support(aurore::Box* column)
-{
-    auto* header = new aurore::Header();
-    header->setTitle(kit_text::str("about/section_support"));
-    header->setMarginTop(24);
-    header->setMarginBottom(8);
-    column->addView(header);
-
-    auto* note = new aurore::Label();
-    note->setText(kit_text::str("about/support_note"));
-    note->setSingleLine(false);
-    note->setFontSize(20);
-    note->setMarginBottom(6);
-    note->setThemeColor("textColor", "cadran/text3");
-    column->addView(note);
-
-    auto* cards = new aurore::Box(aurore::Axis::ROW);
-    cards->setJustifyContent(aurore::JustifyContent::SPACE_EVENLY);
-    cards->setMarginTop(8);
-    cards->addView(funding::cards(180, true));
-    column->addView(cards);
-}
-
 void Rows::refresh()
 {
-    if (this->dev) ui::set_visible(this->dev, app::dev_mode());
     if (!this->version_line) return;
     // The newer release the last update check found, in amber.
     bool newer = false;

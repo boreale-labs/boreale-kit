@@ -5,7 +5,6 @@
         "credit_family": "Onderdeel van",
         "credit_license": "Licentie",
         "credit_line": "{2}: {3}",
-        "credit_source": "Broncode",
         "credit_ui": "Interface",
         "credits_open": "Dankwoord en licentie",
         "flag_dev": "ontwikkelaar",
@@ -17,10 +16,8 @@
         "reminder_off": "De maandelijkse herinnering staat uit. Zet hem weer aan via Voorkeuren › Meldingen.",
         "reminder_title": "Heb je iets aan {0}?",
         "section_changelog": "Nieuw in {2}",
-        "section_help": "Help",
         "section_support": "{0} steunen",
         "support_body": "{0} is gratis, open source en zonder advertenties. Heb je er iets aan, dan kun je de ontwikkeling steunen: scan een code met je telefoon.",
-        "support_note": "{0} is gratis, open source en zonder advertenties. Helpt het je gezin, dan kun je de ontwikkeling steunen: scan een code met je telefoon (selecteer hem om te vergroten).",
         "version": "Versie {2}"
     },
     "agent": {
@@ -508,7 +505,6 @@
         "next_error": "Volgende fout",
         "no_error": "Geen fout in wat getoond wordt.",
         "none_shown": "Geen regel van dit soort.",
-        "note": "Het logboek van de app en dat van de agent van de externe verbinding volgen deze instellingen. Debug en Uitgebreid, beschikbaar in ontwikkelaarsmodus, leggen veel meer vast en vullen de bestanden sneller. Een bestand wordt op de gekozen grootte afgekapt en de oudere blijven bewaard tot het gekozen aantal.",
         "off": "Uit",
         "on": "Aan",
         "open": "Logboek van de app openen",
@@ -611,7 +607,6 @@
         "intro": "De intro bij het opstarten tonen",
         "keep_awake": "Console wakker houden (gebruikt meer batterij)",
         "look_shared": "Hetzelfde uiterlijk als de andere Boréale-homebrews",
-        "section_app": "App",
         "support_reminder": "Herinner me één keer per maand om {0} te steunen",
         "text_size": "Tekstgrootte",
         "theme_landscape": "Landschap",
@@ -716,8 +711,6 @@
     },
     "help": {
         "export": "Een diagnoserapport exporteren",
-        "section_diag": "Diagnose",
-        "section_start": "Aan de slag",
         "upload": "Rapport versturen…"
     },
     "restore": {

@@ -7,12 +7,14 @@
 #include <string_view>
 #include <utility>
 
-#include <aurore/cadran/ui/action_sheet.hpp>
+#include <aurore/cadran/ui/cadran_kit.hpp>
 #include <aurore/cadran/ui/mosaic.hpp>
+#include <aurore/core/touch/tap_gesture.hpp>
 
 #include "action/message_flow.hpp"
 #include "ui/ui.hpp"
 #include "util/klog.hpp"
+#include "view/section_row.hpp"
 
 namespace mosaic = cadran::mosaic;
 
@@ -206,17 +208,68 @@ void MessagePlace::onLayout()
 
 // ---- All the tabs
 
+namespace
+{
+constexpr float TAB_RADIUS = 14;
+
+// The rows of the sheet, one for each tab.
+class TabList : public aurore::Box
+{
+  public:
+    explicit TabList(std::vector<Tab> all) : aurore::Box(aurore::Axis::COLUMN), tabs(std::move(all))
+    {
+        this->setAlignItems(aurore::AlignItems::STRETCH);
+        for (const Tab& tab : this->tabs) {
+            aurore::Box* row = section_row::make(tab.icon, tab.name, tab.note);
+            row->setFocusable(true);
+            row->setHideHighlightBackground(true);
+            row->setCornerRadius(aurore::dp(TAB_RADIUS));
+            row->setHighlightCornerRadius(aurore::dp(TAB_RADIUS));
+            row->setAccessibilityRole(aurore::AccessibilityRole::CELL);
+            row->addGestureRecognizer(new aurore::TapGestureRecognizer(row));
+            row->registerClickAction([icon = tab.icon, open = tab.open](aurore::View*) {
+                klog::info("home", "all the tabs: '{}' chosen", icon);
+                open();
+                return true;
+            });
+            aurore::Label* count = cadran::kit::label("", 18, "cadran/amber");
+            count->setSingleLine(true);
+            count->setShrink(0);
+            count->setMarginLeft(aurore::dp(12));
+            row->addView(count);
+            this->counts.push_back(count);
+            this->addView(row);
+        }
+        this->show_counts();
+    }
+
+    // Shown first, and again once what was opened over the sheet is closed
+    void willAppear(bool resetState) override
+    {
+        this->show_counts();
+        aurore::Box::willAppear(resetState);
+    }
+
+  private:
+    void show_counts()
+    {
+        for (size_t i = 0; i < this->tabs.size(); i++) {
+            const Tab& tab   = this->tabs[i];
+            const int  count = tab.recount ? tab.recount() : tab.count;
+            ui::set_text(this->counts[i], count > 0 ? std::to_string(count) : "");
+            ui::set_visible(this->counts[i], count > 0);
+        }
+    }
+
+    std::vector<Tab>            tabs;
+    std::vector<aurore::Label*> counts;
+};
+}   // namespace
+
 void open_all_tabs(const std::string& title, std::vector<Tab> tabs)
 {
-    auto* column = new mosaic::Column();
-    for (const Tab& tab : tabs) column->add(tab.name, tab.count > 0 ? std::to_string(tab.count) : "", mosaic::Column::Lead::ICON, tab.icon);
     klog::info("home", "all the tabs: {} in the sheet", tabs.size());
-    column->on_choose = [all = std::move(tabs)](int index) {
-        const Tab& tab = all[static_cast<size_t>(index)];
-        klog::info("home", "all the tabs: '{}' chosen", tab.icon);
-        ui::close_sheet(tab.open);
-    };
-    mosaic::open_side_sheet(title, "", column);
+    mosaic::open_side_sheet(title, "", new TabList(std::move(tabs)));
 }
 
 // ---- Over a dark picture

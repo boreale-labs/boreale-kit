@@ -5,7 +5,6 @@
         "credit_family": "所屬",
         "credit_license": "授權",
         "credit_line": "{2}：{3}",
-        "credit_source": "原始碼",
         "credit_ui": "介面",
         "credits_open": "致謝與授權",
         "flag_dev": "開發者",
@@ -17,10 +16,8 @@
         "reminder_off": "每月提醒已關閉。可在「偏好設定 › 通知」重新開啟。",
         "reminder_title": "{0} 對你有幫助嗎？",
         "section_changelog": "{2} 更新內容",
-        "section_help": "說明",
         "section_support": "支持 {0}",
         "support_body": "{0} 免費、開源且無廣告。如果它對你有幫助，可以支持它的開發：用手機掃描 QR 碼。",
-        "support_note": "{0} 免費、開源且無廣告。如果它對你的家庭有幫助，可以支持它的開發：用手機掃描 QR 碼（選取可放大）。",
         "version": "版本 {2}"
     },
     "agent": {
@@ -508,7 +505,6 @@
         "next_error": "下一個錯誤",
         "no_error": "所顯示的內容中沒有錯誤。",
         "none_shown": "沒有此類行。",
-        "note": "應用程式的日誌與遠端連線代理的日誌都遵循這些設定。開發者模式下可選的「偵錯」與「詳細」記錄得多得多，檔案也會更快寫滿。檔案達到設定大小時被截斷，舊檔案保留到設定的數量。",
         "off": "關",
         "on": "開",
         "open": "開啟應用程式日誌",
@@ -611,7 +607,6 @@
         "intro": "啟動時顯示開場畫面",
         "keep_awake": "保持主機喚醒（更耗電）",
         "look_shared": "與其他 Boréale 自製軟體外觀相同",
-        "section_app": "應用程式",
         "support_reminder": "每月提醒一次支持 {0}",
         "text_size": "文字大小",
         "theme_landscape": "風景",
@@ -716,8 +711,6 @@
     },
     "help": {
         "export": "匯出診斷報告",
-        "section_diag": "診斷",
-        "section_start": "開始使用",
         "upload": "傳送報告…"
     },
     "restore": {

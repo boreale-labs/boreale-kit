@@ -6,8 +6,6 @@
 //   * How an update is installed and the entry in sphaira's menu are there
 //     only with a store on the SD card to do it (or a way chosen that is not
 //     the app itself, to be able to come back to it).
-// An app whose About is still one long page keeps view/updates_rows and
-// view/help_rows.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 

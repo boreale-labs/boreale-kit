@@ -79,11 +79,14 @@ struct Tab
 {
     std::string           name;
     std::string           icon;
-    int                   count = 0;   // of its notices; 0: not said
-    std::function<void()> open;        // once the sheet is closed
+    int                   count = 0;   // what is to do there, in amber; 0: not said
+    std::function<void()> open;        // over the sheet, which stays: B comes back to it, on the same row
+    std::string           note;        // a line under the name, what the tab holds; empty: none
+    std::function<int()>  recount;     // `count` read again each time the sheet is shown; unset: it stays
 };
 
-// A sheet at the side with the app's tabs, for a main screen that has only a few places.
+// The menu of a main screen that has only a few places (＋): a sheet at the side with
+// the app's tabs, a row each (view/section_row).
 void open_all_tabs(const std::string& title, std::vector<Tab> tabs);
 
 // ---- Over a dark picture

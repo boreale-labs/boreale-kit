@@ -5,7 +5,6 @@
         "credit_family": "Part of",
         "credit_license": "License",
         "credit_line": "{2}: {3}",
-        "credit_source": "Source code",
         "credit_ui": "Interface",
         "credits_open": "Credits and license",
         "flag_dev": "developer",
@@ -17,10 +16,8 @@
         "reminder_off": "The monthly reminder is off. Preferences › Notifications turns it back on.",
         "reminder_title": "Enjoying {0}?",
         "section_changelog": "What's new in {2}",
-        "section_help": "Help",
         "section_support": "Support {0}",
         "support_body": "{0} is free, open source and has no ads. If you find it useful, you can support its development: scan a code with your phone.",
-        "support_note": "{0} is free, open source and has no ads. If it helps your family, you can support its development: scan a code with your phone (select it to enlarge it).",
         "version": "Version {2}"
     },
     "agent": {
@@ -508,7 +505,6 @@
         "next_error": "Next error",
         "no_error": "No error in what is shown.",
         "none_shown": "No line of this kind.",
-        "note": "The app's journal and the remote link agent's follow these settings. Debug and Verbose, offered in developer mode, record much more and fill the files faster. A file is cut at the size set and the older ones are kept, up to the number set.",
         "off": "Off",
         "on": "On",
         "open": "Open the app's journal",
@@ -611,7 +607,6 @@
         "intro": "Show the intro at start-up",
         "keep_awake": "Keep the console awake (uses more battery)",
         "look_shared": "Same look as the other Boréale homebrews",
-        "section_app": "App",
         "support_reminder": "Remind me once a month to support {0}",
         "text_size": "Text size",
         "theme_landscape": "Landscape",
@@ -716,8 +711,6 @@
     },
     "help": {
         "export": "Export a diagnostic report",
-        "section_diag": "Diagnostics",
-        "section_start": "Getting started",
         "upload": "Send a report…"
     },
     "restore": {

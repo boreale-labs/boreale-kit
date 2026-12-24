@@ -29,7 +29,7 @@ class LookActivity : public aurore::Activity
     void onContentAvailable() override;
 
   private:
-    aurore::Box* card(const std::string& look, bool in_use);
+    aurore::Box* card(const std::string& look, bool in_use, float picture_height);
     void choose(const std::string& look);
     void pass();
 

@@ -2,6 +2,7 @@
 #include "activity/look_activity.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <vector>
 
 #include <aurore/cadran/ui/cadran_kit.hpp>
@@ -18,7 +19,9 @@
 
 namespace
 {
-constexpr float GAP = 22, PICTURE_HEIGHT = 196;
+constexpr float GAP = 22, CARD_PADDING = 10;
+constexpr float ROW_WIDTH = 1280 - 2 * 64;   // look.xml's padding
+constexpr float LARGEST_TEXT_HEIGHT = 226;
 // Horizon first: the one the apps start with
 constexpr const char* ORDER[] = { appearance::HORIZON, appearance::BOREALE, appearance::MOSAIQUE };
 
@@ -30,6 +33,15 @@ aurore::Box* badge(const std::string& text, const char* color)
     // A dot in both: teal's mark is a check, which "New" is not
     if (auto* mark = dynamic_cast<cadran::kit::Mark*>(pill->getChildren().front())) mark->set(color, cadran::kit::Mark::Shape::DOT);
     return pill;
+}
+
+// The pictures whole (16:9), however many looks the app offers; with the
+// largest text, a little lower when it takes that for the note under them to show.
+float picture_height(size_t looks)
+{
+    const float card = (ROW_WIDTH - GAP * (float)(looks - 1)) / (float)looks;
+    const float whole = std::floor((card - 2 * CARD_PADDING) * 9 / 16);
+    return kit_settings::get().look.text_size == "largest" ? std::min(whole, LARGEST_TEXT_HEIGHT) : whole;
 }
 }   // namespace
 
@@ -45,10 +57,11 @@ void LookActivity::onContentAvailable()
     note->setText(kit_text::str("look_choice/native"));
 
     const auto offered = appearance_flow::choices();
+    std::vector<std::string> looks(std::begin(ORDER), std::end(ORDER));
+    std::erase_if(looks, [&offered](const std::string& id) { return std::ranges::find(offered, id) == offered.end(); });
     aurore::View* first = nullptr;
-    for (const char* id : ORDER) {
-        if (std::ranges::find(offered, id) == offered.end()) continue;
-        aurore::Box* one = this->card(id, worn == id);
+    for (const std::string& id : looks) {
+        aurore::Box* one = this->card(id, worn == id, picture_height(looks.size()));
         one->setMarginLeft(first ? GAP : 0);
         cards->addView(one);
         if (!first) first = one;
@@ -61,15 +74,15 @@ void LookActivity::onContentAvailable()
     if (first) aurore::Application::giveFocus(first);
 }
 
-aurore::Box* LookActivity::card(const std::string& look, bool in_use)
+aurore::Box* LookActivity::card(const std::string& look, bool in_use, float picture_height)
 {
     const ui::Prefs& prefs = kit_settings::get().look;
     aurore::Box* box = cadran::kit::card(true, true);
     box->setId("lk_" + look);
-    box->setPadding(10, 10, 16, 10);
+    box->setPadding(CARD_PADDING, CARD_PADDING, 16, CARD_PADDING);
 
     auto* shot = new aurore::Image();
-    shot->setHeight(PICTURE_HEIGHT);
+    shot->setHeight(picture_height);
     shot->setScalingType(aurore::ImageScalingType::FILL);
     shot->setCornerRadius(12);
     // The one in use as it is, the others as they start

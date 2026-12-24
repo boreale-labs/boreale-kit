@@ -426,7 +426,6 @@
         "signed_out": "已登出 GitHub。"
     },
     "link": {
-        "about": "與你的 broker（Home Assistant）的連線，由所有 Boréale 自製軟體共用：{0} 和其他軟體讀取同一個檔案 {2}。",
         "anonymous": "匿名",
         "console_default": "主機本身的名稱",
         "console_name": "主機名稱",
@@ -473,7 +472,8 @@
         "user": "使用者",
         "user_anonymous": "不使用使用者名稱連線",
         "user_enter": "輸入使用者名稱",
-        "user_prompt": "使用者名稱"
+        "user_prompt": "使用者名稱",
+        "advanced": "進階"
     },
     "log": {
         "bottom": "跳到最新一行",
@@ -1188,6 +1188,9 @@
         },
         "reports": {
             "what": "適用於 {2} 中的診斷報告、當機檔案、工作階段記錄和線上傳送的報告連結，各自分別計算，在啟動時和變更限制時執行。最新的一份一律保留。"
+        },
+        "link": {
+            "what": "與你的 broker（Home Assistant）的連線，由所有 Boréale 自製軟體共用：{0} 和其他軟體讀取同一個檔案 {2}。"
         }
     }
 }

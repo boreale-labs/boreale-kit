@@ -23,6 +23,7 @@
 #include "action/dev_build_flow.hpp"
 #include "util/component.hpp"
 #include "util/listeners.hpp"
+#include "util/settings_lines.hpp"
 
 namespace component_flow
 {
@@ -77,6 +78,17 @@ struct Entry
 Entry agent_entry();
 Entry probe_entry();
 
+// What the app shows under the list, on the same screen (what its agent checks by
+// itself): short settings, made each time the screen reads itself again. One that
+// does not apply is not there, nor the title with none left.
+struct More
+{
+    std::string           title;
+    settings_lines::Lines lines;
+};
+void set_more(std::function<More()> make);
+More more();
+
 // The app's list, once at start-up and in the order of the screen; again when the
 // language changes.
 void set(std::vector<Entry> entries);
@@ -93,7 +105,8 @@ component_logic::Facts facts(const Entry& e);
 // The version its console runs until it restarts ("" when not known).
 std::string active_version(const Entry& e);
 
-// Told (UI thread) after a check and after each change.
+// Told (UI thread) after a check and after each change. The screens build their
+// lines again: not to be told from within a line's own action (More).
 Listeners& changes();
 
 // The screens. `id`: straight to that one's page.

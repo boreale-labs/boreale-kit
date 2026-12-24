@@ -426,7 +426,6 @@
         "signed_out": "已退出 GitHub 登录。"
     },
     "link": {
-        "about": "与你的 broker（Home Assistant）的连接，由所有 Boréale 自制软件共用：{0} 和其他软件读取同一个文件 {2}。",
         "anonymous": "匿名",
         "console_default": "主机自身的名称",
         "console_name": "主机名称",
@@ -473,7 +472,8 @@
         "user": "用户",
         "user_anonymous": "不使用用户名连接",
         "user_enter": "输入用户名",
-        "user_prompt": "用户名"
+        "user_prompt": "用户名",
+        "advanced": "高级"
     },
     "log": {
         "bottom": "转到最新一行",
@@ -1188,6 +1188,9 @@
         },
         "reports": {
             "what": "适用于 {2} 中的诊断报告、崩溃文件、会话日志和在线发送的报告链接，各自分别计算，在启动时和更改限制时执行。最新的一份始终保留。"
+        },
+        "link": {
+            "what": "与你的 broker（Home Assistant）的连接，由所有 Boréale 自制软件共用：{0} 和其他软件读取同一个文件 {2}。"
         }
     }
 }

@@ -426,7 +426,6 @@
         "signed_out": "Signed out of GitHub."
     },
     "link": {
-        "about": "The connection to your broker (Home Assistant), shared by every Boréale homebrew: {0} and the others read the same file, {2}.",
         "anonymous": "Anonymous",
         "console_default": "The console's own",
         "console_name": "Console name",
@@ -473,7 +472,8 @@
         "user": "User",
         "user_anonymous": "Connect without a user name",
         "user_enter": "Enter a user name",
-        "user_prompt": "User name"
+        "user_prompt": "User name",
+        "advanced": "Advanced"
     },
     "log": {
         "bottom": "Go to the latest line",
@@ -1188,6 +1188,9 @@
         },
         "reports": {
             "what": "Applies to the diagnostic reports, the crash files, the session logs and the links of the reports sent online in {2}, each on its own, at start-up and when a limit changes. The newest one always stays."
+        },
+        "link": {
+            "what": "The connection to your broker (Home Assistant), shared by every Boréale homebrew: {0} and the others read the same file, {2}."
         }
     }
 }

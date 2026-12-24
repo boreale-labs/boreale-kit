@@ -426,7 +426,6 @@
         "signed_out": "Afgemeld bij GitHub."
     },
     "link": {
-        "about": "De verbinding met je broker (Home Assistant), gedeeld door alle Boréale-homebrews: {0} en de andere lezen hetzelfde bestand, {2}.",
         "anonymous": "Anoniem",
         "console_default": "Die van de console",
         "console_name": "Naam van de console",
@@ -473,7 +472,8 @@
         "user": "Gebruiker",
         "user_anonymous": "Verbinden zonder gebruikersnaam",
         "user_enter": "Een gebruikersnaam invoeren",
-        "user_prompt": "Gebruikersnaam"
+        "user_prompt": "Gebruikersnaam",
+        "advanced": "Geavanceerd"
     },
     "log": {
         "bottom": "Naar de laatste regel",
@@ -1188,6 +1188,9 @@
         },
         "reports": {
             "what": "Geldt voor de diagnoserapporten, de crashbestanden, de sessielogs en de links van de online verstuurde rapporten in {2}, elk apart, bij het starten en wanneer een limiet verandert. Het nieuwste blijft altijd staan."
+        },
+        "link": {
+            "what": "De verbinding met je broker (Home Assistant), gedeeld door alle Boréale-homebrews: {0} en de andere lezen hetzelfde bestand, {2}."
         }
     }
 }

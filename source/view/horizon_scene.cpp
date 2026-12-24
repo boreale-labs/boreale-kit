@@ -103,7 +103,7 @@ std::span<const std::pair<float, float>> pines(bool great)
 
 // Snow along the ridges and on the pines' tops, then the lights along the eaves: still, as
 // the screen draws nothing by itself.
-void draw_winter(NVGcontext* vg, bool night, bool great)
+void draw_winter(NVGcontext* vg, bool night, bool great, bool below)
 {
     const NVGcolor snow = night ? nvgRGB(0xd6, 0xe4, 0xf7) : nvgRGB(0xff, 0xff, 0xff);
     fill(vg, snow, { { { -71.5f, -73 }, { -67, -76 }, { 78, -76 }, { 83, -71 }, { 86, -62 }, { 72, -66 }, { 48, -63 }, { 26, -67 }, { -2, -64 }, { -28, -66 }, { -52, -63 }, { -76, -62 } },
@@ -118,14 +118,19 @@ void draw_winter(NVGcontext* vg, bool night, bool great)
     }
     nvgFillColor(vg, snow);
     nvgFill(vg);
+    if (below) return;   // the bulbs are too small to be seen on the water
 
     static const NVGcolor BULBS[] = { nvgRGB(0xff, 0xd2, 0x7a), nvgRGB(0xff, 0x7d, 0x6b), nvgRGB(0x6f, 0xe0, 0xb4) };
     constexpr int COLOURS = 3;
     for (int colour = 0; colour < COLOURS; colour++) {
-        nvgBeginPath(vg);
+        // A fill for each: nanovg sends those of one colour together
+        nvgFillColor(vg, BULBS[colour]);
         int n = 0;
         const auto bulb = [&](float x, float y) {
-            if (n++ % COLOURS == colour) nvgCircle(vg, x, y, 1.9f);
+            if (n++ % COLOURS != colour) return;
+            nvgBeginPath(vg);
+            nvgCircle(vg, x, y, 1.9f);
+            nvgFill(vg);
         };
         // Down both sides of the gable, along the long eave
         for (int i = 0; i <= 5; i++) bulb(-88 + 9.6f * static_cast<float>(i), -34 - 9.6f * static_cast<float>(i));
@@ -137,8 +142,6 @@ void draw_winter(NVGcontext* vg, bool night, bool great)
             const float k = static_cast<float>(i) / 9;
             bulb(x + (i % 2 ? 1.0f : -1.0f) * tall * 0.11f * k, -tall * (1 - k * 0.92f));
         }
-        nvgFillColor(vg, BULBS[colour]);
-        nvgFill(vg);
     }
 }
 
@@ -373,7 +376,7 @@ void House::draw_place(NVGcontext* vg, bool below, bool snowed)
     fill(vg, walls, { { { -41.5f, -62 }, { -38.5f, -62 }, { -38.5f, -6 }, { -41.5f, -6 } },
                       { { -62, -33 }, { -18, -33 }, { -18, -30 }, { -62, -30 } },
                       { { 61, -26 }, { 64, -26 }, { 64, -12 }, { 61, -12 } } });
-    if (snowed) draw_winter(vg, night, great);
+    if (snowed) draw_winter(vg, night, great, below);
 }
 
 void House::draw(NVGcontext* vg, float x, float y, float, float height, aurore::Style, aurore::FrameContext*)

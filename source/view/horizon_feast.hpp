@@ -37,7 +37,7 @@ struct Place
         HOUSE,     // the house at the end of the shore: all of the feast
         MIDDLE,    // the house in the middle, the words over it: the sky stays theirs
         FIGURES,   // what a screen draws stands on the shore: the snow alone
-        PICTURE,   // the app's picture for a sky: something small at the end of the shore
+        PICTURE,   // the app's picture for a sky: a figure at the end of the shore, with the great tree
     };
     Kind  kind = Kind::FIGURES;
     float x = 0, y = 0, width = 0, height = 0;

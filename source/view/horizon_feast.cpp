@@ -234,7 +234,10 @@ void quad(NVGcontext* vg, int image, float x, float y, float width, float height
     nvgBeginPath(vg);
     nvgRect(vg, x, y, width, height);
     nvgFillPaint(vg, paint);
+    // The pictures and the glow fade out before their edge, which needs no smoothing
+    nvgShapeAntiAlias(vg, 0);
     nvgFill(vg);
+    nvgShapeAntiAlias(vg, 1);
 }
 
 // One of the pictures, 0 of its drawing at the origin.
@@ -300,7 +303,7 @@ class Grains
     }
 
   private:
-    static constexpr int LEVELS = 4;
+    static constexpr int LEVELS = 3;
     struct Grain
     {
         float x, y, radius;
@@ -345,8 +348,8 @@ void draw_moon(const Screen& at)
     add_light(at.vg, true);
     shine(at.vg, at.feast.moon == "harvest" ? FIRE : STAR, x, y, radius * 3.6f, 0.5f);
     // Its way on the lake
-    for (int i = 0; i < 6; i++) {
-        const float f = static_cast<float>(i) / 6;
+    for (int i = 0; i < 4; i++) {
+        const float f = static_cast<float>(i) / 4;
         shine(at.vg, STAR, x + wave(at.t * 0.8 + i * 2.1) * (3 + 9 * f), 6 + f * 84, (16 + 40 * f) * (0.75f + 0.25f * wave(at.t * 1.2 + i * 1.7)), 0.42f - f * 0.3f, 0.09f);
     }
     add_light(at.vg, false);
@@ -513,7 +516,7 @@ void draw_fireworks(const Screen& at)
 // The near flakes are larger, in a soft light.
 void draw_snow(const Screen& at)
 {
-    const int   many = std::min(3, at.feast.snow) * 26;
+    const int   many = std::min(3, at.feast.snow) * 18;
     const float tall = at.bottom - at.top;
     Grains flakes;
     const float strong = dark() ? 0.8f : 0.95f;
@@ -524,7 +527,7 @@ void draw_snow(const Screen& at)
         // In from the top bar, out over the lake
         const float veil = std::clamp((y - 90) / 120, 0.0f, 1.0f) * std::clamp((tall - 70 - y) / 90, 0.0f, 1.0f);
         const float size = 0.9f + deep * 2.9f, how = veil * strong * (1 - deep * 0.35f);
-        if (deep > 0.4f) shine(at.vg, SNOW, x, at.top + y, size * 4, how * 0.45f);
+        if (deep > 0.55f) shine(at.vg, SNOW, x, at.top + y, size * 4, how * 0.45f);
         flakes.add(x, at.top + y, size, how);
     }
     flakes.draw(at.vg, SNOW);
@@ -808,7 +811,7 @@ void draw(NVGcontext* vg, const Place& place)
         if (night && !feast->moon.empty()) draw_moon(at);
         if (feast->guide) draw_guide(at);
     }
-    if ((house || middle) && feast->fireworks) draw_fireworks(at);
+    if (place.kind != Place::Kind::FIGURES && feast->fireworks) draw_fireworks(at);
     if (house && (feast->rise || feast->dragon)) draw_rising(at);
     if (house && feast->bats) draw_wings(at, true);
     if (house && !feast->sky.empty()) draw_flyer(at);
@@ -826,7 +829,12 @@ void draw(NVGcontext* vg, const Place& place)
         }
         if (feast->wings) draw_wings(at, false);
     }
-    if (place.kind == Place::Kind::PICTURE) draw_on_shore(at, at.width - 210, 0.62f, 0);
+    if (place.kind == Place::Kind::PICTURE) {
+        // No house here: the great tree stands at the end of the shore by itself
+        // (smaller where the shore comes low: a screen lays more over such a picture)
+        const bool tree = draw_tree(vg, at.width - 132, -at.top > 470 ? 0.42f : 0.86f, false);
+        draw_on_shore(at, at.width - (tree ? 330 : 210), 0.8f, 0);
+    }
     if (!feast->fall.empty()) draw_falling(at);
     if (feast->snow) draw_snow(at);
     nvgRestore(vg);
@@ -847,8 +855,8 @@ bool draw_tree(NVGcontext* vg, float x, float size, bool below)
         add_light(vg, true);
         star(vg, 0, TREE_STAR, 24 * swell, 58 * swell, 40 * swell, 0.9f);
         // A few of its lights, brighter in turn
-        for (int i = 0; i < 7; i++) {
-            const float f = 0.16f + 0.8f * static_cast<float>(i) / 7, y = TREE_STAR * (1 - f);
+        for (int i = 0; i < 5; i++) {
+            const float f = 0.16f + 0.8f * static_cast<float>(i) / 5, y = TREE_STAR * (1 - f);
             shine(vg, i % 3 == 0 ? PAINTS[static_cast<size_t>(i) % 2] : WARM, (some(i + 13) - 0.5f) * 62 * f, y, 13, 0.45f + 0.45f * wave(t * (0.55 + 0.7 * some(i)) + i * 2));
         }
         add_light(vg, false);

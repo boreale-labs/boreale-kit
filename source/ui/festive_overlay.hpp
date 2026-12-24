@@ -12,6 +12,8 @@
 // The rules (days, brightness, heights) are util/festive, host-tested.
 // Off when look_extra::festive() is (Preferences › Seasonal decor):
 // nothing drawn, no frame asked, no greeting.
+// In the look Horizon the feasts are in the landscape instead
+// (view/horizon_feast): here, the greeting and the line of the − menu only.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
@@ -25,9 +27,9 @@ namespace ui
 // but for its line in the − menu (ui::quick_settings), on or off.
 void festive_install();
 
-// The Christmas decor is on now: its days, the switch on, festive_install() called. For what
-// dresses itself for them (view/horizon_scene's house). Render or UI thread.
-bool christmas_now();
+// The switch is on, festive_install() called: for what wears the feasts in its own way
+// (view/horizon_feast). Render or UI thread.
+bool festive_on();
 
 // The texts of the app's switch in Preferences (look_extra::festive): its label
 // ("Seasonal decor") and its hint, in the app's language (kit_text).

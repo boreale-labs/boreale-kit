@@ -405,7 +405,7 @@
     "festive": {
         "greeting": "Feliz Natal e boas festas!",
         "setting": "Decoração sazonal",
-        "setting_hint": "Guirlanda, neve e um trenó na época de festas. Desativada: as telas ficam sóbrias.",
+        "setting_hint": "As telas se vestem para as festas, do Natal ao Halloween: neve, luzes e alguns desenhos. Desativada: ficam sóbrias.",
         "on": "Ativado",
         "off": "Desativado"
     },

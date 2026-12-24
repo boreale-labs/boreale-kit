@@ -20,9 +20,22 @@
 #include "util/festive.hpp"
 #include "util/look_extra.hpp"
 #include "util/klog.hpp"
+#if __has_include(<aurore/cadran/ui/horizon.hpp>)
+#include "view/horizon_feast.hpp"
+#endif
 
 namespace
 {
+
+// The look Horizon wears the feasts in its landscape: nothing over the screens then, nor under
+bool of_the_landscape()
+{
+#if __has_include(<aurore/cadran/ui/horizon.hpp>)
+    return horizon_feast::in_place();
+#else
+    return false;
+#endif
+}
 
 constexpr aurore::Time SECOND   = 1000000;
 constexpr aurore::Time PERIOD   = SECOND / 15;      // the lights move 15 times a second (30 asked a redraw of the whole screen, decor included, every other frame at 60)
@@ -1722,7 +1735,7 @@ void release_images(NVGcontext* vg)
 
 void on_overlay(NVGcontext* vg)
 {
-    const festive::Season season = look_extra::festive(kit_settings::get().look) ? today() : festive::Season::NONE;
+    const festive::Season season = ui::festive_on() && !of_the_landscape() ? today() : festive::Season::NONE;
     if (season == festive::Season::NONE)
     {
         release_images(vg);
@@ -1779,7 +1792,7 @@ void on_overlay(NVGcontext* vg)
 // out from under them
 void on_underlay(NVGcontext* vg)
 {
-    const bool christmas = look_extra::festive(kit_settings::get().look) && today() == festive::Season::CHRISTMAS;
+    const bool christmas = ui::festive_on() && !of_the_landscape() && today() == festive::Season::CHRISTMAS;
     aurore::setHintsBackdrop(christmas);
     if (!christmas)
         return;
@@ -1822,7 +1835,7 @@ void on_underlay(NVGcontext* vg)
 
 void on_run_loop()
 {
-    if (!look_extra::festive(kit_settings::get().look) || today() == festive::Season::NONE)
+    if (!ui::festive_on() || today() == festive::Season::NONE)
         return;
     // A frieze or a garland that a thread has painted wants a redraw to show (redraw on demand draws none of its own)
     if ((painting_now && painting_now->done) || (garland_now && garland_now->done))
@@ -1835,7 +1848,7 @@ void on_run_loop()
     }
     const aurore::Time now = aurore::getCPUTimeUsec();
     // The frames the chase needs (redraw on demand draws none of its own)
-    if (!aurore::Application::getReduceMotion() && now - aurore::Application::getLastInputTime() < IDLE && now - asked >= PERIOD)
+    if (!of_the_landscape() && !aurore::Application::getReduceMotion() && now - aurore::Application::getLastInputTime() < IDLE && now - asked >= PERIOD)
     {
         asked = now;
         aurore::Application::requestRedraw();
@@ -1878,9 +1891,9 @@ std::string festive_setting_hint()
     return kit_text::str("festive/setting_hint");
 }
 
-bool christmas_now()
+bool festive_on()
 {
-    return installed && look_extra::festive(kit_settings::get().look) && today() == festive::Season::CHRISTMAS;
+    return installed && look_extra::festive(kit_settings::get().look);
 }
 
 void festive_install()
@@ -1891,6 +1904,9 @@ void festive_install()
     aurore::Application::getOverlayDrawEvent()->subscribe(on_overlay);
     aurore::Application::getUnderlayDrawEvent()->subscribe(on_underlay);
     aurore::Application::getRunLoopEvent()->subscribe(on_run_loop);
+#if __has_include(<aurore/cadran/ui/horizon.hpp>)
+    horizon_feast::install();
+#endif
     // Its line in the − menu (Aurore's quick settings), after the look's own
     // and after any line the app adds: A turns it on or off and saves.
     const auto before = hooks::get().quick_lines;

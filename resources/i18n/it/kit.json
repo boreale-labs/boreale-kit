@@ -405,7 +405,7 @@
     "festive": {
         "greeting": "Buon Natale e buone feste!",
         "setting": "Decorazioni stagionali",
-        "setting_hint": "Ghirlanda, neve e una slitta durante le feste. Disattivate: gli schermi restano sobri.",
+        "setting_hint": "Gli schermi si vestono a festa, da Natale a Halloween: neve, luci, qualche disegno. Disattivate: restano sobri.",
         "on": "Attivo",
         "off": "Disattivo"
     },

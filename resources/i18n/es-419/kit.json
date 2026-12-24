@@ -405,7 +405,7 @@
     "festive": {
         "greeting": "¡Feliz Navidad y felices fiestas!",
         "setting": "Decoración de temporada",
-        "setting_hint": "Guirnalda, nieve y un trineo en las fiestas. Desactivada: las pantallas se quedan sobrias.",
+        "setting_hint": "Las pantallas se visten para las fiestas, de Navidad a Halloween: nieve, luces y algún dibujo. Desactivada: se quedan sobrias.",
         "on": "Activado",
         "off": "Desactivado"
     },

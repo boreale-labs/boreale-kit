@@ -6,15 +6,17 @@
 #include <algorithm>
 #include <cmath>
 #include <initializer_list>
+#include <span>
 #include <utility>
+#include <vector>
 
 #include <aurore/cadran/ui/cadran_kit.hpp>
 #include <aurore/cadran/ui/mosaic.hpp>
 #include <aurore/views/bottom_bar.hpp>
 
 #include "app_id.h"
-#include "ui/festive_overlay.hpp"
 #include "util/klog.hpp"
+#include "view/horizon_feast.hpp"
 #include "view/horizon_parts.hpp"
 
 namespace horizon = cadran::horizon;
@@ -89,17 +91,26 @@ void pine(NVGcontext* vg, float x, float tall)
 
 // The pines of the place: where, how tall.
 constexpr std::pair<float, float> PINES[] = { { -150, 84 }, { -172, 54 }, { 118, 66 } };
+constexpr int   LEFT_PINES = 2;       // the first of them: the great tree of a feast takes their place
+constexpr float GREAT_TREE = -152;    // where it stands
+constexpr float GREAT_LOW  = 0.66f;   // of its height when the words are over the house
+
+// Those the great tree leaves.
+std::span<const std::pair<float, float>> pines(bool great)
+{
+    return std::span(PINES).subspan(great ? LEFT_PINES : 0);
+}
 
 // Snow along the ridges and on the pines' tops, then the lights along the eaves: still, as
 // the screen draws nothing by itself.
-void draw_winter(NVGcontext* vg, bool night)
+void draw_winter(NVGcontext* vg, bool night, bool great, bool below)
 {
     const NVGcolor snow = night ? nvgRGB(0xd6, 0xe4, 0xf7) : nvgRGB(0xff, 0xff, 0xff);
     fill(vg, snow, { { { -71.5f, -73 }, { -67, -76 }, { 78, -76 }, { 83, -71 }, { 86, -62 }, { 72, -66 }, { 48, -63 }, { 26, -67 }, { -2, -64 }, { -28, -66 }, { -52, -63 }, { -76, -62 } },
                      { { 50.5f, -91 }, { 66.5f, -91 }, { 66.5f, -87 }, { 50.5f, -87 } },
                      { { -40, -94 }, { 13, -35 }, { 8, -34 }, { -40, -87 }, { -88, -34 }, { -93, -35 } } });
     nvgBeginPath(vg);
-    for (const auto& [x, tall] : PINES) {
+    for (const auto& [x, tall] : pines(great)) {
         // A cap on the top, two tiers under it
         polygon(vg, { { x, -tall - 1 }, { x + tall * 0.055f, -tall * 0.80f }, { x + tall * 0.01f, -tall * 0.83f }, { x - tall * 0.055f, -tall * 0.79f } });
         polygon(vg, { { x - tall * 0.085f, -tall * 0.60f }, { x + tall * 0.02f, -tall * 0.67f }, { x + tall * 0.085f, -tall * 0.59f }, { x, -tall * 0.625f } });
@@ -107,27 +118,30 @@ void draw_winter(NVGcontext* vg, bool night)
     }
     nvgFillColor(vg, snow);
     nvgFill(vg);
+    if (below) return;   // the bulbs are too small to be seen on the water
 
     static const NVGcolor BULBS[] = { nvgRGB(0xff, 0xd2, 0x7a), nvgRGB(0xff, 0x7d, 0x6b), nvgRGB(0x6f, 0xe0, 0xb4) };
     constexpr int COLOURS = 3;
     for (int colour = 0; colour < COLOURS; colour++) {
-        nvgBeginPath(vg);
+        // A fill for each: nanovg sends those of one colour together
+        nvgFillColor(vg, BULBS[colour]);
         int n = 0;
         const auto bulb = [&](float x, float y) {
-            if (n++ % COLOURS == colour) nvgCircle(vg, x, y, 1.9f);
+            if (n++ % COLOURS != colour) return;
+            nvgBeginPath(vg);
+            nvgCircle(vg, x, y, 1.9f);
+            nvgFill(vg);
         };
         // Down both sides of the gable, along the long eave
         for (int i = 0; i <= 5; i++) bulb(-88 + 9.6f * static_cast<float>(i), -34 - 9.6f * static_cast<float>(i));
         for (int i = 1; i <= 5; i++) bulb(-40 + 9.6f * static_cast<float>(i), -82 + 9.6f * static_cast<float>(i));
         for (int i = 0; i < 8; i++) bulb(20 + 11.0f * static_cast<float>(i), -32 + (i % 2 ? 1.5f : 0.0f));
-        // Zigzag down the tallest pine
-        const auto& [x, tall] = PINES[0];
+        // Zigzag down a pine
+        const auto& [x, tall] = pines(great).front();
         for (int i = 1; i <= 8; i++) {
             const float k = static_cast<float>(i) / 9;
             bulb(x + (i % 2 ? 1.0f : -1.0f) * tall * 0.11f * k, -tall * (1 - k * 0.92f));
         }
-        nvgFillColor(vg, BULBS[colour]);
-        nvgFill(vg);
     }
 }
 
@@ -262,12 +276,55 @@ void Scene::draw(NVGcontext* vg, float x, float y, float width, float height, au
         nvgFill(vg);
     }
     mosaic::Landscape::draw(vg, x, y, width, height, style, ctx);
+    if (!horizon_feast::now()) return;
+    using Kind = horizon_feast::Place::Kind;
+    House* house = House::on_screen_of(this);
+    const float  line  = this->shown == Shown::PICTURE ? this->look.shore : SHORE;
+    horizon_feast::draw(vg, { .kind = this->shown == Shown::PICTURE ? Kind::PICTURE : !house ? Kind::FIGURES : house->in_middle() ? Kind::MIDDLE : Kind::HOUSE,
+                              .x = x, .y = y, .width = width, .height = height, .shore = mosaic::Landscape::down(line), .alpha = this->getAlpha() });
 }
 
 // ---- House
 
+namespace
+{
+std::vector<House*> houses;   // all there are: the UI thread's
+
+aurore::View* top_of(aurore::View* view)
+{
+    while (view->hasParent()) view = view->getParent();
+    return view;
+}
+
+bool shown(aurore::View* view)
+{
+    for (; view; view = view->hasParent() ? view->getParent() : nullptr)
+        if (view->getVisibility() != aurore::Visibility::VISIBLE) return false;
+    return true;
+}
+}   // namespace
+
+House* House::on_screen_of(aurore::View* view)
+{
+    const aurore::View* top = top_of(view);
+    for (House* house : houses)
+        if (top_of(house) == top && shown(house)) return house;
+    return nullptr;
+}
+
+bool House::in_middle()
+{
+    return this->getX() + this->getWidth() < aurore::Application::contentWidth * 0.8f;
+}
+
+House::~House()
+{
+    std::erase(houses, this);
+}
+
 House::House(float size) : scale(size)
 {
+    houses.push_back(this);
     this->setFocusable(false);
     this->setPositionType(aurore::PositionType::ABSOLUTE);
     this->setWidth(aurore::dp((RIGHT - LEFT) * size));
@@ -289,6 +346,8 @@ void House::set_lit(float how)
 
 void House::draw_place(NVGcontext* vg, bool below, bool snowed)
 {
+    // Behind the house, its foot in the snow
+    const bool great = snowed && horizon_feast::draw_tree(vg, GREAT_TREE, this->in_middle() ? GREAT_LOW : 1, below);
     const bool     night = dark();
     const NVGcolor walls = night ? nvgRGB(0x19, 0x32, 0x5a) : nvgRGB(0x3a, 0x56, 0x88);
     const NVGcolor roof  = night ? nvgRGB(0x05, 0x0b, 0x18) : nvgRGB(0x22, 0x37, 0x5f);
@@ -296,7 +355,7 @@ void House::draw_place(NVGcontext* vg, bool below, bool snowed)
     const NVGcolor panes = nvgLerpRGBA(dim, night ? nvgRGB(0xff, 0xc9, 0x83) : nvgRGB(0xff, 0xe0, 0xa3), this->lit);
 
     nvgBeginPath(vg);
-    for (const auto& [x, tall] : PINES) pine(vg, x, tall);
+    for (const auto& [x, tall] : pines(great)) pine(vg, x, tall);
     nvgFillColor(vg, roof);
     nvgFill(vg);
     if (!below && this->lit > 0) {
@@ -317,13 +376,14 @@ void House::draw_place(NVGcontext* vg, bool below, bool snowed)
     fill(vg, walls, { { { -41.5f, -62 }, { -38.5f, -62 }, { -38.5f, -6 }, { -41.5f, -6 } },
                       { { -62, -33 }, { -18, -33 }, { -18, -30 }, { -62, -30 } },
                       { { 61, -26 }, { 64, -26 }, { 64, -12 }, { 61, -12 } } });
-    if (snowed) draw_winter(vg, night);
+    if (snowed) draw_winter(vg, night, great, below);
 }
 
 void House::draw(NVGcontext* vg, float x, float y, float, float height, aurore::Style, aurore::FrameContext*)
 {
     const float size = aurore::dp(this->scale);
-    const bool  snowed = ui::christmas_now();
+    const feasts::Feast* feast = horizon_feast::now();
+    const bool  snowed = feast && feast->trees;
     nvgSave(vg);
     nvgTranslate(vg, x - LEFT * size, y + height);
     nvgScale(vg, size, size);

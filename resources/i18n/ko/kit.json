@@ -1192,5 +1192,40 @@
         "link": {
             "what": "브로커(Home Assistant) 연결로, 모든 Boréale 홈브루가 함께 사용합니다. {0}와(과) 다른 앱이 같은 파일 {2}을(를) 읽습니다."
         }
+    },
+    "changes": {
+        "new": "새로운 기능",
+        "better": "개선",
+        "fixed": "수정",
+        "notice": "업데이트 전에 알아 둘 점",
+        "behind": "보이지 않는 작업",
+        "behind_text": "웹사이트, 문서, 테스트, 빌드: 앱에서 바뀌는 것은 없습니다.",
+        "english": "이 항목들은 영어로 작성되었습니다.",
+        "next": "다음 섹션",
+        "previous": "이전 섹션",
+        "cut": "나머지는 GitHub에 있습니다.",
+        "part": {
+            "home": "메인 화면",
+            "activity": "활동",
+            "play_time": "플레이 시간",
+            "protection": "보호",
+            "library": "게임",
+            "catalogue": "카탈로그",
+            "downloads": "다운로드",
+            "forwarders": "포워더",
+            "backups": "백업",
+            "connections": "연결",
+            "look": "모양",
+            "settings": "설정",
+            "languages": "언어",
+            "clock": "시계",
+            "notices": "알림",
+            "updates": "업데이트 및 구성 요소",
+            "console": "콘솔",
+            "diagnostics": "진단",
+            "site": "웹사이트 및 문서",
+            "workshop": "빌드 및 테스트",
+            "other": "그 외"
+        }
     }
 }

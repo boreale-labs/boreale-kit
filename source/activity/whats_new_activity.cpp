@@ -36,10 +36,9 @@ void WhatsNewActivity::onContentAvailable()
         aurore::Application::pushActivity(new ChangelogActivity());
         return true;
     });
-    // The notes take the first focus (with no highlight), so the screen opens
-    // at its top rather than scrolled to Close.
-    notes->setFocusable(true);
-    notes->setHideHighlight(true);
+    // The notes take the first focus, so the screen opens at its top rather
+    // than scrolled to Close.
+    release_notes::take_focus(notes);
     support_note->setSingleLine(false);
     funding_box->addView(funding::cards(180, true));
     close->registerClickAction([](aurore::View*) {

@@ -14,12 +14,36 @@ namespace changelog
 {
 namespace
 {
-// The emoji `s` opens on (after spaces and "**"), as its first code point in
-// hex: "1f680" for "🚀 Features". Empty when it opens on anything else.
-std::string leading_icon(const std::string& s)
+// `s` with GitHub's shortcodes (":robot:") as the emoji they stand for, those
+// inside `code` aside.
+std::string with_emoji(const std::string& s)
+{
+    std::string out;
+    bool   code  = false;
+    size_t after = std::string::npos;   // where the last shortcode ended
+    for (size_t i = 0; i < s.size();) {
+        if (s[i] == '`') code = !code;
+        const emoji::Found found = code ? emoji::Found{} : emoji::code_at(s, i, after);
+        if (found.length) {
+            out += emoji::text_of(found.icon);
+            i += found.length;
+            after = i;
+        } else {
+            out += s[i++];
+        }
+    }
+    return out;
+}
+
+// Takes from `s` the emoji it opens on (after spaces and "**"): "1f680" for
+// "🚀 Features". Empty, `s` untouched, when it opens on anything else.
+std::string take_icon(std::string& s)
 {
     const size_t i = s.find_first_not_of(" *");
-    return i == std::string::npos ? "" : emoji::icon_at(s, i);
+    if (i == std::string::npos) return "";
+    const emoji::Found found = emoji::at(s, i);
+    s.erase(i, found.length);
+    return found.icon;
 }
 
 // "abc1234" (a commit) or "#12" (a pull request or an issue).
@@ -36,8 +60,9 @@ bool is_reference(const std::string& s)
     return true;
 }
 
-// "[text](url)" → "text"; " ([#12](url))" and " ([abc1234](url))" go.
-std::string strip_links(const std::string& s)
+// "[text](url)" → "text"; " ([#12](url))" and " ([abc1234](url))" go, the
+// former's number ("#12") added to `ref` when it is given.
+std::string strip_links(const std::string& s, std::string* ref)
 {
     std::string out;
     for (size_t i = 0; i < s.size();) {
@@ -49,6 +74,7 @@ std::string strip_links(const std::string& s)
                     const std::string text = s.substr(i + 1, close - i - 1);
                     // A reference wrapped in parentheses: drop the whole group.
                     if (is_reference(text) && !out.empty() && out.back() == '(' && end + 1 < s.size() && s[end + 1] == ')') {
+                        if (ref && text[0] == '#') *ref += (ref->empty() ? "" : " ") + text;
                         out.pop_back();
                         while (!out.empty() && out.back() == ' ') out.pop_back();
                         i = end + 2;
@@ -65,12 +91,38 @@ std::string strip_links(const std::string& s)
     return out;
 }
 
-std::string clean(const std::string& s)
+bool word(char c) { return std::isalnum((unsigned char)c) || (unsigned char)c >= 0x80; }
+
+// "*Horizon*" and "_Horizon_" → "Horizon": the marks around words, in pairs,
+// outside `code`. "2 * 3", "snake_case" and a lone "*" stay as they are.
+std::string strip_emphasis(const std::string& s)
 {
     std::string out;
-    for (char c : strip_links(emoji::drop(s)))
+    bool code = false;
+    for (size_t i = 0; i < s.size(); i++) {
+        const char c = s[i];
+        if (c == '`') code = !code;
+        if (!code && (c == '*' || c == '_') && i + 1 < s.size() && s[i + 1] != ' ' && s[i + 1] != c && (i == 0 || !word(s[i - 1]))) {
+            size_t end = i + 1;
+            while ((end = s.find(c, end)) != std::string::npos && (s[end - 1] == ' ' || (end + 1 < s.size() && word(s[end + 1])))) end++;
+            if (end != std::string::npos && s.find('`', i) >= end) {
+                out.append(s, i + 1, end - i - 1);
+                i = end;
+                continue;
+            }
+        }
+        out += c;
+    }
+    return out;
+}
+
+std::string clean(const std::string& s, std::string* ref = nullptr)
+{
+    std::string bare = strip_links(with_emoji(s), ref);
+    for (size_t p; (p = bare.find("**")) != std::string::npos;) bare.erase(p, 2);
+    std::string out;
+    for (char c : strip_emphasis(bare))
         if (c != '`') out += c;
-    for (size_t p; (p = out.find("**")) != std::string::npos;) out.erase(p, 2);
     return text::trim_space(out);
 }
 
@@ -131,23 +183,30 @@ std::vector<Line> parse(const std::string& md, int max_releases)
         } else if (text::starts_with(t, "# ")) {
             in_item = false;   // the document's title
         } else if (text::starts_with(t, "### ")) {
-            lines.push_back({ Line::Section, clean(t.substr(4)) });
-            lines.back().icon = leading_icon(t.substr(4));
+            std::string heading    = t.substr(4);
+            const std::string icon = take_icon(heading);
+            lines.push_back({ Line::Section, clean(heading) });
+            lines.back().icon = icon;
+            in_item = false;
+        } else if (text::starts_with(t, "#### ")) {
+            lines.push_back({ Line::Text, clean(t.substr(5)) });   // a heading inside a section
             in_item = false;
         } else if (text::starts_with(t, "* ") || text::starts_with(t, "- ")) {
             const size_t indent = indented.find_first_not_of(' ');
-            Line item{ Line::Item, clean(t.substr(2)), (int)(indent / 2) };
-            if (item.depth == 0) {
-                split_title(t.substr(2), &item.title, &item.text);
-                item.icon = leading_icon(t.substr(2));
-            }
+            std::string words = t.substr(2), ref, icon;
+            if (indent < 2) icon = take_icon(words);
+            Line item{ Line::Item, clean(words, &ref), (int)(indent / 2) };
+            item.ref  = std::move(ref);
+            item.icon = std::move(icon);
+            if (item.depth == 0) split_title(words, &item.title, &item.text);
             lines.push_back(std::move(item));
             in_item = true;
         } else if (in_item && indented[0] == ' ') {
             // "* **Title**:" then its text on the next line (the release page's
             // two-line bullets): no leading space.
             std::string& text = lines.back().text;
-            text += (text.empty() ? "" : " ") + clean(t);
+            const std::string more = clean(t, &lines.back().ref);
+            if (!more.empty()) text += (text.empty() ? "" : " ") + more;
         } else {
             lines.push_back({ Line::Text, clean(t) });
             in_item = false;
@@ -219,16 +278,37 @@ std::vector<Line> release_notes(const std::string& md, const std::string& versio
 
 size_t summary_end(const std::vector<Line>& lines)
 {
-    // release-please-config.json's sections, their emoji dropped, and the
-    // breaking changes it lists first.
-    static const char* const LISTS[] = { "BREAKING CHANGES", "Features", "Changes", "Bug Fixes", "Polish", "Other",
-                                         "Tests", "Documentation" };
-    for (size_t i = 0; i < lines.size(); i++) {
-        if (lines[i].kind != Line::Section) continue;
-        for (const char* name : LISTS)
-            if (lines[i].text == name) return i;
-    }
+    for (size_t i = 0; i < lines.size(); i++)
+        if (lines[i].kind == Line::Section && list_of(lines[i].text) != List::None) return i;
     return lines.size();
+}
+
+List list_of(const std::string& section)
+{
+    // The sections of our release-please-config.json files, release-please's
+    // own defaults, and Keep a Changelog's.
+    static const struct
+    {
+        const char* name;
+        List        list;
+    } LISTS[] = {
+        { "breaking changes", List::Notice }, { "changes", List::Notice },
+        { "deprecated", List::Notice },       { "deprecations", List::Notice },
+        { "removed", List::Notice },          { "features", List::New },
+        { "added", List::New },               { "bug fixes", List::Fixed },
+        { "fixed", List::Fixed },             { "reverts", List::Fixed },
+        { "security", List::Fixed },          { "polish", List::Better },
+        { "changed", List::Better },          { "performance improvements", List::Better },
+        { "code refactoring", List::Better }, { "styles", List::Better },
+        { "other", List::Behind },            { "tests", List::Behind },
+        { "documentation", List::Behind },    { "miscellaneous chores", List::Behind },
+        { "miscellaneous", List::Behind },    { "build system", List::Behind },
+        { "dependencies", List::Behind },     { "continuous integration", List::Behind },
+    };
+    const std::string name = text::lower_ascii(section);
+    for (const auto& l : LISTS)
+        if (name == l.name) return l.list;
+    return List::None;
 }
 
 }   // namespace changelog

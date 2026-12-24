@@ -120,7 +120,8 @@ struct Run
 // The latest release (GET /repos/…/releases/latest): its <app>.nro and
 // its notes (at most MAX_NOTES bytes, cut on a line). False for anything
 // else (a pre-release, no such asset, a tag that is not a version, malformed).
-constexpr size_t MAX_NOTES = 16 * 1024;
+constexpr size_t MAX_NOTES = 32 * 1024;
+bool notes_were_cut(const std::string& notes);   // longer than that: the rest is only on GitHub
 bool parse_release(const std::string& json, Build* out, const component::Component& c = component::app());
 // The releases (GET /repos/…/releases), newest first as listed: each one with
 // an <app>.nro, pre-releases included (Build::prerelease), drafts left

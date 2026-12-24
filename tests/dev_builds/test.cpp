@@ -121,7 +121,17 @@ static void test_release()
     std::string longer = rel;
     longer.replace(longer.find("## [1.2.0]"), 0, body);
     CHECK(dev_builds::parse_release(longer, &b));
-    CHECK(b.notes.size() <= dev_builds::MAX_NOTES && !b.notes.empty() && b.notes.back() == 's');   // "…notes", not half a line
+    CHECK(b.notes.size() <= dev_builds::MAX_NOTES && b.notes.contains("a line of notes\n\n<!--"));   // not half a line
+    CHECK(dev_builds::notes_were_cut(b.notes));
+    // A changelog's links are shortened first, so that it fits whole.
+    body.clear();
+    const std::string change = "* a change ([#12](https://github.com/o/r/issues/12)) ([" + std::string(7, 'a') +
+                               "](https://github.com/o/r/commit/" + std::string(40, 'a') + "))\\n";
+    while (body.size() <= 2 * dev_builds::MAX_NOTES) body += change;
+    longer = rel;
+    longer.replace(longer.find("* in place"), 0, body);
+    CHECK(dev_builds::parse_release(longer, &b) && !dev_builds::notes_were_cut(b.notes));
+    CHECK(b.notes.contains("\n* a change (#12)\n* a change (#12)\n") && b.notes.ends_with("* in place"));
     const char* bad[] = {
         R"({"tag_name": "v1", "prerelease": true, "draft": false, "assets": [{"name": "kittest.nro", "size": 1, "browser_download_url": "https://x"}]})",
         R"({"tag_name": "v1", "prerelease": false, "draft": true, "assets": [{"name": "kittest.nro", "size": 1, "browser_download_url": "https://x"}]})",

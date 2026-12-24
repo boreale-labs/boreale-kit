@@ -1192,5 +1192,40 @@
         "link": {
             "what": "Die Verbindung zu Ihrem Broker (Home Assistant), gemeinsam für alle Boréale-Homebrews: {0} und die anderen lesen dieselbe Datei, {2}."
         }
+    },
+    "changes": {
+        "new": "Neu",
+        "better": "Verbessert",
+        "fixed": "Behoben",
+        "notice": "Vor dem Update wissenswert",
+        "behind": "Hinter den Kulissen",
+        "behind_text": "Website, Dokumentation, Tests und Build: nichts, was sich in der App ändert.",
+        "english": "Diese Einträge sind auf Englisch verfasst.",
+        "next": "Nächster Abschnitt",
+        "previous": "Vorheriger Abschnitt",
+        "cut": "Der Rest steht auf GitHub.",
+        "part": {
+            "home": "Startbildschirm",
+            "activity": "Aktivität",
+            "play_time": "Spielzeit",
+            "protection": "Schutz",
+            "library": "Spiele",
+            "catalogue": "Katalog",
+            "downloads": "Downloads",
+            "forwarders": "Forwarder",
+            "backups": "Sicherungen",
+            "connections": "Verbindungen",
+            "look": "Darstellung",
+            "settings": "Einstellungen",
+            "languages": "Sprachen",
+            "clock": "Uhr",
+            "notices": "Benachrichtigungen",
+            "updates": "Updates und Komponenten",
+            "console": "Konsole",
+            "diagnostics": "Diagnose",
+            "site": "Website und Dokumentation",
+            "workshop": "Build und Tests",
+            "other": "Alles Übrige"
+        }
     }
 }

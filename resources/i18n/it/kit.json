@@ -1192,5 +1192,40 @@
         "link": {
             "what": "La connessione al tuo broker (Home Assistant), condivisa da tutti gli homebrew Boréale: {0} e gli altri leggono lo stesso file, {2}."
         }
+    },
+    "changes": {
+        "new": "Novità",
+        "better": "Miglioramenti",
+        "fixed": "Correzioni",
+        "notice": "Da sapere prima di aggiornare",
+        "behind": "Dietro le quinte",
+        "behind_text": "Sito, documentazione, test e compilazione: niente che cambi nell'app.",
+        "english": "Queste righe sono scritte in inglese.",
+        "next": "Sezione successiva",
+        "previous": "Sezione precedente",
+        "cut": "Il resto è su GitHub.",
+        "part": {
+            "home": "Schermata principale",
+            "activity": "Attività",
+            "play_time": "Tempo di gioco",
+            "protection": "Protezione",
+            "library": "Giochi",
+            "catalogue": "Catalogo",
+            "downloads": "Download",
+            "forwarders": "Forwarder",
+            "backups": "Backup",
+            "connections": "Connessioni",
+            "look": "Aspetto",
+            "settings": "Impostazioni",
+            "languages": "Lingue",
+            "clock": "Orologio",
+            "notices": "Notifiche",
+            "updates": "Aggiornamenti e componenti",
+            "console": "Console",
+            "diagnostics": "Diagnostica",
+            "site": "Sito e documentazione",
+            "workshop": "Compilazione e test",
+            "other": "Tutto il resto"
+        }
     }
 }

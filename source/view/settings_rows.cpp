@@ -2,6 +2,7 @@
 #include "view/settings_rows.hpp"
 
 #include <aurore/cadran/ui/cadran_list.hpp>
+#include <aurore/cadran/ui/ui.hpp>
 
 #include "util/klog.hpp"
 #include "view/setting_help.hpp"
@@ -88,6 +89,9 @@ void Rows::refresh()
             if (cell->isOn() != on) cell->setOn(on, false);
         }
         else if (r.line.value) r.cell->setDetailText(r.line.value());
+        // Only on the lines that ask: a screen may colour the others itself.
+        if (r.line.todo || r.line.greyed)
+            ui::show_writable(r.cell, !(r.line.greyed && r.line.greyed()), "cadran/text", r.line.todo && r.line.todo() ? "cadran/amber" : "cadran/text2");
     }
     if (!focus_lost) return;
     for (const Row& r : this->rows)

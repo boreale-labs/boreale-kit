@@ -716,11 +716,9 @@
     },
     "help": {
         "export": "Exporter un rapport de diagnostic",
-        "export_note": "Enregistré dans {2}. Joignez-le à un signalement de bogue. Il ne contient jamais le NIP ni le numéro de série.",
         "section_diag": "Diagnostic",
         "section_start": "Pour commencer",
-        "upload": "Envoyer un rapport…",
-        "upload_note": "Envoie un rapport dans un gist secret de votre compte GitHub (connexion d'abord au besoin) et affiche son lien avec un code QR : donnez-le à qui vous aide, ou ouvrez un signalement de bogue avec."
+        "upload": "Envoyer un rapport…"
     },
     "restore": {
         "title": "Choisir quoi restaurer",
@@ -1193,6 +1191,21 @@
         },
         "link": {
             "what": "La connexion à votre broker (Home Assistant), partagée par tous les homebrews Boréale : {0} et les autres lisent le même fichier, {2}."
+        },
+        "upload": {
+            "what": "Envoie un rapport dans un gist secret de votre compte GitHub (connexion d'abord au besoin) et affiche son lien avec un code QR : donnez-le à qui vous aide, ou ouvrez un signalement de bogue avec."
+        },
+        "export": {
+            "what": "Enregistré dans {2}. Joignez-le à un signalement de bogue. Il ne contient jamais le NIP ni le numéro de série."
+        },
+        "update_via": {
+            "what": "Comment une nouvelle version est mise en place : par {0} lui-même, par sphaira ou par le Homebrew App Store. L'App Store publie une version après une vérification, souvent quelques jours plus tard."
+        },
+        "sphaira_entry": {
+            "what": "Ajoute {0} au menu GitHub de sphaira, qui propose chaque version dès sa sortie."
+        },
+        "github": {
+            "what": "Le compte avec lequel vos rapports sont envoyés et les versions de développement téléchargées. Une seule connexion pour toutes les applications Boréale de cette console : se déconnecter ici les déconnecte toutes."
         }
     }
 }

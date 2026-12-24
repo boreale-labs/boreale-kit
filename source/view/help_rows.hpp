@@ -31,6 +31,9 @@ struct Rows
     aurore::DetailCell* github = nullptr;
 };
 
+// The diagnostic report built, saved on the SD card, and where it is said.
+void save_report();
+
 // "Getting started": header, Send a report online, its note.
 void add_start(aurore::Box* column, Rows& rows);
 // "Diagnostics": header, Export a report, the GitHub account, the note saying

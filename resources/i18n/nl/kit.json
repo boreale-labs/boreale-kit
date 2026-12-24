@@ -716,11 +716,9 @@
     },
     "help": {
         "export": "Een diagnoserapport exporteren",
-        "export_note": "Opgeslagen in {2}. Voeg het toe aan een bugmelding. Het bevat nooit de pincode of het serienummer.",
         "section_diag": "Diagnose",
         "section_start": "Aan de slag",
-        "upload": "Rapport versturen…",
-        "upload_note": "Stuurt een rapport naar een geheime gist in je GitHub-account (eerst inloggen indien nodig) en toont de link met een QR-code: geef die aan wie je helpt, of open er een bugmelding mee."
+        "upload": "Rapport versturen…"
     },
     "restore": {
         "title": "Kies wat je herstelt",
@@ -1193,6 +1191,21 @@
         },
         "link": {
             "what": "De verbinding met je broker (Home Assistant), gedeeld door alle Boréale-homebrews: {0} en de andere lezen hetzelfde bestand, {2}."
+        },
+        "upload": {
+            "what": "Stuurt een rapport naar een geheime gist in je GitHub-account (eerst inloggen indien nodig) en toont de link met een QR-code: geef die aan wie je helpt, of open er een bugmelding mee."
+        },
+        "export": {
+            "what": "Opgeslagen in {2}. Voeg het toe aan een bugmelding. Het bevat nooit de pincode of het serienummer."
+        },
+        "update_via": {
+            "what": "Hoe een nieuwe versie wordt geïnstalleerd: door {0} zelf, door sphaira of door de Homebrew App Store. De App Store publiceert een versie na een controle, vaak een paar dagen later."
+        },
+        "sphaira_entry": {
+            "what": "Voegt {0} toe aan het GitHub-menu van sphaira, dat elke versie aanbiedt zodra die uit is."
+        },
+        "github": {
+            "what": "Het account waarmee uw rapporten worden verzonden en ontwikkelbuilds worden gedownload. Eén aanmelding voor alle Boréale-apps van deze console: hier afmelden meldt ze allemaal af."
         }
     }
 }

@@ -1,29 +1,37 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "view/release_notes.hpp"
 
+#include <algorithm>
+
 #include "kit_app.hpp"
 #include "kit_text.hpp"
 #include <aurore/cadran/ui/cadran_kit.hpp>
 #include <aurore/cadran/ui/cadran_list.hpp>
+#include <aurore/cadran/ui/live_prefs.hpp>
+#include <aurore/cadran/util/emoji.hpp>
 #include <aurore/cadran/util/markdown.hpp>
 #include <aurore/cadran/util/text.hpp>
+#include <aurore/cadran/view/emoji_label.hpp>
 #include <aurore/cadran/view/markdown_view.hpp>
 
 #include "ui/ui.hpp"
+#include "util/changelog_digest.hpp"
 #include "util/paths.hpp"
+#include "view/changelog_view.hpp"
 
 namespace release_notes
 {
 namespace
 {
-// The emoji `hex` ("1f680") as an image `size` pixels wide, from the Twemoji
-// set in img/emoji/; nullptr when it is not one of them.
-aurore::Image* icon(const std::string& hex, float size)
+// The emoji `name` ("1f680", util/emoji.hpp) as an image `size` pixels wide;
+// nullptr when it has no picture.
+aurore::Image* icon(const std::string& name, float size)
 {
-    if (hex.empty() || !paths::file_exists(std::string(AURORE_ASSET("img/emoji/")) + hex + ".png")) return nullptr;
+    const std::string path = emoji_label::picture(name);
+    if (path.empty()) return nullptr;
     auto* image = new aurore::Image();
     image->setScalingType(aurore::ImageScalingType::FIT);
-    image->setImageFromRes("img/emoji/" + hex + ".png");
+    image->setImageFromRes(path);
     image->setWidth(size);
     image->setHeight(size);
     return image;
@@ -43,7 +51,7 @@ aurore::View* section(const changelog::Line& l, bool first)
         image->setMarginRight(10);
         row->addView(image);
     }
-    row->addView(kit::display(l.text, 20));
+    row->addView(kit::display(emoji::drop(l.text), 20));
     return row;
 }
 
@@ -60,7 +68,7 @@ aurore::View* tag(const std::string& text)
     box->setPadding(0, 10, 0, 10);
     box->setMarginRight(10);
     box->setShrink(0.0f);
-    aurore::Label* label = kit::label(text, kit::TEXT_META, "cadran/text2");
+    aurore::Label* label = kit::label(emoji::drop(text), kit::TEXT_META, "cadran/text2");
     label->setSingleLine(true);
     box->addView(label);
     return box;
@@ -69,7 +77,7 @@ aurore::View* tag(const std::string& text)
 // One highlight: a card of the boards, its icon on the left (a teal bar
 // when it has none), its title over its text; in half the row (`left`: the
 // first half), the gap between the two split over both.
-aurore::Box* card(const changelog::Line& l, bool left)
+aurore::Box* card(const changelog::Line& l, const std::vector<std::string>& nested, bool left)
 {
     auto* half = new aurore::Box(aurore::Axis::ROW);
     half->setWidthPercentage(50);
@@ -96,16 +104,98 @@ aurore::Box* card(const changelog::Line& l, bool left)
     body->setGrow(1.0f);
     body->setShrink(1.0f);
     if (l.title.empty()) {
-        body->addView(kit::label(l.text, kit::TEXT_LEAD, "cadran/text"));   // no lead-in: the line is the title
+        body->addView(changelog_view::words(l.text, kit::TEXT_LEAD, "cadran/text"));   // no lead-in: the line is the title
     } else {
-        aurore::Label* title = kit::display(l.title, kit::TEXT_LEAD);
+        aurore::Label* title = kit::display(emoji::drop(l.title), kit::TEXT_LEAD);
         title->setMarginBottom(4);
         body->addView(title);
-        body->addView(kit::label(text::capitalise_ascii(l.text), kit::TEXT_BODY, "cadran/text2"));
+        body->addView(changelog_view::words(text::capitalise_ascii(l.text), kit::TEXT_BODY, "cadran/text2"));
+    }
+    for (const std::string& line : nested) {
+        aurore::Label* under = changelog_view::words("– " + line, kit::TEXT_BODY, "cadran/text2");
+        under->setMarginTop(4);
+        body->addView(under);
     }
     box->addView(body);
     half->addView(box);
     return half;
+}
+
+// Lines that are no release's lists, as they are written.
+void fill_plain(aurore::Box* box, const std::vector<changelog::Line>& lines)
+{
+    bool first = box->getChildren().empty();
+    aurore::Box* items = nullptr;   // the card the next items join, as a list's rows
+    for (const changelog::Line& l : lines) {
+        aurore::View* view = nullptr;
+        switch (l.kind) {
+            case changelog::Line::Release:   // not under one version's heading
+            case changelog::Line::Section:
+                view = section(l, first);
+                items = nullptr;
+                break;
+            case changelog::Line::Item: {
+                auto* row = new aurore::Box(aurore::Axis::ROW);
+                row->setAlignItems(aurore::AlignItems::FLEX_START);   // bullet and tag on the first line
+                row->setPadding(12, 22, 12, 20 + 24 * l.depth);
+                aurore::View* bullet = icon(l.icon, 20);
+                if (!bullet) {
+                    bullet = kit::label(l.depth ? "–" : "•", 19, "cadran/teal");
+                    bullet->setWidth(20);
+                }
+                bullet->setMarginRight(10);
+                bullet->setShrink(0.0f);
+                row->addView(bullet);
+                if (!l.title.empty()) row->addView(tag(l.title));
+                aurore::Label* text = changelog_view::words(text::capitalise_ascii(l.text), 18, "cadran/text");
+                text->setGrow(1.0f);
+                text->setShrink(1.0f);
+                row->addView(text);
+                if (!items) {
+                    items = new cadran::Card();
+                    box->addView(items);
+                }
+                items->addView(row);
+                first = false;
+                continue;
+            }
+            case changelog::Line::Text:
+                view = changelog_view::words(l.text, kit::TEXT_NOTE, "cadran/text3");
+                view->setMarginTop(8);
+                items = nullptr;
+                break;
+        }
+        box->addView(view);
+        first = false;
+    }
+}
+
+// Each release of `lines`: its head, its summary, its lists. False (nothing
+// added) when none of them has lists.
+bool fill_digests(aurore::Box* box, const std::vector<changelog::Line>& lines)
+{
+    std::vector<changelog::Digest> all = changelog::digests(lines);
+    if (std::ranges::none_of(all, &changelog::Digest::any)) return false;
+    for (changelog::Digest& d : all) {
+        const bool named = !d.version.empty();
+        if (named) {
+            aurore::View* head = changelog_view::head(d);
+            if (!box->getChildren().empty()) head->setMarginTop(28);   // an older release, under a newer one
+            box->addView(head);
+        }
+        if (!d.summary.empty()) {
+            // A box of its own: its first card starts a row.
+            auto* summary = new aurore::Box(aurore::Axis::COLUMN);
+            summary->setAlignItems(aurore::AlignItems::STRETCH);
+            summary->setMarginBottom(28);
+            fill_highlights(summary, d.summary);
+            box->addView(summary);
+        }
+        if (!d.any()) continue;
+        if (!named) box->addView(changelog_view::head(d));
+        box->addView(new changelog_view::Changes(std::move(d)));
+    }
+    return true;
 }
 }   // namespace
 
@@ -132,75 +222,50 @@ std::vector<changelog::Line> bundled()
 
 void fill(aurore::Box* box, const std::vector<changelog::Line>& lines)
 {
-    bool first = true;
-    aurore::Box* items = nullptr;   // the card the next items join, as a list's rows
-    for (const changelog::Line& l : lines) {
-        aurore::View* view = nullptr;
-        switch (l.kind) {
-            case changelog::Line::Release:   // not under one version's heading
-            case changelog::Line::Section:
-                view = section(l, first);
-                items = nullptr;
-                break;
-            case changelog::Line::Item: {
-                auto* row = new aurore::Box(aurore::Axis::ROW);
-                row->setAlignItems(aurore::AlignItems::FLEX_START);   // bullet and tag on the first line
-                row->setPadding(12, 22, 12, 20 + 24 * l.depth);
-                aurore::View* bullet = icon(l.icon, 20);
-                if (!bullet) {
-                    bullet = kit::label(l.depth ? "–" : "•", 19, "cadran/teal");
-                    bullet->setWidth(20);
-                }
-                bullet->setMarginRight(10);
-                bullet->setShrink(0.0f);
-                row->addView(bullet);
-                if (!l.title.empty()) row->addView(tag(l.title));
-                aurore::Label* text = kit::label(text::capitalise_ascii(l.text), 18, "cadran/text");
-                text->setGrow(1.0f);
-                text->setShrink(1.0f);
-                row->addView(text);
-                if (!items) {
-                    items = new cadran::Card();
-                    box->addView(items);
-                }
-                items->addView(row);
-                first = false;
-                continue;
-            }
-            case changelog::Line::Text:
-                view = kit::label(l.text, kit::TEXT_NOTE, "cadran/text3");
-                view->setMarginTop(8);
-                items = nullptr;
-                break;
-        }
-        box->addView(view);
-        first = false;
-    }
+    if (!fill_digests(box, lines)) fill_plain(box, lines);
+    changelog_view::install_jumps(box);
+}
+
+void say_english(aurore::Box* box)
+{
+    if (box->getChildren().empty() || text::starts_with(live_prefs::locale(), "en")) return;
+    aurore::Label* note = kit::label(kit_text::str("changes/english"), kit::TEXT_NOTE, "cadran/text3");
+    note->setMarginTop(8);
+    box->addView(note);
+}
+
+void take_focus(aurore::Box* box)
+{
+    if (box->getDefaultFocus()) return;
+    box->setFocusable(true);
+    box->setHideHighlight(true);
 }
 
 void fill_highlights(aurore::Box* box, const std::vector<changelog::Line>& lines)
 {
     bool       after_items = false;
     aurore::Box* row         = nullptr;   // the row with room for one more card
-    for (const changelog::Line& l : lines) {
-        if (l.kind == changelog::Line::Item && l.depth == 0) {
+    for (size_t i = 0; i < lines.size(); i++) {
+        const changelog::Line& l = lines[i];
+        if (l.kind == changelog::Line::Item) {
+            std::vector<std::string> nested;
+            while (i + 1 < lines.size() && lines[i + 1].kind == changelog::Line::Item && lines[i + 1].depth > 0) nested.push_back(lines[++i].text);
             if (!row) {
                 row = new aurore::Box(aurore::Axis::ROW);
                 row->setAlignItems(aurore::AlignItems::STRETCH);
                 row->setMarginTop(12);
                 box->addView(row);
-                row->addView(card(l, true));
+                row->addView(card(l, nested, true));
             } else {
-                row->addView(card(l, false));
+                row->addView(card(l, nested, false));
                 row = nullptr;
             }
             after_items = true;
             continue;
         }
-        if (l.kind == changelog::Line::Item) continue;   // a nested item: not on a card
         aurore::View* view = nullptr;
         if (l.kind == changelog::Line::Text) {
-            view = after_items ? kit::label(l.text, kit::TEXT_NOTE, "cadran/text3") : kit::label(l.text, kit::TEXT_LEAD, "cadran/text2");
+            view = after_items ? changelog_view::words(l.text, kit::TEXT_NOTE, "cadran/text3") : changelog_view::words(l.text, kit::TEXT_LEAD, "cadran/text2");
             view->setMarginTop(after_items ? 16 : 2);
         } else {
             view = section(l, box->getChildren().empty());
@@ -212,18 +277,8 @@ void fill_highlights(aurore::Box* box, const std::vector<changelog::Line>& lines
 
 void fill_release(aurore::Box* box, const std::vector<changelog::Line>& lines)
 {
-    const size_t end = changelog::summary_end(lines);
-    if (end == 0) {
-        fill(box, lines);
-        return;
-    }
-    fill_highlights(box, { lines.begin(), lines.begin() + (long)end });
-    if (end == lines.size()) return;
-    auto* lists = new aurore::Box(aurore::Axis::COLUMN);
-    lists->setAlignItems(aurore::AlignItems::STRETCH);
-    lists->setMarginTop(28);
-    fill(lists, { lines.begin() + (long)end, lines.end() });
-    box->addView(lists);
+    if (!fill_digests(box, lines)) fill_highlights(box, lines);
+    changelog_view::install_jumps(box);
 }
 
 void fill_build(aurore::Header* header, aurore::Box* box, const dev_builds::Build& b)
@@ -231,14 +286,30 @@ void fill_build(aurore::Header* header, aurore::Box* box, const dev_builds::Buil
     box->clearViews(true);
     const bool release = b.kind == dev_builds::Kind::Release;
     std::vector<changelog::Line> lines;
+    changelog::ReleaseText       around;
     if (release) lines = changelog::release_notes(b.notes, b.version);
-    const std::vector<markdown::Block> blocks = lines.empty() ? markdown::parse(b.notes) : std::vector<markdown::Block>{};
-    const bool any = !lines.empty() || !blocks.empty();
+    else if (changelog::split_release(b.notes, &around)) lines = changelog::parse(around.changelog, 0);
+
+    if (!lines.empty()) {
+        // The pull request that prepares a release: what is written around its
+        // changelog stays, before and after it.
+        markdown_view::fill(box, markdown::parse(around.before));
+        fill(box, lines);
+        markdown_view::fill(box, markdown::parse(around.after));
+    } else {
+        markdown_view::fill(box, markdown::parse(b.notes));
+        changelog_view::install_jumps(box);
+    }
+    if (!lines.empty()) say_english(box);
+    if (dev_builds::notes_were_cut(b.notes)) box->addView(kit::label(kit_text::str("changes/cut"), kit::TEXT_NOTE, "cadran/text3"));
+
+    const bool any = !box->getChildren().empty();
     header->setTitle(release ? kit_text::str("dev_build/notes_release", b.version) : kit_text::str("dev_build/notes_pr"));
-    ui::set_visible(header, any);
+    // A changelog under its own version needs no "Description" over it.
+    const bool titled = release || lines.empty() || !around.before.empty();
+    ui::set_visible(header, any && titled);
+    box->setMarginTop(titled ? 0 : 22);   // the header's own space, without it
     ui::set_visible(box, any);
-    if (!lines.empty()) fill(box, lines);
-    else markdown_view::fill(box, blocks);
 }
 
 }   // namespace release_notes

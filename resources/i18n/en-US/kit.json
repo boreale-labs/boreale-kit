@@ -1207,5 +1207,40 @@
         "github": {
             "what": "The account your reports are sent with, and development builds downloaded with. One sign-in for all the Boréale apps of this console: signing out here signs them all out."
         }
+    },
+    "changes": {
+        "new": "New",
+        "better": "Improved",
+        "fixed": "Fixed",
+        "notice": "To know before updating",
+        "behind": "Behind the scenes",
+        "behind_text": "Website, documentation, tests and build: nothing that changes in the app.",
+        "english": "These entries are written in English.",
+        "next": "Next section",
+        "previous": "Previous section",
+        "cut": "The rest is on GitHub.",
+        "part": {
+            "home": "Main screen",
+            "activity": "Activity",
+            "play_time": "Play time",
+            "protection": "Protection",
+            "library": "Games",
+            "catalogue": "Catalogue",
+            "downloads": "Downloads",
+            "forwarders": "Forwarders",
+            "backups": "Backups",
+            "connections": "Connections",
+            "look": "Appearance",
+            "settings": "Settings",
+            "languages": "Languages",
+            "clock": "Clock",
+            "notices": "Notifications",
+            "updates": "Updates and components",
+            "console": "Console",
+            "diagnostics": "Diagnostics",
+            "site": "Website and documentation",
+            "workshop": "Build and tests",
+            "other": "Everything else"
+        }
     }
 }

@@ -16,10 +16,8 @@ void ChangelogActivity::onContentAvailable()
     header->setTitle(kit_text::str("about/section_changelog", app::version()));
     if (!date.empty()) header->setSubtitle(date);
     release_notes::fill(notes, lines);
-    // Nothing else to focus: the notes take it (with no highlight), so the
-    // stick and the D-pad scroll them.
-    notes->setFocusable(true);
-    notes->setHideHighlight(true);
+    release_notes::say_english(notes);
+    release_notes::take_focus(notes);
     note->setSingleLine(false);
     note->setText(kit_text::str("about/changelog_note", std::string(app::repo_url()) + "/releases"));
 }

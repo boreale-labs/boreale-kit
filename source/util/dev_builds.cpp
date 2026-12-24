@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <set>
+#include <string_view>
 
 #include <aurore/extern/nlohmann/json.hpp>
 
@@ -13,6 +14,7 @@
 #include <aurore/cadran/util/text.hpp>
 
 #include "app_id.h"
+#include "util/changelog_links.hpp"
 #include "util/date.hpp"
 #include "util/json_util.hpp"
 #include "util/number.hpp"
@@ -60,10 +62,14 @@ std::string page_url(const std::string& url)
     return text::starts_with(url, "https://github.com/") && url.size() < 512 ? safe_text::clean(url, 512, false) : "";
 }
 
-// Notes: clean, at most MAX_NOTES bytes, cut after a whole line.
+// Notes: clean, release-please's links shortened (two thirds of a changelog),
+// at most MAX_NOTES bytes, cut after a whole line, and marked when they are.
+constexpr std::string_view CUT = "\n\n<!-- cut -->";   // a comment: no view shows it
 std::string cut_notes(const std::string& text)
 {
-    return safe_text::clean_notes(text, MAX_NOTES);
+    std::string whole = changelog::shorten(safe_text::clean(text, text.size(), true));
+    if (whole.size() <= MAX_NOTES) return whole;
+    return safe_text::clean_notes(whole, MAX_NOTES - CUT.size()).append(CUT);
 }
 
 // The "id" of the object j[key] (a repository); 0 when there is none.
@@ -80,6 +86,8 @@ bool github_url(const std::string& url)
     return text::starts_with(url, "https://github.com/") || text::starts_with(url, "https://api.github.com/");
 }
 }   // namespace
+
+bool notes_were_cut(const std::string& notes) { return notes.ends_with(CUT); }
 
 namespace
 {

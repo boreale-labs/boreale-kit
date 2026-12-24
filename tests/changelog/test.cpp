@@ -201,13 +201,37 @@ int main()
     const auto after_item = changelog::parse("* one\n* **\n  two\n", 0);
     CHECK(after_item.size() == 2 && after_item[0].text == "one" && after_item[1].kind == Line::Text);
 
+    // The pull request a line links, kept apart from its text.
+    CHECK(all[2].ref == "#33" && all[3].ref.empty());
+    const auto refs = changelog::parse("* one ([#1](u)) ([abc1234](u)), closes [#2](u)\n* two\n  on two lines ([#3](u))\n", 0);
+    CHECK(refs.size() == 2 && refs[0].ref == "#1" && refs[0].text == "one, closes #2");
+    CHECK(refs[1].ref == "#3" && refs[1].text == "two on two lines");
+
+    // Emphasis: the marks around words go, those that are none stay.
+    const auto marks = changelog::parse("* the *Horizon* look, _new_ and *two words*\n"
+                                        "* 2 * 3 * 4, snake_case_name, *.txt and `*code*` stay\n"
+                                        "* **Look**: *Horizon*\n#### Inside\n", 0);
+    CHECK(marks.size() == 4 && marks[0].text == "the Horizon look, new and two words");
+    CHECK(marks[1].text == "2 * 3 * 4, snake_case_name, *.txt and *code* stay");
+    CHECK(marks[2].title == "Look" && marks[2].text == "Horizon");
+    CHECK(marks[3].kind == Line::Text && marks[3].text == "Inside");
+
     CHECK(changelog::parse("", 0).empty());
     CHECK(changelog::parse("# Changelog\n", 0).empty());
 
-    // A keycap emoji (1, U+FE0F, U+20E3): the digit stays, its marks go, as in
-    // the Markdown view (util/emoji).
+    // A keycap (1, U+FE0F, U+20E3) an item opens on is its icon, whole.
     const auto keycap = changelog::parse("## [1.0.0](u) (2026-01-01)\n\n* 1\xEF\xB8\x8F\xE2\x83\xA3 first step\n", 0);
-    CHECK(keycap.size() == 2 && keycap[1].kind == Line::Item && keycap[1].text == "1 first step");
+    CHECK(keycap.size() == 2 && keycap[1].kind == Line::Item && keycap[1].text == "first step" && keycap[1].icon == "31-20e3");
+
+    // The emoji inside a line stay in it, shortcodes too, but for those in code.
+    const auto emoji = changelog::parse("### :bug: Bug Fixes\n\n* **ui:** ship it \U0001F680 now :tada: (`:bug:` stays, 12:30:45 too)\n  - \U0001F41B nested\n"
+                                        "* :fire: hot\n\nBye \U0001F44B\n", 0);
+    CHECK(emoji.size() == 5 && emoji[0].text == "Bug Fixes" && emoji[0].icon == "1f41b");
+    CHECK(emoji[1].title == "ui" && emoji[1].icon.empty());
+    CHECK(emoji[1].text == "ship it \U0001F680 now \U0001F389 (:bug: stays, 12:30:45 too)");
+    CHECK(emoji[2].depth == 1 && emoji[2].text == "\U0001F41B nested" && emoji[2].icon.empty());
+    CHECK(emoji[3].text == "hot" && emoji[3].icon == "1f525");
+    CHECK(emoji[4].kind == Line::Text && emoji[4].text == "Bye \U0001F44B");
 
     return CHECK_DONE("changelog parsing, links, references and emoji assertions passed");
 }

@@ -1207,5 +1207,40 @@
         "github": {
             "what": "Het account waarmee uw rapporten worden verzonden en ontwikkelbuilds worden gedownload. Eén aanmelding voor alle Boréale-apps van deze console: hier afmelden meldt ze allemaal af."
         }
+    },
+    "changes": {
+        "new": "Nieuw",
+        "better": "Verbeterd",
+        "fixed": "Opgelost",
+        "notice": "Goed om te weten vóór het bijwerken",
+        "behind": "Achter de schermen",
+        "behind_text": "Website, documentatie, tests en build: niets wat in de app verandert.",
+        "english": "Deze regels zijn in het Engels geschreven.",
+        "next": "Volgende sectie",
+        "previous": "Vorige sectie",
+        "cut": "De rest staat op GitHub.",
+        "part": {
+            "home": "Hoofdscherm",
+            "activity": "Activiteit",
+            "play_time": "Speeltijd",
+            "protection": "Beveiliging",
+            "library": "Games",
+            "catalogue": "Catalogus",
+            "downloads": "Downloads",
+            "forwarders": "Forwarders",
+            "backups": "Back-ups",
+            "connections": "Verbindingen",
+            "look": "Weergave",
+            "settings": "Instellingen",
+            "languages": "Talen",
+            "clock": "Klok",
+            "notices": "Meldingen",
+            "updates": "Updates en onderdelen",
+            "console": "Console",
+            "diagnostics": "Diagnose",
+            "site": "Website en documentatie",
+            "workshop": "Build en tests",
+            "other": "Al het andere"
+        }
     }
 }

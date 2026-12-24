@@ -1207,5 +1207,40 @@
         "github": {
             "what": "用于发送报告和下载开发版本的账户。这台主机上的所有 Boréale 应用共用一次登录：在这里退出登录，所有应用都会退出。"
         }
+    },
+    "changes": {
+        "new": "新增",
+        "better": "改进",
+        "fixed": "修复",
+        "notice": "更新前须知",
+        "behind": "幕后工作",
+        "behind_text": "网站、文档、测试和构建：应用内没有变化。",
+        "english": "这些条目以英文书写。",
+        "next": "下一部分",
+        "previous": "上一部分",
+        "cut": "其余内容见 GitHub。",
+        "part": {
+            "home": "主屏幕",
+            "activity": "活动",
+            "play_time": "游戏时间",
+            "protection": "保护",
+            "library": "游戏",
+            "catalogue": "目录",
+            "downloads": "下载",
+            "forwarders": "转发器",
+            "backups": "备份",
+            "connections": "连接",
+            "look": "外观",
+            "settings": "设置",
+            "languages": "语言",
+            "clock": "时钟",
+            "notices": "通知",
+            "updates": "更新与组件",
+            "console": "主机",
+            "diagnostics": "诊断",
+            "site": "网站与文档",
+            "workshop": "构建与测试",
+            "other": "其他"
+        }
     }
 }

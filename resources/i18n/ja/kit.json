@@ -1207,5 +1207,40 @@
         "github": {
             "what": "レポートの送信と開発版ビルドのダウンロードに使うアカウントです。サインインはこの本体のすべてのBoréaleアプリで共通です。ここでサインアウトすると、すべてのアプリからサインアウトします。"
         }
+    },
+    "changes": {
+        "new": "新機能",
+        "better": "改善",
+        "fixed": "修正",
+        "notice": "更新前に知っておくこと",
+        "behind": "舞台裏",
+        "behind_text": "ウェブサイト、ドキュメント、テスト、ビルド：アプリ内で変わるものはありません。",
+        "english": "これらの項目は英語で書かれています。",
+        "next": "次のセクション",
+        "previous": "前のセクション",
+        "cut": "続きは GitHub にあります。",
+        "part": {
+            "home": "メイン画面",
+            "activity": "アクティビティ",
+            "play_time": "プレイ時間",
+            "protection": "保護",
+            "library": "ゲーム",
+            "catalogue": "カタログ",
+            "downloads": "ダウンロード",
+            "forwarders": "フォワーダー",
+            "backups": "バックアップ",
+            "connections": "接続",
+            "look": "外観",
+            "settings": "設定",
+            "languages": "言語",
+            "clock": "時計",
+            "notices": "通知",
+            "updates": "更新とコンポーネント",
+            "console": "本体",
+            "diagnostics": "診断",
+            "site": "ウェブサイトとドキュメント",
+            "workshop": "ビルドとテスト",
+            "other": "その他"
+        }
     }
 }

@@ -1207,5 +1207,40 @@
         "github": {
             "what": "La cuenta con la que se envían sus informes y se descargan las compilaciones de desarrollo. Una sola conexión para todas las apps de Boréale de esta consola: cerrar la sesión aquí la cierra en todas."
         }
+    },
+    "changes": {
+        "new": "Novedades",
+        "better": "Mejoras",
+        "fixed": "Correcciones",
+        "notice": "Antes de actualizar",
+        "behind": "Entre bastidores",
+        "behind_text": "Sitio web, documentación, pruebas y compilación: nada que cambie en la aplicación.",
+        "english": "Estas líneas están escritas en inglés.",
+        "next": "Sección siguiente",
+        "previous": "Sección anterior",
+        "cut": "El resto está en GitHub.",
+        "part": {
+            "home": "Pantalla principal",
+            "activity": "Actividad",
+            "play_time": "Tiempo de juego",
+            "protection": "Protección",
+            "library": "Juegos",
+            "catalogue": "Catálogo",
+            "downloads": "Descargas",
+            "forwarders": "Forwarders",
+            "backups": "Copias de seguridad",
+            "connections": "Conexiones",
+            "look": "Apariencia",
+            "settings": "Configuración",
+            "languages": "Idiomas",
+            "clock": "Reloj",
+            "notices": "Notificaciones",
+            "updates": "Actualizaciones y componentes",
+            "console": "Consola",
+            "diagnostics": "Diagnóstico",
+            "site": "Sitio web y documentación",
+            "workshop": "Compilación y pruebas",
+            "other": "Todo lo demás"
+        }
     }
 }

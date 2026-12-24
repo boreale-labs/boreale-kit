@@ -1207,5 +1207,40 @@
         "github": {
             "what": "A conta com que os seus relatórios são enviados e as versões de desenvolvimento transferidas. Uma só sessão para todas as apps Boréale desta consola: terminar a sessão aqui termina-a em todas."
         }
+    },
+    "changes": {
+        "new": "Novidades",
+        "better": "Melhorias",
+        "fixed": "Correções",
+        "notice": "A saber antes de atualizar",
+        "behind": "Nos bastidores",
+        "behind_text": "Site, documentação, testes e compilação: nada que mude na aplicação.",
+        "english": "Estas linhas estão escritas em inglês.",
+        "next": "Secção seguinte",
+        "previous": "Secção anterior",
+        "cut": "O resto está no GitHub.",
+        "part": {
+            "home": "Ecrã principal",
+            "activity": "Atividade",
+            "play_time": "Tempo de jogo",
+            "protection": "Proteção",
+            "library": "Jogos",
+            "catalogue": "Catálogo",
+            "downloads": "Transferências",
+            "forwarders": "Forwarders",
+            "backups": "Cópias de segurança",
+            "connections": "Ligações",
+            "look": "Aspeto",
+            "settings": "Definições",
+            "languages": "Idiomas",
+            "clock": "Relógio",
+            "notices": "Notificações",
+            "updates": "Atualizações e componentes",
+            "console": "Consola",
+            "diagnostics": "Diagnóstico",
+            "site": "Site e documentação",
+            "workshop": "Compilação e testes",
+            "other": "Tudo o resto"
+        }
     }
 }

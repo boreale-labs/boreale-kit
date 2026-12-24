@@ -65,6 +65,14 @@ int main()
              "other 250.0 ms\n");
     CHECK(frame_stats::STALL_US > frame_stats::LATE_US);
 
+    // A frozen turn of the loop: worked or waited, and in which phase.
+    const frame_stats::Phases p{ .events_us = 100, .input_us = 2000, .update_us = 250000, .layout_us = 12000, .draw_us = 30000,
+                                 .flush_us = 4000, .swap_us = 1000, .layouts = 3, .views = 420 };
+    CHECK(frame_stats::turn_line(299100, 119100, p)
+          == "turn of 299.1 ms: worked 119.1, waited 180.0; events 0.1 input 2.0 update 250.0 layout 12.0 (3 passes, 420 views) "
+             "draw 30.0 flush 4.0 swap 1.0");
+    CHECK(frame_stats::turn_line(300000, 300100, {}).starts_with("turn of 300.0 ms: worked 300.1, waited 0.0;"));
+
     CHECK(frame_stats::header().rfind("# KitTest frame statistics", 0) == 0);
     CHECK(frame_stats::header().find("on-demand") != std::string::npos);
     CHECK(frame_stats::path().size() > std::string("/frame_stats.txt").size());

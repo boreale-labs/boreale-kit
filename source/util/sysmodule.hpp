@@ -83,6 +83,15 @@ struct State
     std::string left;                // the same: the SHA-256 of the build left for this one, "" when none was
 };
 State state(const std::string& sd_root, const Module& m);
+// The SHA-256 of a file, for what only says what is there: read and hashed once,
+// then again only when its size or its date changed (a screen asks each time it
+// appears; a module of a few MB takes more than 100 ms on a console). What is
+// about to be installed is read for real, never through here. False when it
+// cannot be read. Any thread.
+bool file_sha256(const std::string& file, std::string* out);
+// Whoever changes such a file calls this, before and after: a copy of the same
+// size within the card's 2-second dates would not show.
+void forget_files();
 // Fills what a version.txt says of the file `s` is about (s.sha256): nothing when
 // there is none, or when it is about another file.
 void read_note(const std::string& path, State* s);

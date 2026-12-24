@@ -7,6 +7,7 @@
 #include <cstring>
 #include <dirent.h>
 #include <map>
+#include <mutex>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <utility>
@@ -120,41 +121,50 @@ Bundle bundled(const std::string& bundle_dir, const Module& m)
 
 namespace
 {
-// The SHA-256 of the files state() read, by path, with their size and date
-// then: read and hashed again only when either changed (the Security tab asks
-// each time it appears), and forgotten whenever this file changes a module (a
-// copy of the same size within the card's 2-second dates would not show).
+// What file_sha256() read, by path, with the size and date it had then. Read
+// from the UI thread and from the background ones, hence the lock, which is
+// never held while a file is read.
 struct Seen
 {
     off_t size = -1;
     time_t mtime = 0;
     std::string sha256;
 };
+std::mutex                  s_seen_lock;
 std::map<std::string, Seen> s_seen;
+unsigned                    s_forgotten = 0;   // how many times forget_files() ran
+}   // namespace
 
 bool file_sha256(const std::string& file, std::string* out)
 {
-    std::map<std::string, Seen>& seen = s_seen;
     struct stat st;
-    if (stat(file.c_str(), &st) != 0) {
-        seen.erase(file);
-        return false;
-    }
-    Seen& s = seen[file];
-    if (s.size != st.st_size || s.mtime != st.st_mtime || s.sha256.empty()) {
-        std::string bytes;
-        if (!paths::read_file(file, bytes)) {
-            seen.erase(file);
-            return false;
+    const bool  there = stat(file.c_str(), &st) == 0;
+    unsigned    forgotten = 0;
+    {
+        const std::lock_guard<std::mutex> hold(s_seen_lock);
+        const auto                        it = s_seen.find(file);
+        if (there && it != s_seen.end() && it->second.size == st.st_size && it->second.mtime == st.st_mtime) {
+            *out = it->second.sha256;
+            return true;
         }
-        s.size = st.st_size;
-        s.mtime = st.st_mtime;
-        s.sha256 = sha256_of(bytes);
+        if (it != s_seen.end()) s_seen.erase(it);
+        forgotten = s_forgotten;
     }
-    *out = s.sha256;
+    std::string bytes;
+    if (!there || !paths::read_file(file, bytes)) return false;
+    *out = sha256_of(bytes);
+    // A file changed while it was read here: what was read is not kept.
+    const std::lock_guard<std::mutex> hold(s_seen_lock);
+    if (forgotten == s_forgotten) s_seen[file] = { st.st_size, st.st_mtime, *out };
     return true;
 }
-}   // namespace
+
+void forget_files()
+{
+    const std::lock_guard<std::mutex> hold(s_seen_lock);
+    s_seen.clear();
+    s_forgotten++;
+}
 
 State state(const std::string& sd_root, const Module& m)
 {
@@ -260,7 +270,7 @@ std::string toolbox_json(const Module& m)
 
 std::expected<Installed, std::string> install(const std::string& sd_root, const Module& m, const Bundle& b, bool keep_backup)
 {
-    s_seen.clear();
+    forget_files();
     errno = 0;
     if (!b.present) return fail("this build carries no copy of the module");
     std::string bytes;
@@ -318,7 +328,7 @@ std::expected<Installed, std::string> install(const std::string& sd_root, const 
 
 void confirm(const std::string& sd_root, const Module& m)
 {
-    s_seen.clear();
+    forget_files();
     const std::string d = dir(sd_root, m), target = d + "/exefs.nsp", old = target + ".bak", old_note = d + "/version.txt.bak";
     std::string now, before;
     if (!file_sha256(old, &before)) return;
@@ -332,12 +342,12 @@ void confirm(const std::string& sd_root, const Module& m)
         klog::warn("sysmodule", "{}: the previous version could not be kept: {}", m.name, std::strerror(errno));
     std::remove(old.c_str());
     std::remove(old_note.c_str());
-    s_seen.clear();
+    forget_files();
 }
 
 Applied rollback(const std::string& sd_root, const Module& m)
 {
-    s_seen.clear();
+    forget_files();
     errno = 0;
     const std::string d = dir(sd_root, m), target = d + "/exefs.nsp", old = target + ".bak";
     if (!paths::file_exists(old)) return fail("no previous module to put back");
@@ -356,7 +366,7 @@ Applied rollback(const std::string& sd_root, const Module& m)
     // What it is comes back with it (not known when its version.txt was not kept).
     if (!move_over(d + "/version.txt.bak", d + "/version.txt"))
         klog::debug("sysmodule", "{}: put back without its version.txt", m.name);
-    s_seen.clear();
+    forget_files();
     if (!bad.empty() && file_sha256(target, &back) && bad != back) {
         // What it says of itself is kept as it is (an unknown version stays unknown).
         const std::string note = d + "/version.txt";
@@ -390,7 +400,7 @@ Applied set_at_boot(const std::string& sd_root, const Module& m, bool on)
 
 Applied uninstall(const std::string& sd_root, const Module& m)
 {
-    s_seen.clear();
+    forget_files();
     errno = 0;
     const std::string d = dir(sd_root, m);
     if (!is_dir(d)) return {};

@@ -19,7 +19,7 @@
 
         <!-- The list must be the first of its row at the top of its parent
              (a RecyclerFrame reads where it is from its parent's origin): the
-             controls are a panel beside it. -->
+             controls are a panel beside it, a card dressed by the screen. -->
         <aurore:Box
             width="auto"
             height="auto"
@@ -27,10 +27,10 @@
             alignItems="stretch"
             grow="1.0">
 
-            <aurore:RecyclerFrame id="lg_list" width="auto" height="auto" grow="1.0" paddingLeft="@style/aurore/sidebar/padding_left" paddingRight="12"/>
+            <aurore:RecyclerFrame id="lg_list" width="auto" height="auto" grow="1.0" paddingLeft="32" paddingRight="24"/>
 
             <ScrollView
-                width="330"
+                width="424"
                 height="auto"
                 axis="column"
                 alignItems="stretch"
@@ -43,23 +43,24 @@
                 height="auto"
                 axis="column"
                 alignItems="stretch"
-                paddingTop="12"
-                paddingLeft="12"
-                paddingRight="@style/aurore/sidebar/padding_right">
+                paddingTop="22"
+                paddingBottom="28"
+                paddingLeft="24"
+                paddingRight="40">
 
-                <aurore:Label id="lg_count" text="" fontSize="18" marginBottom="2" singleLine="true" textColor="@theme/cadran/text3"/>
-                <aurore:Label id="lg_counts" text="" fontSize="18" marginBottom="8" singleLine="true" textColor="@theme/cadran/text3"/>
-                <aurore:DetailCell id="lg_source" title="@i18n/kit/log/source" marginBottom="6"/>
-                <aurore:DetailCell id="lg_level" title="@i18n/kit/log/level" marginBottom="6"/>
-                <aurore:DetailCell id="lg_search" title="@i18n/kit/log/search" marginBottom="6"/>
-                <aurore:DetailCell id="lg_module" title="@i18n/kit/log/module" marginBottom="6"/>
-                <aurore:DetailCell id="lg_recorded" title="@i18n/kit/log/recorded" marginBottom="6"/>
-                <aurore:DetailCell id="lg_live" title="@i18n/kit/log/live" marginBottom="6"/>
-                <aurore:DetailCell id="lg_pause" title="@i18n/kit/log/pause" marginBottom="6"/>
-                <aurore:DetailCell id="lg_bottom" title="@i18n/kit/log/bottom" marginBottom="6"/>
-                <aurore:DetailCell id="lg_error" title="@i18n/kit/log/next_error" marginBottom="6"/>
-                <aurore:DetailCell id="lg_export" title="@i18n/kit/log/export" marginBottom="6"/>
-                <aurore:DetailCell id="lg_share" title="@i18n/kit/log/share" marginBottom="6"/>
+                <aurore:Label id="lg_count" text="" fontSize="18" marginBottom="6" singleLine="true" textColor="@theme/cadran/text3"/>
+                <aurore:Label id="lg_counts" text="" fontSize="18" marginBottom="14" singleLine="true" textColor="@theme/cadran/text3"/>
+                <aurore:DetailCell id="lg_source" title="@i18n/kit/log/source"/>
+                <aurore:DetailCell id="lg_level" title="@i18n/kit/log/level"/>
+                <aurore:DetailCell id="lg_search" title="@i18n/kit/log/search"/>
+                <aurore:DetailCell id="lg_module" title="@i18n/kit/log/module"/>
+                <aurore:DetailCell id="lg_recorded" title="@i18n/kit/log/recorded"/>
+                <aurore:DetailCell id="lg_live" title="@i18n/kit/log/live"/>
+                <aurore:DetailCell id="lg_pause" title="@i18n/kit/log/pause"/>
+                <aurore:DetailCell id="lg_bottom" title="@i18n/kit/log/bottom"/>
+                <aurore:DetailCell id="lg_error" title="@i18n/kit/log/next_error"/>
+                <aurore:DetailCell id="lg_export" title="@i18n/kit/log/export"/>
+                <aurore:DetailCell id="lg_share" title="@i18n/kit/log/share"/>
                 <aurore:Label id="lg_empty" text="" fontSize="20" marginTop="14" textColor="@theme/cadran/text3"/>
               </aurore:Box>
             </ScrollView>

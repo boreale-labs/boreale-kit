@@ -97,6 +97,7 @@
         "server": "Serveur"
     },
     "common": {
+        "day_year": "{2} {3} {4}",
         "delete": "Supprimer",
         "later": "Plus tard"
     },
@@ -151,7 +152,7 @@
         "console_detected": "{2} (détectée)",
         "none_published": "rien n'est encore publié",
         "not_checked": "pas encore vérifié",
-        "note_last": "Dernière vérification : {2}.",
+        "note_last": "Dernière vérification : {2}",
         "note_never": "Les releases n'ont pas encore été vérifiées.",
         "note_update": "La version {2} est gardée : vous pourrez y revenir.",
         "note_update_file": "Elle remplace la version {2}.",
@@ -252,7 +253,6 @@
         "files": "{2} fichiers ({3})",
         "files_one": "1 fichier ({2})",
         "frame_stats": "Statistiques d'image",
-        "frame_stats_note": "Une ligne par seconde tant que {0} est ouvert, dans logs/frame_stats.txt : le mode (dock ou portable) et la taille de l'image, l'écran affiché, les images par seconde, le temps de calcul de l'interface par image (moyenne et maximum, en ms), l'intervalle entre deux images (moyenne et maximum) et le nombre d'images en retard (plus de 20 ms). Pour comparer des écrans, ou le halo d'arrière-plan allumé et éteint : laisser chaque écran affiché 30 s sans rien toucher, en dock puis en portable. Le fichier repart de zéro à chaque activation.",
         "frame_stats_on": "Une ligne par seconde dans {2}",
         "frame_stats_wait": "Première ligne dans une seconde…",
         "glow": "Halo d'arrière-plan",
@@ -668,7 +668,7 @@
         "inplace_confirm": "Mettre à jour",
         "later_day": "1 jour",
         "later_days": "{2} jours",
-        "later_done": "Rappel reporté au {2}.",
+        "later_done": "Rappel reporté au {2}",
         "later_title": "Me le rappeler dans",
         "later_week": "1 semaine",
         "manual_body": "Pour mettre à jour, ouvrez sphaira (son menu GitHub connaît déjà {0}) ou le Homebrew App Store, ou téléchargez {1}.nro sur {2} et copiez-le dans /switch/{1}/ sur la carte SD.",
@@ -679,7 +679,7 @@
         "open_body_github": "{0} va se fermer et ouvrir {2}. Retrouvez {0} dans Menus › GitHub : chaque version y est proposée dès sa sortie.",
         "open_confirm": "Ouvrir {2}",
         "recommended": "{2} (recommandé)",
-        "released": "Publiée le {2}.",
+        "released": "Publiée le {2}",
         "running": "Version installée : {2}.",
         "store_behind": "Le {2} a encore {0} {3} : il publie la {4} après une vérification, souvent quelques jours plus tard. {0} peut se mettre à jour lui-même dès maintenant. Vos réglages sont conservés.",
         "store_behind_confirm": "Mettre à jour dans {0}",
@@ -1156,6 +1156,11 @@
         "practice": "En pratique",
         "advice": "Conseil",
         "limits": "Bon à savoir",
+        "frame_stats": {
+            "what": "Une ligne par seconde tant que {0} est ouvert, dans logs/frame_stats.txt : le mode (dock ou portable) et la taille de l'image, l'écran affiché, les images par seconde, le temps de calcul de l'interface par image (moyenne et maximum, en ms), l'intervalle entre deux images (moyenne et maximum) et le nombre d'images en retard (plus de 20 ms).",
+            "practice": "Pour comparer des écrans, ou le halo d'arrière-plan allumé et éteint : laisser chaque écran affiché 30 s sans rien toucher, en dock puis en portable.",
+            "limits": "Le fichier repart de zéro à chaque activation."
+        },
         "effects": {
             "what": "Le halo derrière les écrans, le mouvement de l'anneau de sélection et les animations à l'ouverture d'un écran ou d'une liste.",
             "practice": "« Automatique » dessine tout sur la TV et allège l'affichage en mode portable. « Mouvements réduits » arrête tout ce qui bouge pour le décor ; le halo reste.",

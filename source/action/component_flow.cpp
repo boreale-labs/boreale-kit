@@ -719,8 +719,12 @@ std::string summary(const Entry& e, const char** color)
         text = e.not_installed.empty() ? kit_text::str("component/not_installed") : e.not_installed;
     } else {
         text = version_text(f.installed);
-        if (f.component.module.resident && f.component.place == component::Place::Module)
-            text = kit_text::str(f.running ? "component/short_running" : "component/short_stopped", text);
+        if (f.component.module.resident && f.component.place == component::Place::Module) {
+            // Of an unknown version: whether it runs is what there is to say.
+            const bool unknown = text == kit_text::str("component/unknown_version");
+            text = unknown ? kit_text::str(f.running ? "component/tag_running" : "component/tag_stopped")
+                           : kit_text::str(f.running ? "component/short_running" : "component/short_stopped", text);
+        }
         switch (v.status) {
             case Status::Update:
                 text += " · " + kit_text::str("component/short_available", v.version);

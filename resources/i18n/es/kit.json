@@ -97,6 +97,7 @@
         "server": "Servidor"
     },
     "common": {
+        "day_year": "{2} de {3} de {4}",
         "delete": "Eliminar",
         "later": "Más tarde"
     },
@@ -151,7 +152,7 @@
         "console_detected": "{2} (detectada)",
         "none_published": "aún no hay nada publicado",
         "not_checked": "aún sin comprobar",
-        "note_last": "Última comprobación: {2}.",
+        "note_last": "Última comprobación: {2}",
         "note_never": "Aún no se han comprobado las versiones publicadas.",
         "note_update": "La versión {2} se conserva: podrás volver a ella.",
         "note_update_file": "Sustituye a la versión {2}.",
@@ -252,7 +253,6 @@
         "files": "{2} archivos ({3})",
         "files_one": "1 archivo ({2})",
         "frame_stats": "Estadísticas de imagen",
-        "frame_stats_note": "Una línea por segundo mientras {0} está abierto, en logs/frame_stats.txt: el modo (televisor o portátil) y el tamaño de imagen, la pantalla mostrada, las imágenes por segundo, el tiempo de cálculo de la interfaz por imagen (media y máximo, en ms), el intervalo entre dos imágenes (media y máximo) y cuántas imágenes llegaron tarde (más de 20 ms). Para comparar pantallas, o el halo de fondo activado y desactivado: deja cada pantalla 30 s sin tocar nada, en modo televisor y luego en portátil. El archivo empieza de cero cada vez que se activa.",
         "frame_stats_on": "Una línea por segundo en {2}",
         "frame_stats_wait": "Primera línea en un segundo…",
         "glow": "Halo de fondo",
@@ -668,7 +668,7 @@
         "inplace_confirm": "Actualizar",
         "later_day": "1 día",
         "later_days": "{2} días",
-        "later_done": "Recordatorio aplazado al {2}.",
+        "later_done": "Recordatorio aplazado al {2}",
         "later_title": "Recordármelo en",
         "later_week": "1 semana",
         "manual_body": "Para actualizar, abre sphaira (su menú GitHub ya conoce {0}) o Homebrew App Store, o descarga {1}.nro desde {2} y cópialo en /switch/{1}/ de la tarjeta SD.",
@@ -679,7 +679,7 @@
         "open_body_github": "{0} se cerrará y abrirá {2}. Busca {0} en Menus › GitHub: cada versión aparece allí en cuanto se publica.",
         "open_confirm": "Abrir {2}",
         "recommended": "{2} (recomendado)",
-        "released": "Publicada el {2}.",
+        "released": "Publicada el {2}",
         "running": "Tienes {0} {2}.",
         "store_behind": "{2} aún tiene {0} {3}: publica la {4} tras una revisión, a menudo unos días después. {0} puede actualizarse por sí mismo ahora. Tus ajustes se conservan.",
         "store_behind_confirm": "Actualizar en {0}",
@@ -1156,6 +1156,11 @@
         "practice": "En la práctica",
         "advice": "Consejo",
         "limits": "Conviene saber",
+        "frame_stats": {
+            "what": "Una línea por segundo mientras {0} está abierto, en logs/frame_stats.txt: el modo (televisor o portátil) y el tamaño de imagen, la pantalla mostrada, las imágenes por segundo, el tiempo de cálculo de la interfaz por imagen (media y máximo, en ms), el intervalo entre dos imágenes (media y máximo) y cuántas imágenes llegaron tarde (más de 20 ms).",
+            "practice": "Para comparar pantallas, o el halo de fondo activado y desactivado: deja cada pantalla 30 s sin tocar nada, en modo televisor y luego en portátil.",
+            "limits": "El archivo empieza de cero cada vez que se activa."
+        },
         "effects": {
             "what": "El brillo detrás de las pantallas, el movimiento del anillo de selección y las animaciones al abrir una pantalla o una lista.",
             "practice": "«Automático» lo dibuja todo en la tele y aligera la imagen en modo portátil. «Menos movimiento» detiene todo lo que se mueve como adorno; el brillo se mantiene.",

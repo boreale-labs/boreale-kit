@@ -46,9 +46,9 @@ struct Icon
 // The four pickers as tiles (cadran::List::tiles), the rest as lines (apply).
 inline constexpr Icon TILES[] = { { ID_LANGUAGE, "language" }, { ID_THEME, "contrast" }, { ID_PALETTE, "palette" },
                                   { ID_TEXT_SIZE, "eye" } };
-inline constexpr Icon ICONS[] = { { ID_EFFECTS, "sparkle" }, { ID_APPEARANCE, "palette" }, { ID_LOOK, "palette" }, { ID_INTRO, "bolt" },
-                                  { ID_FESTIVE, "sparkle" }, { ID_HAPTICS, "bolt" }, { ID_LED, "bolt" }, { ID_SUPPORT, "heart" },
-                                  { ID_AWAKE, "bolt" }, { ID_NOTICES_REMIND, "alert" }, { ID_NOTICES_OTHERS, "list" } };
+inline constexpr Icon ICONS[] = { { ID_EFFECTS, "sparkle" }, { ID_APPEARANCE, "tv" }, { ID_LOOK, "users" }, { ID_INTRO, "eye" },
+                                  { ID_FESTIVE, "firework" }, { ID_HAPTICS, "gamepad" }, { ID_LED, "sparkle" }, { ID_SUPPORT, "heart" },
+                                  { ID_AWAKE, "sun" }, { ID_NOTICES_REMIND, "alert" }, { ID_NOTICES_OTHERS, "list" } };
 
 // Two switches live in the app's own settings.
 struct Hooks

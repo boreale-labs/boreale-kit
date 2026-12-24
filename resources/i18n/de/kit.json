@@ -97,6 +97,7 @@
         "server": "Server"
     },
     "common": {
+        "day_year": "{2}. {3} {4}",
         "delete": "Löschen",
         "later": "Später"
     },
@@ -151,7 +152,7 @@
         "console_detected": "{2} (erkannt)",
         "none_published": "noch nichts veröffentlicht",
         "not_checked": "noch nicht geprüft",
-        "note_last": "Zuletzt geprüft am {2}.",
+        "note_last": "Zuletzt geprüft am {2}",
         "note_never": "Die Releases wurden noch nicht geprüft.",
         "note_update": "Version {2} wird behalten: Sie können zu ihr zurückkehren.",
         "note_update_file": "Sie ersetzt Version {2}.",
@@ -252,7 +253,6 @@
         "files": "{2} Dateien ({3})",
         "files_one": "1 Datei ({2})",
         "frame_stats": "Bildstatistik",
-        "frame_stats_note": "Eine Zeile pro Sekunde, solange {0} offen ist, in logs/frame_stats.txt: der Modus (TV oder Handheld) und die Bildgröße, der angezeigte Bildschirm, die Bilder pro Sekunde, die Rechenzeit der Oberfläche pro Bild (Mittel und Maximum, in ms), der Abstand zwischen zwei Bildern (Mittel und Maximum) und wie viele Bilder zu spät kamen (über 20 ms). Um Bildschirme oder den Hintergrundschein an und aus zu vergleichen: jeden Bildschirm 30 s ohne Eingabe stehen lassen, im TV-Modus, dann im Handheld-Modus. Die Datei beginnt bei jedem Einschalten neu.",
         "frame_stats_on": "Eine Zeile pro Sekunde in {2}",
         "frame_stats_wait": "Erste Zeile in einer Sekunde…",
         "glow": "Hintergrundschein",
@@ -668,7 +668,7 @@
         "inplace_confirm": "Aktualisieren",
         "later_day": "1 Tag",
         "later_days": "{2} Tagen",
-        "later_done": "Erinnerung verschoben auf den {2}.",
+        "later_done": "Erinnerung verschoben auf den {2}",
         "later_title": "Erinnern in",
         "later_week": "1 Woche",
         "manual_body": "Zum Aktualisieren öffnen Sie sphaira (sein GitHub-Menü kennt {0} bereits) oder den Homebrew App Store, oder laden Sie {1}.nro von {2} herunter und kopieren Sie es nach /switch/{1}/ auf der SD-Karte.",
@@ -679,7 +679,7 @@
         "open_body_github": "{0} wird geschlossen und {2} geöffnet. Sie finden {0} unter Menus › GitHub: Dort steht jede Version bereit, sobald sie erscheint.",
         "open_confirm": "{2} öffnen",
         "recommended": "{2} (empfohlen)",
-        "released": "Veröffentlicht am {2}.",
+        "released": "Veröffentlicht am {2}",
         "running": "Installiert ist {0} {2}.",
         "store_behind": "{2} hat noch {0} {3}: Version {4} erscheint dort erst nach einer Prüfung, oft einige Tage später. {0} kann sich stattdessen jetzt selbst aktualisieren. Ihre Einstellungen bleiben erhalten.",
         "store_behind_confirm": "In {0} aktualisieren",
@@ -1156,6 +1156,11 @@
         "practice": "In der Praxis",
         "advice": "Empfehlung",
         "limits": "Gut zu wissen",
+        "frame_stats": {
+            "what": "Eine Zeile pro Sekunde, solange {0} offen ist, in logs/frame_stats.txt: der Modus (TV oder Handheld) und die Bildgröße, der angezeigte Bildschirm, die Bilder pro Sekunde, die Rechenzeit der Oberfläche pro Bild (Mittel und Maximum, in ms), der Abstand zwischen zwei Bildern (Mittel und Maximum) und wie viele Bilder zu spät kamen (über 20 ms).",
+            "practice": "Um Bildschirme oder den Hintergrundschein an und aus zu vergleichen: jeden Bildschirm 30 s ohne Eingabe stehen lassen, im TV-Modus, dann im Handheld-Modus.",
+            "limits": "Die Datei beginnt bei jedem Einschalten neu."
+        },
         "effects": {
             "what": "Das Leuchten hinter den Bildschirmen, die Bewegung des Auswahlrahmens und die Animationen beim Öffnen eines Bildschirms oder einer Liste.",
             "practice": "„Automatisch“ zeichnet am Fernseher alles und vereinfacht die Darstellung im Handheld-Modus. „Weniger Bewegung“ hält alles an, was sich nur zur Zierde bewegt; das Leuchten bleibt.",

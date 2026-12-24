@@ -273,7 +273,7 @@ aurore::View* head(const Digest& d)
         // In words this year; an older release keeps its year.
         const std::string today = ui::today_date();
         const bool this_year = d.date.size() == 10 && today.compare(0, 4, d.date, 0, 4) == 0;
-        aurore::Label* date = kit::label(this_year ? kit::long_date(d.date) : d.date, kit::TEXT_LEAD, "cadran/text2");
+        aurore::Label* date = kit::label(this_year ? kit::long_date(d.date) : ui::day_text(d.date), kit::TEXT_LEAD, "cadran/text2");
         date->setSingleLine(true);
         first->addView(date);
     }

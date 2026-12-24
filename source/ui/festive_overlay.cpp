@@ -1773,7 +1773,7 @@ void on_overlay(NVGcontext* vg)
         draw_pumpkins(vg, width, height, seconds, chase, dark);
         return;
     }
-    // Snow, sleigh, smoke and car only where motion is allowed (Preferences >
+    // Snow (and, under the screens, sleigh, smoke and car) only where motion is allowed (Preferences >
     // Visual effects "full", or "auto" on the dock), and only while the
     // console is used: they fade out before the chase of the lights rests
     const float fade = chase ? festive::motion_fade((double)(now - aurore::Application::getLastInputTime()) / (double)SECOND, (double)IDLE / (double)SECOND) : 0.0f;
@@ -1782,12 +1782,11 @@ void on_overlay(NVGcontext* vg)
         if (dark)
             draw_stars(vg, width, height, seconds, fade);
         draw_snow(vg, width, height, seconds, fade, dark);
-        draw_sleigh_flight(vg, width, height, seconds, fade, dark);
     }
     draw_garland(vg, width, seconds, chase, dark);
 }
 
-// The village along the bottom edge, under the screens: the hints stand over
+// The village along the bottom edge and the sleigh over it, under the screens: the hints stand over
 // it on their backdrop, and its houses, lamp posts, snowmen and big tree keep
 // out from under them
 void on_underlay(NVGcontext* vg)
@@ -1830,6 +1829,8 @@ void on_underlay(NVGcontext* vg)
     {
         draw_village_smoke(vg, width, height, seconds, fade, dark);
         draw_car(vg, width, height, seconds, fade, hour_now);
+        // Behind the cards and every text, seen between them
+        draw_sleigh_flight(vg, width, height, seconds, fade, dark);
     }
 }
 

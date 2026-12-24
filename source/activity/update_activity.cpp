@@ -1,6 +1,8 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "activity/update_activity.hpp"
 
+#include <aurore/cadran/util/text.hpp>
+
 #include "action/dev_build_flow.hpp"
 #include "kit_app.hpp"
 #include "kit_text.hpp"
@@ -44,7 +46,7 @@ void UpdateActivity::onContentAvailable()
     const auto lines = this->offer.has_release ? notes_of(this->offer.release, &date) : std::vector<changelog::Line>{};
     if (date.empty() && this->offer.has_release) date = dev_builds::short_date(this->offer.release.date).substr(0, 10);
     std::string text = kit_text::str("update/running", app::version());
-    if (!date.empty()) text = kit_text::str("update/released", date) + "\n" + text;
+    if (!date.empty()) text = kit_text::str("update/released", ui::day_text(date)) + "\n" + text;
     if (this->offer.result.verdict == update::Verdict::UpdateNoSupport) {
         const std::string fw = ui::hos_text(sysinfo_hos_version());
         text += "\n" + kit_text::str("update/available_no_fw", fw);
@@ -55,7 +57,7 @@ void UpdateActivity::onContentAvailable()
     release_notes::fill(notes, lines);
     const std::string releases = std::string(app::repo_url()) + "/releases";
     notes_none->setText(kit_text::str(lines.empty() ? "update/notes_none" : "about/changelog_note",
-                                     releases));
+                                     text::short_url(releases)));
 
     update->registerClickAction([](aurore::View*) {
         update_flow::update_now();

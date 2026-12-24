@@ -2,6 +2,7 @@
 #include "view/about_rows.hpp"
 
 #include <aurore/cadran/ui/cadran_kit.hpp>
+#include <aurore/cadran/util/text.hpp>
 #include <aurore/cadran/view/cadran_digits.hpp>
 
 #include "app_id.h"
@@ -35,7 +36,7 @@ void open_credits(const Credits& more)
     text += "\n" + line(kit_text::str("about/credit_ui"), "Aurore (Apache 2.0)");
     text += "\n" + line(kit_text::str("about/credit_family"), "Boréale (boreale.dev)");
     text += "\n" + line(kit_text::str("about/credit_license"), "GPLv3");
-    text += "\n" + line(kit_text::str("about/credit_source"), app::repo_url());
+    text += "\n" + line(kit_text::str("about/credit_source"), text::short_url(app::repo_url()));
     ui::qr_dialog(text, app::repo_url());
 }
 

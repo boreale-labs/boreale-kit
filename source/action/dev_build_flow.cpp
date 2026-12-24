@@ -289,13 +289,13 @@ std::string label(const dev_builds::Build& b)
             text = release_text(b);
             break;
         case dev_builds::Kind::Main:
-            text = kit_text::str("dev_build/main", b.commit, dev_builds::short_date(b.date));
+            text = kit_text::str("dev_build/main", b.commit, ui::moment_text(b.date));
             break;
         case dev_builds::Kind::PullRequest:
             text = kit_text::str("dev_build/pr", b.pr, subject(b), b.commit);
             break;
         case dev_builds::Kind::Commit:
-            text = kit_text::str("dev_build/commit", b.commit, b.branch, dev_builds::short_date(b.date));
+            text = kit_text::str("dev_build/commit", b.commit, b.branch, ui::moment_text(b.date));
             break;
     }
     if (installed(b)) text += " · " + kit_text::str("dev_build/installed");

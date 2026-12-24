@@ -68,7 +68,7 @@ class Rows
     void add_modes(aurore::Box* column);
     // "Reports": the diagnostic report, clear the cache, delete the logs.
     void add_reports(aurore::Box* column);
-    // "Measures": frame statistics (with its note and last line), glow,
+    // "Measures": frame statistics (with its help and last line), glow,
     // encryption and its benchmark.
     void add_measures(aurore::Box* column);
     // Install a development build.
@@ -94,7 +94,6 @@ class Rows
     aurore::BooleanCell*  mode = nullptr;
     aurore::BooleanCell*  read_only = nullptr;
     aurore::BooleanCell*  frame_stats = nullptr;
-    aurore::Label*        frame_stats_note = nullptr;
     aurore::Label*        frame_stats_last = nullptr;
     aurore::BooleanCell*  glow = nullptr;
     aurore::DetailCell*   crypto = nullptr;

@@ -97,6 +97,7 @@
         "server": "Server"
     },
     "common": {
+        "day_year": "{3} {2}, {4}",
         "delete": "Delete",
         "later": "Later"
     },
@@ -151,7 +152,7 @@
         "console_detected": "{2} (detected)",
         "none_published": "nothing published yet",
         "not_checked": "not checked yet",
-        "note_last": "Last checked on {2}.",
+        "note_last": "Last checked on {2}",
         "note_never": "The releases have not been checked yet.",
         "note_update": "Version {2} is kept: you can go back to it.",
         "note_update_file": "It replaces version {2}.",
@@ -252,7 +253,6 @@
         "files": "{2} files ({3})",
         "files_one": "1 file ({2})",
         "frame_stats": "Frame statistics",
-        "frame_stats_note": "One line every second while {0} is open, in logs/frame_stats.txt: the mode (docked or handheld) and the frame size, the screen shown, the frames per second, the UI's own computing time per frame (mean and maximum, in ms), the interval between two frames (mean and maximum) and how many frames came late (more than 20 ms). To compare screens, or the background glow on and off: leave each screen shown for 30 s without touching anything, docked then handheld. The file starts over each time this is turned on.",
         "frame_stats_on": "One line every second in {2}",
         "frame_stats_wait": "First line in a second…",
         "glow": "Background glow",
@@ -668,7 +668,7 @@
         "inplace_confirm": "Update",
         "later_day": "1 day",
         "later_days": "{2} days",
-        "later_done": "Reminder postponed to {2}.",
+        "later_done": "Reminder postponed to {2}",
         "later_title": "Remind me in",
         "later_week": "1 week",
         "manual_body": "To update, open sphaira (its GitHub menu already knows {0}) or the Homebrew App Store, or download {1}.nro from {2} and copy it to /switch/{1}/ on the SD card.",
@@ -679,7 +679,7 @@
         "open_body_github": "{0} will close and open {2}. Find {0} in Menus › GitHub: it offers each release as soon as it is out.",
         "open_confirm": "Open {2}",
         "recommended": "{2} (recommended)",
-        "released": "Released on {2}.",
+        "released": "Released on {2}",
         "running": "You have {0} {2}.",
         "store_behind": "{2} still has {0} {3}: it publishes {4} after a review, often a few days later. {0} can update itself now instead. Your settings are kept.",
         "store_behind_confirm": "Update in {0}",
@@ -1156,6 +1156,11 @@
         "practice": "In practice",
         "advice": "Advice",
         "limits": "Good to know",
+        "frame_stats": {
+            "what": "One line every second while {0} is open, in logs/frame_stats.txt: the mode (docked or handheld) and the frame size, the screen shown, the frames per second, the UI's own computing time per frame (mean and maximum, in ms), the interval between two frames (mean and maximum) and how many frames came late (more than 20 ms).",
+            "practice": "To compare screens, or the background glow on and off: leave each screen shown for 30 s without touching anything, docked then handheld.",
+            "limits": "The file starts over each time this is turned on."
+        },
         "effects": {
             "what": "The glow behind the screens, the movement of the focus ring and the animations when a screen or a list opens.",
             "practice": "“Automatic” draws everything on the TV and lightens the drawing in handheld mode. “Reduced motion” stops everything that moves for show; the glow stays.",

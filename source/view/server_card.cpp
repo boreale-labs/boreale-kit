@@ -12,6 +12,7 @@
 
 #include "core/local_time.h"
 #include "kit_text.hpp"
+#include "ui/ui.hpp"
 #include "util/klog.hpp"
 
 using server_space::Got;
@@ -41,14 +42,7 @@ std::string stamp(int64_t posix)
 
 std::string hour(const std::string& stamp) { return stamp.size() >= 16 ? stamp.substr(11, 5) : stamp; }
 
-// "Fri, Dec 4", or "2025-12-04" for another year than this one.
-std::string day(const std::string& stamp)
-{
-    u64 now = 0;
-    time_local_now(&now, nullptr);
-    const std::string ymd = stamp.substr(0, 10);
-    return server_card::stamp((int64_t)now).substr(0, 4) == ymd.substr(0, 4) ? cadran::kit::short_date(ymd) : ymd;
-}
+std::string day(const std::string& stamp) { return ui::day_text(stamp); }
 }   // namespace
 
 aurore::Label* add_label(aurore::Box* box, const std::string& text, float size, const char* color, float top)

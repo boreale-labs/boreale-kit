@@ -121,7 +121,7 @@ void DevBuildActivity::fill()
     if (this->refusal) {
         for (const auto& f : this->refusal->facts) fact_rows::add(facts, f.name, f.value, f.color);
     } else {
-        std::string built = dev_builds::short_date(b.date);
+        std::string built = ui::moment_text(b.date);
         const std::string age = dev_build_flow::age_text(b.date);
         if (!age.empty()) built += " · " + age;
         fact_rows::add(facts, kit_text::str("dev_build/fact_built"), built);

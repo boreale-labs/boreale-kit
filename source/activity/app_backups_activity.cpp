@@ -159,7 +159,7 @@ void AppBackupsActivity::add_entries()
             if (e.here) who += " · " + kit_text::str("account/this_console");
             cadran::kit::set_kicker(label, who);
             label->setMarginTop(22);
-            label->setMarginBottom(10);
+            label->setMarginBottom(14);
             label->setMarginLeft(4);
             main->addView(label);
             device = &e.device_id;

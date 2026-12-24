@@ -114,7 +114,7 @@ void SharingChoicesActivity::add_section(const std::string& title, Items items)
     auto* label = new aurore::Label();
     cadran::kit::set_kicker(label, title);
     label->setMarginTop(main->getChildren().empty() ? 2 : 20);
-    label->setMarginBottom(8);
+    label->setMarginBottom(14);
     label->setMarginLeft(4);
     main->addView(label);
     auto* card = new cadran::Card();

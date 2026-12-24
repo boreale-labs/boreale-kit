@@ -97,6 +97,7 @@
         "server": "Server"
     },
     "common": {
+        "day_year": "{2} {3} {4}",
         "delete": "Verwijderen",
         "later": "Later"
     },
@@ -151,7 +152,7 @@
         "console_detected": "{2} (gedetecteerd)",
         "none_published": "nog niets gepubliceerd",
         "not_checked": "nog niet gecontroleerd",
-        "note_last": "Laatst gecontroleerd op {2}.",
+        "note_last": "Laatst gecontroleerd op {2}",
         "note_never": "De releases zijn nog niet gecontroleerd.",
         "note_update": "Versie {2} blijft bewaard: je kunt ernaar terug.",
         "note_update_file": "Deze vervangt versie {2}.",
@@ -252,7 +253,6 @@
         "files": "{2} bestanden ({3})",
         "files_one": "1 bestand ({2})",
         "frame_stats": "Beeldstatistieken",
-        "frame_stats_note": "Eén regel per seconde zolang {0} open is, in logs/frame_stats.txt: de modus (tv of handheld) en de beeldgrootte, het getoonde scherm, de beelden per seconde, de rekentijd van de interface per beeld (gemiddeld en maximaal, in ms), de tijd tussen twee beelden (gemiddeld en maximaal) en hoeveel beelden te laat kwamen (meer dan 20 ms). Om schermen te vergelijken, of de achtergrondgloed aan en uit: laat elk scherm 30 s staan zonder iets aan te raken, in tv-modus en dan handheld. Het bestand begint opnieuw bij elke keer aanzetten.",
         "frame_stats_on": "Eén regel per seconde in {2}",
         "frame_stats_wait": "Eerste regel over een seconde…",
         "glow": "Achtergrondgloed",
@@ -668,7 +668,7 @@
         "inplace_confirm": "Bijwerken",
         "later_day": "1 dag",
         "later_days": "{2} dagen",
-        "later_done": "Herinnering uitgesteld tot {2}.",
+        "later_done": "Herinnering uitgesteld tot {2}",
         "later_title": "Herinner me over",
         "later_week": "1 week",
         "manual_body": "Om bij te werken open je sphaira (het GitHub-menu daarvan kent {0} al) of de Homebrew App Store, of download je {1}.nro van {2} en kopieer je het naar /switch/{1}/ op de SD-kaart.",
@@ -679,7 +679,7 @@
         "open_body_github": "{0} wordt gesloten en {2} wordt geopend. Zoek {0} op in Menus › GitHub: elke versie staat daar zodra ze uit is.",
         "open_confirm": "{2} openen",
         "recommended": "{2} (aanbevolen)",
-        "released": "Uitgebracht op {2}.",
+        "released": "Uitgebracht op {2}",
         "running": "Je hebt {0} {2}.",
         "store_behind": "{2} heeft nog {0} {3}: versie {4} verschijnt daar pas na een controle, vaak een paar dagen later. {0} kan zichzelf nu bijwerken. Je instellingen blijven behouden.",
         "store_behind_confirm": "Bijwerken in {0}",
@@ -1156,6 +1156,11 @@
         "practice": "In de praktijk",
         "advice": "Advies",
         "limits": "Goed om te weten",
+        "frame_stats": {
+            "what": "Eén regel per seconde zolang {0} open is, in logs/frame_stats.txt: de modus (tv of handheld) en de beeldgrootte, het getoonde scherm, de beelden per seconde, de rekentijd van de interface per beeld (gemiddeld en maximaal, in ms), de tijd tussen twee beelden (gemiddeld en maximaal) en hoeveel beelden te laat kwamen (meer dan 20 ms).",
+            "practice": "Om schermen te vergelijken, of de achtergrondgloed aan en uit: laat elk scherm 30 s staan zonder iets aan te raken, in tv-modus en dan handheld.",
+            "limits": "Het bestand begint opnieuw bij elke keer aanzetten."
+        },
         "effects": {
             "what": "De gloed achter de schermen, de beweging van de selectiering en de animaties bij het openen van een scherm of lijst.",
             "practice": "‘Automatisch’ tekent alles op de tv en houdt het lichter in de handheldstand. ‘Minder beweging’ stopt alles wat alleen voor de sier beweegt; de gloed blijft.",

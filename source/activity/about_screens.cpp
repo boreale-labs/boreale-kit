@@ -31,7 +31,7 @@ namespace
 {
 Lines updates()
 {
-    Line check = settings_lines::value(updates_rows::ID_CHECK, "download", kit_text::str("tools/update"), updates_rows::last_checked_text,
+    Line check = settings_lines::value(updates_rows::ID_CHECK, "refresh", kit_text::str("tools/update"), updates_rows::last_checked_text,
                                        [](std::function<void()>) {
                                            klog::info("updates", "A: update check asked");
                                            update_flow::check_now();

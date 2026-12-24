@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include <aurore/cadran/ui/cadran_modal.hpp>
+#include <aurore/cadran/view/emoji_label.hpp>
 
 #include "action/update_flow.hpp"
 #include "kit_app.hpp"
@@ -67,7 +68,15 @@ void DevBuildActivity::show_page()
 
 void DevBuildActivity::onContentAvailable()
 {
-    headline->setSingleLine(false);
+    // The app's layout has a plain label there: one that draws the emoji of a title takes its place.
+    aurore::Box* column = headline->getParent();
+    const auto   at     = std::ranges::find(column->getChildren(), static_cast<aurore::View*>(headline.getView()));
+    title = new emoji_label::EmojiLabel();
+    title->setFontSize(headline->getFontSize());
+    title->setMarginBottom(16);   // as the layouts have it
+    title->setSingleLine(false);
+    column->addView(title, static_cast<size_t>(at - column->getChildren().begin()));
+    ui::set_visible(headline, false);
     warning->setSingleLine(false);
     // The facts as a card of the boards, the buttons as their pills.
     fact_rows::style(facts);
@@ -106,7 +115,7 @@ void DevBuildActivity::fill()
         case dev_builds::Kind::Commit: tags->addView(tag_view({ kit_text::str("dev_build/kind_commit"), kind_color }, 18)); break;
     }
     for (const BuildTag& t : build_tags(b, this->newer)) tags->addView(tag_view(t, 18));
-    headline->setText(this->refusal ? this->refusal->title : build_title(b));
+    title->setText(this->refusal ? this->refusal->title : build_title(b));
 
     // The facts.
     if (this->refusal) {

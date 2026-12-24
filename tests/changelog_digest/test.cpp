@@ -115,5 +115,12 @@ int main()
     for (const char* kept : { "", "\n", "a ([b](c)) ([", "([#1](https://example.org/1))", "([#12", "x\ny", "x\ny\n", "(([[]](())" })
         CHECK(changelog::shorten(kept) == kept);
 
+    // Pulka's own scopes: each in a part with a name in every language, none under its scope.
+    const Digest pulka = changelog::digests(changelog::parse(
+        "## 1.0.0 (2026-12-24)\n\n### Features\n\n* **peers:** a\n* **compress:** b\n* **insights:** c\n* **place:** d\n"
+        "* **security:** e\n* **branding:** f\n* **source:** g\n", 0))[0];
+    CHECK(pulka.parts.size() == 5 && pulka.behind_count() == 1 && part(pulka.parts, "library")->changes.size() == 2);
+    for (const auto& p : pulka.parts) CHECK(!p.id.empty() && p.name.empty());
+
     return CHECK_DONE("changelog digest assertions passed");
 }

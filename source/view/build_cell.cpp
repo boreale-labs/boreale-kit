@@ -3,6 +3,7 @@
 #include "kit_text.hpp"
 
 #include <aurore/cadran/ui/cadran_kit.hpp>
+#include <aurore/cadran/view/emoji_label.hpp>
 
 #include "action/dev_build_flow.hpp"
 #include "ui/ui.hpp"
@@ -143,7 +144,7 @@ BuildCell::BuildCell()
     // The title, then its marks (installed, new) right after it.
     auto* head = new aurore::Box(aurore::Axis::ROW);
     head->setAlignItems(aurore::AlignItems::CENTER);
-    this->title = new aurore::Label();
+    this->title = new emoji_label::EmojiLabel();
     this->title->setSingleLine(true);
     this->title->setFontSize(21);
     this->title->setShrink(1.0f);

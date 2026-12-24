@@ -363,6 +363,12 @@ void end(const std::string& reason)
     append(g_path, line.data(), line.size());
 }
 
+void resume()
+{
+    std::lock_guard<std::mutex> lock(g_mutex);
+    g_ended = false;
+}
+
 void end_crash(const char* crash_name) noexcept
 {
     if (g_ended.exchange(true) || !g_path[0]) return;

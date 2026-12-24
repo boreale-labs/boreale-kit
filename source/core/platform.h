@@ -53,7 +53,8 @@ bool platform_set_next_load_args(const char *path, const char *args);
 void platform_exit_to_home(void);
 
 // Restarts the console, now: nothing after it runs. What must be on the SD card
-// is written first (the caller's part). False when the console refuses.
+// is written first (the caller's part), the journal's end line included
+// (session_log::end(), then resume() if refused). False when the console refuses.
 //   <APP>_SIM_RESTART_FAIL=1  the console refuses
 bool platform_restart(void);
 

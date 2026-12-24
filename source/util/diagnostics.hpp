@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "util/diagnostics_logic.hpp"
+#include "util/report_parts.hpp"
 
 namespace diagnostic
 {
@@ -24,23 +25,29 @@ std::string current_report();
 
 // What the report takes from the app: its header lines and sections, read on
 // the UI thread (they may touch what only that thread may: the renderer's
-// caches, the screens). Taken by snapshot(), kept as the text they gave.
+// caches, the screens), kept as the text they gave. The sections added with
+// On::AnyThread are only made by build_report(). Taken by snapshot().
 struct Snapshot
 {
     std::vector<std::string> header_lines;
-    std::vector<std::string> sections;
+    std::vector<Part>        sections;
 };
 Snapshot snapshot();
 
-// The same report from a snapshot: the console's queries, the SD card's files
-// and the logs, with no call into the UI, so any thread may build it (the
+// The same report from a snapshot: the sections left to make, the console's
+// queries, the SD card's files and the logs, with no call into the UI, so any
+// thread may build it (the
 // action/diagnostic_flow does, off the UI thread, behind a waiting toast).
 std::string build_report(const Snapshot& snap);
 
 // A section of the app's (its own state, what it found on the console),
 // given at start-up so the kit does not reach up to it: called for each
-// report, in the order added, its text ending with a blank line.
-void add_section(std::function<std::string()> section);
+// report, in the order added, its text ending with a blank line. The UI waits
+// for one made On::UiThread: a section that reads files or asks the console's
+// services is added On::AnyThread, provided nothing it uses belongs to the UI
+// thread (a session kept in a static, a state the screens write). `timing` (a
+// string literal, "report: agent files") is its line in the report's timings.
+void add_section(std::function<std::string()> section, On on = On::UiThread, const char* timing = nullptr);
 
 // A line of the app's at the end of the header ("compat      : 1"), given
 // the same way: called for each report, in the order added, its text

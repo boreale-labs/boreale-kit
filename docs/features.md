@@ -42,7 +42,8 @@ Every part of boreale-kit on `main`, with where its code is. Back to the [README
 - **Critical section**: while a restore, a build swap, a rollback or a sysmodule update writes to the SD card, the HOME button is blocked and a close request is held back until the end (`critical_section_flow::install()` wires it to Aurore); a console that refuses the block still gets the held-back exit.
 - **Controller light**: the HOME light of a right Joy-Con or a Pro Controller as a status (work, done, error, restart needed), bounded and renewed so it never stays stuck; a setting in Preferences, off by default until tested on a console.
 - **Logs**: one journal for the app and its agent, five levels, rotated files, a viewer screen.
-- **Diagnostics**: the report an app attaches to an issue, with the newest crash file, and its QR code and upload.
+- **Diagnostics**: the report an app attaches to an issue, with the newest crash file, and its QR code and upload. An app adds its sections with `diagnostic::add_section()`: `On::AnyThread` for one that only reads files or asks the console's services, made off the UI thread, and a name to see its time in the report's timings.
+- **Freezes** (developer mode): `util/perf` times the slow work and tells when no frame comes for 250 ms. A call that opens a system applet (the PIN screen, the keyboard) goes under a `perf::SystemApplet`, so the wait is not taken for a freeze.
 - **Nothing that names you in what leaves the console**: a report and its files, a shared or exported journal and the QR codes go through one filter (`util/outgoing`), which puts a mark (`<serial>`, `<id>`, `<broker>`, `<lan-ip>`…) in the place of a serial number, a console or account id, the broker's address, a network address or a secret. An app adds its own values and rules with `outgoing::add_words()` and `outgoing::add_rule()`.
 
 ## With a Lantern server

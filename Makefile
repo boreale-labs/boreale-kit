@@ -59,6 +59,8 @@ klog_SRC := tests/klog/test.cpp
 session_log_SRC := source/util/paths.cpp source/util/log_files.cpp source/util/session_log.cpp source/util/crash_report.cpp tests/session_log/test.cpp
 session_log_CFLAGS := -std=gnu11 -Isource/util -Ilibrary/boreale-link/source
 session_log_CSRC := source/util/crash_dump.c library/boreale-link/source/bl_log.c
+report_parts_SRC := source/util/perf.cpp source/util/report_parts.cpp tests/report_parts/test.cpp
+report_parts_LIBS := -pthread
 diagnostics_logic_SRC := source/util/paths.cpp source/util/patches.cpp source/util/diagnostics_logic.cpp tests/diagnostics_logic/test.cpp
 update_SRC := source/util/date.cpp source/util/update.cpp tests/update/test.cpp
 frame_stats_SRC := source/util/paths.cpp source/util/frame_stats.cpp tests/frame_stats/test.cpp

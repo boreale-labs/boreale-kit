@@ -26,27 +26,27 @@ struct Known
     std::string_view scopes;   // between spaces
 };
 constexpr std::array KNOWN = {
-    Known{ "home", "home", false, " home today horizon mosaic mosaique " },
+    Known{ "home", "home", false, " home today horizon mosaic mosaique charts " },
     Known{ "activity", "activity", false, " activity sessions covers " },
     Known{ "play_time", "timer", false, " play-timer timer play-time bedtime week limits " },
     Known{ "protection", "shield", false, " protection pin lock gate restrictions " },
-    Known{ "library", "shelf", false, " library games game titles " },
+    Known{ "library", "shelf", false, " library games game titles storage compress titledb insights atlas " },
     Known{ "catalogue", "search", false, " catalogue catalog shop search " },
-    Known{ "downloads", "download", false, " downloads download queue install installer usb " },
+    Known{ "downloads", "download", false, " downloads download queue install installer usb place " },
     Known{ "forwarders", "bolt", false, " forwarders forwarder hbmenu homebrew " },
     Known{ "backups", "restore", false, " history backup backups saves save restore " },
     Known{ "connections", "globe", false,
-           " connections home-assistant ha server servers lantern sync remote-link link mqtt messages sharing github http network " },
-    Known{ "look", "palette", false, " look looks theme themes palette ui ux festive " },
+           " connections home-assistant ha server servers lantern sync remote-link link mqtt messages sharing github http network peers services " },
+    Known{ "look", "palette", false, " look looks theme themes palette ui ux festive branding loading fonts screen tabs " },
     Known{ "settings", "settings", false, " settings prefs preferences " },
     Known{ "languages", "language", false, " i18n l10n languages translations " },
     Known{ "clock", "today", false, " clock time ntp " },
     Known{ "notices", "bell", false, " notifications notices bell alarm " },
-    Known{ "updates", "refresh", false, " update updates components component agent rescue dev-builds rollback about whats-new " },
-    Known{ "console", "gamepad", false, " console compat firmware startup system app perf boot " },
+    Known{ "updates", "refresh", false, " update updates components component agent rescue dev-builds rollback about whats-new dev " },
+    Known{ "console", "gamepad", false, " console compat firmware startup system app perf boot core switch security data cache migration rename start " },
     Known{ "diagnostics", "file", false, " diagnostics diagnostic log logs journal report crash " },
     Known{ "site", "globe", true, " site web docs doc readme guide help simulator " },
-    Known{ "workshop", "tools", true, " build ci smoke test tests tools deps release kit aurore boreale sim main repo chore " },
+    Known{ "workshop", "tools", true, " build ci smoke test tests tools deps release kit aurore boreale sim main repo chore source demo " },
 };
 
 const Known* known(const std::string& scope)

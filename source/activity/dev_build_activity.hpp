@@ -37,6 +37,7 @@ class DevBuildActivity : public aurore::Activity
   private:
     dev_builds::Build build;
     bool              newer;
+    aurore::Label*    title = nullptr;   // in place of `headline`
     std::optional<dev_build_flow::Target::Refusal> refusal;
 
     void fill();

@@ -29,7 +29,8 @@ JSON_HPP := library/aurore/library/include/aurore/extern/nlohmann/json.hpp
 
 # Aurore's headers (nlohmann/json) as system headers: their warnings are not
 # the kit's.
-TEST_CXXFLAGS   := -std=c++23 -Isource -Ilibrary/boreale-link/source -isystem library/aurore/library/include
+# SWITCH: Aurore defines it on the console, so no name of the kit can be it.
+TEST_CXXFLAGS   := -std=c++23 -DSWITCH -Isource -Ilibrary/boreale-link/source -isystem library/aurore/library/include
 CALENDAR_C      := source/core/calendar.c
 CALENDAR_CFLAGS := -std=gnu11 -Isource/core
 

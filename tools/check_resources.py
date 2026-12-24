@@ -67,12 +67,11 @@ for path in glob.glob(f"{ROOT}/source/**/*", recursive=True):
         used.update(LITERAL.findall(open(path, encoding="utf-8").read()))
 # The kit's XML screens (resources/xml) name their texts "@i18n/kit/<key>", as its
 # themes do their names (looks/*/*.theme); and
-# some texts are for the apps' own screens, which say them in their XML
-# ("@i18n/kit/log/note" in Preferences).
+# some texts are for the apps' own screens.
 XML_KEY = re.compile(r"@i18n/kit/([\w/]+)")
 for path in glob.glob(f"{ROOT}/resources/xml/**/*.xml", recursive=True) + glob.glob(f"{ROOT}/looks/*/*.theme"):
     used.update(XML_KEY.findall(open(path, encoding="utf-8").read()))
-FOR_APPS = ("log/open", "log/note", "setting_help/log/what", "setting_help/reports/what",
+FOR_APPS = ("setting_help/log/what", "setting_help/reports/what",
             "dev/on_all")
 used.update(FOR_APPS)
 for key in sorted(used):

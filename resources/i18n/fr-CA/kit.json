@@ -5,7 +5,6 @@
         "credit_family": "Fait partie de",
         "credit_license": "Licence",
         "credit_line": "{2} : {3}",
-        "credit_source": "Code source",
         "credit_ui": "Interface",
         "credits_open": "Crédits et licence",
         "flag_dev": "développeur",
@@ -17,10 +16,8 @@
         "reminder_off": "Le rappel mensuel est désactivé. Préférences › Notifications permet de le réactiver.",
         "reminder_title": "{0} vous est utile ?",
         "section_changelog": "Nouveautés de la {2}",
-        "section_help": "Aide",
         "section_support": "Soutenir {0}",
         "support_body": "{0} est gratuit, libre et sans publicité. S'il vous est utile, vous pouvez soutenir son développement : balayez un code avec votre téléphone.",
-        "support_note": "{0} est gratuit, libre et sans publicité. S'il aide votre famille, vous pouvez soutenir son développement : balayez un code avec votre téléphone (sélectionnez-le pour l'agrandir).",
         "version": "Version {2}"
     },
     "agent": {
@@ -508,7 +505,6 @@
         "next_error": "Erreur suivante",
         "no_error": "Aucune erreur dans ce qui est affiché.",
         "none_shown": "Aucune ligne de ce type.",
-        "note": "Le journal de l'app et celui de l'agent du lien distant suivent ces réglages. Debug et Verbose, proposés en mode développeur, enregistrent beaucoup plus et remplissent les fichiers plus vite. Un fichier est coupé à la taille choisie et les plus anciens sont gardés, jusqu'au nombre choisi.",
         "off": "Désactivée",
         "on": "Activée",
         "open": "Ouvrir le journal de l'app",
@@ -611,7 +607,6 @@
         "intro": "Afficher l'intro au démarrage",
         "keep_awake": "Garder la console éveillée (consomme plus de batterie)",
         "look_shared": "Même apparence que les autres homebrews Boréale",
-        "section_app": "Application",
         "support_reminder": "Me rappeler une fois par mois de soutenir {0}",
         "text_size": "Taille du texte",
         "theme_landscape": "Paysage",
@@ -716,8 +711,6 @@
     },
     "help": {
         "export": "Exporter un rapport de diagnostic",
-        "section_diag": "Diagnostic",
-        "section_start": "Pour commencer",
         "upload": "Envoyer un rapport…"
     },
     "restore": {

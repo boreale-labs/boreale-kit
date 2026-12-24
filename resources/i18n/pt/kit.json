@@ -5,7 +5,6 @@
         "credit_family": "Faz parte de",
         "credit_license": "Licença",
         "credit_line": "{2}: {3}",
-        "credit_source": "Código-fonte",
         "credit_ui": "Interface",
         "credits_open": "Créditos e licença",
         "flag_dev": "programador",
@@ -17,10 +16,8 @@
         "reminder_off": "O lembrete mensal está desativado. Pode reativá-lo em Preferências › Notificações.",
         "reminder_title": "O {0} é-lhe útil?",
         "section_changelog": "Novidades da {2}",
-        "section_help": "Ajuda",
         "section_support": "Apoiar o {0}",
         "support_body": "O {0} é gratuito, de código aberto e sem anúncios. Se lhe for útil, pode apoiar o seu desenvolvimento: leia um código com o telemóvel.",
-        "support_note": "O {0} é gratuito, de código aberto e sem anúncios. Se ajuda a sua família, pode apoiar o seu desenvolvimento: leia um código com o telemóvel (selecione-o para o ampliar).",
         "version": "Versão {2}"
     },
     "agent": {
@@ -508,7 +505,6 @@
         "next_error": "Erro seguinte",
         "no_error": "Nenhum erro no que é mostrado.",
         "none_shown": "Nenhuma linha deste tipo.",
-        "note": "O registo da app e o do agente da ligação remota seguem estas definições. Depuração e Detalhado, oferecidos no modo programador, registam muito mais e enchem os ficheiros mais depressa. Um ficheiro é cortado no tamanho escolhido e os anteriores são guardados até ao número escolhido.",
         "off": "Desativada",
         "on": "Ativada",
         "open": "Abrir o registo da app",
@@ -611,7 +607,6 @@
         "intro": "Mostrar a introdução no arranque",
         "keep_awake": "Manter a consola acordada (gasta mais bateria)",
         "look_shared": "Mesmo aspeto que os outros homebrews Boréale",
-        "section_app": "Aplicação",
         "support_reminder": "Lembrar-me todos os meses de apoiar o {0}",
         "text_size": "Texto",
         "theme_landscape": "Paisagem",
@@ -716,8 +711,6 @@
     },
     "help": {
         "export": "Exportar relatório de diagnóstico",
-        "section_diag": "Diagnóstico",
-        "section_start": "Para começar",
         "upload": "Enviar um relatório…"
     },
     "restore": {

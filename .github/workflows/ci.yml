@@ -2,7 +2,8 @@ name: ci
 
 # The host tests under gcc and clang with the sanitizers, the layer rules
 # (tools/check_sources.py), the tools the apps share, and the files that stand
-# on libnx built for the Switch in devkitPro's image, as the apps build them.
+# on libnx, the screens and the flows compiled for the Switch in devkitPro's
+# image, as the apps build them.
 #
 # The shape follows workbench's docs/ci.md: `changes` reads the diff and skips
 # the jobs it does not touch, `ci-ok` is the only required check. A pull request
@@ -74,11 +75,9 @@ jobs:
               - 'library/aurore'
             switch:
               - '.github/workflows/ci.yml'
-              - 'source/core/**'
-              - 'source/lantern_kit/**'
+              - 'source/**'
               - 'tests/stub/**'
-              - 'library/boreale-link'
-              - 'library/lantern-sdk'
+              - 'library/**'
             # What changes the CI itself, or every build at once.
             wide:
               - '.github/**'
@@ -164,16 +163,18 @@ jobs:
       - name: Compile the screens (${{ matrix.cxx }}, -Werror)
         run: |
           set -e
-          X=library/aurore/library/include/aurore/extern
-          for f in source/activity/*.cpp source/view/*.cpp source/ui/*.cpp source/action/*_flow.cpp source/action/notices.cpp source/lantern_kit/*.cpp; do
-            ${{ matrix.cxx }} -std=c++23 -fsyntax-only -Wall -Wextra -Wshadow -Wunused-but-set-variable -Werror \
-              -DAURORE_RESOURCES='"resources"' \
+          export CXX=${{ matrix.cxx }}
+          # As many at once as the runner has cores: xargs fails when one does
+          ls source/activity/*.cpp source/view/*.cpp source/ui/*.cpp source/action/*_flow.cpp source/action/notices.cpp source/lantern_kit/*.cpp |
+          xargs -P "$(nproc)" -n 1 sh -c '
+            "$CXX" -std=c++23 -fsyntax-only -Wall -Wextra -Wshadow -Wunused-but-set-variable -Werror \
+              -DAURORE_RESOURCES="\"resources\"" \
               -Isource -Itests/stub -Ilibrary/boreale-link/source \
-              -isystem library/aurore/library/include -isystem "$X" -isystem library/aurore/library/lib/extern/nanovg/src -isystem library/aurore/library/lib/extern/nanovg/extern/stb \
+              -isystem library/aurore/library/include -isystem library/aurore/library/include/aurore/extern \
+              -isystem library/aurore/library/lib/extern/nanovg/src -isystem library/aurore/library/lib/extern/nanovg/extern/stb \
               -isystem library/aurore/library/lib/extern/yoga \
               -isystem library/lantern-sdk/cpp/include -isystem library/lantern-sdk/cpp/adapters/curl \
-              "$f"
-          done
+              "$0"'
       - name: The Lantern files without the SDK (${{ matrix.cxx }}), as an app that does not have it builds them
         run: |
           set -e
@@ -233,6 +234,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
+      - name: nanovg and its stb (Aurore's nested submodules, for their headers)
+        run: git -C library/aurore submodule update --init --recursive --depth 1 library/lib/extern/nanovg
       - name: Build the console's C for the Switch
         run: |
           set -e
@@ -245,19 +248,25 @@ jobs:
               -c "$f" -o "build/switch/$(basename "$f" .c).o"
           done
           ls -l build/switch
-      # The one part of the kit's C++ whose console side is no other platform's:
-      # its transport (mbedTLS), its random bytes and its clock.
-      - name: Compile the Lantern client's side for the Switch
+      # The kit's C++ as the console's compiler reads it, under __SWITCH__: the screens
+      # and the flows, and the Lantern client, whose transport (mbedTLS), random bytes
+      # and clock are no other platform's. No object files: the apps' builds make them.
+      - name: Compile the screens and the Lantern client's side for the Switch
         run: |
           set -e
-          for f in source/lantern_kit/*.cpp; do
-            "$DEVKITPRO/devkitA64/bin/aarch64-none-elf-g++" -std=gnu++23 -fsyntax-only -Wall -Wextra -Wshadow -Werror \
+          export CXX="$DEVKITPRO/devkitA64/bin/aarch64-none-elf-g++"
+          ls source/activity/*.cpp source/view/*.cpp source/ui/*.cpp source/action/*.cpp source/lantern_kit/*.cpp |
+          xargs -P "$(nproc)" -n 1 sh -c '
+            "$CXX" -std=gnu++23 -fsyntax-only -Wall -Wextra -Wshadow -Werror \
               -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE -D__SWITCH__ \
+              -DAURORE_RESOURCES="\"romfs:/\"" \
               -isystem "$DEVKITPRO/libnx/include" -isystem "$DEVKITPRO/portlibs/switch/include" \
-              -Isource -Itests/stub -Ilibrary/boreale-link/source -isystem library/aurore/library/include \
+              -Isource -Itests/stub -Ilibrary/boreale-link/source \
+              -isystem library/aurore/library/include -isystem library/aurore/library/include/aurore/extern \
+              -isystem library/aurore/library/lib/extern/nanovg/src -isystem library/aurore/library/lib/extern/nanovg/extern/stb \
+              -isystem library/aurore/library/lib/extern/yoga \
               -isystem library/lantern-sdk/cpp/include -isystem library/lantern-sdk/cpp/adapters/mbedtls \
-              "$f"
-          done
+              "$0"'
 
   # The one required check: red if a job that ran failed or was cancelled, green
   # when the jobs the diff does not touch were skipped.

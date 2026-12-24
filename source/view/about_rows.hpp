@@ -1,10 +1,7 @@
-// The About screen's common parts, in blocks the app strings together with
-// its own: the hero (mark, name, version, tagline; Ⓐ opens the release notes,
-// seven presses of Ⓨ turn developer mode on), Help (Help and diagnostics, the
-// Developer screen), the credits (one dialog), and Support (the note and the
-// funding codes). The updates are view/updates_rows. The same words, order
-// and ids in every app. An app whose About is a menu of short screens keeps the
-// hero and takes the rest from activity/about_screens.
+// The top of the About screen, the same in every app: the hero (mark, name,
+// version, tagline; Ⓐ opens the release notes, seven presses of Ⓨ turn
+// developer mode on), and the credits, one dialog. The lines under the hero are
+// activity/about_screens'.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
@@ -19,16 +16,8 @@
 namespace about_rows
 {
 
-inline constexpr const char* ID_HELP    = "ab_help";
-inline constexpr const char* ID_DEV     = "ab_dev";
-inline constexpr const char* ID_CREDITS = "ab_credits";
-
-struct Icon
-{
-    const char* id;
-    const char* icon;
-};
-inline constexpr Icon ICONS[] = { { ID_HELP, "tools" }, { ID_DEV, "code" }, { ID_CREDITS, "user" } };
+// The Developer line, which each app has its own.
+inline constexpr const char* ID_DEV = "ab_dev";
 
 // (title, value) of what an app credits besides the kit's lines.
 using Credits = std::vector<std::pair<std::string, std::string>>;
@@ -51,17 +40,9 @@ struct Hooks
     std::function<std::string()> display_version;
     // Developer mode saved on (the app's settings, a toast if it fails).
     std::function<void()> turn_dev_mode_on;
-    // Help and diagnostics, and Developer: each a screen of its own, opened
-    // by the app (its tab shell). Unset: the line is left out.
-    std::function<void()> open_help;
-    std::function<void()> open_dev;
-    // What the app credits besides the kit's lines: (title, value), after the
-    // author line. The kit adds the interface (Aurore), the Boréale family,
-    // the licence and the source.
-    Credits credits;
 };
 
-// The About screen's common parts, kept by the app between `add_*` and refresh.
+// The hero, kept by the app between add_hero and refresh.
 class Rows
 {
   public:
@@ -69,13 +50,6 @@ class Rows
 
     // The hero, as the first view of `column`.
     void add_hero(aurore::Box* column);
-    // Header "Help", Help and diagnostics, Developer (in developer mode only).
-    // The app's own help lines (the first steps) go after, in the same card.
-    void add_help(aurore::Box* column);
-    // Credits and licence.
-    void add_credits(aurore::Box* column);
-    // "Support": its note and both codes.
-    void add_support(aurore::Box* column);
 
     void refresh();
 
@@ -85,7 +59,6 @@ class Rows
     Hooks                hooks;
     dev_presses::Counter presses;
     aurore::Label*       version_line = nullptr;
-    aurore::DetailCell*  dev = nullptr;
 };
 
 // "Version 1.2.3 · RC #7 · read-only · developer", the line under the name
@@ -93,8 +66,8 @@ class Rows
 // `version` is the one shown, app::version() when empty.
 std::string version_text(int release_pr = 0, const std::string& version = "");
 
-// Who made the app, what it builds on, its licence and its source as a QR
-// code: one dialog. `more` goes after the author's line.
+// Who made the app, what it builds on, its licence, and its source as a QR
+// code with the address under it: one dialog. `more` goes after the author's line.
 void open_credits(const Credits& more);
 
 }   // namespace about_rows

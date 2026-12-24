@@ -40,10 +40,18 @@ std::string appearance_name()
     return appearance_flow::label(offered[appearance::selected(look_extra::appearance(kit_settings::get().look), offered)]);
 }
 
+struct Icon
+{
+    const char* id;
+    const char* icon;
+};
+constexpr Icon ICONS[] = { { ID_LANGUAGE, "language" }, { ID_THEME, "contrast" }, { ID_PALETTE, "palette" }, { ID_TEXT_SIZE, "eye" },
+                           { ID_EFFECTS, "sparkle" }, { ID_APPEARANCE, "tv" }, { ID_LOOK, "users" }, { ID_INTRO, "eye" },
+                           { ID_FESTIVE, "firework" }, { ID_HAPTICS, "gamepad" }, { ID_LED, "sparkle" }, { ID_SUPPORT, "heart" },
+                           { ID_AWAKE, "sun" }, { ID_NOTICES_REMIND, "alert" }, { ID_NOTICES_OTHERS, "list" } };
+
 const char* icon_of(std::string_view id)
 {
-    for (const Icon& i : TILES)
-        if (id == i.id) return i.icon;
     for (const Icon& i : ICONS)
         if (id == i.id) return i.icon;
     return "";
@@ -192,47 +200,6 @@ Line notices_remind()
 Line notices_others()
 {
     return helped("notices_others", setting(ID_NOTICES_OTHERS, "prefs/notices_others", &kit_settings::Settings::notices_others, [](bool) { notices::apply_preferences(); }));
-}
-
-Rows::Rows(Hooks h)
-    : hooks(std::move(h))
-{
-}
-
-void Rows::add(aurore::Box* column, settings_lines::Lines lines)
-{
-    this->blocks.push_back(std::make_unique<settings_rows::Rows>(column, std::move(lines)));
-    this->blocks.back()->set_on_change([this]() {
-        this->refresh();
-        if (this->on_change) this->on_change();
-    });
-}
-
-void Rows::add_look(aurore::Box* column)
-{
-    auto* header = new aurore::Header();
-    header->setTitle(kit_text::str("prefs/section_app"));
-    header->setMarginBottom(8);
-    column->addView(header);
-    this->add(column, { language(), theme(), palette(), text_size(), effects(), appearance(), look_shared(this->hooks) });
-}
-
-void Rows::add_reminders(aurore::Box* column)
-{
-    this->add(column, { intro(this->hooks), festive(), controller_led(), haptics(), support(), keep_awake() });
-}
-
-void Rows::add_notices(aurore::Box* column)
-{
-    this->add(column, { notices_remind(), notices_others() });
-}
-
-void Rows::refresh()
-{
-    const auto& cfg = kit_settings::get();
-    klog::verbose("prefs", "refresh: effects {}, appearance {}, festive {}, controller light {}, haptics {}, support reminder {}, keep awake {}", cfg.look.effects,
-                  look_extra::appearance(cfg.look), look_extra::festive(cfg.look), cfg.controller_led, cfg.haptics, cfg.support_reminder, cfg.keep_awake);
-    for (const auto& block : this->blocks) block->refresh();
 }
 
 }   // namespace prefs_rows

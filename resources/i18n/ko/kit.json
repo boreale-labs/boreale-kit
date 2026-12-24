@@ -5,7 +5,6 @@
         "credit_family": "소속",
         "credit_license": "라이선스",
         "credit_line": "{2}: {3}",
-        "credit_source": "소스 코드",
         "credit_ui": "인터페이스",
         "credits_open": "크레딧 및 라이선스",
         "flag_dev": "개발자",
@@ -17,10 +16,8 @@
         "reminder_off": "월간 알림을 껐습니다. 환경 설정 › 알림에서 다시 켤 수 있습니다.",
         "reminder_title": "{0}가 도움이 되나요?",
         "section_changelog": "{2}의 새로운 기능",
-        "section_help": "도움말",
         "section_support": "{0} 후원하기",
         "support_body": "{0}는 무료 오픈 소스이며 광고가 없습니다. 도움이 되었다면 개발을 후원할 수 있습니다: 휴대폰으로 코드를 스캔하세요.",
-        "support_note": "{0}는 무료 오픈 소스이며 광고가 없습니다. 가족에게 도움이 되었다면 개발을 후원할 수 있습니다: 휴대폰으로 코드를 스캔하세요(선택하면 크게 표시됩니다).",
         "version": "버전 {2}"
     },
     "agent": {
@@ -508,7 +505,6 @@
         "next_error": "다음 오류",
         "no_error": "표시된 내용에 오류가 없습니다.",
         "none_shown": "이 종류의 줄이 없습니다.",
-        "note": "앱의 로그와 원격 연결 에이전트의 로그는 이 설정을 따릅니다. 개발자 모드에서 선택할 수 있는 디버그와 상세는 훨씬 많이 기록하며 파일이 더 빨리 찹니다. 파일은 정한 크기에서 나뉘고 이전 파일은 정한 개수까지 보관됩니다.",
         "off": "꺼짐",
         "on": "켜짐",
         "open": "앱 로그 열기",
@@ -611,7 +607,6 @@
         "intro": "시작할 때 인트로 표시",
         "keep_awake": "콘솔 절전 모드 방지 (배터리를 더 사용함)",
         "look_shared": "다른 Boréale 홈브류와 같은 모양",
-        "section_app": "앱",
         "support_reminder": "한 달에 한 번 {0} 후원 알림 표시",
         "text_size": "글자 크기",
         "theme_landscape": "풍경",
@@ -716,8 +711,6 @@
     },
     "help": {
         "export": "진단 보고서 내보내기",
-        "section_diag": "진단",
-        "section_start": "시작하기",
         "upload": "보고서 보내기…"
     },
     "restore": {

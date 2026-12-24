@@ -5,7 +5,6 @@
         "credit_family": "Teil von",
         "credit_license": "Lizenz",
         "credit_line": "{2}: {3}",
-        "credit_source": "Quellcode",
         "credit_ui": "Oberfläche",
         "credits_open": "Mitwirkende und Lizenz",
         "flag_dev": "Entwickler",
@@ -17,10 +16,8 @@
         "reminder_off": "Die monatliche Erinnerung ist aus. Unter Optionen › Benachrichtigungen lässt sie sich wieder einschalten.",
         "reminder_title": "Gefällt Ihnen {0}?",
         "section_changelog": "Neu in {2}",
-        "section_help": "Hilfe",
         "section_support": "{0} unterstützen",
         "support_body": "{0} ist kostenlos, quelloffen und werbefrei. Wenn es Ihnen nützt, können Sie die Entwicklung unterstützen: Scannen Sie einen Code mit Ihrem Smartphone.",
-        "support_note": "{0} ist kostenlos, quelloffen und werbefrei. Wenn es Ihrer Familie hilft, können Sie die Entwicklung unterstützen: Scannen Sie einen Code mit Ihrem Smartphone (auswählen zum Vergrößern).",
         "version": "Version {2}"
     },
     "agent": {
@@ -508,7 +505,6 @@
         "next_error": "Nächster Fehler",
         "no_error": "Kein Fehler in der Anzeige.",
         "none_shown": "Keine Zeile dieser Art.",
-        "note": "Das Protokoll der App und das des Agenten der Fernverbindung folgen diesen Einstellungen. Debug und Verbose, im Entwicklermodus wählbar, zeichnen viel mehr auf und füllen die Dateien schneller. Eine Datei wird bei der gewählten Größe getrennt, die älteren bleiben bis zur gewählten Anzahl erhalten.",
         "off": "Aus",
         "on": "An",
         "open": "Protokoll der App öffnen",
@@ -611,7 +607,6 @@
         "intro": "Intro beim Start zeigen",
         "keep_awake": "Konsole wach halten (verbraucht mehr Akku)",
         "look_shared": "Gleiches Aussehen wie die anderen Boréale-Homebrews",
-        "section_app": "App",
         "support_reminder": "Einmal im Monat daran erinnern, {0} zu unterstützen",
         "text_size": "Textgröße",
         "theme_landscape": "Landschaft",
@@ -716,8 +711,6 @@
     },
     "help": {
         "export": "Diagnosebericht exportieren",
-        "section_diag": "Diagnose",
-        "section_start": "Erste Schritte",
         "upload": "Bericht senden…"
     },
     "restore": {

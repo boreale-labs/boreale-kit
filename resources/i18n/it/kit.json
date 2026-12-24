@@ -5,7 +5,6 @@
         "credit_family": "Parte di",
         "credit_license": "Licenza",
         "credit_line": "{2}: {3}",
-        "credit_source": "Codice sorgente",
         "credit_ui": "Interfaccia",
         "credits_open": "Crediti e licenza",
         "flag_dev": "sviluppatore",
@@ -17,10 +16,8 @@
         "reminder_off": "Il promemoria mensile è disattivato. Puoi riattivarlo in Preferenze › Notifiche.",
         "reminder_title": "{0} ti è utile?",
         "section_changelog": "Novità della {2}",
-        "section_help": "Aiuto",
         "section_support": "Sostieni {0}",
         "support_body": "{0} è gratuito, open source e senza pubblicità. Se ti è utile, puoi sostenerne lo sviluppo: inquadra un codice con il telefono.",
-        "support_note": "{0} è gratuito, open source e senza pubblicità. Se aiuta la tua famiglia, puoi sostenerne lo sviluppo: inquadra un codice con il telefono (selezionalo per ingrandirlo).",
         "version": "Versione {2}"
     },
     "agent": {
@@ -508,7 +505,6 @@
         "next_error": "Errore successivo",
         "no_error": "Nessun errore in quanto mostrato.",
         "none_shown": "Nessuna riga di questo tipo.",
-        "note": "Il registro dell'app e quello dell'agente del collegamento remoto seguono queste impostazioni. Debug e Dettagliato, offerti in modalità sviluppatore, registrano molto di più e riempiono i file più in fretta. Un file viene tagliato alla dimensione scelta e quelli più vecchi sono conservati fino al numero scelto.",
         "off": "Disattiva",
         "on": "Attiva",
         "open": "Apri il registro dell'app",
@@ -611,7 +607,6 @@
         "intro": "Mostra l'intro all'avvio",
         "keep_awake": "Tieni la console sveglia (consuma più batteria)",
         "look_shared": "Stesso aspetto degli altri homebrew Boréale",
-        "section_app": "Applicazione",
         "support_reminder": "Ricordami una volta al mese di sostenere {0}",
         "text_size": "Testo",
         "theme_landscape": "Paesaggio",
@@ -716,8 +711,6 @@
     },
     "help": {
         "export": "Esporta un rapporto di diagnostica",
-        "section_diag": "Diagnostica",
-        "section_start": "Per iniziare",
         "upload": "Invia un rapporto…"
     },
     "restore": {

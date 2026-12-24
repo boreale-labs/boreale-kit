@@ -802,7 +802,12 @@
         "title": "Server",
         "website": "Website",
         "website_scan": "Die Website des Servers, zum Öffnen auf dem Telefon. Die Adresse stammt vom Server: Prüfen Sie sie, bevor Sie fortfahren.",
-        "website_text": "Auf dem Telefon öffnen"
+        "website_text": "Auf dem Telefon öffnen",
+        "order": "Reihenfolge der Server",
+        "place": "Platz in der Liste",
+        "elsewhere": "Auch anderswo herunterladen",
+        "apart": "Für sich",
+        "not_saved": "Die Server konnten nicht gespeichert werden"
     },
     "account": {
         "activity": "Letzte Aktivität",
@@ -1229,6 +1234,16 @@
         },
         "github": {
             "what": "Das Konto, mit dem Ihre Berichte gesendet und Entwicklungs-Builds heruntergeladen werden. Eine Anmeldung für alle Boréale-Apps dieser Konsole: Wer sich hier abmeldet, meldet alle ab."
+        },
+        "server_order": {
+            "what": "Wenn mehrere Server dasselbe Spiel haben, kommen Name, Bild und Beschreibung vom ersten in der Liste.",
+            "practice": "Wählen Sie einen Server, um seinen Platz zu ändern. Die nächsten ergänzen, was fehlt.",
+            "limits": "Die Reihenfolge ändert nicht, von welchem Server ein Spiel heruntergeladen wird."
+        },
+        "server_elsewhere": {
+            "what": "Ein auf diesem Server begonnener Download kann auf einem anderen Ihrer Server weiterlaufen, der dasselbe Spiel hat, zum Beispiel wenn dieser nicht mehr antwortet. Er kann auch für die anderen einspringen.",
+            "practice": "Ausgeschaltet bleibt dieser Server für sich: Was von ihm kommt, kommt nur von ihm, und er hilft den anderen nicht.",
+            "limits": "Kein Server erfährt, dass Sie weitere nutzen."
         }
     },
     "changes": {

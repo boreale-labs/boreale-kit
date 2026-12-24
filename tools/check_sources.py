@@ -81,6 +81,7 @@ ACTION_SCREENS = {
     "source/action/notices.cpp": {"activity/notices_activity.hpp"},   # the bell's list
     "source/action/server_messages_flow.cpp": {"activity/message_settings_activity.hpp",
                                                "activity/server_messages_activity.hpp"},   # a server's messages, and how they show
+    "source/action/server_order_flow.cpp": {"activity/settings_activity.hpp"},   # the list of the servers, then one of them
     "source/action/sharing_flow.cpp": {"activity/sharing_ask_activity.hpp", "activity/sharing_choices_activity.hpp"},   # what is shared with a server
     "source/action/support_flow.cpp": {"activity/whats_new_activity.hpp"},   # "What's new" after an update
     "source/action/update_flow.cpp": {"activity/update_activity.hpp"},   # the update offer

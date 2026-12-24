@@ -802,7 +802,12 @@
         "title": "Serveur",
         "website": "Site web",
         "website_scan": "Le site du serveur, à ouvrir sur votre téléphone. L'adresse est donnée par le serveur : vérifiez-la avant de continuer.",
-        "website_text": "À ouvrir sur votre téléphone"
+        "website_text": "À ouvrir sur votre téléphone",
+        "order": "Ordre des serveurs",
+        "place": "Place dans la liste",
+        "elsewhere": "Télécharger aussi ailleurs",
+        "apart": "À part",
+        "not_saved": "Les serveurs n'ont pas pu être enregistrés"
     },
     "account": {
         "activity": "Activité récente",
@@ -1229,6 +1234,16 @@
         },
         "github": {
             "what": "Le compte avec lequel vos rapports sont envoyés et les builds de développement téléchargés. Une seule connexion pour toutes les apps Boréale de cette console : se déconnecter ici les déconnecte toutes."
+        },
+        "server_order": {
+            "what": "Quand plusieurs serveurs ont le même jeu, son nom, son image et sa description viennent du premier de la liste.",
+            "practice": "Choisissez un serveur pour changer sa place. Les suivants complètent ce qui manque.",
+            "limits": "L'ordre ne change pas le serveur d'où un jeu est téléchargé."
+        },
+        "server_elsewhere": {
+            "what": "Un téléchargement commencé sur ce serveur peut continuer sur un autre de vos serveurs qui a le même jeu, par exemple quand il ne répond plus. Il peut aussi prendre la suite des autres.",
+            "practice": "Désactivé, ce serveur reste à part : ce qui vient de lui ne vient que de lui, et il n'aide pas les autres.",
+            "limits": "Aucun serveur n'apprend que vous en utilisez d'autres."
         }
     },
     "changes": {

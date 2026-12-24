@@ -802,7 +802,12 @@
         "title": "Server",
         "website": "Website",
         "website_scan": "De website van de server, om op je telefoon te openen. Het adres komt van de server: controleer het voordat je verdergaat.",
-        "website_text": "Open hem op je telefoon"
+        "website_text": "Open hem op je telefoon",
+        "order": "Volgorde van de servers",
+        "place": "Plaats in de lijst",
+        "elsewhere": "Ook elders downloaden",
+        "apart": "Apart",
+        "not_saved": "De servers konden niet worden opgeslagen"
     },
     "account": {
         "activity": "Recente activiteit",
@@ -1229,6 +1234,16 @@
         },
         "github": {
             "what": "Het account waarmee uw rapporten worden verzonden en ontwikkelbuilds worden gedownload. Eén aanmelding voor alle Boréale-apps van deze console: hier afmelden meldt ze allemaal af."
+        },
+        "server_order": {
+            "what": "Als meerdere servers hetzelfde spel hebben, komen de naam, afbeelding en beschrijving van de eerste in de lijst.",
+            "practice": "Kies een server om zijn plaats te wijzigen. De volgende vullen aan wat ontbreekt.",
+            "limits": "De volgorde verandert niet van welke server een spel wordt gedownload."
+        },
+        "server_elsewhere": {
+            "what": "Een download die op deze server begint, kan verdergaan op een andere server van je die hetzelfde spel heeft, bijvoorbeeld als deze niet meer antwoordt. Hij kan het ook van de andere overnemen.",
+            "practice": "Uitgeschakeld blijft deze server apart: wat ervan komt, komt alleen daarvan, en hij helpt de andere niet.",
+            "limits": "Geen enkele server komt te weten dat je er meer gebruikt."
         }
     },
     "changes": {

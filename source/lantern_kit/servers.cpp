@@ -49,7 +49,7 @@ bool https_or_empty(const std::string& u) { return u.empty() || (u.size() > 8 &&
 constexpr size_t MAX_ASKED = 32;   // rights, of a file edited by hand
 
 // The keys of a server servers_to_json writes.
-constexpr const char* KNOWN[] = { "id", "name", "lan_url", "wan_url", "connection", "uid", "asked" };
+constexpr const char* KNOWN[] = { "id", "name", "lan_url", "wan_url", "connection", "uid", "asked", "elsewhere" };
 
 // The schema of servers.json's text: 1 when it has none (files from before
 // it was read), 0 when it is not a whole number.
@@ -81,6 +81,7 @@ std::string servers_to_json(const std::vector<Server>& servers, const std::strin
         j["connection"] = connection_name(s.connection);
         j["uid"] = s.uid;
         if (!s.asked.empty()) j["asked"] = s.asked;
+        if (!s.elsewhere) j["elsewhere"] = false;
         list.push_back(j);
     }
     json root = previous.empty() ? json::object() : json::parse(previous, nullptr, false);
@@ -125,6 +126,7 @@ std::vector<Server> servers_from_json(const std::string& text)
         if (const auto asked = j.find("asked"); asked != j.end() && asked->is_array())
             for (const json& scope : *asked)
                 if (scope.is_string() && s.asked.size() < MAX_ASKED) s.asked.push_back(scope.get<std::string>());
+        if (const auto elsewhere = j.find("elsewhere"); elsewhere != j.end() && elsewhere->is_boolean()) s.elsewhere = elsewhere->get<bool>();
         // An address that is not https (a file edited by hand) is dropped.
         if (!https_or_empty(s.lan_url)) {
             klog::warn("lantern", "servers.json: server #{} has a lan address that is not https, dropped", out.size() + 1);
@@ -263,6 +265,24 @@ const Server* find_server(const std::vector<Server>& servers, const std::string&
         if (s.id == id) return &s;
     klog::verbose("lantern", "servers: id not found among {}", servers.size());
     return nullptr;
+}
+
+bool move_server(std::vector<Server>& servers, const std::string& id, size_t to)
+{
+    const auto at = std::ranges::find(servers, id, &Server::id);
+    if (at == servers.end()) return false;
+    const size_t from = at - servers.begin();
+    to = std::min(to, servers.size() - 1);
+    if (from == to) return false;
+    if (from < to) std::rotate(at, at + 1, servers.begin() + to + 1);
+    else std::rotate(servers.begin() + to, at, at + 1);
+    klog::debug("lantern", "servers: #{} moved to #{} of {}", from + 1, to + 1, servers.size());
+    return true;
+}
+
+bool may_help(const Server& a, const Server& b)
+{
+    return a.elsewhere && b.elsewhere && !a.uid.empty() && !b.uid.empty() && a.uid != b.uid;
 }
 
 std::string check_server(const Server& s)

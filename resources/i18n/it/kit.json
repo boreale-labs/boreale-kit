@@ -426,7 +426,6 @@
         "signed_out": "Disconnesso da GitHub."
     },
     "link": {
-        "about": "La connessione al tuo broker (Home Assistant), condivisa da tutti gli homebrew Boréale: {0} e gli altri leggono lo stesso file, {2}.",
         "anonymous": "Anonimo",
         "console_default": "Quello della console",
         "console_name": "Nome della console",
@@ -473,7 +472,8 @@
         "user": "Utente",
         "user_anonymous": "Connetti senza nome utente",
         "user_enter": "Inserisci un nome utente",
-        "user_prompt": "Nome utente"
+        "user_prompt": "Nome utente",
+        "advanced": "Avanzate"
     },
     "log": {
         "bottom": "Vai all'ultima riga",
@@ -1188,6 +1188,9 @@
         },
         "reports": {
             "what": "Si applica ai rapporti di diagnostica, ai file di arresto anomalo, ai log di sessione e ai link dei rapporti inviati online in {2}, ciascuno per conto proprio, all'avvio e quando cambia un limite. Il più recente resta sempre."
+        },
+        "link": {
+            "what": "La connessione al tuo broker (Home Assistant), condivisa da tutti gli homebrew Boréale: {0} e gli altri leggono lo stesso file, {2}."
         }
     }
 }

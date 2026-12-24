@@ -16,10 +16,10 @@
 
 namespace
 {
-void section(aurore::Box* column, const char* key)
+void section(aurore::Box* column, const std::string& title)
 {
     auto* h = new aurore::Header();
-    h->setTitle(kit_text::str(key));
+    h->setTitle(title);
     h->setMarginBottom(8);
     if (!column->getChildren().empty()) h->setMarginTop(24);
     column->addView(h);
@@ -82,12 +82,20 @@ void ComponentsActivity::fill()
         bool first = true;
         for (const component_flow::Entry* e : all) {
             if (e->component.developer_only != developer) continue;
-            if (std::exchange(first, false)) section(column, developer ? "component/section_developer" : "component/section_modules");
+            if (std::exchange(first, false)) section(column, kit_text::str(developer ? "component/section_developer" : "component/section_modules"));
             line(*e);
         }
     }
 
-    section(column, "component/section_check");
+    component_flow::More                 adds = component_flow::more();
+    std::unique_ptr<settings_rows::Rows> added;
+    if (settings_lines::shown(adds.lines) > 0) {
+        section(column, adds.title);
+        added = std::make_unique<settings_rows::Rows>(column, std::move(adds.lines));
+        for (const auto& [id, icon] : added->icons()) icons.emplace_back(id, icon);
+    }
+
+    section(column, kit_text::str("component/section_check"));
     auto* check = new aurore::DetailCell();
     check->setId("cps_check");
     check->setText(kit_text::str("component/check_now"));
@@ -113,6 +121,7 @@ void ComponentsActivity::fill()
 
     ui::batch_layout(body, [&]() {
         body->clearViews(true);
+        this->more = std::move(added);   // the earlier ones' cells are gone
         body->addView(column);
         cadran::List list(this->getContentView(), column);
         std::vector<std::pair<const char*, const char*>> named;

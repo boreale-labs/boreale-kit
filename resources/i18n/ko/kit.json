@@ -426,7 +426,6 @@
         "signed_out": "GitHub에서 로그아웃했습니다."
     },
     "link": {
-        "about": "브로커(Home Assistant) 연결로, 모든 Boréale 홈브루가 함께 사용합니다. {0}와(과) 다른 앱이 같은 파일 {2}을(를) 읽습니다.",
         "anonymous": "익명",
         "console_default": "본체 이름",
         "console_name": "본체 이름",
@@ -473,7 +472,8 @@
         "user": "사용자",
         "user_anonymous": "사용자 이름 없이 연결",
         "user_enter": "사용자 이름 입력",
-        "user_prompt": "사용자 이름"
+        "user_prompt": "사용자 이름",
+        "advanced": "고급"
     },
     "log": {
         "bottom": "마지막 줄로 이동",
@@ -1188,6 +1188,9 @@
         },
         "reports": {
             "what": "{2}의 진단 보고서, 충돌 파일, 세션 로그, 온라인으로 보낸 보고서의 링크에 각각 따로, 시작할 때와 제한을 바꿀 때 적용됩니다. 가장 최근 것은 항상 남습니다."
+        },
+        "link": {
+            "what": "브로커(Home Assistant) 연결로, 모든 Boréale 홈브루가 함께 사용합니다. {0}와(과) 다른 앱이 같은 파일 {2}을(를) 읽습니다."
         }
     }
 }

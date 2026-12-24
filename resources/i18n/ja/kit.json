@@ -426,7 +426,6 @@
         "signed_out": "GitHub からログアウトしました。"
     },
     "link": {
-        "about": "ブローカー（Home Assistant）への接続です。すべてのBoréale homebrewで共通で、{0}もほかのアプリも同じファイル {2} を読み込みます。",
         "anonymous": "匿名",
         "console_default": "本体の名前",
         "console_name": "本体名",
@@ -473,7 +472,8 @@
         "user": "ユーザー",
         "user_anonymous": "ユーザー名なしで接続",
         "user_enter": "ユーザー名を入力",
-        "user_prompt": "ユーザー名"
+        "user_prompt": "ユーザー名",
+        "advanced": "詳細"
     },
     "log": {
         "bottom": "最新の行へ",
@@ -1188,6 +1188,9 @@
         },
         "reports": {
             "what": "{2} の診断レポート、クラッシュファイル、セッションログ、オンラインで送信したレポートのリンクに、それぞれ別々に、起動時と制限を変更したときに適用されます。最新のものは常に残ります。"
+        },
+        "link": {
+            "what": "ブローカー（Home Assistant）への接続です。すべてのBoréale homebrewで共通で、{0}もほかのアプリも同じファイル {2} を読み込みます。"
         }
     }
 }

@@ -47,6 +47,7 @@ using component_logic::Main;
 using component_logic::View;
 
 std::vector<Entry>            s_entries;
+std::function<More()>         s_more;
 std::map<std::string, size_t> s_variant;         // by id: the one chosen on its page
 std::set<std::string>         s_placed;          // changed in this run: the console still runs the one before
 std::map<std::string, std::string> s_before;     // ...which was this version
@@ -536,6 +537,10 @@ Entry probe_entry()
     s_variant.try_emplace(e.component.id, switch2 ? 1 : 0);
     return e;
 }
+
+void set_more(std::function<More()> make) { s_more = std::move(make); }
+
+More more() { return s_more ? s_more() : More{}; }
 
 void set(std::vector<Entry> list)
 {

@@ -426,7 +426,6 @@
         "signed_out": "Sessão do GitHub terminada."
     },
     "link": {
-        "about": "A ligação ao seu broker (Home Assistant), partilhada por todos os homebrews Boréale: o {0} e os outros leem o mesmo ficheiro, {2}.",
         "anonymous": "Anónimo",
         "console_default": "O da consola",
         "console_name": "Nome da consola",
@@ -473,7 +472,8 @@
         "user": "Utilizador",
         "user_anonymous": "Ligar sem nome de utilizador",
         "user_enter": "Introduzir um nome de utilizador",
-        "user_prompt": "Nome de utilizador"
+        "user_prompt": "Nome de utilizador",
+        "advanced": "Avançado"
     },
     "log": {
         "bottom": "Ir para a última linha",
@@ -1188,6 +1188,9 @@
         },
         "reports": {
             "what": "Aplica-se aos relatórios de diagnóstico, aos ficheiros de falha, aos registos de sessão e às ligações dos relatórios enviados online em {2}, cada um por si, ao iniciar e quando um limite muda. O mais recente fica sempre."
+        },
+        "link": {
+            "what": "A ligação ao seu broker (Home Assistant), partilhada por todos os homebrews Boréale: o {0} e os outros leem o mesmo ficheiro, {2}."
         }
     }
 }

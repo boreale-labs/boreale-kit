@@ -426,7 +426,6 @@
         "signed_out": "Sesión de GitHub cerrada."
     },
     "link": {
-        "about": "La conexión con tu broker (Home Assistant), compartida por todos los homebrews Boréale: {0} y los demás leen el mismo archivo, {2}.",
         "anonymous": "Anónimo",
         "console_default": "El de la consola",
         "console_name": "Nombre de la consola",
@@ -473,7 +472,8 @@
         "user": "Usuario",
         "user_anonymous": "Conectar sin nombre de usuario",
         "user_enter": "Ingresar un nombre de usuario",
-        "user_prompt": "Nombre de usuario"
+        "user_prompt": "Nombre de usuario",
+        "advanced": "Avanzado"
     },
     "log": {
         "bottom": "Ir a la última línea",
@@ -1188,6 +1188,9 @@
         },
         "reports": {
             "what": "Se aplica a los reportes de diagnóstico, a los archivos de fallo, a los registros de sesión y a los enlaces de los reportes enviados en línea en {2}, cada uno por separado, al iniciar y al cambiar un límite. El más reciente siempre se conserva."
+        },
+        "link": {
+            "what": "La conexión con tu broker (Home Assistant), compartida por todos los homebrews Boréale: {0} y los demás leen el mismo archivo, {2}."
         }
     }
 }

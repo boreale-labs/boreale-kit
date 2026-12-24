@@ -257,8 +257,10 @@
         "frame_stats_wait": "1초 뒤 첫 줄…",
         "glow": "배경 광채",
         "mode": "개발자 모드",
+        "mode_off_all": "이 본체의 모든 Boréale 앱에서 꺼집니다.",
         "mode_off_body": "개발자 모드를 끌까요? 정보 › 개발자 항목이 사라지고 플레이 타이머 기록이 멈춥니다. 정보 › 버전에서 Y를 일곱 번 누르면 다시 나타납니다.",
         "mode_off_confirm": "끄기",
+        "on_all": "이 본체의 모든 Boréale 앱에서 개발자 모드가 켜졌습니다.",
         "presses_left": "{2}번 더 누르면 개발자 모드가 켜집니다.",
         "presses_left_one": "1번 더 누르면 개발자 모드가 켜집니다.",
         "qr_failed": "보고서가 너무 커서 QR 코드에 담을 수 없습니다. 저장한 뒤 온라인으로 보내세요.",
@@ -418,10 +420,10 @@
     },
     "github": {
         "account": "GitHub 계정",
-        "code_note": "{0}는 개발 빌드를 설치하기 위한 빌드 워크플로 파일 읽기(Actions)와 보고서를 보내기 위한 Gist 생성 권한만 요청하며, 그 외에는 GitHub의 공개 정보만 읽을 수 있습니다.",
+        "code_note": "한 번의 로그인을 이 본체의 모든 Boréale 앱이 함께 사용합니다. {0}는 개발 빌드를 설치하기 위한 빌드 워크플로 파일 읽기(Actions)와 보고서를 보내기 위한 Gist 생성 권한만 요청하며, 그 외에는 GitHub의 공개 정보만 읽을 수 있습니다.",
         "not_signed_in": "로그인 안 됨",
         "sign_out": "로그아웃",
-        "sign_out_body": "GitHub에서 로그아웃할까요? {0}가 토큰을 삭제합니다. 토큰을 취소하려면: GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds.",
+        "sign_out_body": "GitHub에서 로그아웃할까요? 이 본체의 모든 Boréale 앱에서 로그아웃되고 공용 토큰이 삭제됩니다. 토큰을 취소하려면: GitHub › Settings › Applications › Authorized GitHub Apps › … dev builds.",
         "signed_in_short": "로그인됨",
         "signed_out": "GitHub에서 로그아웃했습니다."
     },

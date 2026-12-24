@@ -10,6 +10,7 @@
 #include "kit_settings.hpp"
 #include "kit_text.hpp"
 #include "ui/ui.hpp"
+#include "util/developer_mode.hpp"
 #include "util/frame_stats.hpp"
 #include "util/klog.hpp"
 
@@ -78,7 +79,9 @@ void Rows::add_modes(aurore::Box* column)
             return;
         }
         this->mode->setOn(true, false);
-        ui::confirm(kit_text::str("dev/mode_off_body"), kit_text::str("dev/mode_off_confirm"), [this]() {
+        std::string body = kit_text::str("dev/mode_off_body");
+        if (developer_mode::followed()) body += "\n\n" + kit_text::str("dev/mode_off_all");
+        ui::confirm(body, kit_text::str("dev/mode_off_confirm"), [this]() {
             klog::info("dev", "developer mode turned off");
             if (this->hooks.set_dev_mode) this->hooks.set_dev_mode(false);
             ui::on_mode_changed();

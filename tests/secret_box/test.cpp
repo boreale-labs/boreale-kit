@@ -97,13 +97,14 @@ void test_former_id()
 void test_shared()
 {
     TempDir    tmp("secret_box", TempDir::Enter);
-    const auto box = secret_box::seal_for("boreale", "secret");
+    const auto box = secret_box::seal_shared("secret");
     REQUIRE(box);
-    CHECK(secret_box::open_for("boreale", *box) == std::string("secret"));
-    CHECK(!secret_box::open_for("another", *box) && !secret_box::open(*box));
+    bool again = true;
+    CHECK(secret_box::open_shared(*box, &again) == std::string("secret") && !again);
+    CHECK(!secret_box::open(*box));
     const auto own = secret_box::seal("mine");
     REQUIRE(own);
-    CHECK(!secret_box::open_for("boreale", *own) && secret_box::open_for(APP_ID, *own) == std::string("mine"));
+    CHECK(!secret_box::open_shared(*own) && secret_box::open(*own) == std::string("mine"));
 }
 }   // namespace
 

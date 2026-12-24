@@ -257,8 +257,10 @@
         "frame_stats_wait": "Erste Zeile in einer Sekunde…",
         "glow": "Hintergrundschein",
         "mode": "Entwicklermodus",
+        "mode_off_all": "Er wird in allen Boréale-Apps dieser Konsole ausgeschaltet.",
         "mode_off_body": "Entwicklermodus ausschalten? Seine Werkzeuge verschwinden aus Info › Entwickler und die Spielzeit-Aufzeichnung endet. Sieben Drücke auf Y bei Info › Version holen sie zurück.",
         "mode_off_confirm": "Ausschalten",
+        "on_all": "Der Entwicklermodus ist in allen Boréale-Apps dieser Konsole eingeschaltet.",
         "presses_left": "Noch {2} Mal drücken, um den Entwicklermodus zu aktivieren.",
         "presses_left_one": "Noch 1 Mal drücken, um den Entwicklermodus zu aktivieren.",
         "qr_failed": "Der Bericht ist zu groß für QR-Codes. Speichern Sie ihn und senden Sie ihn stattdessen online.",
@@ -418,10 +420,10 @@
     },
     "github": {
         "account": "GitHub-Konto",
-        "code_note": "{0} fordert nur an, die Dateien des Build-Workflows zu lesen (Actions), um Entwicklungs-Builds zu installieren, und Gists zu erstellen, um Berichte zu senden; sonst kann es nur lesen, was auf GitHub öffentlich ist.",
+        "code_note": "Eine Anmeldung für alle Boréale-Apps dieser Konsole. {0} fordert nur an, die Dateien des Build-Workflows zu lesen (Actions), um Entwicklungs-Builds zu installieren, und Gists zu erstellen, um Berichte zu senden; sonst kann es nur lesen, was auf GitHub öffentlich ist.",
         "not_signed_in": "Nicht angemeldet",
         "sign_out": "Abmelden",
-        "sign_out_body": "Von GitHub abmelden? {0} vergisst sein Token. Um es auch zu widerrufen: GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds.",
+        "sign_out_body": "Von GitHub abmelden? Alle Boréale-Apps dieser Konsole werden abgemeldet: Ihr Token wird gelöscht. Um es auch zu widerrufen: GitHub › Settings › Applications › Authorized GitHub Apps › … dev builds.",
         "signed_in_short": "Angemeldet",
         "signed_out": "Von GitHub abgemeldet."
     },

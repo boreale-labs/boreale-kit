@@ -257,8 +257,10 @@
         "frame_stats_wait": "Eerste regel over een seconde…",
         "glow": "Achtergrondgloed",
         "mode": "Ontwikkelaarsmodus",
+        "mode_off_all": "Hij gaat uit in alle Boréale-apps van deze console.",
         "mode_off_body": "Ontwikkelaarsmodus uitschakelen? De tools verdwijnen uit Info › Ontwikkelaar en het vastleggen van de speeltijdtimer stopt. Zeven keer op Y drukken bij Info › Versie brengt ze terug.",
         "mode_off_confirm": "Uitschakelen",
+        "on_all": "De ontwikkelaarsmodus staat aan in alle Boréale-apps van deze console.",
         "presses_left": "Nog {2} keer drukken om de ontwikkelaarsmodus aan te zetten.",
         "presses_left_one": "Nog 1 keer drukken om de ontwikkelaarsmodus aan te zetten.",
         "qr_failed": "Het rapport is te groot voor QR-codes. Sla het op en verstuur het online.",
@@ -418,10 +420,10 @@
     },
     "github": {
         "account": "GitHub-account",
-        "code_note": "{0} vraagt alleen om de bestanden van de build-workflow te lezen (Actions), om ontwikkelbuilds te installeren, en om gists te maken, om rapporten te versturen; verder kan het alleen lezen wat openbaar is op GitHub.",
+        "code_note": "Eén aanmelding voor alle Boréale-apps van deze console. {0} vraagt alleen om de bestanden van de build-workflow te lezen (Actions), om ontwikkelbuilds te installeren, en om gists te maken, om rapporten te versturen; verder kan het alleen lezen wat openbaar is op GitHub.",
         "not_signed_in": "Niet aangemeld",
         "sign_out": "Afmelden",
-        "sign_out_body": "Afmelden bij GitHub? {0} vergeet zijn token. Om het ook in te trekken: GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds.",
+        "sign_out_body": "Afmelden bij GitHub? Alle Boréale-apps van deze console worden afgemeld: hun token wordt gewist. Om het ook in te trekken: GitHub › Settings › Applications › Authorized GitHub Apps › … dev builds.",
         "signed_in_short": "Aangemeld",
         "signed_out": "Afgemeld bij GitHub."
     },

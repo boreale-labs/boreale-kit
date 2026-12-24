@@ -85,7 +85,7 @@ int                s_threads   = 0;
 std::atomic<double> s_slow_ms{ 50.0 };
 Clock::time_point  s_origin;
 bool               s_origin_set = false;
-constexpr size_t   MAX_ENTRIES = 32;   // a few kinds of work: a bound, not a limit met
+unsigned long      s_left_out   = 0;   // runs of a kind that came once MAX_KINDS were known
 
 // The UI thread's stack for the watch, written by it alone (only while the
 // watch runs), read by the watch thread: pointers to string literals.
@@ -95,6 +95,7 @@ std::atomic<long long>   g_beat_ns{ 0 };   // steady clock, 0 before the first b
 std::atomic<long long>   g_resumed_ns{ 0 };   // the last beat that came freeze_ms or more after the one before
 std::atomic<int>         g_freeze_ms{ 0 };
 std::atomic<bool>        g_watching{ false };
+std::atomic<int>         g_applets{ 0 };      // SystemApplet scopes open
 std::atomic<bool>        g_loading{ false };   // the loading scene: its freezes are told, not counted
 std::thread              s_watch;
 int                      s_freezes = 0, s_freeze_limit_ms = 0;   // under s_lock
@@ -186,7 +187,8 @@ void add_locked(const char* what, double total_ms, double self_ms)
             e.last_ms = total_ms;
             return;
         }
-    if (s_entries.size() < MAX_ENTRIES) s_entries.push_back({ what, 1, total_ms, self_ms, total_ms, total_ms });
+    if (s_entries.size() < MAX_KINDS) s_entries.push_back({ what, 1, total_ms, self_ms, total_ms, total_ms });
+    else s_left_out++;
 }
 
 void note_kid(Kid* kids, const char* what, double ms)
@@ -274,6 +276,9 @@ void leave()
 }
 }   // namespace detail
 
+SystemApplet::SystemApplet() { g_applets.fetch_add(1, std::memory_order_release); }
+SystemApplet::~SystemApplet() { g_applets.fetch_sub(1, std::memory_order_release); }
+
 void beat()
 {
     if (!g_watching.load(std::memory_order_relaxed)) return;
@@ -333,6 +338,7 @@ void start_watch(FreezeHook hook, int freeze_ms, int poll_ms, WatchHost host)
             const long long now  = now_ns();
             bool away = ms_of(now - rested) - poll_ms >= late_ms;
             // Asked only when no frame came since the last look.
+            if (!away) away = g_applets.load(std::memory_order_acquire) > 0;
             if (!away && beat != 0 && beat == last_beat && host.in_focus) away = !host.in_focus();
             if (away) since = now;
             if (frozen != 0 && beat != frozen) {
@@ -395,6 +401,8 @@ std::string report()
         out += std::format("  {:<28} {:>6} {:9.1f} {:9.1f} {:9.1f} {:9.1f}\n", e.what, e.count, e.total_ms / n, e.max_ms,
                            e.last_ms, e.self_ms / n);
     }
+    if (s_left_out > 0)
+        out += std::format("  ({} run(s) of other work not listed: only the first {} kinds are)\n", s_left_out, MAX_KINDS);
     if (!s_slow.empty() || s_frozen) {
         out += std::format("=== slow runs (>= {:.0f} ms, last {}, oldest first) ===\n", slow_ms(), MAX_SLOW);
         // The ring's oldest first: from s_slow_next once it is full.
@@ -414,6 +422,7 @@ void reset()
 {
     std::lock_guard<std::mutex> lock(s_lock);
     s_entries.clear();
+    s_left_out = 0;
     s_slow.clear();
     s_slow_next  = 0;
     s_threads    = 0;

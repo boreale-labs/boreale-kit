@@ -257,8 +257,10 @@
         "frame_stats_wait": "Prima riga tra un secondo…",
         "glow": "Alone di sfondo",
         "mode": "Modalità sviluppatore",
+        "mode_off_all": "Viene disattivata in tutte le app Boréale di questa console.",
         "mode_off_body": "Disattivare la modalità sviluppatore? I suoi strumenti spariscono da Informazioni › Sviluppatore e la registrazione del tempo di gioco si ferma. Sette pressioni di Y su Informazioni › Versione li riportano.",
         "mode_off_confirm": "Disattiva",
+        "on_all": "La modalità sviluppatore è attiva in tutte le app Boréale di questa console.",
         "presses_left": "Premi ancora {2} volte per attivare la modalità sviluppatore.",
         "presses_left_one": "Premi ancora una volta per attivare la modalità sviluppatore.",
         "qr_failed": "Il rapporto è troppo grande per i codici QR. Salvalo e invialo online.",
@@ -418,10 +420,10 @@
     },
     "github": {
         "account": "Account GitHub",
-        "code_note": "{0} chiede solo di leggere i file del workflow di build (Actions), per installare le build di sviluppo, e di creare gist, per inviare rapporti; altrimenti può leggere solo ciò che è pubblico su GitHub.",
+        "code_note": "Un solo accesso per tutte le app Boréale di questa console. {0} chiede solo di leggere i file del workflow di build (Actions), per installare le build di sviluppo, e di creare gist, per inviare rapporti; altrimenti può leggere solo ciò che è pubblico su GitHub.",
         "not_signed_in": "Non connesso",
         "sign_out": "Esci",
-        "sign_out_body": "Uscire da GitHub? {0} dimentica il suo token. Per revocarlo anche: GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds.",
+        "sign_out_body": "Uscire da GitHub? L'uscita vale per tutte le app Boréale di questa console: il loro token viene cancellato. Per revocarlo anche: GitHub › Settings › Applications › Authorized GitHub Apps › … dev builds.",
         "signed_in_short": "Connesso",
         "signed_out": "Disconnesso da GitHub."
     },

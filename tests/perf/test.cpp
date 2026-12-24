@@ -5,6 +5,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include <csignal>
 #include <sys/wait.h>
@@ -374,16 +375,53 @@ static void test_watch_stuck()
     CHECK(told_ms() >= 300.0 && told_ms() < 450.0);
 }
 
+static void test_watch_marked_applet()
+{
+    // The console says the app has the screen while the applet opens and closes:
+    // the app's mark covers both.
+    begin_watch({ .run_ahead = run_ahead, .in_focus = in_focus });
+    perf::beat();
+    {
+        perf::SystemApplet applet;
+        sleep_ms(300);
+        g_in_focus = false;
+        sleep_ms(200);
+        g_in_focus = true;
+        sleep_ms(300);
+    }
+    sleep_ms(20);
+    end_freeze();
+    CHECK(g_told == 0);
+    CHECK(perf::freeze_count() == 0);
+
+    // A hang once it is closed is one.
+    perf::beat();
+    {
+        perf::SystemApplet applet;
+        sleep_ms(300);
+    }
+    sleep_ms(250);
+    end_freeze();
+    CHECK(g_told == 1);
+    CHECK(told_ms() >= 230.0 && told_ms() < 400.0);
+    perf::stop_watch();
+}
+
 static void test_bounded()
 {
     perf::reset();
-    static const char* const names[40] = {
-        "w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9", "w10", "w11", "w12", "w13",
-        "w14", "w15", "w16", "w17", "w18", "w19", "w20", "w21", "w22", "w23", "w24", "w25", "w26", "w27",
-        "w28", "w29", "w30", "w31", "w32", "w33", "w34", "w35", "w36", "w37", "w38", "w39" };
-    for (const char* n : names) perf::record(n, 1.0);
+    std::vector<std::string> names;   // kept: a kind is held by its address
+    for (size_t i = 0; i < perf::MAX_KINDS + 3; i++) names.push_back("w" + std::to_string(i));
+    for (size_t i = 0; i < perf::MAX_KINDS; i++) perf::record(names[i].c_str(), 1.0);
+    CHECK(perf::report().find("not listed") == std::string::npos);
+    for (size_t i = perf::MAX_KINDS; i < names.size(); i++) perf::record(names[i].c_str(), 1.0);
+    perf::record(names.back().c_str(), 1.0);
+    perf::record("w0", 1.0);   // a known kind still counts
     const std::string r = perf::report();
-    CHECK(r.find("  w31 ") != std::string::npos && r.find("  w32 ") == std::string::npos);
+    CHECK(r.find("  w127 ") != std::string::npos && r.find("  w128 ") == std::string::npos);
+    CHECK(r.find("  (4 run(s) of other work not listed: only the first 128 kinds are)\n") != std::string::npos);
+    perf::reset();
+    CHECK(perf::report().find("not listed") == std::string::npos);
 }
 
 static void test_off()
@@ -561,6 +599,7 @@ int main()
     test_watch_background();
     test_watch_duration();
     test_watch_system_applet();
+    test_watch_marked_applet();
     test_watch_slow_answer();
     test_watch_stuck();
     test_report();

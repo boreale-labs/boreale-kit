@@ -25,7 +25,7 @@ namespace diagnostic
 
 namespace
 {
-std::vector<std::function<std::string()>> s_sections;
+std::vector<Section> s_sections;
 std::vector<std::function<std::string()>> s_header_lines;
 
 // This run, the one before, the memory, the SD card and the crash files kept.
@@ -85,7 +85,10 @@ std::string last_crash_section()
 }
 }   // namespace
 
-void add_section(std::function<std::string()> section) { s_sections.push_back(std::move(section)); }
+void add_section(std::function<std::string()> section, On on, const char* timing)
+{
+    s_sections.push_back({ std::move(section), on, timing });
+}
 void add_header_line(std::function<std::string()> line) { s_header_lines.push_back(std::move(line)); }
 
 Snapshot snapshot()
@@ -93,7 +96,7 @@ Snapshot snapshot()
     perf::Timed timed("report: app lines and sections");
     Snapshot snap;
     for (const auto& line : s_header_lines) snap.header_lines.push_back(line());
-    for (const auto& section : s_sections) snap.sections.push_back(section());
+    snap.sections = take(s_sections);
     return snap;
 }
 
@@ -161,9 +164,11 @@ std::string build_report(const Snapshot& snap)
     startup_report(buf.data(), buf.size());
     out += buf.data();
     out += "\n";
+    // Before the timings, which then say how long each one took.
+    const std::string sections = finish(snap.sections);
     // How long the slow work of the screens took in this run (util/perf.hpp).
     out += perf::report() + "\n";
-    for (const auto& section : snap.sections) out += section;
+    out += sections;
     {
         perf::Timed timed("report: logs");
         out += logs_section();

@@ -40,11 +40,16 @@ void add_former_id(const std::string& id);
 std::string                seal_as(const std::string& id, const std::string& secret, const Key& key, const std::array<uint8_t, 16>& nonce);
 std::optional<std::string> open_as(const std::string& id, const std::string& box, const Key& key);
 
-// With the console's key and a random nonce, under an id that is not the
-// app's: what every Boréale app of this console shares (the recovery key of
-// the backups, lantern_kit/key_vault). Nothing when the key cannot be had.
-std::optional<std::string> seal_for(const std::string& id, const std::string& secret);
-std::optional<std::string> open_for(const std::string& id, const std::string& box);
+// What every Boréale app of this console shares (the GitHub token, the
+// recovery key of the backups): sealed under SHARED_ID with the console's key
+// they have in common (BOREALE_KEY, core/device_key.h), and a random nonce.
+// Nothing when the key cannot be had. A box made before that key was, with the
+// app's own under the same id, still opens in the app that made it, and
+// `reseal_it` says to seal it again, for the others to open it.
+// Migration: goes from 2027-05 on (development builds of December 2026).
+constexpr const char*      SHARED_ID = "boreale";
+std::optional<std::string> seal_shared(const std::string& secret);
+std::optional<std::string> open_shared(const std::string& box, bool* reseal_it = nullptr);
 
 // Each box of `text` (a file's: JSON or the box alone) sealed under a former
 // id is sealed again under APP_ID, where it stands; every other byte stays

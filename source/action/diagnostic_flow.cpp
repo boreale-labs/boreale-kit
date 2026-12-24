@@ -2,6 +2,7 @@
 #include "action/diagnostic_flow.hpp"
 #include "kit_text.hpp"
 
+#include <algorithm>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -30,10 +31,11 @@ void build(std::function<void(const std::string&)> done)
         return;
     }
     s_building = true;
-    // The app's lines and sections may touch what only the UI thread may.
+    // The app's lines and some of its sections touch what only the UI thread may.
     const auto snap = std::make_shared<const diagnostic::Snapshot>(diagnostic::snapshot());
-    klog::debug("diagnostic", "report: building in the background ({} line(s), {} section(s) from the app)",
-                snap->header_lines.size(), snap->sections.size());
+    klog::debug("diagnostic", "report: building in the background ({} line(s), {} section(s) from the app, {} of them left to make)",
+                snap->header_lines.size(), snap->sections.size(),
+                std::ranges::count_if(snap->sections, [](const diagnostic::Part& p) { return p.make != nullptr; }));
     ui::notify(kit_text::str("dev/report_building"));
     if (done) s_waiting.push_back(std::move(done));
     ui::in_background("diagnostic report", [snap]() {

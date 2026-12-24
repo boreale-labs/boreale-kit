@@ -2,7 +2,9 @@
 // SPEC.md § 9.4), one for the person and shared by every Boréale app of this
 // console: a phrase to write down once, not one per app. It is in
 // sd:/config/boreale/backup_key.json, sealed for this console
-// (util/secret_box) under an id of its own that all the apps open.
+// (util/secret_box) as what the Boréale apps share: all of them open it. A key
+// one app sealed for itself alone (development builds of December 2026) is
+// sealed again for all the first time that app reads it.
 //
 // schema 1: `current` (the id of the key new backups are made with) and
 // `keys`, each its `id` (the public key id of the protocol), the sealed
@@ -29,7 +31,6 @@ namespace lantern_kit
 
 constexpr int         VAULT_SCHEMA = 1;
 constexpr size_t      VAULT_MAX_KEYS = 16;
-constexpr const char* VAULT_ID = "boreale";   // what its keys are sealed under
 
 class KeyVault
 {

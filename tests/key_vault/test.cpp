@@ -5,6 +5,7 @@
 #include <regex>
 
 #include "check.h"
+#include "fake_device_key.hpp"
 #include "fs.hpp"
 #include "lantern_kit/key_vault.hpp"
 #include "temp_dir.hpp"
@@ -110,10 +111,37 @@ void test_other_console(const std::string& path)
     CHECK(vault.add(key, false, &why) && vault.state() == Key::READY && vault.held().size() == 1);
 
     // A box that opens to another key than its id says is not used.
-    const auto swapped = secret_box::seal_for(VAULT_ID, std::string(32, 'k'));
+    const auto swapped = secret_box::seal_shared(std::string(32, 'k'));
     REQUIRE(swapped);
     fs::write(path, std::regex_replace(fs::read(path), std::regex("\"key\": \"[^\"]*\""), "\"key\": \"" + *swapped + "\""));
     CHECK(vault.state() == Key::UNREADABLE);
+}
+
+// One phrase for all the apps: the key one made opens in another. One sealed
+// with its app's own key (December 2026) opens in that app only, which seals
+// it again for all.
+void test_every_app(const std::string& path)
+{
+    Random      random;
+    std::string why;
+    KeyVault    vault(path);
+    REQUIRE(vault.make(random, &why));
+    const std::string id = id_of(*vault.current());
+    fake_console::app    = "Another";
+    CHECK(vault.state() == Key::UNCHECKED && id_of(*vault.current()) == id);
+
+    const auto      key = key_of(9);
+    secret_box::Key own;
+    REQUIRE(device_key(own.data()) == 0);
+    const std::string alone = secret_box::seal_as(secret_box::SHARED_ID, std::string(key.bytes().begin(), key.bytes().end()), own, {});
+    fs::write(path, R"({"schema":1,"current":")" + id_of(key) + R"(","later":7,"keys":[{"id":")" + id_of(key) + R"(","key":")" + alone + R"(","checked":true}]})");
+    const std::string before = fs::read(path);
+    fake_console::app = APP_NAME;
+    CHECK(vault.state() == Key::UNREADABLE && fs::read(path) == before);
+    fake_console::app = "Another";
+    CHECK(vault.state() == Key::READY && fs::read(path).find(alone) == std::string::npos && fs::read(path).find("\"later\"") != std::string::npos);
+    fake_console::app = APP_NAME;
+    CHECK(vault.state() == Key::READY && id_of(*vault.current()) == id_of(key));
 }
 }   // namespace
 
@@ -124,6 +152,7 @@ int main()
     test_life(dir + "/a/backup_key.json");
     test_schema(dir + "/b/backup_key.json");
     test_other_console(dir + "/c/backup_key.json");
+    test_every_app(dir + "/d/backup_key.json");
     CHECK(KeyVault::file().ends_with("/config/boreale/backup_key.json"));
     CHECK(tmp.remove());
     return CHECK_DONE("key vault: made, checked, several kept, none in clear, newer schema, damaged, another console's passed");

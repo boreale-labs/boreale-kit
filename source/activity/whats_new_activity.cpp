@@ -5,6 +5,7 @@
 #include "activity/changelog_activity.hpp"
 #include "kit_app.hpp"
 #include "kit_text.hpp"
+#include "ui/ui.hpp"
 #include "view/funding.hpp"
 #include "view/release_notes.hpp"
 
@@ -26,7 +27,7 @@ void WhatsNewActivity::onContentAvailable()
     const auto lines      = release_notes::current(&date);
     const auto highlights = release_notes::highlights();
     header->setTitle(kit_text::str("about/section_changelog", app::version()));
-    if (!date.empty()) header->setSubtitle(date);
+    if (!date.empty()) header->setSubtitle(ui::day_text(date));
     // The highlights, the full list a press away; the full list when there are none.
     if (highlights.empty()) release_notes::fill(notes, lines);
     else release_notes::fill_highlights(notes, highlights);

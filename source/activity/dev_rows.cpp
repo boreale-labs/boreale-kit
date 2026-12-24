@@ -13,6 +13,7 @@
 #include "util/developer_mode.hpp"
 #include "util/frame_stats.hpp"
 #include "util/klog.hpp"
+#include "view/setting_help.hpp"
 
 namespace dev_rows
 {
@@ -137,7 +138,7 @@ void Rows::add_measures(aurore::Box* column)
         this->update_frame_stats();
     });
     column->addView(this->frame_stats);
-    this->frame_stats_note = note(column, kit_text::str("dev/frame_stats_note"));
+    setting_help::attach(this->frame_stats, "kit/setting_help/frame_stats");
     this->frame_stats_last = note(column, "");
     this->frame_stats_last->setFontSize(18);
     this->frame_stats_last->setMarginTop(0);

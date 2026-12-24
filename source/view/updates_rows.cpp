@@ -13,7 +13,7 @@ namespace updates_rows
 std::string last_checked_text()
 {
     const std::string& checked = kit_settings::get().update_checked;
-    return checked.empty() ? std::string() : kit_text::str("tools/update_last", checked);
+    return checked.empty() ? std::string() : kit_text::str("tools/update_last", ui::day_text(checked));
 }
 
 Rows add(aurore::Box* column, std::function<void()> refresh_screen)

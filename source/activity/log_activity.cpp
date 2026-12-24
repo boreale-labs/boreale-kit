@@ -264,6 +264,21 @@ void LogActivity::onContentAvailable()
         this->reload();
         return true;
     });
+    // The controls as every list of the app: one card, an icon a line.
+    if (auto* column = dynamic_cast<aurore::Box*>(this->getView("lg_head"))) {
+        cadran::List(this->getContentView(), column)
+            .apply({ { "lg_source", "server" }, { "lg_level", "eye" }, { "lg_search", "search" }, { "lg_module", "tag" },
+                     { "lg_recorded", "pencil" }, { "lg_live", "activity" }, { "lg_pause", "pause" }, { "lg_bottom", "caret-down" },
+                     { "lg_error", "alert" }, { "lg_export", "save" }, { "lg_share", "upload" } });
+        // A narrow column: a long name goes on two lines rather than cut.
+        for (aurore::DetailCell* cell : { source_cell.getView(), level_cell.getView(), search_cell.getView(), module_cell.getView(),
+                                          recorded_cell.getView(), live_cell.getView(), pause_cell.getView(), bottom_cell.getView(),
+                                          error_cell.getView(), export_cell.getView(), share_cell.getView() }) {
+            cell->title->setSingleLine(false);
+            cell->setMinHeight(aurore::dp(60));
+            cell->setHeight(aurore::View::AUTO);
+        }
+    }
     this->reload();
     if (live) this->schedule_tick();
 }

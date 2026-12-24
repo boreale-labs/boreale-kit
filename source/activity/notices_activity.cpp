@@ -30,19 +30,42 @@ std::vector<shared_bell_logic::Other> others()
     return shared_bell_logic::others(paths::sd_root(), aurore::Application::getLocale(), (int64_t)std::time(nullptr));
 }
 
-// What an entry says below its title.
-aurore::Label* detail_label(const std::string& detail)
+// The count over the list, in the quiet ink.
+aurore::Label* summary_label(const std::string& words)
 {
-    auto* text = new aurore::Label();
-    text->setSingleLine(false);
-    text->setFontSize(18);
-    text->setThemeColor("textColor", "cadran/text3");
-    text->setText(detail);
-    text->setMarginLeft(16);
-    text->setMarginRight(16);
-    text->setMarginTop(8);
-    text->setMarginBottom(12);
+    aurore::Label* text = cadran::kit::label(words, 18, "cadran/text2");
+    text->setMarginBottom(aurore::dp(18));
     return text;
+}
+
+// What an entry says, under its title and in its row (after List::apply): one
+// thing to read, and the ring goes round all of it.
+void add_detail(aurore::DetailCell* cell, const std::string& words)
+{
+    const auto&  children = cell->getChildren();
+    aurore::View* title = cell->title.getView();
+    const auto   at = std::ranges::find(children, title);
+    if (at == children.end()) return;
+    const size_t place = (size_t)(at - children.begin());
+    auto*        column = new aurore::Box(aurore::Axis::COLUMN);
+    column->setAlignItems(aurore::AlignItems::STRETCH);
+    column->setGrow(1);
+    column->setShrink(1);
+    column->setWidth(0);   // the room left, not its text's on one line
+    column->setMarginRight(aurore::dp(20));
+    cell->removeView(title, false);
+    cell->title->setGrow(0);
+    cell->title->setMarginRight(0);
+    cell->title->setSingleLine(false);
+    column->addView(title);
+    aurore::Label* text = cadran::kit::label(words, 18, "cadran/text2");
+    text->setMarginTop(aurore::dp(6));
+    column->addView(text);
+    cell->addView(column, place);
+    cell->setMinHeight(aurore::dp(60));
+    cell->setHeight(aurore::View::AUTO);
+    cell->setPaddingTop(aurore::dp(16));
+    cell->setPaddingBottom(aurore::dp(16));
 }
 }   // namespace
 
@@ -73,7 +96,7 @@ void NoticesActivity::onContentAvailable()
         return true;
     });
     // A screen's margins, as the other screens have.
-    root->setPadding(10, 72, 32, 72);
+    root->setPadding(24, 72, 32, 72);
     this->rebuild();
     // A change while the list is open (a source cleared what it fixed):
     // rebuilt on the next frame, outside the source's own call.
@@ -259,12 +282,7 @@ void NoticesActivity::rebuild()
     // the other homebrews' notices have none): said once at the top, when
     // there are badges to compare it with.
     const int listed = notices::bell_count(), tabbed = notices::tabbed_count();
-    if (tabbed > 0 && listed > tabbed) {
-        auto* line = detail_label(kit_text::str("notices/summary", listed, tabbed));
-        line->setMarginTop(0);
-        line->setMarginBottom(4);
-        box->addView(line);
-    }
+    if (tabbed > 0 && listed > tabbed) box->addView(summary_label(kit_text::str("notices/summary", listed, tabbed)));
     for (const notices::Entry& e : all) main |= e.item.group == notice_logic::Group::Main;
     // The console's entries: on one line until opened, unless they are all
     // there is.
@@ -274,9 +292,12 @@ void NoticesActivity::rebuild()
     // do (amber), an "i" for what is only said, so the colour is not alone.
     std::vector<std::string> ids;
     std::vector<aurore::DetailCell*> todos;
-    const auto mark = [&ids](aurore::DetailCell* cell) {
+    std::vector<const char*> marks;   // each one's icon
+    std::vector<std::pair<aurore::DetailCell*, std::string>> details;
+    const auto mark = [&ids, &marks](aurore::DetailCell* cell, const char* icon) {
         ids.push_back("notice_line_" + std::to_string(ids.size()));
         cell->setId(ids.back());
+        marks.push_back(icon);
     };
     const auto header = [&](const std::string& title) {
         auto* h = new aurore::Header();
@@ -296,6 +317,7 @@ void NoticesActivity::rebuild()
                                   : kit_text::str("notices/section_console"));
             if (console && !console_shown) {
                 aurore::DetailCell* more = this->console_line(all);
+                mark(more, "gamepad");
                 box->addView(more);
                 if (!first) first = more;
                 break;
@@ -303,14 +325,14 @@ void NoticesActivity::rebuild()
         }
 
         aurore::DetailCell* cell = this->entry_cell(e, todo);
-        mark(cell);
+        mark(cell, todo ? "alert" : "info");
         if (todo) todos.push_back(cell);
         box->addView(cell);
         if (!first) first = cell;
         // Just opened: the focus on the console's first entry.
         if (console && this->console_open && !focus) focus = cell;
 
-        if (!e.item.detail.empty()) box->addView(detail_label(e.item.detail));
+        if (!e.item.detail.empty()) details.emplace_back(cell, e.item.detail);
     }
 
     // The other Boréale homebrews', each under its name.
@@ -324,17 +346,17 @@ void NoticesActivity::rebuild()
             update.title = kit_text::str("notices/update_available", o.name, o.update);
             update.route = "about";
             aurore::DetailCell* cell = this->other_cell(o, update);
-            mark(cell);
+            mark(cell, "download");
             box->addView(cell);
             if (!first) first = cell;
         }
         for (const shared_bell_logic::Notice& n : o.notices) {
             aurore::DetailCell* cell = this->other_cell(o, n);
-            mark(cell);
+            mark(cell, n.attention ? "alert" : "info");
             if (n.attention) todos.push_back(cell);
             box->addView(cell);
             if (!first) first = cell;
-            if (!n.detail.empty()) box->addView(detail_label(n.detail));
+            if (!n.detail.empty()) details.emplace_back(cell, n.detail);
         }
     }
 
@@ -343,11 +365,12 @@ void NoticesActivity::rebuild()
         header(kit_text::str("notices/section_ignored"));
         for (const notices::Entry& e : ignored) {
             aurore::DetailCell* cell = this->ignored_cell(e);
+            mark(cell, "check");
             box->addView(cell);
             if (!first) first = cell;
             const std::string until = notices::ignored_until(e.item.id);
-            box->addView(detail_label(until.empty() ? kit_text::str("notices/ignored_kept")
-                                                    : kit_text::str("notices/ignored_until", until)));
+            details.emplace_back(cell, until.empty() ? kit_text::str("notices/ignored_kept")
+                                                     : kit_text::str("notices/ignored_until", ui::day_text(until)));
         }
     }
 
@@ -355,13 +378,10 @@ void NoticesActivity::rebuild()
 
     // The entries in cards, before they are shown.
     std::vector<std::pair<const char*, const char*>> icons;
-    for (size_t i = 0; i < ids.size(); i++) {
-        auto* cell = static_cast<aurore::DetailCell*>(box->getView(ids[i]));
-        const bool todo = std::ranges::contains(todos, cell);
-        icons.push_back({ ids[i].c_str(), todo ? "alert" : "info" });
-    }
+    for (size_t i = 0; i < ids.size(); i++) icons.push_back({ ids[i].c_str(), marks[i] });
     cadran::List(box, box).apply(icons);   // the icons found in the box, not on screen yet
     for (aurore::DetailCell* cell : todos) cadran::List::recolor_icon(cell, nullptr, "cadran/amber", "cadran/amber_surf");
+    for (const auto& [cell, words] : details) add_detail(cell, words);
     root->addView(box);
     aurore::Application::giveFocus(focus ? focus : first);
     if (this->content) root->removeView(this->content);

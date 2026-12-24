@@ -110,6 +110,12 @@ int         today_weekday();                    // 0 = Sunday
 std::string today_date();                       // "2026-10-07"
 std::string now_hms();                          // "14:03:12"
 std::string now_stamp();                        // "2026-10-07 14:03"
+// A day as the shown language writes it, from "2026-10-07" (what follows is
+// ignored): "Wed, Oct 7" this year, "October 7, 2025" another. The text itself
+// when it is no date.
+std::string day_text(const std::string& ymd);
+// The same with the time of "2026-10-07 14:03" or "2026-10-07T14:03:12Z", as written.
+std::string moment_text(const std::string& stamp);
 // While one lives, local_now() and the four above read the console's clock
 // once on the thread that made it (two IPCs each time otherwise): a screen's
 // refresh asks the time of day a dozen times, through the helpers it calls.

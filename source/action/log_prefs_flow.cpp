@@ -12,6 +12,7 @@
 #include "kit_text.hpp"
 #include "ui/app_hooks.hpp"
 #include "ui/ui.hpp"
+#include "view/download_progress.hpp"
 #include "util/klog.hpp"
 
 using namespace aurore::literals;
@@ -102,8 +103,9 @@ std::string level_label(int index)
 
 std::string size_text(int kb)
 {
-    return kb >= 1024 && kb % 1024 == 0 ? kit_text::str("log/size_mb", kb / 1024)
-                                        : kit_text::str("log/size_kb", kb);
+    if (kb < 1024) return kit_text::str("log/size_kb", kb);
+    if (kb % 1024 == 0) return kit_text::str("log/size_mb", kb / 1024);
+    return kit_text::str("log/size_mb", DownloadProgress::mb_text((uint64_t)kb * 1024));
 }
 
 void pick_level(std::function<void()> done)

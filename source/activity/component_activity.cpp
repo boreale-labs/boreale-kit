@@ -115,6 +115,8 @@ void ComponentActivity::fill()
     // One held back is no reason to name it first: the one there still works.
     const bool held_only = v.status == Status::Incompatible && !v.held_installed && f.installed.installed;
     if (version.empty() || v.to_releases || v.status == Status::Restart || held_only) version = f.installed.installed ? component_flow::version_text(f.installed) : "";
+    // Unknown: its name alone, the fact below says it.
+    if (version == kit_text::str("component/unknown_version")) version.clear();
     headline->setText(version.empty() ? e->title : e->title + " " + version);
     this->fill_tags(*e, f, v);
     this->fill_facts(*e, f, v);
@@ -225,7 +227,7 @@ void ComponentActivity::fill_facts(const Entry& e, const Facts& f, const View& v
 std::string ComponentActivity::hint_text(const Entry& e, const Facts& f, const View& v) const
 {
     const std::string last = component_flow::last_checked();
-    const std::string checked = last.empty() ? kit_text::str("component/note_never") : kit_text::str("component/note_last", last);
+    const std::string checked = last.empty() ? kit_text::str("component/note_never") : kit_text::str("component/note_last", ui::day_text(last));
     switch (v.status) {
         case Status::NotInstalled: return v.from == From::None && !e.about.empty() ? e.about + " " + checked : e.about.empty() ? checked : e.about;
         case Status::Installed:

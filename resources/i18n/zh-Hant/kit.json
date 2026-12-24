@@ -97,6 +97,7 @@
         "server": "伺服器"
     },
     "common": {
+        "day_year": "{4}年{3}{2}日",
         "delete": "刪除",
         "later": "稍後"
     },
@@ -151,7 +152,7 @@
         "console_detected": "{2}（已偵測）",
         "none_published": "尚未發布",
         "not_checked": "尚未檢查",
-        "note_last": "上次檢查：{2}。",
+        "note_last": "上次檢查：{2}",
         "note_never": "尚未檢查正式版本。",
         "note_update": "版本 {2} 會保留，可隨時恢復。",
         "note_update_file": "將取代版本 {2}。",
@@ -252,7 +253,6 @@
         "files": "{2} 個檔案（{3}）",
         "files_one": "1 個檔案（{2}）",
         "frame_stats": "影格統計",
-        "frame_stats_note": "{0} 開啟期間，每秒在 logs/frame_stats.txt 寫一行：模式（電視或手提）與畫面尺寸、顯示的畫面、每秒影格數、介面每影格的計算時間（平均與最大，毫秒）、兩影格間隔（平均與最大）以及延遲的影格數（超過 20 毫秒）。要比較不同畫面，或背景光暈開啟與關閉：每個畫面不做任何操作停留 30 秒，先電視模式再手提模式。每次開啟時檔案都會重新開始。",
         "frame_stats_on": "每秒一行，寫入 {2}",
         "frame_stats_wait": "一秒後出現第一行…",
         "glow": "背景光暈",
@@ -668,7 +668,7 @@
         "inplace_confirm": "更新",
         "later_day": "1 天",
         "later_days": "{2} 天",
-        "later_done": "提醒已延後至 {2}。",
+        "later_done": "提醒已延後至 {2}",
         "later_title": "多久後提醒",
         "later_week": "1 週",
         "manual_body": "若要更新，請開啟sphaira（其GitHub選單已包含{0}）或Homebrew App Store，或從{2}下載{1}.nro，並複製到SD卡的/switch/{1}/。",
@@ -679,7 +679,7 @@
         "open_body_github": "{0}將關閉並開啟{2}。請在 Menus › GitHub 中找到{0}：每個新版本一發布就會出現在那裡。",
         "open_confirm": "開啟{2}",
         "recommended": "{2}(建議)",
-        "released": "發布於 {2}。",
+        "released": "發布於 {2}",
         "running": "目前版本:{0} {2}。",
         "store_behind": "{2}中仍是 {0} {3}:{4} 需經審核後才會上架,通常要幾天。{0} 現在就可以自行更新。你的設定會保留。",
         "store_behind_confirm": "在 {0} 中更新",
@@ -1156,6 +1156,11 @@
         "practice": "實際效果",
         "advice": "建議",
         "limits": "須知",
+        "frame_stats": {
+            "what": "{0} 開啟期間，每秒在 logs/frame_stats.txt 寫一行：模式（電視或手提）與畫面尺寸、顯示的畫面、每秒影格數、介面每影格的計算時間（平均與最大，毫秒）、兩影格間隔（平均與最大）以及延遲的影格數（超過 20 毫秒）。",
+            "practice": "要比較不同畫面，或背景光暈開啟與關閉：每個畫面不做任何操作停留 30 秒，先電視模式再手提模式。",
+            "limits": "每次開啟時檔案都會重新開始。"
+        },
         "effects": {
             "what": "畫面背後的光暈、選擇框的移動，以及開啟畫面或清單時的動畫。",
             "practice": "「自動」在電視上繪製全部效果，在掌機模式下減輕繪製。「減少動態效果」會停止所有裝飾性的動作，光暈保留。",

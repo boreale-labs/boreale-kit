@@ -102,7 +102,7 @@ void ComponentsActivity::fill()
     const std::string last = component_flow::last_checked();
     check->setDetailText(component_flow::checking() ? kit_text::str("component/checking")
                          : last.empty()             ? kit_text::str("component/never")
-                                                    : kit_text::str("component/last", last));
+                                                    : kit_text::str("component/last", ui::day_text(last)));
     check->registerClickAction([](aurore::View*) {
         component_flow::check(false);
         return true;

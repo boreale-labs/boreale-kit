@@ -392,7 +392,7 @@ void postpone(const std::string& version, std::function<void()> done)
         auto& cfg = kit_settings::get();
         cfg.update_snooze_version = version;
         cfg.update_snooze_until   = until;
-        ui::save_config(kit_text::str("update/later_done", until));
+        ui::save_config(kit_text::str("update/later_done", ui::day_text(until)));
         if (done) done();
     }, false);
 }

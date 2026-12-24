@@ -3,6 +3,9 @@
 // Copyright (C) 2026 JigSawFr, (C) 2026 Taylor.  GPLv3-or-later (see LICENSE).
 #include "ui/ui.hpp"
 #include "core/local_time.h"
+#include "kit_text.hpp"
+#include "util/date.hpp"
+#include <aurore/cadran/ui/cadran_kit.hpp>
 
 #include <ctime>
 #include <format>
@@ -96,6 +99,21 @@ std::string now_stamp()
 {
     const LocalTime l = local_now();
     return std::format("{:04d}-{:02d}-{:02d} {:02d}:{:02d}", (int)l.year, (int)l.month, (int)l.day, (int)l.hour, (int)l.minute);
+}
+
+std::string day_text(const std::string& ymd)
+{
+    const std::string day = ymd.substr(0, 10);
+    date::Ymd         d;
+    if (!date::parse_valid(day, &d)) return ymd;
+    if (d.year == (int)local_now().year) return cadran::kit::short_date(day);
+    return kit_text::str("common/day_year", d.day, aurore::getStr("cadran/months/" + std::to_string(d.month)), d.year);
+}
+
+std::string moment_text(const std::string& stamp)
+{
+    if (stamp.size() < 16) return day_text(stamp);
+    return day_text(stamp) + " " + stamp.substr(11, 5);
 }
 
 std::string time_text(uint64_t posix)

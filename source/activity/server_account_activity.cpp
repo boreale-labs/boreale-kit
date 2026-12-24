@@ -48,7 +48,7 @@ aurore::Label* section(aurore::Box* box, const std::string& title, float top)
     auto* label = new aurore::Label();
     cadran::kit::set_kicker(label, title);
     label->setMarginTop(top);
-    label->setMarginBottom(10);
+    label->setMarginBottom(14);
     label->setMarginLeft(4);
     box->addView(label);
     return label;

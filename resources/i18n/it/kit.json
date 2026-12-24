@@ -97,6 +97,7 @@
         "server": "Server"
     },
     "common": {
+        "day_year": "{2} {3} {4}",
         "delete": "Elimina",
         "later": "Più tardi"
     },
@@ -151,7 +152,7 @@
         "console_detected": "{2} (rilevata)",
         "none_published": "ancora niente di pubblicato",
         "not_checked": "non ancora verificato",
-        "note_last": "Ultima verifica: {2}.",
+        "note_last": "Ultima verifica: {2}",
         "note_never": "Le release non sono ancora state verificate.",
         "note_update": "La versione {2} viene conservata: potrai tornarci.",
         "note_update_file": "Sostituisce la versione {2}.",
@@ -252,7 +253,6 @@
         "files": "{2} file ({3})",
         "files_one": "1 file ({2})",
         "frame_stats": "Statistiche dei fotogrammi",
-        "frame_stats_note": "Una riga al secondo finché {0} è aperto, in logs/frame_stats.txt: la modalità (TV o portatile) e la dimensione dell'immagine, la schermata mostrata, i fotogrammi al secondo, il tempo di calcolo dell'interfaccia per fotogramma (media e massimo, in ms), l'intervallo tra due fotogrammi (media e massimo) e quanti fotogrammi sono arrivati in ritardo (oltre 20 ms). Per confrontare le schermate, o l'alone di sfondo attivo e disattivato: lascia ogni schermata visibile 30 s senza toccare nulla, in modalità TV e poi portatile. Il file ricomincia da zero a ogni attivazione.",
         "frame_stats_on": "Una riga al secondo in {2}",
         "frame_stats_wait": "Prima riga tra un secondo…",
         "glow": "Alone di sfondo",
@@ -668,7 +668,7 @@
         "inplace_confirm": "Aggiorna",
         "later_day": "1 giorno",
         "later_days": "{2} giorni",
-        "later_done": "Promemoria rimandato al {2}.",
+        "later_done": "Promemoria rimandato al {2}",
         "later_title": "Ricordamelo tra",
         "later_week": "1 settimana",
         "manual_body": "Per aggiornare, apri sphaira (il suo menu GitHub conosce già {0}) o l'Homebrew App Store, oppure scarica {1}.nro da {2} e copialo in /switch/{1}/ sulla scheda SD.",
@@ -679,7 +679,7 @@
         "open_body_github": "{0} verrà chiuso e verrà aperto {2}. Cerca {0} in Menus › GitHub: ogni versione è disponibile lì appena esce.",
         "open_confirm": "Apri {2}",
         "recommended": "{2} (consigliato)",
-        "released": "Pubblicata il {2}.",
+        "released": "Pubblicata il {2}",
         "running": "Hai {0} {2}.",
         "store_behind": "{2} ha ancora {0} {3}: pubblica la {4} dopo una verifica, spesso qualche giorno dopo. {0} può aggiornarsi da solo adesso. Le impostazioni vengono mantenute.",
         "store_behind_confirm": "Aggiorna in {0}",
@@ -1156,6 +1156,11 @@
         "practice": "In pratica",
         "advice": "Consiglio",
         "limits": "Buono a sapersi",
+        "frame_stats": {
+            "what": "Una riga al secondo finché {0} è aperto, in logs/frame_stats.txt: la modalità (TV o portatile) e la dimensione dell'immagine, la schermata mostrata, i fotogrammi al secondo, il tempo di calcolo dell'interfaccia per fotogramma (media e massimo, in ms), l'intervallo tra due fotogrammi (media e massimo) e quanti fotogrammi sono arrivati in ritardo (oltre 20 ms).",
+            "practice": "Per confrontare le schermate, o l'alone di sfondo attivo e disattivato: lascia ogni schermata visibile 30 s senza toccare nulla, in modalità TV e poi portatile.",
+            "limits": "Il file ricomincia da zero a ogni attivazione."
+        },
         "effects": {
             "what": "Il bagliore dietro le schermate, il movimento dell'anello di selezione e le animazioni all'apertura di una schermata o di un elenco.",
             "practice": "«Automatico» disegna tutto sulla TV e alleggerisce la grafica in modalità portatile. «Meno movimento» ferma tutto ciò che si muove per decorazione; il bagliore resta.",

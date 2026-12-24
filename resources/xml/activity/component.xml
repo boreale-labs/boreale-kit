@@ -31,7 +31,7 @@
             <aurore:Label id="cp_headline" text="" fontSize="26" marginBottom="12"/>
             <aurore:Box id="cp_facts" width="auto" height="auto" axis="column" alignItems="stretch"
                 paddingTop="6" paddingBottom="6" paddingLeft="24" paddingRight="24" marginBottom="12"/>
-            <aurore:Label id="cp_hint" text="" fontSize="18" marginBottom="16" textColor="@theme/cadran/text3"/>
+            <aurore:Label id="cp_hint" text="" fontSize="18" marginBottom="24" textColor="@theme/cadran/text3"/>
             <aurore:Box width="auto" height="auto" axis="row">
                 <aurore:Button id="cp_main" style="primary" text=" " grow="1.0" marginRight="12"/>
                 <aurore:Button id="cp_github" style="default" text="@i18n/kit/component/github"/>

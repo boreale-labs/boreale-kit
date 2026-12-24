@@ -44,6 +44,11 @@ struct Line
     std::function<void(std::function<void()> after)> act{};
     // Whether the line has any effect now. Unset: always.
     std::function<bool()> applies{};
+    // Its value in amber: something to do or to look at. Unset: never.
+    std::function<bool()> todo{};
+    // In sight but greyed, when it cannot be changed now (read-only); A still
+    // acts, to say why. Unset: never.
+    std::function<bool()> greyed{};
     // Its help: the key its texts are under in a catalog (view/setting_help).
     // Empty: none. Its dialog is named after the line, unless help_title names
     // it (a help for this line and those after it); help_arg (a folder)

@@ -716,11 +716,9 @@
     },
     "help": {
         "export": "Diagnosebericht exportieren",
-        "export_note": "Gespeichert in {2}. Hängen Sie ihn an einen Fehlerbericht an. Er enthält nie die Geheimzahl oder die Seriennummer.",
         "section_diag": "Diagnose",
         "section_start": "Erste Schritte",
-        "upload": "Bericht senden…",
-        "upload_note": "Sendet einen Bericht in einen geheimen Gist Ihres GitHub-Kontos (bei Bedarf zuerst anmelden) und zeigt seinen Link mit einem QR-Code: Geben Sie ihn an die Person weiter, die Ihnen hilft, oder eröffnen Sie damit einen Fehlerbericht."
+        "upload": "Bericht senden…"
     },
     "restore": {
         "title": "Auswählen, was wiederhergestellt wird",
@@ -1193,6 +1191,21 @@
         },
         "link": {
             "what": "Die Verbindung zu Ihrem Broker (Home Assistant), gemeinsam für alle Boréale-Homebrews: {0} und die anderen lesen dieselbe Datei, {2}."
+        },
+        "upload": {
+            "what": "Sendet einen Bericht in einen geheimen Gist Ihres GitHub-Kontos (bei Bedarf zuerst anmelden) und zeigt seinen Link mit einem QR-Code: Geben Sie ihn an die Person weiter, die Ihnen hilft, oder eröffnen Sie damit einen Fehlerbericht."
+        },
+        "export": {
+            "what": "Gespeichert in {2}. Hängen Sie ihn an einen Fehlerbericht an. Er enthält nie die Geheimzahl oder die Seriennummer."
+        },
+        "update_via": {
+            "what": "Wie eine neue Version installiert wird: durch {0} selbst, durch sphaira oder durch den Homebrew App Store. Der App Store veröffentlicht eine Version erst nach einer Prüfung, oft einige Tage später."
+        },
+        "sphaira_entry": {
+            "what": "Fügt {0} dem GitHub-Menü von sphaira hinzu, das jede Version anbietet, sobald sie erscheint."
+        },
+        "github": {
+            "what": "Das Konto, mit dem Ihre Berichte gesendet und Entwicklungs-Builds heruntergeladen werden. Eine Anmeldung für alle Boréale-Apps dieser Konsole: Wer sich hier abmeldet, meldet alle ab."
         }
     }
 }

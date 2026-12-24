@@ -716,11 +716,9 @@
     },
     "help": {
         "export": "Export a diagnostic report",
-        "export_note": "Saved in {2}. Attach it to a bug report. It never contains the PIN or the serial number.",
         "section_diag": "Diagnostics",
         "section_start": "Getting started",
-        "upload": "Send a report…",
-        "upload_note": "Sends a report to a secret gist in your GitHub account (sign in first if needed) and shows its link with a QR code: give it to whoever helps you, or open a bug report with it."
+        "upload": "Send a report…"
     },
     "restore": {
         "title": "Choose what to restore",
@@ -1193,6 +1191,21 @@
         },
         "link": {
             "what": "The connection to your broker (Home Assistant), shared by every Boréale homebrew: {0} and the others read the same file, {2}."
+        },
+        "upload": {
+            "what": "Sends a report to a secret gist in your GitHub account (sign in first if needed) and shows its link with a QR code: give it to whoever helps you, or open a bug report with it."
+        },
+        "export": {
+            "what": "Saved in {2}. Attach it to a bug report. It never contains the PIN or the serial number."
+        },
+        "update_via": {
+            "what": "How a new version is put in place: by {0} itself, by sphaira or by the Homebrew App Store. The App Store publishes a version after a review, often a few days later."
+        },
+        "sphaira_entry": {
+            "what": "Adds {0} to sphaira's GitHub menu, which offers each version as soon as it is out."
+        },
+        "github": {
+            "what": "The account your reports are sent with, and development builds downloaded with. One sign-in for all the Boréale apps of this console: signing out here signs them all out."
         }
     }
 }

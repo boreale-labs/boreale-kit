@@ -24,7 +24,7 @@ inline constexpr size_t MOST = 8;
 
 enum class Kind
 {
-    SWITCH,   // on or off, at once
+    TOGGLE,   // on or off, at once
     VALUE,    // its value, A changes it (a picker)
     OPENS     // a summary of what the screen behind it holds, and a chevron
 };
@@ -36,8 +36,8 @@ struct Line
     std::string title;
     Kind        kind = Kind::VALUE;
 
-    std::function<bool()>        on{};    // SWITCH: as it is now
-    std::function<void(bool on)> set{};   // SWITCH: changes and saves it; the line then shows on() again
+    std::function<bool()>        on{};    // TOGGLE: as it is now
+    std::function<void(bool on)> set{};   // TOGGLE: changes and saves it; the line then shows on() again
     std::function<std::string()> value{};   // VALUE, OPENS: at the end of the line (unset: nothing)
     // VALUE, OPENS: A. `after` is called once something has changed, for the
     // screen to read every line again.

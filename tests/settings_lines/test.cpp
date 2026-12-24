@@ -14,7 +14,7 @@ int main()
     // A switch says what is saved, not what was asked: a change refused reads as before.
     bool saved = false, refuse = false;
     const Line sw = toggle("sw", "bolt", "Switch", [&]() { return saved; }, [&](bool on) { if (!refuse) saved = on; });
-    CHECK(sw.kind == Kind::SWITCH && sw.id == "sw" && sw.icon == "bolt" && sw.title == "Switch");
+    CHECK(sw.kind == Kind::TOGGLE && sw.id == "sw" && sw.icon == "bolt" && sw.title == "Switch");
     sw.set(true);
     CHECK(sw.on());
     refuse = true;

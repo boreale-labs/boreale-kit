@@ -26,7 +26,7 @@ Rows::Rows(aurore::Box* column, settings_lines::Lines lines)
 aurore::DetailCell* Rows::make(size_t index)
 {
     const settings_lines::Line& line = this->rows[index].line;
-    if (line.kind == Kind::SWITCH) {
+    if (line.kind == Kind::TOGGLE) {
         auto* cell = new aurore::BooleanCell();
         cell->setId(line.id);
         cell->init(line.title, line.on && line.on(), [this, index](bool now) {
@@ -81,7 +81,7 @@ void Rows::refresh()
             if (auto* card = dynamic_cast<cadran::Card*>(r.cell->getParent())) card->follow_rows();
         }
         if (!shown) continue;
-        if (r.line.kind == Kind::SWITCH) {
+        if (r.line.kind == Kind::TOGGLE) {
             auto*      cell = static_cast<aurore::BooleanCell*>(r.cell);
             const bool on   = r.line.on && r.line.on();
             if (cell->isOn() != on) cell->setOn(on, false);

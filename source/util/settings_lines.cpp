@@ -9,7 +9,7 @@ namespace settings_lines
 
 Line toggle(std::string id, std::string icon, std::string title, std::function<bool()> on, std::function<void(bool)> set)
 {
-    Line l{ std::move(id), std::move(icon), std::move(title), Kind::SWITCH };
+    Line l{ std::move(id), std::move(icon), std::move(title), Kind::TOGGLE };
     l.on  = std::move(on);
     l.set = std::move(set);
     return l;
@@ -49,7 +49,7 @@ Count switches(const Lines& lines)
 {
     Count c;
     for (const Line& l : lines) {
-        if (l.kind != Kind::SWITCH || !applies(l)) continue;
+        if (l.kind != Kind::TOGGLE || !applies(l)) continue;
         c.total++;
         c.on += l.on && l.on();
     }

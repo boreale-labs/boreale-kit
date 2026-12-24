@@ -31,7 +31,7 @@ struct Shelf final : lantern::Transport
     bool        telemetry = true, down = false, views_known = true, views = false;
     std::string uid = "u-1", user = "lea";
     std::string scopes = R"("library","account","messages")";
-    std::string sections = R"("system","apps","homebrew","play")", uses = EVERYTHING;
+    std::string sections = R"("system","apps","homebrew","play","transfers")", uses = EVERYTHING;
     std::string days = R"(,"telemetry_history_days":365)", accounts = R"(,"rankings_accounts":5)";
     int         refuse = 0;   // the status a document gets, 0: taken
 
@@ -156,6 +156,7 @@ struct World
     Store                store;
     lantern::ServerTrust trust;
     Env                  env{ shelf, trust, random, clock, "KitTest/test", "switch", "" };
+    std::chrono::sys_days today = std::chrono::year(2026) / 12 / 24;   // a Thursday of 2026-W52
     Sharing              sharing = this->app(HOMEBREW);
 
     World() { shelf.views_known = false; }
@@ -166,7 +167,8 @@ struct World
         s.name = "Shelf";
         s.wan_url = "https://shelf.example.org";
         s.uid = "u-1";
-        return Sharing(s, id, reads, [this] { return SignInWorld{ nullptr, &env, &store, "" }; });
+        return Sharing(s, id, reads, [this] { return SignInWorld{ nullptr, &env, &store, "" }; },
+                       [this] { return std::chrono::year_month_day(today); });
     }
     SharingSent send(Sharing& from)
     {
@@ -233,7 +235,7 @@ void test_some_only()
     CHECK(s.on == Items({ Item::PLAY, Item::RANKINGS, Item::HISTORY }) && s.ask.empty());
     REQUIRE(w.send() == SharingSent::OK);
     CHECK(!w.shelf.document.contains("system") && w.shelf.document.contains("play"));
-    CHECK(w.shelf.document["refused"].size() == 3);
+    CHECK(w.shelf.document["refused"].size() == 4);
 
     // What this app does not read is never asked for.
     World other;
@@ -522,6 +524,129 @@ void test_file()
     CHECK(w.sharing.load().on.empty() && w.send() == SharingSent::NOTHING);
 }
 
+lantern::MeasuredDownload download(uint64_t megabytes, int seconds, lantern::SlowCause cause)
+{
+    lantern::MeasuredDownload d;
+    d.bytes           = megabytes * 1'000'000;
+    d.lasted          = std::chrono::seconds(seconds);
+    d.spent_on(cause) = std::chrono::seconds(seconds * 9 / 10);
+    d.link            = lantern::TransferLink::wifi;
+    d.bars            = (uint8_t)1;
+    d.storage         = lantern::TransferStorage::card;
+    return d;
+}
+
+void test_speeds()
+{
+    using lantern::SlowCause;
+    using sharing::Speeds;
+    const auto kept_text = []() {
+        std::string text;
+        return paths::read_file(sharing_file(), text) ? text : "";
+    };
+    World w;
+    // Nothing is written before a yes, nor after a yes to the rest.
+    CHECK(!w.sharing.measured(download(1000, 100, SlowCause::network)) && !paths::file_exists(sharing_file()));
+    auto s = w.accept({ Item::SYSTEM, Item::VIEW, Item::HISTORY });
+    CHECK(!w.sharing.measured(download(1000, 100, SlowCause::network)) && kept_text().find("\"transfers\": [") == std::string::npos);
+    REQUIRE(w.send() == SharingSent::OK);
+    CHECK(!w.shelf.document.contains("transfers"));
+
+    // Agreed to: none yet is an empty section, said as such.
+    CHECK(w.sharing.change(w.sharing.load(), { Item::SYSTEM, Item::TRANSFERS, Item::VIEW, Item::HISTORY }).kept);
+    CHECK(w.sharing.load().speeds.empty());
+    REQUIRE(w.send() == SharingSent::OK);
+    CHECK(w.shelf.document["transfers"]["groups"].empty() && w.shelf.document["transfers"]["last_week"] == "2026-W52");
+
+    CHECK(w.sharing.measured(download(1000, 100, SlowCause::network)));
+    CHECK(w.sharing.measured(download(943, 100, SlowCause::limited)));
+    CHECK(!w.sharing.measured(download(199, 100, SlowCause::network)) && !w.sharing.measured(download(1000, 59, SlowCause::network)));   // too short
+    auto wired = download(3000, 100, SlowCause::storage);
+    wired.link    = lantern::TransferLink::wired;
+    wired.bars    = std::nullopt;
+    wired.storage = lantern::TransferStorage::unknown;
+    CHECK(w.sharing.measured(wired));
+
+    // What the person sees is what leaves.
+    s = w.sharing.load();
+    REQUIRE(s.speeds.size() == 2);
+    CHECK(s.speeds[0].link == Speeds::Link::WIFI && s.speeds[0].bars == 1 && s.speeds[0].storage == Speeds::Storage::CARD);
+    CHECK(s.speeds[0].downloads == 2 && s.speeds[0].rate == 9'400'000 && s.speeds[0].slowed_by[Speeds::NETWORK] == 1 && s.speeds[0].slowed_by[Speeds::LIMITED] == 1);
+    CHECK(s.speeds[1].link == Speeds::Link::WIRED && s.speeds[1].bars == -1 && s.speeds[1].storage == Speeds::Storage::UNKNOWN && s.speeds[1].slowed_by[Speeds::WRITING] == 1);
+    w.clock.now += 86400;
+    REQUIRE(w.send() == SharingSent::OK);
+    auto groups = w.shelf.document["transfers"]["groups"];
+    REQUIRE(groups.size() == 2);
+    CHECK(groups[0] == nlohmann::json::parse(R"({"link":"wifi","bars":1,"storage":"card","downloads":2,"rate":9400000,"slowed_by":{"network":1,"limited":1}})"));
+    CHECK(groups[1] == nlohmann::json::parse(R"({"link":"wired","downloads":1,"rate":30000000,"slowed_by":{"storage":1}})"));
+
+    // A damaged one is left out, the others stay.
+    auto root = nlohmann::json::parse(kept_text());
+    root["servers"]["u-1"]["transfers"].push_back({ { "week", "soon" }, { "bytes", -5 } });
+    root["servers"]["u-1"]["transfers"].push_back({ { "week", "2026-W52" }, { "bytes", 300'000'000 }, { "ms", INT64_MAX }, { "spent", { { "network", INT64_MIN } } }, { "bars", 9 } });
+    root["servers"]["u-1"]["transfers"].push_back(7);
+    REQUIRE(paths::atomic_write(sharing_file(), root.dump()));
+    s = w.sharing.load();
+    REQUIRE(s.speeds.size() == 3);
+    CHECK(s.speeds[0].downloads == 2 && s.speeds[2].link == Speeds::Link::UNKNOWN && s.speeds[2].bars == -1);
+
+    // Four weeks, then forgotten here too.
+    w.today += std::chrono::weeks(3);
+    CHECK(w.sharing.load().speeds.size() == 3);
+    w.today += std::chrono::weeks(1);
+    CHECK(w.sharing.load().speeds.empty() && w.sharing.measured(download(1000, 100, SlowCause::busy)));
+    CHECK(nlohmann::json::parse(kept_text())["servers"]["u-1"]["transfers"].size() == 1);
+
+    // Seen offline; stopped, gone from the card and told to the server.
+    w.shelf.down = true;
+    s = w.sharing.load();
+    CHECK(s.speeds.size() == 1 && w.sharing.change(s, { Item::SYSTEM, Item::VIEW, Item::HISTORY }).kept);
+    CHECK(!nlohmann::json::parse(kept_text())["servers"]["u-1"].contains("transfers") && w.sharing.load().speeds.empty());
+    CHECK(!w.sharing.measured(download(1000, 100, SlowCause::network)));
+    w.shelf.down = false;
+    CHECK(w.send() == SharingSent::OK && w.asked("DELETE transfers") && !w.shelf.document.contains("transfers"));
+    // Agreed to again: only from then on.
+    CHECK(w.sharing.change(w.sharing.load(), { Item::SYSTEM, Item::TRANSFERS, Item::VIEW }).kept && w.sharing.load().speeds.empty());
+
+    // Stopped on the server's page, and signed out: gone too.
+    CHECK(w.sharing.measured(download(1000, 100, SlowCause::cold)));
+    REQUIRE(w.send() == SharingSent::OK);
+    w.shelf.stopped = { "transfers" };
+    CHECK(!w.sharing.load().on.has(Item::TRANSFERS) && !nlohmann::json::parse(kept_text())["servers"]["u-1"].contains("transfers"));
+    World out;
+    out.accept_all();
+    CHECK(out.sharing.measured(download(1000, 100, SlowCause::processing)));
+    REQUIRE(out.send() == SharingSent::OK);
+    CHECK(Sharing::forget("u-1") && kept_text().find("processing") == std::string::npos);
+
+    // An app that does not measure is never asked, and says nothing of it.
+    World other;
+    auto  few = other.app(HOMEBREW, { Item::SYSTEM });
+    s = few.load();
+    CHECK(!s.offered.has(Item::TRANSFERS) && !s.ask.has(Item::TRANSFERS));
+    CHECK(few.answer(s, s.ask).kept && !few.measured(download(1000, 100, SlowCause::network)));
+    REQUIRE(other.send(few) == SharingSent::OK);
+    CHECK(!other.shelf.document.contains("transfers"));
+}
+
+// A server that starts to ask for it: that alone is asked, the rest goes on.
+void test_speeds_asked_later()
+{
+    World w;
+    w.shelf.sections = R"("system","apps","homebrew","play")";
+    w.accept_all();
+    REQUIRE(w.send() == SharingSent::OK);
+    w.shelf.sections = R"("system","apps","homebrew","play","transfers")";
+    auto s = w.sharing.load();
+    CHECK(s.ask == Items{ Item::TRANSFERS } && !s.on.has(Item::TRANSFERS) && s.on.has(Item::VIEW));
+    w.clock.now += 86400;
+    CHECK(w.send() == SharingSent::OK && !w.shelf.document.contains("transfers") && w.shelf.document.contains("play"));   // nothing before the answer
+    CHECK(w.sharing.answer(s, {}).kept);
+    s = w.sharing.load();
+    CHECK(s.ask.empty() && s.offered.has(Item::TRANSFERS) && s.on.has(Item::PLAY));
+    CHECK(w.sharing.change(s, s.on | Items{ Item::TRANSFERS }).kept && w.send() == SharingSent::OK && w.shelf.document.contains("transfers"));
+}
+
 void test_failures()
 {
     World w;
@@ -547,6 +672,8 @@ int main()
     test_forget();
     test_shown_twice();
     test_file();
+    test_speeds();
+    test_speeds_asked_later();
     test_failures();
     return CHECK_DONE("lantern_sharing: ok");
 }

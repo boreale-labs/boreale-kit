@@ -3,6 +3,7 @@
 
 #if __has_include(<lantern/client.hpp>)   // an app without the SDK compiles this file to nothing
 
+#include <chrono>
 #include <ctime>
 #include <memory>
 #include <utility>
@@ -14,6 +15,7 @@
 #include "activity/sharing_ask_activity.hpp"
 #include "activity/sharing_choices_activity.hpp"
 #include "app_id.h"
+#include "core/local_time.h"
 #include "kit_app.hpp"
 #include "lantern_kit/platform.hpp"
 #include "lantern_kit/sharing.hpp"
@@ -29,9 +31,19 @@ using lantern_kit::SharingSent;
 using sharing::Items;
 using sharing::State;
 
+// The console's date; UTC's when it cannot tell its time zone.
+std::chrono::year_month_day today()
+{
+    using namespace std::chrono;
+    u64       now = 0;
+    LocalTime l = {};
+    if (time_local_now(&now, &l)) return year(l.year) / month(l.month) / day(l.day);
+    return floor<days>(sys_seconds(seconds(now)));
+}
+
 std::shared_ptr<Sharing> desk(const lantern_kit::Server& server, const App& app)
 {
-    return std::make_shared<Sharing>(server, app.homebrew, app.reads, lantern_kit::make_world);
+    return std::make_shared<Sharing>(server, app.homebrew, app.reads, lantern_kit::make_world, today);
 }
 
 server_space::Server shown_as(const lantern_kit::Server& server)
@@ -118,6 +130,12 @@ sharing::Offer offer(const lantern_kit::Server& server, const App& app)
     const State state = desk(server, app)->load();
     // Something is on still: there is a setting to stop it.
     return state.on.empty() ? state.offer : sharing::Offer::ASKS;
+}
+
+void measured(const lantern_kit::Server& server, const App& app, const lantern::MeasuredDownload& download)
+{
+    if (app::read_only() || server.uid.empty()) return;
+    (void)desk(server, app)->measured(download);
 }
 
 SharingSent send_if_due(const lantern_kit::Server& server, const App& app)

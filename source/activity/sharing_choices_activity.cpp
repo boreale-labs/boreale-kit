@@ -23,14 +23,6 @@ using sharing::Offer;
 namespace
 {
 constexpr Items MESSAGES_SEEN{ Item::SEEN };
-
-std::string titles(Items items)
-{
-    std::string out;
-    for (const Item i : sharing::ITEMS)
-        if (items.has(i)) out += (out.empty() ? "" : " · ") + sharing_lines::title(i);
-    return out;
-}
 }   // namespace
 
 SharingChoicesActivity::SharingChoicesActivity(Service s) : service(std::move(s)) { server_space::sanitize(&service.server); }
@@ -147,6 +139,8 @@ void SharingChoicesActivity::fill_side()
         if (!shown.empty()) {
             add("check", kit_text::str("sharing/save"), [this]() { this->validate(); });
             if (state.got == Got::OK && cells.size() > 1) add("list", kit_text::str("sharing/check_all"), [this]() { this->check_all(); });
+            if (!this->asking() && state.on.has(Item::TRANSFERS))
+                add("eye", kit_text::str("sharing/speeds/see"), [this]() { sharing_lines::show_speeds(state.speeds, service.server.name); });
             if (!this->asking() && !state.on.empty())
                 add("stop", kit_text::str("sharing/stop_all"), [this]() { this->save({}); }, true);
         }
@@ -175,7 +169,7 @@ void SharingChoicesActivity::fill_note()
     if (!loaded || !working.empty() || shown.empty()) text = "";
     else if (missing == sharing::Missing::USE) text = kit_text::str("sharing/need_use");
     else if (missing == sharing::Missing::SECTION) text = kit_text::str("sharing/need_section");
-    else if (!idle.empty()) text = kit_text::str("sharing/idle", titles(idle));
+    else if (!idle.empty()) text = kit_text::str("sharing/idle", sharing_lines::titles(idle));
     else if (state.got != Got::OK) text = kit_text::str("sharing/offline", service.server.name);
     else if (state.untold) text = kit_text::str("sharing/untold", service.server.name);
     else {
@@ -243,7 +237,7 @@ void SharingChoicesActivity::save(Items to)
         });
     });
     if (cut.empty()) return run();
-    ui::confirm_danger(kit_text::str("sharing/stop_ask") + "\n\n" + titles(cut) + "\n\n" + kit_text::str("sharing/stop_text", service.server.name),
+    ui::confirm_danger(kit_text::str("sharing/stop_ask") + "\n\n" + sharing_lines::titles(cut) + "\n\n" + kit_text::str("sharing/stop_text", service.server.name),
                        kit_text::str("sharing/stop_yes"), run);
 }
 

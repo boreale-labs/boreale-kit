@@ -55,8 +55,12 @@ void SharingAskActivity::fill_main()
             if (sections.has(i)) add(sharing_lines::icon(i), kit_text::str("sharing/sends") + " · " + sharing_lines::title(i), sharing_lines::text(i, state, false));
     } else if (count > 1) {
         if (sections.has(Item::PLAY)) list += "\n" + kit_text::str("sharing/play_short");
+        if (sections.has(Item::TRANSFERS)) list += "\n" + kit_text::str("sharing/transfers_short");
         add("upload", kit_text::str("sharing/sends"), list);
     }
+    // To whom, when that was agreed to before and is not asked again.
+    if (const Items by = sharing::reading(sections, state.on); !by.empty() && (state.ask & sharing::USES).empty())
+        add("eye", kit_text::str("sharing/does"), kit_text::str("sharing/agreed", sharing_lines::titles(by)));
     Items rest = state.ask - sections;
     if (rest.has(Item::VIEW) && rest.has(Item::STATISTICS)) {
         add(sharing_lines::icon(Item::VIEW), sharing_lines::title(Item::VIEW) + " · " + sharing_lines::title(Item::STATISTICS),

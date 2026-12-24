@@ -21,6 +21,7 @@ class Activity;
 namespace lantern
 {
 struct Telemetry;
+struct MeasuredDownload;
 }
 namespace lantern_kit
 {
@@ -33,8 +34,9 @@ namespace sharing_flow
 struct App
 {
     std::string homebrew;   // its id on every server, never changed: "dev.boreale.playguard"
-    // The sections it reads (sharing::Item::SYSTEM to PLAY), and Item::SEEN
-    // when it shows the messages: nothing else is asked for.
+    // The sections it reads (sharing::Item::SYSTEM to PLAY), Item::TRANSFERS
+    // when it calls measured(), and Item::SEEN when it shows the messages:
+    // nothing else is asked for.
     sharing::Items reads{};
     // Asked before anything is shared, on the UI thread: a parent's code. Never
     // to refuse nor to stop. Unset: yes.
@@ -44,7 +46,7 @@ struct App
     std::function<bool()> ready;
     // Writes the sections it reads in a document, those it could; leaves one it
     // could not read absent. Blocking, off the UI thread. What the person did
-    // not agree to is left out after it.
+    // not agree to is left out after it. TRANSFERS is written by the kit.
     std::function<void(lantern::Telemetry*)> fill;
 };
 
@@ -61,6 +63,13 @@ void open(const lantern_kit::Server& server, App app);
 // Whether to name it in a menu: the server asks for something, or an access too
 // old to tell. Blocking, off the UI thread; NONE without an answer.
 sharing::Offer offer(const lantern_kit::Server& server, const App& app);
+
+// A download that ended, as the app measured it: its bytes from this server and
+// the mirrors it names, never from another console; how long it lasted without
+// the pauses, the console's sleep and the waits the server asked for. Kept only
+// for a person who agreed to share it, else nothing is written. Its week is set
+// here. A small file, any thread.
+void measured(const lantern_kit::Server& server, const App& app, const lantern::MeasuredDownload& download);
 
 // The document of the day: sent when the person agreed to something, once a
 // day and after a change. Also tells what was stopped while the server was

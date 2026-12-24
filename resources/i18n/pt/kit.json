@@ -403,7 +403,7 @@
     "festive": {
         "greeting": "Feliz Natal e boas festas!",
         "setting": "Decoração sazonal",
-        "setting_hint": "Grinalda, neve e um trenó na época festiva. Desativada: os ecrãs ficam sóbrios.",
+        "setting_hint": "Os ecrãs vestem-se para as festas, do Natal ao Halloween: neve, luzes e alguns desenhos. Desativada: ficam sóbrios.",
         "on": "Ativado",
         "off": "Desativado"
     },

@@ -1,6 +1,6 @@
 # The kit's tools
 
-Four are the kit's own: three checks (`make check`), `check_sources.py` (the layers of `source/`), `check_icons.py` (every icon the screens name is one Aurore draws; an app may run it against its own Aurore), `check_resources.py` (the string catalogs; `same_as_english.json` lists the texts a language rightly writes as English does), and `look_assets.py`, which makes the fonts and the pictures of [`looks/`](../looks/README.md) from their sources.
+Six are the kit's own: three checks (`make check`), `check_sources.py` (the layers of `source/`), `check_icons.py` (every icon the screens name is one Aurore draws; an app may run it against its own Aurore), `check_resources.py` (the string catalogs; `same_as_english.json` lists the texts a language rightly writes as English does), and `look_assets.py`, which makes the fonts and the pictures of [`looks/`](../looks/README.md) from their sources. `look_feasts.py` draws the pictures of the feasts from the websites' own, and `feast_days.js` writes what their calendar answers for `tests/feasts`.
 
 The others are the apps', shared here: an app runs them from its own folder, out of its submodule (`python3 library/boreale-kit/tools/visual_check.py …`), so a job that runs one checks the submodule out. They find the app and its names (`source/app_id.h`) through `app_identity.py`; what else differs from one app to the other is in the app's files, never in a tool.
 

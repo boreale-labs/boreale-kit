@@ -225,5 +225,43 @@ class Landscape(unittest.TestCase):
         self.assertLess(sum(map(os.path.getsize, files)), 260 * 1024)
 
 
+class Feasts(unittest.TestCase):
+    """looks/horizon/img/feasts: a picture a theme for each drawing the calendar names, and no other."""
+    FOLDER = os.path.join(LOOKS, "horizon/img/feasts")
+
+    def named(self):
+        with open(f"{ROOT}/source/util/feasts.cpp", encoding="utf-8") as file:
+            code = file.read()
+        kinds = {"shore": {"town", "bamboo"}, "boat": set(), "sky": set(), "moon": set(), "tree": {"great", "gifts"}}
+        for kind in ("shore", "boat", "sky", "moon"):
+            for said in re.findall(rf"\b{kind}\s*=([^;]*?)(?:,\s*\.|\}}|;)", code):
+                kinds[kind].update(re.findall(r'"([a-z]+)"', said))
+        kinds["moon"].discard("great")   # the full one, larger
+        return kinds
+
+    def test_every_drawing(self):
+        expected = {f"{kind}_{name}_dark.png" for kind, names in self.named().items() for name in names}
+        expected |= {f"{kind}_{name}_light.png" for kind, names in self.named().items() for name in names if kind != "moon"}
+        self.assertEqual(expected, set(os.listdir(self.FOLDER)))
+        self.assertGreater(len(expected), 90)
+
+    def test_frames(self):
+        """The part of its drawing a picture holds is the same number in the tool and in the kit."""
+        with open(f"{ROOT}/tools/look_feasts.py", encoding="utf-8") as file:
+            frames = dict(re.findall(r'"(\w+)": \(\(([-\d, ]+)\), [\d.]+\)', file.read()))
+        with open(f"{ROOT}/source/view/horizon_feast.cpp", encoding="utf-8") as file:
+            placed = dict(re.findall(r"(\w+)_FRAME = \{ ([-\d, ]+) \}", file.read()))
+        self.assertEqual({"shore", "boat", "sky", "moon", "tree"}, set(frames))
+        self.assertEqual(frames, {name.lower(): frame for name, frame in placed.items()})
+
+    def test_weight(self):
+        files = glob.glob(f"{self.FOLDER}/*.png")
+        self.assertLess(sum(map(os.path.getsize, files)), 800 * 1024)
+        for path in files:
+            with open(path, "rb") as file:
+                width, height = struct.unpack(">LL", file.read(24)[16:])
+            self.assertLessEqual(width * height * 4, 360 * 1024, f"{path}: too large a texture")
+
+
 if __name__ == "__main__":
     unittest.main()

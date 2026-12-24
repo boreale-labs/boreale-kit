@@ -403,7 +403,7 @@
     "festive": {
         "greeting": "Joyeux Noël et bonnes fêtes !",
         "setting": "Décor de saison",
-        "setting_hint": "Guirlande, neige et traîneau au temps des fêtes. Désactivé : les écrans restent sobres.",
+        "setting_hint": "Les écrans s'habillent pour les fêtes, de Noël à l'Halloween : neige, lumières, quelques dessins. Désactivé : ils restent sobres.",
         "on": "Activé",
         "off": "Désactivé"
     },

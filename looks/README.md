@@ -38,9 +38,16 @@ appearance_flow::apply(false);
 |---|---|
 | `img/horizon/sky_dark.jpg`, `sky_light.jpg` | The night and the dawn of the websites, 1280 x 586, their shore 446 px down a screen of 720: 3 MB of texture, one at a time. The dawn has no sun, as the app draws the light at the present time; the night's green is held back where the large words are, so that they read at 4.5:1 |
 | `img/horizon/trees_dark.png`, `trees_light.png` | The far shore's trees alone, cut out, in front of a game's picture: 0.4 MB of texture |
+| `img/feasts/<what>_<name>_<dark\|light>.png` | What the landscape wears on a feast, `view/horizon_feast`: the shore, the boat and what it brings, who crosses the sky, the moon, the great tree. The websites' own drawings; 0.6 MB for all, and those of one feast at a time as textures, 0.8 MB at most |
 | `font/sora_semibold.ttf` | [Sora](https://github.com/sora-xor/sora-font), cut down to the Latin script at one weight, with the Cyrillic of [Inter](https://github.com/rsms/inter), which Sora has not. Both under the SIL Open Font License 1.1. The other scripts are read from the console's own fonts |
 
 The house at the end of the line is drawn by the kit, not a picture. Without the pictures, or in applet mode where none is loaded, hills are drawn on the same shore. `tools/look_assets.py horizon` and `fonts` make the files again; `tests/tools/test_look_assets.py` checks them.
+
+### The feasts
+
+With *Seasonal decor* on, `view/horizon_feast` puts the feast of the day in the landscape itself, behind every text: at Christmas snow, a town lit under the mountains, the great tree beside the house, a boat, a sleigh in the sky now and then; then the new year, the Epiphany and the rest of the year. `util/feasts` holds the calendar, the websites' own, by the language of the console. A screen has as much of it as it has room for: all of it where the house ends the line, no more than what stands on the shore where the words are over the house, the snow alone where the shore carries figures, something small at its end under a game's picture. In applet mode the snow and the lights stay, without a picture.
+
+To follow the websites when their feasts change: `tools/look_feasts.py <boreale-site>` draws the pictures again, `node tools/feast_days.js <boreale-site> > tests/feasts/days.txt` writes what their calendar answers, and `make test` says where `util/feasts` differs.
 
 ## `landscape`
 

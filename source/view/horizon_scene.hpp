@@ -98,12 +98,19 @@ class Scene : public cadran::mosaic::Landscape
 // The house by the lake and its pines, its windows lit, mirrored in the water: where the line
 // ends. Drawn, without a picture, so it is there in applet mode too and at any size. It takes
 // no focus. In December, with the seasonal decor on (look_extra::festive), snow lies on its
-// roofs and its pines, and lights hang along them.
+// roofs and its pines, lights hang along them, and the great tree stands beside it
+// (view/horizon_feast).
 class House : public aurore::View
 {
   public:
     // `scale` 0.8 at the end of the line, more where the house is the subject.
     explicit House(float scale = 0.8f);
+    ~House() override;
+
+    // The one shown on the same screen as `view`; nullptr: none.
+    static House* on_screen_of(aurore::View* view);
+    // Whether it is in the middle of the shore, and not at its end.
+    bool in_middle();
 
     // From its ground to the top of its roof and pines: how far over the shore it is put.
     float tall() const;

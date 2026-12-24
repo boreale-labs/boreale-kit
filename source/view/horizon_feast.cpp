@@ -273,7 +273,8 @@ void add_light(NVGcontext* vg, bool on)
     nvgGlobalCompositeOperation(vg, on && dark() ? NVG_LIGHTER : NVG_SOURCE_OVER);
 }
 
-// Small lights of one colour, all in one path for each of a few strengths.
+// Small lights of one colour, by a few strengths: a fill for each, one shape of one colour after
+// the other, which nanovg sends to the GPU as a single call, without a stencil.
 class Grains
 {
   public:
@@ -287,12 +288,14 @@ class Grains
         for (int i = 0; i < LEVELS; i++) {
             const auto& all = this->levels[static_cast<size_t>(i)];
             if (all.empty()) continue;
-            nvgBeginPath(vg);
-            for (const auto& [x, y, radius] : all) nvgCircle(vg, x, y, radius);
             NVGcolor color = tint.get();
             color.a = (static_cast<float>(i) + 0.6f) / LEVELS;
             nvgFillColor(vg, color);
-            nvgFill(vg);
+            for (const auto& [x, y, radius] : all) {
+                nvgBeginPath(vg);
+                nvgCircle(vg, x, y, radius);
+                nvgFill(vg);
+            }
         }
     }
 
@@ -342,8 +345,8 @@ void draw_moon(const Screen& at)
     add_light(at.vg, true);
     shine(at.vg, at.feast.moon == "harvest" ? FIRE : STAR, x, y, radius * 3.6f, 0.5f);
     // Its way on the lake
-    for (int i = 0; i < 9; i++) {
-        const float f = static_cast<float>(i) / 9;
+    for (int i = 0; i < 6; i++) {
+        const float f = static_cast<float>(i) / 6;
         shine(at.vg, STAR, x + wave(at.t * 0.8 + i * 2.1) * (3 + 9 * f), 6 + f * 84, (16 + 40 * f) * (0.75f + 0.25f * wave(at.t * 1.2 + i * 1.7)), 0.42f - f * 0.3f, 0.09f);
     }
     add_light(at.vg, false);
@@ -396,12 +399,12 @@ void draw_flyer(const Screen& at)
     const bool   dusts = at.feast.sky != "balloon" && at.feast.sky != "cranes" && at.feast.sky != "kites";
     if (dusts) {
         add_light(at.vg, true);
-        for (int i = 0; i < 14; i++) {
-            const Way   from = way(at, turn - i * 0.16);
-            const float f = static_cast<float>(i) / 14;
-            if (!from.out) shine(at.vg, GOLD, from.x - 40, from.y - 4 + wave(i * 1.4 - turn * 2) * 1.6f * f, 16 * (1 - f * 0.5f), 0.5f * std::pow(1 - f, 1.5f), 0.5f);
+        for (int i = 0; i < 9; i++) {
+            const Way   from = way(at, turn - i * 0.24);
+            const float f = static_cast<float>(i) / 9;
+            if (!from.out) shine(at.vg, GOLD, from.x - 40, from.y - 4 + wave(i * 2.1 - turn * 2) * 1.6f * f, 19 * (1 - f * 0.5f), 0.5f * std::pow(1 - f, 1.5f), 0.5f);
         }
-        constexpr float PACE = 26, LIFE = 4.2f;
+        constexpr float PACE = 20, LIFE = 4.2f;
         Grains gold;
         int glints = 0;
         for (int i = static_cast<int>((turn - LIFE) * PACE); i < static_cast<int>(turn * PACE); i++) {
@@ -464,7 +467,7 @@ void draw_shell(const Screen& at, int i, float age, int turn, const Tint& volley
     shine(at.vg, paint, x, 26, power * 2, flash * (dark() ? 0.5f : 0.15f), 0.2f);
     const auto reach = [](float a) { return 1 - std::exp(-DRAG * a); };
     const auto drop  = [&](float a) { return 20 * (a - reach(a) / DRAG) * 1.2f; };
-    const int  count = ring ? 34 : 60;
+    const int  count = ring ? 30 : 48;
     const float fade = std::clamp(1.7f * (1 - s / LAST), 0.0f, 1.0f), behind = std::max(0.0f, s - 0.2f);
     // The tails in one stroke, the heads in a few fills
     nvgBeginPath(at.vg);
@@ -549,7 +552,8 @@ void draw_falling(const Screen& at)
     if (fall == std::end(FALLS)) return;
     const float tall = 60 - at.top;   // into the lake
     for (int colour = 0; colour < 3; colour++) {
-        nvgBeginPath(at.vg);
+        const unsigned rgb = fall->colours[colour];
+        nvgFillColor(at.vg, nvgRGBA(static_cast<unsigned char>(rgb >> 16), static_cast<unsigned char>(rgb >> 8), static_cast<unsigned char>(rgb), 215));
         for (int i = colour; i < fall->many; i += 3) {
             const float  a = some(i + 40), b = some(i + 90);
             const double s = at.t + a * 90;
@@ -559,6 +563,7 @@ void draw_falling(const Screen& at)
             // It turns: seen flat, then by its edge
             const float turn = static_cast<float>(std::fmod(s * (0.6 + b), 6.283185)), c = std::cos(turn), sn = std::sin(turn);
             const float rx = fall->size * (0.8f + 0.5f * b), ry = rx * fall->wide * (0.35f + 0.65f * std::abs(wave(s * 1.7 + a * 5)));
+            nvgBeginPath(at.vg);
             constexpr int SIDES = 8;
             for (int k = 0; k < SIDES; k++) {
                 const float angle = static_cast<float>(k) * TAU / SIDES, px = std::cos(angle) * rx, py = std::sin(angle) * ry;
@@ -566,10 +571,8 @@ void draw_falling(const Screen& at)
                 k ? nvgLineTo(at.vg, fx, fy) : nvgMoveTo(at.vg, fx, fy);
             }
             nvgClosePath(at.vg);
+            nvgFill(at.vg);
         }
-        const unsigned rgb = fall->colours[colour];
-        nvgFillColor(at.vg, nvgRGBA(static_cast<unsigned char>(rgb >> 16), static_cast<unsigned char>(rgb >> 8), static_cast<unsigned char>(rgb), 215));
-        nvgFill(at.vg);
     }
 }
 

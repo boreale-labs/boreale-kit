@@ -101,6 +101,24 @@ static void test_session()
     CHECK(text.find("after the end") == std::string::npos && text.find("twice") == std::string::npos);
     CHECK(sl::recent().find("after the end") != std::string::npos);
 
+    // Ended ahead of a restart the console then refused: the run goes on, and
+    // stopping there is no clean end.
+    sl::reset();
+    const std::string restarted = sl::start(dir, NOW + 60, "h\n\n");
+    sl::add(NOW, 1, 'I', "restart asked");   // waits in memory
+    sl::end("console restart");
+    text = read(dir + "/" + restarted);
+    CHECK(text.find("I app restart asked\n") != std::string::npos);
+    CHECK(sl::end_reason(text) == "console restart");
+    sl::Unfinished left;
+    CHECK(!sl::unfinished(dir, "", &left));   // no crash file at the next start
+    sl::resume();
+    sl::add(NOW, 2, 'E', "refused");
+    CHECK(!sl::finished(read(dir + "/" + restarted)));
+    CHECK(sl::unfinished(dir, "", &left) && left.name == restarted);
+    sl::end("clean exit");
+    CHECK(sl::end_reason(read(dir + "/" + restarted)) == "clean exit");
+
     // Another run in the same second: the next free name.
     sl::reset();
     CHECK(sl::start(dir, NOW, "h\n\n") == "session_20261015_120000_1.txt");

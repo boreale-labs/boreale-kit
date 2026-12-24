@@ -257,8 +257,10 @@
         "frame_stats_wait": "First line in a second…",
         "glow": "Background glow",
         "mode": "Developer mode",
+        "mode_off_all": "It is turned off in all the Boréale apps of this console.",
         "mode_off_body": "Turn developer mode off? Its tools leave About › Developer and the play-timer recording stops. Seven presses of Y on About › Version bring them back.",
         "mode_off_confirm": "Turn off",
+        "on_all": "Developer mode is on in all the Boréale apps of this console.",
         "presses_left": "{2} more presses to turn on developer mode.",
         "presses_left_one": "1 more press to turn on developer mode.",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
@@ -418,10 +420,10 @@
     },
     "github": {
         "account": "GitHub account",
-        "code_note": "{0} only asks to read the build workflow's files (Actions), to install development builds, and to create gists, to send reports; otherwise it can only read what is public on GitHub.",
+        "code_note": "One sign-in for all the Boréale apps of this console. {0} only asks to read the build workflow's files (Actions), to install development builds, and to create gists, to send reports; otherwise it can only read what is public on GitHub.",
         "not_signed_in": "Not signed in",
         "sign_out": "Sign out",
-        "sign_out_body": "Sign out of GitHub? {0} forgets its token. To revoke it as well: GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds.",
+        "sign_out_body": "Sign out of GitHub? All the Boréale apps of this console are signed out: their token is erased. To revoke it as well: GitHub › Settings › Applications › Authorized GitHub Apps › … dev builds.",
         "signed_in_short": "Signed in",
         "signed_out": "Signed out of GitHub."
     },

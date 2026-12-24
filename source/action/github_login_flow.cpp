@@ -72,7 +72,7 @@ void open(std::function<void()> done)
     }
     ui::confirm(kit_text::str("github/sign_out_body"), kit_text::str("github/sign_out"), [done]() {
         github_auth::forget_token();
-        klog::info("github", "signed out, token forgotten");
+        klog::info("github", "signed out in every Boreale app, token forgotten");
         ui::notify(kit_text::str("github/signed_out"));
         if (done) done();
     }, nullptr, true);

@@ -27,8 +27,8 @@ int         pr();
 std::string self_path();
 // Read-only mode: the service layer refuses every change (core/write_guard.h).
 bool        read_only();
-// Developer mode: the developer tools, saved in the preferences or on for this
-// session only.
+// Developer mode: the developer tools, saved for every Boréale app
+// (util/developer_mode) or on for this session only.
 bool        dev_mode();
 
 // Funding links (.github/FUNDING.yml of every app), shown by view/funding.

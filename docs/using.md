@@ -6,6 +6,16 @@ The kit is a submodule of each app (all in the `boreale-labs` organisation), `li
 
 The kit's own texts are in `resources/i18n/<lang>/kit.json`, which the app copies into its resources before its own; the code reads them with `kit_text::str("section/key", args…)`, where `{0}` is the app's name, `{1}` its id and the arguments start at `{2}`. An app that must word one differently gives the key `<app id>/kit/<section>/<key>` in its own catalog.
 
+## The developer mode
+
+It is saved once for every Boréale app (`util/developer_mode`), no longer in the app's own settings:
+
+1. At the start, once the settings are read and before the journal's level is set, call `developer_mode::start(own)` with the `dev_mode` the app's `config.json` still holds. When it returns true, drop that key for good; false, keep it for the next start.
+2. `app::dev_mode()` answers `developer_mode::on()` (or a mode for this run only), and the app's switch saves with `developer_mode::set()`, which says when it could not.
+3. Once it is turned on, say it with `kit_text::str("dev/on_all")`. The kit's own question before turning it off says that every app follows.
+
+The GitHub sign-in needs nothing: `github_auth::token()` hands the app's own token over the first time.
+
 ## With a Lantern server
 
 An app that talks to a Lantern server also links the C++ client of [lantern-sdk](https://github.com/boreale-labs/lantern-sdk) and its transport:

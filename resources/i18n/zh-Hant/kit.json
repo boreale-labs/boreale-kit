@@ -257,8 +257,10 @@
         "frame_stats_wait": "一秒後出現第一行…",
         "glow": "背景光暈",
         "mode": "開發者模式",
+        "mode_off_all": "此主機上的所有 Boréale 應用程式都會關閉該模式。",
         "mode_off_body": "關閉開發者模式？「關於 › 開發者」會消失，遊玩時間限制記錄也會停止。在「關於」的「版本」上按 Y 七次即可恢復。",
         "mode_off_confirm": "關閉",
+        "on_all": "此主機上的所有 Boréale 應用程式都已開啟開發者模式。",
         "presses_left": "再按{2}次即可開啟開發者模式。",
         "presses_left_one": "再按1次即可開啟開發者模式。",
         "qr_failed": "報告太大，QR 碼放不下。請儲存後在線上傳送。",
@@ -418,10 +420,10 @@
     },
     "github": {
         "account": "GitHub 帳戶",
-        "code_note": "{0} 只要求讀取建置工作流程的檔案（Actions，用於安裝開發版本）和建立 Gist（用於傳送報告）的權限；除此之外只能讀取 GitHub 上的公開內容。",
+        "code_note": "此主機上的所有 Boréale 應用程式共用一次登入。{0} 只要求讀取建置工作流程的檔案（Actions，用於安裝開發版本）和建立 Gist（用於傳送報告）的權限；除此之外只能讀取 GitHub 上的公開內容。",
         "not_signed_in": "未登入",
         "sign_out": "登出",
-        "sign_out_body": "要登出 GitHub 嗎？{0} 將刪除其權杖。如要一併撤銷：GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds。",
+        "sign_out_body": "要登出 GitHub 嗎？此主機上的所有 Boréale 應用程式都會登出，共用的權杖將被刪除。如要一併撤銷：GitHub › Settings › Applications › Authorized GitHub Apps › … dev builds。",
         "signed_in_short": "已登入",
         "signed_out": "已登出 GitHub。"
     },

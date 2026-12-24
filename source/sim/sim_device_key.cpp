@@ -1,6 +1,8 @@
 // Simulated core/device_key.h: a random key made once and kept in the data
 // folder (device.key), so the desktop build seals its
-// secrets as the console does, for this PC alone.
+// secrets as the console does, for this PC alone. One key whatever the name
+// asked: a simulated console has its own SD card and one app on it. (The
+// console's keys differ by name: tests/shared_secret stands in for them.)
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include <cstdio>
 #include <random>
@@ -12,7 +14,9 @@
 #include "../core/device_key.h"
 #include "util/paths.hpp"
 
-extern "C" Result device_key(u8 out[16])
+extern "C" Result device_key(u8 out[16]) { return device_key_of("", out); }
+
+extern "C" Result device_key_of(const char*, u8 out[16])
 {
     const std::string path = paths::data_dir() + "/device.key";
     if (FILE* f = std::fopen(path.c_str(), "rb")) {

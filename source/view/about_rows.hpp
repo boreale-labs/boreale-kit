@@ -3,7 +3,8 @@
 // seven presses of Ⓨ turn developer mode on), Help (Help and diagnostics, the
 // Developer screen), the credits (one dialog), and Support (the note and the
 // funding codes). The updates are view/updates_rows. The same words, order
-// and ids in every app.
+// and ids in every app. An app whose About is a menu of short screens keeps the
+// hero and takes the rest from activity/about_screens.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
@@ -28,6 +29,9 @@ struct Icon
     const char* icon;
 };
 inline constexpr Icon ICONS[] = { { ID_HELP, "tools" }, { ID_DEV, "code" }, { ID_CREDITS, "user" } };
+
+// (title, value) of what an app credits besides the kit's lines.
+using Credits = std::vector<std::pair<std::string, std::string>>;
 
 struct Hooks
 {
@@ -54,7 +58,7 @@ struct Hooks
     // What the app credits besides the kit's lines: (title, value), after the
     // author line. The kit adds the interface (Aurore), the Boréale family,
     // the licence and the source.
-    std::vector<std::pair<std::string, std::string>> credits;
+    Credits credits;
 };
 
 // The About screen's common parts, kept by the app between `add_*` and refresh.
@@ -88,5 +92,9 @@ class Rows
 // ("RC #n" only for a build of release pull request `release_pr`, > 0);
 // `version` is the one shown, app::version() when empty.
 std::string version_text(int release_pr = 0, const std::string& version = "");
+
+// Who made the app, what it builds on, its licence and its source as a QR
+// code: one dialog. `more` goes after the author's line.
+void open_credits(const Credits& more);
 
 }   // namespace about_rows

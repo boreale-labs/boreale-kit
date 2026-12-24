@@ -17,6 +17,7 @@ const char* name(Item item)
         case Item::GAMES:      return "apps";
         case Item::HOMEBREW:   return "homebrew";
         case Item::PLAY:       return "play";
+        case Item::TRANSFERS:  return "transfers";
         case Item::VIEW:       return "view";
         case Item::STATISTICS: return "statistics";
         case Item::MESSAGES:   return "messages";
@@ -49,12 +50,22 @@ std::string names(Items items)
 Items working(Items chosen)
 {
     Items out = chosen & Items{ Item::SEEN };
-    Items sections = chosen & SECTIONS, uses = chosen & MAIN;
-    if ((sections & RANKED).empty()) uses.remove(Item::RANKINGS);
+    Items sections = chosen & SECTIONS;
+    const Items able = reading(sections, chosen);
+    Items uses = able & MAIN;
     if (uses == Items{ Item::RANKINGS }) sections = sections & RANKED;
     if (sections.empty() || uses.empty()) return out;
     if (!(uses & WITH_DOWNLOADS).empty()) uses = uses | (chosen & Items{ Item::DOWNLOADS });
-    return out | sections | uses | (chosen & Items{ Item::HISTORY });
+    return out | sections | uses | (able & Items{ Item::HISTORY });
+}
+
+Items reading(Items sections, Items uses)
+{
+    if (sections.empty()) return {};
+    Items out = uses & USES;
+    if ((sections & RANKED).empty()) out.remove(Item::RANKINGS);
+    if (sections == Items{ Item::TRANSFERS }) out.remove(Item::HISTORY);
+    return out;
 }
 
 Items worth_asking(Items fresh, Items on) { return fresh & working(fresh | on); }

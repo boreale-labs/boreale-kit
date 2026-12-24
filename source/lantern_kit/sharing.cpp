@@ -40,6 +40,7 @@ constexpr std::pair<Item, lantern::TelemetrySection> SECTION_OF[] = {
     { Item::GAMES, lantern::TelemetrySection::apps },
     { Item::HOMEBREW, lantern::TelemetrySection::homebrew },
     { Item::PLAY, lantern::TelemetrySection::play },
+    { Item::TRANSFERS, lantern::TelemetrySection::transfers },
 };
 constexpr std::pair<Item, lantern::TelemetryUse> USE_OF[] = {
     { Item::VIEW, lantern::TelemetryUse::view },           { Item::STATISTICS, lantern::TelemetryUse::statistics },
@@ -74,6 +75,86 @@ lantern::TelemetryUses uses_of(Items items)
 int64_t days_of(const lantern::HistoryDays& days) { return days ? (int64_t)std::min<uint64_t>(*days, INT64_MAX) : sharing::NO_LIMIT; }
 
 lantern::HistoryDays days_of(int64_t days) { return days < 0 ? lantern::HistoryDays() : lantern::HistoryDays((uint64_t)days); }
+
+// ------------------------------------------------------------- the downloads
+using Download = lantern::MeasuredDownload;
+constexpr size_t MOST_DOWNLOADS = 500;   // the last ones: far more than four weeks of long ones
+constexpr std::pair<lantern::TransferLink, const char*> LINK_WORDS[] = {
+    { lantern::TransferLink::wifi, "wifi" },
+    { lantern::TransferLink::wired, "wired" },
+};
+constexpr std::pair<lantern::TransferStorage, const char*> STORAGE_WORDS[] = {
+    { lantern::TransferStorage::internal, "internal" },
+    { lantern::TransferStorage::card, "card" },
+};
+
+template <typename T, size_t N>
+std::string word_of(const std::pair<T, const char*> (&words)[N], T value)
+{
+    for (const auto& [v, word] : words)
+        if (v == value) return word;
+    return "";
+}
+template <typename T, size_t N>
+T value_of(const std::pair<T, const char*> (&words)[N], const std::string& word)
+{
+    for (const auto& [v, w] : words)
+        if (word == w) return v;
+    return T::unknown;
+}
+
+json download_json(const Download& d)
+{
+    json spent = json::object();
+    for (const lantern::SlowCause cause : lantern::slow_causes)
+        if (const auto ms = d.spent[(size_t)cause].count(); ms > 0) spent[std::string(lantern::slow_cause_word(cause))] = ms;
+    json out = { { "week", std::string(lantern::iso_week(d.week)) }, { "bytes", d.bytes }, { "ms", d.lasted.count() }, { "spent", std::move(spent) } };
+    if (const std::string link = word_of(LINK_WORDS, d.link); !link.empty()) out["link"] = link;
+    if (d.bars) out["bars"] = *d.bars;
+    if (const std::string storage = word_of(STORAGE_WORDS, d.storage); !storage.empty()) out["storage"] = storage;
+    return out;
+}
+
+// Nothing for one that is damaged, or too short to be sent.
+std::optional<Download> download_in(const json& j)
+{
+    if (!j.is_object()) return {};
+    Download   d;
+    const auto week = lantern::iso_week_start(json_util::string_at(j, "week"));
+    if (!week) return {};
+    d.week    = *week;
+    d.bytes   = (uint64_t)std::max<int64_t>(json_util::integer_or(j, "bytes"), 0);
+    const int64_t lasted = std::clamp<int64_t>(json_util::integer_or(j, "ms"), 0, 1000 * 28 * DAY);
+    d.lasted  = std::chrono::milliseconds(lasted);
+    d.link    = value_of(LINK_WORDS, json_util::string_at(j, "link"));
+    d.storage = value_of(STORAGE_WORDS, json_util::string_at(j, "storage"));
+    if (const int64_t bars = json_util::integer_or(j, "bars", -1); bars >= 0 && bars <= sharing::Speeds::MOST_BARS) d.bars = (uint8_t)bars;
+    if (const json* spent = json_util::object_at(j, "spent"))
+        for (const lantern::SlowCause cause : lantern::slow_causes)
+            d.spent_on(cause) = std::chrono::milliseconds(std::clamp<int64_t>(json_util::integer_or(*spent, std::string(lantern::slow_cause_word(cause)).c_str()), 0, lasted));
+    return lantern::counts(d) ? std::optional(d) : std::nullopt;
+}
+
+// What would be sent, for the person to see.
+std::vector<sharing::Speeds> speeds_of(const lantern::TelemetryTransfers& section)
+{
+    std::vector<sharing::Speeds> out;
+    for (const lantern::TelemetryTransferGroup& g : section.groups) {
+        sharing::Speeds s;
+        s.link      = g.link == "wifi" ? sharing::Speeds::Link::WIFI : g.link == "wired" ? sharing::Speeds::Link::WIRED : sharing::Speeds::Link::UNKNOWN;
+        s.storage   = g.storage == "card"       ? sharing::Speeds::Storage::CARD
+                      : g.storage == "internal" ? sharing::Speeds::Storage::INTERNAL
+                                                : sharing::Speeds::Storage::UNKNOWN;
+        s.bars      = g.bars ? (int)*g.bars : -1;
+        s.downloads = g.downloads;
+        s.rate      = g.rate;
+        const auto& by = g.slowed_by;
+        s.slowed_by = { by.network.value_or(0), by.limited.value_or(0),    by.busy.value_or(0),
+                        by.cold.value_or(0),    by.processing.value_or(0), by.storage.value_or(0) };
+        out.push_back(s);
+    }
+    return out;
+}
 
 // ----------------------------------------------------------------- the files
 json read_object(const std::string& path, int schema, bool* newer)
@@ -124,9 +205,11 @@ struct Record
     bool                       seen_told = false;
     std::string                print{};         // the question last shown by itself, and how many times
     int64_t                    times = 0;
+    std::vector<Download>      downloads{};     // what TRANSFERS is made of, while it is on
 
     std::string consent() const { return std::string(agreement.consent_view()); }
     Items       on() const { return items_of(agreement.accepted.sections, agreement.accepted.uses); }
+    bool        shares_speeds() const { return sharing::working(this->on()).has(Item::TRANSFERS); }
     void        owe(Owed what)
     {
         if (what.stop == ALL) std::erase_if(tell, [&](const Owed& o) { return o.console == what.console && o.stop != SEEN; });
@@ -152,6 +235,9 @@ Record record_in(const json& root, const std::string& uid)
     if (const json* tell = json_util::array_at(*e, "tell"))
         for (const json& t : *tell)
             if (const std::string stop = json_util::string_at(t, "stop"); !stop.empty()) r.tell.push_back({ json_util::string_at(t, "console"), stop });
+    if (const json* all = json_util::array_at(*e, "transfers"))
+        for (const json& one : *all)
+            if (const auto d = download_in(one)) r.downloads.push_back(*d);
     if (const json* a = json_util::object_at(*e, "agreement")) {
         const auto agreed = lantern::read_telemetry_agreement(a->dump());
         if (!agreed) klog::warn("sharing", "the agreement kept is damaged: nothing is agreed");
@@ -179,6 +265,12 @@ void put_record(json* root, const std::string& uid, const Record& r)
     e["times"]     = r.times;
     e["tell"]      = json::array();
     for (const Owed& o : r.tell) e["tell"].push_back({ { "console", o.console }, { "stop", o.stop } });
+    // They go with the yes, however it was taken back.
+    e.erase("transfers");
+    if (r.shares_speeds() && !r.downloads.empty()) {
+        json& all = e["transfers"] = json::array();
+        for (const Download& d : r.downloads) all.push_back(download_json(d));
+    }
     if (!json_util::object_at(*root, "servers")) (*root)["servers"] = json::object();
     (*root)["servers"][uid] = std::move(e);
 }
@@ -395,6 +487,11 @@ sharing::State Sharing::load()
     state.on      = r.on();
     state.days_on = days_of(r.agreement.accepted.history_days);
     state.untold  = !r.tell.empty();
+    const auto speeds = [&]() {
+        if (r.shares_speeds()) state.speeds = speeds_of(lantern::transfers_section(r.downloads, today_()));
+        else state.speeds.clear();
+    };
+    speeds();
     if (state.on.has(Item::RANKINGS)) state.accounts = (int64_t)r.agreement.accepted.rankings_accounts.value_or(1);
 
     Line line(server_, make_world_);
@@ -412,6 +509,7 @@ sharing::State Sharing::load()
             (void)update(uid, [&](Record& now) { return now.agreement.take(**entry), true; }, &why);
         }
     r = read_record(uid);
+    speeds();
 
     if (const auto plan = client.plan_telemetry(r.agreement); plan) {
         lantern::TelemetrySections sections;
@@ -601,6 +699,9 @@ SharingSent Sharing::send(const std::string& app_name, const std::string& app_ve
     }
     lantern::Telemetry document;
     if (fill) fill(&document);
+    // Not known to an app that does not measure them; none yet is an empty one.
+    document.transfers.reset();
+    if (reads_.has(Item::TRANSFERS) && r.shares_speeds()) document.transfers = lantern::transfers_section(r.downloads, today_());
     document.app.name    = app_name;
     document.app.version = app_version;
     const auto ready = lantern::prepare_telemetry(*plan, document);
@@ -633,6 +734,34 @@ SharingSent Sharing::send(const std::string& app_name, const std::string& app_ve
     }, &why);
     klog::info("sharing", "sent: {} bytes", (*entry)->size);
     return SharingSent::OK;
+}
+
+bool Sharing::measured(lantern::MeasuredDownload download)
+{
+    const auto today = lantern::iso_monday(today_());
+    download.week = today;
+    if (!lantern::counts(download)) {
+        klog::verbose("sharing", "a download too short to say how fast it goes");
+        return false;
+    }
+    if (const Record r = read_record(server_.uid); r.newer || !reads_.has(Item::TRANSFERS) || !r.shares_speeds()) {
+        klog::verbose("sharing", "how fast a download went is not shared: not kept");
+        return false;
+    }
+    std::string why;
+    size_t      kept = 0;
+    const bool  ok = update(server_.uid, [&](Record& r) {
+        if (!r.shares_speeds()) return false;
+        const auto first = today - std::chrono::weeks(lantern::transfer_weeks - 1);
+        std::erase_if(r.downloads, [&](const Download& d) { return d.week < first; });
+        if (r.downloads.size() >= MOST_DOWNLOADS) r.downloads.erase(r.downloads.begin(), r.downloads.end() - (MOST_DOWNLOADS - 1));
+        r.downloads.push_back(download);
+        kept = r.downloads.size();
+        return true;
+    }, &why);
+    if (ok) klog::debug("sharing", "how fast a download went is kept, {} in four weeks", kept);
+    else klog::warn("sharing", "how fast a download went is not kept: {}", why);
+    return ok;
 }
 
 bool Sharing::may_show(const std::string& print) const

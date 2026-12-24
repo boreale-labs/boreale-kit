@@ -36,12 +36,28 @@ void test_working()
     CHECK(working({ Item::SYSTEM, Item::PLAY, Item::RANKINGS }) == Items({ Item::PLAY, Item::RANKINGS }));
     CHECK(working({ Item::SYSTEM, Item::PLAY, Item::RANKINGS, Item::VIEW }).has(Item::SYSTEM));
     CHECK(working({ Item::SYSTEM, Item::VIEW, Item::RANKINGS }) == Items({ Item::SYSTEM, Item::VIEW }));
+    // How fast the downloads went is for those who run the server: in no
+    // ranking and, alone, in no history (L-5.10-64).
+    CHECK(working({ Item::TRANSFERS, Item::RANKINGS }).empty());
+    CHECK(working({ Item::GAMES, Item::TRANSFERS, Item::RANKINGS }) == Items({ Item::GAMES, Item::RANKINGS }));
+    CHECK(working({ Item::TRANSFERS, Item::VIEW, Item::HISTORY }) == Items({ Item::TRANSFERS, Item::VIEW }));
+    CHECK(working({ Item::TRANSFERS, Item::SYSTEM, Item::VIEW, Item::HISTORY }).has(Item::HISTORY));
     // Apart from all this.
     CHECK(working({ Item::SEEN, Item::HISTORY }) == Items{ Item::SEEN });
 }
 
+void test_reading()
+{
+    CHECK(reading({}, USES).empty() && reading(SECTIONS, USES | SECTIONS | Items{ Item::SEEN }) == USES);
+    CHECK(reading({ Item::TRANSFERS }, USES) == USES - Items({ Item::RANKINGS, Item::HISTORY }));
+    CHECK(reading({ Item::PLAY, Item::TRANSFERS }, USES) == USES);
+    CHECK(reading({ Item::SYSTEM }, { Item::RANKINGS, Item::VIEW }) == Items{ Item::VIEW });
+}
+
 void test_worth_asking()
 {
+    CHECK(worth_asking({ Item::TRANSFERS }, { Item::SYSTEM, Item::VIEW }) == Items{ Item::TRANSFERS });
+    CHECK(worth_asking({ Item::TRANSFERS }, {}).empty() && worth_asking({ Item::TRANSFERS }, { Item::PLAY, Item::RANKINGS }).empty());
     const Items on{ Item::SYSTEM, Item::VIEW };
     CHECK(worth_asking({ Item::HISTORY }, on) == Items{ Item::HISTORY });
     CHECK(worth_asking({ Item::HISTORY }, {}).empty());   // all was refused before: it would keep nothing
@@ -92,6 +108,7 @@ int main()
 {
     test_items();
     test_working();
+    test_reading();
     test_worth_asking();
     test_missing();
     test_print();

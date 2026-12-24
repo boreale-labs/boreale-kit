@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <string>
+#include <vector>
 
 #include "util/server_space.hpp"
 
@@ -26,6 +27,7 @@ enum class Item : uint8_t
     GAMES,
     HOMEBREW,
     PLAY,
+    TRANSFERS,    // how fast it downloads from this server, and what slows it
     // What the server does with it.
     VIEW,         // shown to those who run it, console by console
     STATISTICS,
@@ -36,8 +38,8 @@ enum class Item : uint8_t
     // Apart from it, and for the whole account.
     SEEN,         // says which of its messages were seen
 };
-inline constexpr std::array ITEMS{ Item::SYSTEM, Item::GAMES, Item::HOMEBREW, Item::PLAY, Item::VIEW, Item::STATISTICS,
-                                   Item::MESSAGES, Item::RANKINGS, Item::DOWNLOADS, Item::HISTORY, Item::SEEN };
+inline constexpr std::array ITEMS{ Item::SYSTEM, Item::GAMES, Item::HOMEBREW, Item::PLAY, Item::TRANSFERS, Item::VIEW,
+                                   Item::STATISTICS, Item::MESSAGES, Item::RANKINGS, Item::DOWNLOADS, Item::HISTORY, Item::SEEN };
 const char* name(Item item);   // for the journal and the file
 
 class Items
@@ -70,12 +72,16 @@ class Items
 };
 std::string names(Items items);   // "system,play", for the journal
 
-inline constexpr Items SECTIONS{ Item::SYSTEM, Item::GAMES, Item::HOMEBREW, Item::PLAY };
+inline constexpr Items SECTIONS{ Item::SYSTEM, Item::GAMES, Item::HOMEBREW, Item::PLAY, Item::TRANSFERS };
 inline constexpr Items USES{ Item::VIEW, Item::STATISTICS, Item::MESSAGES, Item::RANKINGS, Item::DOWNLOADS, Item::HISTORY };
 
 // What of `chosen` does something: a section goes nowhere without a use that
 // reads it, a use has nothing to read without a section.
 Items working(Items chosen);
+// Which of `uses` do something with `sections`: the rankings read the games and
+// the time played alone, and no history holds how fast the downloads went
+// (L-5.10-64).
+Items reading(Items sections, Items uses);
 // What of `fresh` is worth a question to a person who said yes to `on`: what
 // would do nothing even with all of it is not asked.
 Items worth_asking(Items fresh, Items on);
@@ -100,6 +106,21 @@ const char* name(Offer offer);
 
 constexpr int64_t NO_LIMIT = -1;   // of days
 
+// How the downloads of one link to one storage went, over four weeks: all that
+// TRANSFERS sends of them, as it is sent.
+struct Speeds
+{
+    enum class Link : uint8_t { UNKNOWN, WIFI, WIRED } link = Link::UNKNOWN;
+    enum class Storage : uint8_t { UNKNOWN, INTERNAL, CARD } storage = Storage::UNKNOWN;
+    static constexpr int MOST_BARS = 3;
+    int                  bars = -1;       // the Wi-Fi's usual strength, 0 to MOST_BARS; -1: not known
+    uint64_t             downloads = 0;
+    uint64_t             rate = 0;        // the usual one, in bytes a second
+    // How many each of these slowed, in the specification's order.
+    enum Cause : uint8_t { NETWORK, LIMITED, BUSY, COLD, PROCESSING, WRITING, CAUSES };
+    std::array<uint64_t, CAUSES> slowed_by{};
+};
+
 struct State
 {
     server_space::Got got = server_space::Got::FAILED;
@@ -114,6 +135,7 @@ struct State
     int64_t accounts_before = 0;
     int64_t days_before = 0;
     int64_t days_on = 0;       // what the history that is on was agreed for, or NO_LIMIT
+    std::vector<Speeds> speeds{};   // what would leave now for TRANSFERS, when it is on
     bool    untold = false;    // the server does not know yet of a choice made here
 };
 

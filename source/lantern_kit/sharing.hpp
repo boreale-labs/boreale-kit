@@ -9,6 +9,10 @@
 // stopped is told to the server before anything else is sent, as soon as it
 // can be; and signing out forgets the yes.
 //
+// How fast the downloads went is measured by the app and kept here, for a
+// server whose user agreed to share it and from then on: no game, no day, the
+// four weeks that are sent, gone with the yes.
+//
 // Kept in sharing.json of the app's data folder, by the server's uid. schema
 // 1: with a newer file nothing is asked nor sent, and it is never written
 // over; what this build does not know is kept. The console's id on a server
@@ -17,10 +21,11 @@
 // sd:/config/boreale/console_ids.json, schema 1 too.
 //
 // Every call blocks, off the UI thread, except forget(), erased(),
-// may_show() and shown(): a small file each.
+// may_show(), shown() and measured(): a small file each.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -52,9 +57,10 @@ class Sharing
   public:
     // `homebrew`: the app's id on every server. `reads`: the sections it can
     // read, and Item::SEEN when it says which messages were seen: the rest is
-    // never asked for.
-    Sharing(Server server, std::string homebrew, sharing::Items reads, std::function<SignInWorld()> make_world)
-        : server_(std::move(server)), homebrew_(std::move(homebrew)), reads_(reads), make_world_(std::move(make_world))
+    // never asked for. `today`: the console's own date, whose weeks are sent.
+    using Today = std::function<std::chrono::year_month_day()>;
+    Sharing(Server server, std::string homebrew, sharing::Items reads, std::function<SignInWorld()> make_world, Today today)
+        : server_(std::move(server)), homebrew_(std::move(homebrew)), reads_(reads), make_world_(std::move(make_world)), today_(std::move(today))
     {
     }
 
@@ -74,6 +80,11 @@ class Sharing
     // Sends it when due. `fill` writes the sections it can read; those the
     // person did not agree to are left out here.
     SharingSent send(const std::string& app_name, const std::string& app_version, const std::function<void(lantern::Telemetry*)>& fill);
+
+    // A download from this server, or from a mirror it names, that ended: kept
+    // to be sent with the others when it is long enough to count and the person
+    // agreed to Item::TRANSFERS. Its week is set here. Whether it was kept.
+    bool measured(lantern::MeasuredDownload download);
 
     // Whether this question may still be shown by itself, and that it was.
     bool may_show(const std::string& print) const;
@@ -95,6 +106,7 @@ class Sharing
     std::string                  homebrew_;
     sharing::Items               reads_;
     std::function<SignInWorld()> make_world_;
+    Today                        today_;
 };
 
 std::string sharing_file();

@@ -26,6 +26,19 @@ std::string version_text(int release_pr, const std::string& shown)
     return text;
 }
 
+void open_credits(const Credits& more)
+{
+    klog::info("about", "A: credits opened");
+    const auto line = [](const std::string& title, const std::string& value) { return kit_text::str("about/credit_line", title, value); };
+    std::string text = line(kit_text::str("about/credit_author"), "JigSawFr");
+    for (const auto& [title, value] : more) text += "\n" + line(title, value);
+    text += "\n" + line(kit_text::str("about/credit_ui"), "Aurore (Apache 2.0)");
+    text += "\n" + line(kit_text::str("about/credit_family"), "Boréale (boreale.dev)");
+    text += "\n" + line(kit_text::str("about/credit_license"), "GPLv3");
+    text += "\n" + line(kit_text::str("about/credit_source"), app::repo_url());
+    ui::qr_dialog(text, app::repo_url());
+}
+
 Rows::Rows(Hooks h)
     : hooks(std::move(h))
 {
@@ -142,18 +155,8 @@ void Rows::add_credits(aurore::Box* column)
     credits->setMarginTop(24);
     credits->setText(kit_text::str("about/credits_open"));
     credits->setDetailText("GPLv3 ›");
-    // Who made it, what it builds on, its licence and its source as a QR
-    // code: one dialog.
     credits->registerClickAction([this](aurore::View*) {
-        klog::info("about", "A: credits opened");
-        const auto line = [](const std::string& title, const std::string& value) { return kit_text::str("about/credit_line", title, value); };
-        std::string text = line(kit_text::str("about/credit_author"), "JigSawFr");
-        for (const auto& [title, value] : this->hooks.credits) text += "\n" + line(title, value);
-        text += "\n" + line(kit_text::str("about/credit_ui"), "Aurore (Apache 2.0)");
-        text += "\n" + line(kit_text::str("about/credit_family"), "Boréale (boreale.dev)");
-        text += "\n" + line(kit_text::str("about/credit_license"), "GPLv3");
-        text += "\n" + line(kit_text::str("about/credit_source"), app::repo_url());
-        ui::qr_dialog(text, app::repo_url());
+        open_credits(this->hooks.credits);
         return true;
     });
     column->addView(credits);

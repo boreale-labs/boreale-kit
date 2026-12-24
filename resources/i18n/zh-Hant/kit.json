@@ -257,8 +257,10 @@
         "frame_stats_wait": "一秒後出現第一行…",
         "glow": "背景光暈",
         "mode": "開發者模式",
+        "mode_off_all": "此主機上的所有 Boréale 應用程式都會關閉該模式。",
         "mode_off_body": "關閉開發者模式？「關於 › 開發者」會消失，遊玩時間限制記錄也會停止。在「關於」的「版本」上按 Y 七次即可恢復。",
         "mode_off_confirm": "關閉",
+        "on_all": "此主機上的所有 Boréale 應用程式都已開啟開發者模式。",
         "presses_left": "再按{2}次即可開啟開發者模式。",
         "presses_left_one": "再按1次即可開啟開發者模式。",
         "qr_failed": "報告太大，QR 碼放不下。請儲存後在線上傳送。",
@@ -418,10 +420,10 @@
     },
     "github": {
         "account": "GitHub 帳戶",
-        "code_note": "{0} 只要求讀取建置工作流程的檔案（Actions，用於安裝開發版本）和建立 Gist（用於傳送報告）的權限；除此之外只能讀取 GitHub 上的公開內容。",
+        "code_note": "此主機上的所有 Boréale 應用程式共用一次登入。{0} 只要求讀取建置工作流程的檔案（Actions，用於安裝開發版本）和建立 Gist（用於傳送報告）的權限；除此之外只能讀取 GitHub 上的公開內容。",
         "not_signed_in": "未登入",
         "sign_out": "登出",
-        "sign_out_body": "要登出 GitHub 嗎？{0} 將刪除其權杖。如要一併撤銷：GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds。",
+        "sign_out_body": "要登出 GitHub 嗎？此主機上的所有 Boréale 應用程式都會登出，共用的權杖將被刪除。如要一併撤銷：GitHub › Settings › Applications › Authorized GitHub Apps › … dev builds。",
         "signed_in_short": "已登入",
         "signed_out": "已登出 GitHub。"
     },
@@ -714,11 +716,9 @@
     },
     "help": {
         "export": "匯出診斷報告",
-        "export_note": "儲存於{2}。請附加在錯誤回報中。報告絕不包含PIN碼或序號。",
         "section_diag": "診斷",
         "section_start": "開始使用",
-        "upload": "傳送報告…",
-        "upload_note": "將報告傳送到你 GitHub 帳號中的私密 gist（如有需要請先登入），並顯示其連結與 QR 碼：交給協助你的人，或用它提交錯誤回報。"
+        "upload": "傳送報告…"
     },
     "restore": {
         "title": "選擇要還原的內容",
@@ -1191,6 +1191,21 @@
         },
         "link": {
             "what": "與你的 broker（Home Assistant）的連線，由所有 Boréale 自製軟體共用：{0} 和其他軟體讀取同一個檔案 {2}。"
+        },
+        "upload": {
+            "what": "將報告傳送到你 GitHub 帳號中的私密 gist（如有需要請先登入），並顯示其連結與 QR 碼：交給協助你的人，或用它提交錯誤回報。"
+        },
+        "export": {
+            "what": "儲存於{2}。請附加在錯誤回報中。報告絕不包含PIN碼或序號。"
+        },
+        "update_via": {
+            "what": "新版本的安裝方式：由 {0} 自行安裝，或透過 sphaira 或 Homebrew App Store 安裝。App Store 會在審核後發布版本，通常晚幾天。"
+        },
+        "sphaira_entry": {
+            "what": "將 {0} 加入 sphaira 的 GitHub 選單，新版本一推出就會在那裡顯示。"
+        },
+        "github": {
+            "what": "用來傳送報告和下載開發版本的帳號。這台主機上的所有 Boréale 應用程式共用一次登入：在這裡登出，所有應用程式都會登出。"
         }
     },
     "changes": {

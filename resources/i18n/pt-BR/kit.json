@@ -257,8 +257,10 @@
         "frame_stats_wait": "Primeira linha dentro de um segundo…",
         "glow": "Halo de fundo",
         "mode": "Modo de desenvolvedor",
+        "mode_off_all": "Ele é desativado em todos os apps Boréale deste console.",
         "mode_off_body": "Desativar o modo de desenvolvedor? As ferramentas saem de Sobre › Desenvolvedor e a gravação do tempo de jogo para. Sete toques em Y em Sobre › Versão as trazem de volta.",
         "mode_off_confirm": "Desativar",
+        "on_all": "O modo de desenvolvedor está ativado em todos os apps Boréale deste console.",
         "presses_left": "Pressione mais {2} vezes para ativar o modo de desenvolvedor.",
         "presses_left_one": "Pressione mais 1 vez para ativar o modo de desenvolvedor.",
         "qr_failed": "O relatório é grande demais para caber em códigos QR. Salve-o e envie-o online.",
@@ -418,10 +420,10 @@
     },
     "github": {
         "account": "Conta do GitHub",
-        "code_note": "O {0} só pede para ler os arquivos do workflow de build (Actions), para instalar builds de desenvolvimento, e para criar gists, para enviar relatórios; fora isso, ele só pode ler o que é público no GitHub.",
+        "code_note": "Um só login para todos os apps Boréale deste console. O {0} só pede para ler os arquivos do workflow de build (Actions), para instalar builds de desenvolvimento, e para criar gists, para enviar relatórios; fora isso, ele só pode ler o que é público no GitHub.",
         "not_signed_in": "Não conectado",
         "sign_out": "Sair",
-        "sign_out_body": "Sair do GitHub? O {0} esquece o token. Para revogá-lo também: GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds.",
+        "sign_out_body": "Sair do GitHub? Todos os apps Boréale deste console saem da conta: o token deles é apagado. Para revogá-lo também: GitHub › Settings › Applications › Authorized GitHub Apps › … dev builds.",
         "signed_in_short": "Conectado",
         "signed_out": "Desconectado do GitHub."
     },
@@ -714,11 +716,9 @@
     },
     "help": {
         "export": "Exportar relatório de diagnóstico",
-        "export_note": "Salvo em {2}. Anexe-o a um relato de bug. Ele nunca contém o PIN nem o número de série.",
         "section_diag": "Diagnóstico",
         "section_start": "Para começar",
-        "upload": "Enviar um relatório…",
-        "upload_note": "Envia um relatório para um gist secreto da sua conta do GitHub (faça login antes, se precisar) e mostra o link com um QR code: passe-o para quem está ajudando ou abra um relatório de bug com ele."
+        "upload": "Enviar um relatório…"
     },
     "restore": {
         "title": "Escolher o que restaurar",
@@ -1191,6 +1191,21 @@
         },
         "link": {
             "what": "A conexão com o seu broker (Home Assistant), compartilhada por todos os homebrews Boréale: o {0} e os outros leem o mesmo arquivo, {2}."
+        },
+        "upload": {
+            "what": "Envia um relatório para um gist secreto da sua conta do GitHub (faça login antes, se precisar) e mostra o link com um QR code: passe-o para quem está ajudando ou abra um relatório de bug com ele."
+        },
+        "export": {
+            "what": "Salvo em {2}. Anexe-o a um relato de bug. Ele nunca contém o PIN nem o número de série."
+        },
+        "update_via": {
+            "what": "Como uma nova versão é instalada: pelo próprio {0}, pelo sphaira ou pela Homebrew App Store. A App Store publica uma versão depois de uma verificação, muitas vezes alguns dias mais tarde."
+        },
+        "sphaira_entry": {
+            "what": "Adiciona {0} ao menu GitHub do sphaira, que oferece cada versão assim que ela sai."
+        },
+        "github": {
+            "what": "A conta usada para enviar seus relatórios e baixar as versões de desenvolvimento. Um só login para todos os apps Boréale deste console: sair aqui desconecta todos."
         }
     },
     "changes": {

@@ -109,6 +109,23 @@ std::optional<Key> console_key()
     if (device_key(k.data()) != 0) return std::nullopt;
     return k;
 }
+
+// The one the Boréale apps have in common.
+std::optional<Key> shared_key()
+{
+    Key k;
+    if (device_key_of(BOREALE_KEY, k.data()) != 0) return std::nullopt;
+    return k;
+}
+
+std::array<uint8_t, 16> random_nonce()
+{
+    std::array<uint8_t, 16> nonce;
+    std::random_device      rd;
+    for (auto& b : nonce)
+        b = (uint8_t)rd();
+    return nonce;
+}
 }   // namespace
 
 bool is_sealed(const std::string& text) { return text.compare(0, 3, PREFIX) == 0; }
@@ -153,17 +170,18 @@ std::optional<std::string> open_as(const std::string& id, const std::string& box
     return out;
 }
 
-std::optional<std::string> seal(const std::string& secret) { return seal_for(APP_ID, secret); }
-
-std::optional<std::string> seal_for(const std::string& id, const std::string& secret)
+std::optional<std::string> seal(const std::string& secret)
 {
     const auto key = console_key();
     if (!key) return std::nullopt;
-    std::array<uint8_t, 16> nonce;
-    std::random_device      rd;
-    for (auto& b : nonce)
-        b = (uint8_t)rd();
-    return seal_as(id, secret, *key, nonce);
+    return seal(secret, *key, random_nonce());
+}
+
+std::optional<std::string> seal_shared(const std::string& secret)
+{
+    const auto key = shared_key();
+    if (!key) return std::nullopt;
+    return seal_as(SHARED_ID, secret, *key, random_nonce());
 }
 
 std::optional<std::string> open(const std::string& box)
@@ -174,11 +192,16 @@ std::optional<std::string> open(const std::string& box)
     return open_former(box, *key);
 }
 
-std::optional<std::string> open_for(const std::string& id, const std::string& box)
+std::optional<std::string> open_shared(const std::string& box, bool* reseal_it)
 {
-    const auto key = console_key();
-    if (!key) return std::nullopt;
-    return open_as(id, box, *key);
+    if (reseal_it) *reseal_it = false;
+    if (const auto key = shared_key())
+        if (auto secret = open_as(SHARED_ID, box, *key)) return secret;
+    const auto own = console_key();
+    if (!own) return std::nullopt;
+    auto secret = open_as(SHARED_ID, box, *own);
+    if (secret && reseal_it) *reseal_it = true;
+    return secret;
 }
 
 void add_former_id(const std::string& id)

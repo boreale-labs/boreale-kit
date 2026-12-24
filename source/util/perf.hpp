@@ -13,6 +13,7 @@
 #pragma once
 
 #include <atomic>
+#include <cstddef>
 #include <string>
 
 namespace perf
@@ -58,6 +59,20 @@ private:
     bool on_;
 };
 
+// The UI thread waits in a system applet the app opened (the PIN screen, the
+// keyboard) for as long as it lives: no freeze, whatever the console answers
+// about who has the screen. That answer comes late at both ends (the applet
+// opening, then closing), hundreds of milliseconds the freeze watch would
+// count. Around the call that opens the applet, and nothing else.
+class SystemApplet
+{
+public:
+    SystemApplet();
+    ~SystemApplet();
+    SystemApplet(const SystemApplet&) = delete;
+    SystemApplet& operator=(const SystemApplet&) = delete;
+};
+
 // What this thread ran since the last call, outermost scopes only: the total
 // time of those scopes, and a line, "<name> <ms> (<biggest child> <ms>), …".
 // Both empty when nothing ran. Called once a frame by the main loop.
@@ -83,7 +98,9 @@ FrameScopes take_frame();
 // so a screen that hangs right after it is still told. Nor is the time without
 // the screen: the HOME menu, or a system applet the app opened (the PIN screen,
 // the keyboard), whose call holds the UI thread until it closes. Either one in
-// the middle of a freeze already seen is taken off its length.
+// the middle of a freeze already seen is taken off its length. A call that opens
+// an applet is also marked by the app (SystemApplet), its opening and its
+// closing being time with the screen for the console.
 using FreezeHook = void (*)(const std::string& line);
 // What the watch asks of the console, both on its own thread (perf stays plain C++).
 struct WatchHost
@@ -114,8 +131,10 @@ std::string freeze_summary();
 void stop_watch();   // from the UI thread
 void beat();   // once a frame, from the UI thread
 
-// The report's section: one line per kind of work, in the order first seen,
-// then the journal of slow runs.
+// The report's section: one line per kind of work, in the order first seen
+// (with how many runs were left out once MAX_KINDS are known), then the journal
+// of slow runs.
+constexpr size_t MAX_KINDS = 128;
 std::string report();
 
 // Forgets every run, the journal and this thread's pending scopes (the tests).

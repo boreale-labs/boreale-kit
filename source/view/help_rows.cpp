@@ -29,6 +29,22 @@ aurore::Label* note(const std::string& text)
 }
 }   // namespace
 
+void save_report()
+{
+    klog::info("help", "A: export the diagnostic report");
+    diagnostic_flow::build([](const std::string& report) {
+        std::string err;
+        const std::string path = diagnostic::save(report, &err);
+        if (path.empty()) {
+            klog::warn("help", "diagnostic report not saved: {}", err);
+            ui::error(kit_text::str("toast/diag_err"), err);
+        } else {
+            klog::debug("help", "diagnostic report saved in {}", path);
+            ui::notify(kit_text::str("toast/diag_saved", path));
+        }
+    });
+}
+
 void add_start(aurore::Box* column, Rows& rows)
 {
     auto* header = new aurore::Header();
@@ -46,7 +62,7 @@ void add_start(aurore::Box* column, Rows& rows)
         return true;
     });
     column->addView(rows.upload);
-    column->addView(note(kit_text::str("help/upload_note")));
+    column->addView(note(kit_text::str("setting_help/upload/what")));
 }
 
 void add_diagnostics(aurore::Box* column, Rows& rows, std::function<void()> on_account_change)
@@ -61,18 +77,7 @@ void add_diagnostics(aurore::Box* column, Rows& rows, std::function<void()> on_a
     rows.export_report->setId(ID_EXPORT);
     rows.export_report->setText(kit_text::str("help/export"));
     rows.export_report->registerClickAction([](aurore::View*) {
-        klog::info("help", "A: export the diagnostic report");
-        diagnostic_flow::build([](const std::string& report) {
-            std::string err;
-            const std::string path = diagnostic::save(report, &err);
-            if (path.empty()) {
-                klog::warn("help", "diagnostic report not saved: {}", err);
-                ui::error(kit_text::str("toast/diag_err"), err);
-            } else {
-                klog::debug("help", "diagnostic report saved in {}", path);
-                ui::notify(kit_text::str("toast/diag_saved", path));
-            }
-        });
+        save_report();
         return true;
     });
     column->addView(rows.export_report);
@@ -88,7 +93,7 @@ void add_diagnostics(aurore::Box* column, Rows& rows, std::function<void()> on_a
     });
     column->addView(rows.github);
 
-    column->addView(note(kit_text::str("help/export_note", paths::logs_dir())));
+    column->addView(note(kit_text::str("setting_help/export/what", paths::logs_dir())));
 }
 
 void refresh(const Rows& rows, bool github_always)

@@ -5,7 +5,7 @@
 // open pull request's newest build, forks included), the cached list, the download checks
 // (size, SHA-256, NRO header), zip extraction (deflated, stored, a changed
 // byte, a cut archive), the replacement of the running file, and the
-// device-flow answers and the token file.
+// device-flow answers (the token: tests/github_token).
 #include "check.h"
 #include "fs.hpp"
 #include "temp_dir.hpp"
@@ -636,52 +636,6 @@ static void test_auth()
     // Nothing that could break an HTTP header is taken as a token.
     CHECK(github_auth::parse_poll("{\"access_token\": \"ghu_x\\r\\nX-Evil: 1\"}", &token, &error) == github_auth::Poll::Failed);
     CHECK(github_auth::parse_poll("garbage", &token, &error) == github_auth::Poll::Failed);
-
-    // The token file: its own, not config.json; forgotten on sign-out.
-    CHECK(github_auth::token().empty());
-    CHECK(github_auth::token_file() == paths::data_dir() + "/github_token");
-    CHECK(github_auth::save_token("ghu_abc123", &error));
-    CHECK(github_auth::token() == "ghu_abc123");
-    // The earlier OAuth app's token reads as none: signed in again.
-    CHECK(github_auth::save_token("gho_old", &error) && github_auth::token().empty());
-    CHECK(github_auth::save_token("ghu_abc123", &error));
-    CHECK(!github_auth::save_token("gho abc", &error));
-    CHECK(github_auth::token() == "ghu_abc123");
-    // Sealed on the SD card, never as it is; an older version's plain file
-    // reads, and is sealed where it lies.
-    CHECK(fs::read(github_auth::token_file()).find("ghu_abc123") == std::string::npos);
-    fs::write(github_auth::token_file(), "ghu_plain42\n");
-    CHECK(github_auth::token() == "ghu_plain42");
-    CHECK(fs::read(github_auth::token_file()).compare(0, 3, "v1:") == 0);
-    CHECK(github_auth::token() == "ghu_plain42");
-    // Another console's box (another key): no token.
-    fs::write(github_auth::token_file(), "v1:EBESExQVFhcYGRobHB0eHzn0brSqJ5yDZT1qqcAHWbx15YzOV3BxNLyuym/x/ChxO5CWhbskRkKgfpLreaRBzXZtpw==\n");
-    CHECK(github_auth::token().empty());
-    CHECK(github_auth::save_token("ghu_abc123", &error));
-    CHECK(paths::atomic_write(github_auth::token_file(), "not a token!\n"));
-    CHECK(github_auth::token().empty());
-    github_auth::forget_token();
-    CHECK(github_auth::token().empty());
-    // Refused by GitHub (401): forgotten, unless a new sign-in replaced it.
-    CHECK(github_auth::save_token("ghu_new", &error));
-    github_auth::forget_refused("ghu_abc123");
-    CHECK(github_auth::token() == "ghu_new");
-    github_auth::forget_refused("");
-    CHECK(github_auth::token() == "ghu_new");
-    github_auth::forget_refused("ghu_new");
-    CHECK(github_auth::token().empty());
-    // Only GitHub's 401 forgets it: 403 and the rest keep it.
-    CHECK(github_auth::save_token("ghu_new", &error));
-    CHECK(!github_auth::forget_if_revoked(403, "ghu_new") && !github_auth::forget_if_revoked(0, "ghu_new"));
-    CHECK(github_auth::token() == "ghu_new");
-    CHECK(github_auth::forget_if_revoked(401, "ghu_old") && github_auth::token() == "ghu_new");   // a sign-in since
-    CHECK(github_auth::forget_if_revoked(401, "ghu_new") && github_auth::token().empty());
-    // White space after it (an edited file) is not part of it; before it is.
-    CHECK(paths::atomic_write(github_auth::token_file(), "ghu_x \t\r\n"));
-    CHECK(github_auth::token() == "ghu_x");
-    CHECK(paths::atomic_write(github_auth::token_file(), " ghu_x\n"));
-    CHECK(github_auth::token().empty());
-    github_auth::forget_token();
 
     const auto h = github_auth::api_headers("ghu_abc");
     CHECK(h.size() == 3 && h[2] == "Authorization: Bearer ghu_abc");

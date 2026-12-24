@@ -17,8 +17,8 @@ namespace dev_rows
 // What each app does its own way.
 struct Hooks
 {
-    // Developer mode saved on or off (the app's settings; it says if it
-    // could not save).
+    // Developer mode saved on or off, for every Boréale app
+    // (util/developer_mode; the app says if it could not save).
     std::function<void(bool on)> set_dev_mode;
     std::function<void(bool on)> set_read_only;
     // After developer mode was turned off here (a screen only for the mode

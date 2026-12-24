@@ -257,8 +257,10 @@
         "frame_stats_wait": "Première ligne dans une seconde…",
         "glow": "Halo d'arrière-plan",
         "mode": "Mode développeur",
+        "mode_off_all": "Il se désactive dans toutes les apps Boréale de cette console.",
         "mode_off_body": "Désactiver le mode développeur ? Ses outils quittent À propos › Développeur et l'enregistrement du temps de jeu s'arrête. Sept appuis sur Y dans À propos › Version les font revenir.",
         "mode_off_confirm": "Désactiver",
+        "on_all": "Mode développeur activé dans toutes les apps Boréale de cette console.",
         "presses_left": "Encore {2} appuis pour activer le mode développeur.",
         "presses_left_one": "Encore 1 appui pour activer le mode développeur.",
         "qr_failed": "Le rapport est trop gros pour tenir en codes QR. Enregistrez-le et envoyez-le en ligne.",
@@ -418,10 +420,10 @@
     },
     "github": {
         "account": "Compte GitHub",
-        "code_note": "{0} demande seulement à lire les fichiers du workflow de build (Actions), pour installer les builds de développement, et à créer des gists, pour envoyer des rapports ; sinon il ne peut lire que ce qui est public sur GitHub.",
+        "code_note": "Une seule connexion pour toutes les apps Boréale de cette console. {0} demande seulement à lire les fichiers du workflow de build (Actions), pour installer les builds de développement, et à créer des gists, pour envoyer des rapports ; sinon il ne peut lire que ce qui est public sur GitHub.",
         "not_signed_in": "Non connecté",
         "sign_out": "Se déconnecter",
-        "sign_out_body": "Se déconnecter de GitHub ? {0} oublie son jeton. Pour le révoquer aussi : GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds.",
+        "sign_out_body": "Se déconnecter de GitHub ? Toutes les apps Boréale de cette console sont déconnectées : leur jeton est effacé. Pour le révoquer aussi : GitHub › Settings › Applications › Authorized GitHub Apps › … dev builds.",
         "signed_in_short": "Connecté",
         "signed_out": "Déconnecté de GitHub."
     },
@@ -714,11 +716,9 @@
     },
     "help": {
         "export": "Exporter un rapport de diagnostic",
-        "export_note": "Enregistré dans {2}. Joignez-le à un signalement de bug. Il ne contient jamais le code PIN ni le numéro de série.",
         "section_diag": "Diagnostic",
         "section_start": "Pour commencer",
-        "upload": "Envoyer un rapport…",
-        "upload_note": "Envoie un rapport dans un gist secret de votre compte GitHub (connexion d'abord si besoin) et affiche son lien avec un QR code : donnez-le à qui vous aide, ou ouvrez un signalement de bug avec."
+        "upload": "Envoyer un rapport…"
     },
     "restore": {
         "title": "Choisir quoi restaurer",
@@ -1191,6 +1191,21 @@
         },
         "link": {
             "what": "La connexion à votre broker (Home Assistant), partagée par tous les homebrews Boréale : {0} et les autres lisent le même fichier, {2}."
+        },
+        "upload": {
+            "what": "Envoie un rapport dans un gist secret de votre compte GitHub (connexion d'abord si besoin) et affiche son lien avec un QR code : donnez-le à qui vous aide, ou ouvrez un signalement de bug avec."
+        },
+        "export": {
+            "what": "Enregistré dans {2}. Joignez-le à un signalement de bug. Il ne contient jamais le code PIN ni le numéro de série."
+        },
+        "update_via": {
+            "what": "Comment une nouvelle version est mise en place : par {0} lui-même, par sphaira ou par le Homebrew App Store. L'App Store publie une version après une vérification, souvent quelques jours plus tard."
+        },
+        "sphaira_entry": {
+            "what": "Ajoute {0} au menu GitHub de sphaira, qui propose chaque version dès sa sortie."
+        },
+        "github": {
+            "what": "Le compte avec lequel vos rapports sont envoyés et les builds de développement téléchargés. Une seule connexion pour toutes les apps Boréale de cette console : se déconnecter ici les déconnecte toutes."
         }
     },
     "changes": {

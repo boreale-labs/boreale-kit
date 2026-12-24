@@ -43,7 +43,7 @@ void apply()
     aurore::TextureCache::instance().measure(app::dev_mode());
     klog::debug("caches", "texture counting {}", app::dev_mode() ? "on" : "off");
     if (!s_added) {
-        diagnostic::add_section(section);
+        diagnostic::add_section(section, diagnostic::On::UiThread, "report: caches");
         s_added = true;
     }
 }

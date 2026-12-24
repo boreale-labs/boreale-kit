@@ -59,6 +59,8 @@ klog_SRC := tests/klog/test.cpp
 session_log_SRC := source/util/paths.cpp source/util/log_files.cpp source/util/session_log.cpp source/util/crash_report.cpp tests/session_log/test.cpp
 session_log_CFLAGS := -std=gnu11 -Isource/util -Ilibrary/boreale-link/source
 session_log_CSRC := source/util/crash_dump.c library/boreale-link/source/bl_log.c
+report_parts_SRC := source/util/perf.cpp source/util/report_parts.cpp tests/report_parts/test.cpp
+report_parts_LIBS := -pthread
 diagnostics_logic_SRC := source/util/paths.cpp source/util/patches.cpp source/util/diagnostics_logic.cpp tests/diagnostics_logic/test.cpp
 update_SRC := source/util/date.cpp source/util/update.cpp tests/update/test.cpp
 frame_stats_SRC := source/util/paths.cpp source/util/frame_stats.cpp tests/frame_stats/test.cpp
@@ -192,6 +194,9 @@ $(LANTERN_LIB):
 SAFE_TEXT  := library/aurore/library/lib/cadran/util/safe_text.cpp
 SECRET_BOX := source/util/secret_box.cpp source/util/aes.cpp source/util/sha256.cpp source/util/paths.cpp source/sim/sim_device_key.cpp
 SESSION    := source/lantern_kit/session.cpp source/lantern_kit/server.cpp source/lantern_kit/servers.cpp $(SAFE_TEXT)
+# With a console of their own (tests/fake_device_key.hpp): one key for each app.
+github_token_SRC     := source/util/github_auth.cpp $(SAFE_TEXT) $(filter-out source/sim/sim_device_key.cpp,$(SECRET_BOX)) tests/github_token/test.cpp
+developer_mode_SRC   := source/util/developer_mode.cpp source/util/paths.cpp tests/developer_mode/test.cpp
 server_address_SRC   := source/util/server_address.cpp source/util/paths.cpp source/util/privacy.cpp source/util/outgoing.cpp tests/server_address/test.cpp
 server_address_CSRC  := library/boreale-link/source/bl_kv.c library/boreale-link/source/bl_link_conf.c
 server_address_CFLAGS := -std=gnu11 -Ilibrary/boreale-link/source
@@ -201,7 +206,7 @@ lantern_session_SRC   := $(SESSION) source/util/paths.cpp tests/lantern_session/
 lantern_sign_in_SRC   := source/lantern_kit/sign_in_attempt.cpp $(SESSION) source/util/paths.cpp tests/lantern_sign_in/test.cpp
 lantern_system_SRC    := source/lantern_kit/system.cpp tests/lantern_system/test.cpp
 lantern_discovery_SRC := source/lantern_kit/discovery.cpp $(SAFE_TEXT) tests/lantern_discovery/test.cpp
-key_vault_SRC         := source/lantern_kit/key_vault.cpp $(SECRET_BOX) tests/key_vault/test.cpp
+key_vault_SRC         := source/lantern_kit/key_vault.cpp $(filter-out source/sim/sim_device_key.cpp,$(SECRET_BOX)) tests/key_vault/test.cpp
 app_backups_SRC       := source/lantern_kit/app_backups.cpp source/lantern_kit/backup_offer.cpp source/lantern_kit/key_vault.cpp source/lantern_kit/backup_choice.cpp source/util/app_backup.cpp source/util/recovery_phrase.cpp source/util/rich_message.cpp source/util/server_space.cpp source/util/date.cpp $(SESSION) $(SECRET_BOX) tests/app_backups/test.cpp
 message_parts_SRC     := source/lantern_kit/message_parts.cpp source/util/rich_message.cpp source/util/message_settings.cpp source/util/date.cpp source/util/paths.cpp $(SAFE_TEXT) tests/message_parts/test.cpp
 server_messages_SRC   := source/lantern_kit/server_messages.cpp source/lantern_kit/message_parts.cpp source/lantern_kit/session.cpp source/lantern_kit/server.cpp source/util/rich_message.cpp source/util/date.cpp $(SAFE_TEXT) tests/server_messages/test.cpp

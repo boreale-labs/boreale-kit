@@ -4,14 +4,18 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <mutex>
+#include <utility>
 
 #include <aurore/extern/nlohmann/json.hpp>
 
 #include <aurore/cadran/util/text.hpp>
 
 #include "util/json_util.hpp"
+#include "util/klog.hpp"
 #include "util/paths.hpp"
 #include "util/secret_box.hpp"
+#include "util/shared_json.hpp"
 
 namespace github_auth
 {
@@ -71,59 +75,151 @@ Poll parse_poll(const std::string& text, std::string* token, std::string* error)
     return Poll::Failed;
 }
 
+namespace
+{
+// Workers ask for the token too, and reading it may move the app's own.
+std::mutex s_lock;
+
+void remove_file(const std::string& path)
+{
+    std::remove(path.c_str());
+    std::remove((path + ".tmp").c_str());
+}
+
+bool save(const std::string& t, shared_json::File f, std::string* error)
+{
+    if (!token_chars(t)) {
+        *error = "unexpected token";
+        return false;
+    }
+    const auto sealed = secret_box::seal_shared(t);
+    if (!sealed) {
+        *error = "the console's key cannot be had: the token is not kept";
+        return false;
+    }
+    f.root["token"] = *sealed;
+    f.root.erase("signed_out");
+    return shared_json::write(token_file(), std::move(f), SCHEMA, error);
+}
+
+// The token the app kept for itself, before the shared file: "" with none, one
+// another console sealed (left as it is), or the earlier OAuth app's.
+// Migration: goes from 2027-05 on, with take_over().
+std::string own_token()
+{
+    std::string t;
+    if (!paths::read_file(own_file(), t)) return "";
+    t = text::trim_space_end(t);
+    if (secret_box::is_sealed(t)) {
+        const auto opened = secret_box::open(t);
+        if (!opened) return "";
+        t = *opened;
+    }
+    if (!token_chars(t)) return "";
+    if (text::starts_with(t, "gho_")) {
+        klog::info("github", "the earlier OAuth app's token dropped");
+        remove_file(own_file());
+        return "";
+    }
+    return t;
+}
+
+// The app's own token becomes everyone's, unless they already have one or
+// signed out; then its file goes. One that cannot be moved is used from where
+// it is, and tried again next time.
+std::string take_over(shared_json::File f, const std::string& shared)
+{
+    if (!shared.empty() || json_util::flag_at(f.root, "signed_out")) {
+        if (paths::exists_or_pending(own_file())) {
+            klog::info("github", "this app's own token dropped: the Boreale apps {}", shared.empty() ? "signed out" : "share one");
+            remove_file(own_file());
+        }
+        return shared;
+    }
+    const std::string own = own_token();
+    if (own.empty()) return "";
+    std::string why;
+    if (!save(own, std::move(f), &why)) {
+        klog::warn("github", "this app's token not shared yet: {}", why);
+        return own;
+    }
+    remove_file(own_file());
+    klog::info("github", "this app's token is now every Boreale app's");
+    return own;
+}
+
+std::string current()
+{
+    shared_json::File f = shared_json::read(token_file(), SCHEMA);
+    if (f.newer) klog::debug("github", "github.json: of a newer version, read as signed out");
+    std::string shared;
+    if (const std::string box = json_util::string_at(f.root, "token"); !box.empty()) {
+        // Sealed for this console (util/secret_box): another's reads as none.
+        const auto opened = secret_box::open_shared(box);
+        if (opened && token_chars(*opened)) shared = *opened;
+        else klog::debug("github", "github.json: a token this console cannot open");
+    }
+    return take_over(std::move(f), shared);
+}
+
+// Without its token, the file says whether that was asked (`signed_out`), so
+// that an app updated later drops its own instead of signing everyone in.
+void forget(bool asked)
+{
+    remove_file(own_file());
+    shared_json::File f = shared_json::read(token_file(), SCHEMA);
+    if (f.newer) return;
+    f.root.erase("token");
+    f.root.erase("signed_out");
+    if (asked) f.root["signed_out"] = true;
+    std::string why;
+    if (shared_json::write(token_file(), std::move(f), SCHEMA, &why)) return;
+    // A full card: the token goes all the same.
+    klog::warn("github", "github.json not written ({}): removed", why);
+    remove_file(token_file());
+}
+}   // namespace
+
 std::string token_file()
+{
+    return shared_json::path("github");
+}
+
+std::string own_file()
 {
     return paths::data_dir() + "/github_token";
 }
 
 std::string token()
 {
-    std::string t;
-    if (!paths::read_file(token_file(), t)) return "";
-    t = text::trim_space_end(t);
-    if (secret_box::is_sealed(t)) {
-        // Sealed for this console (util/secret_box): another's reads as none.
-        const auto opened = secret_box::open(t);
-        t = opened ? *opened : "";
-    } else if (!t.empty() && token_chars(t) && !text::starts_with(t, "gho_")) {
-        // One an older version kept as it is: sealed now, where it lies.
-        // Migration: goes from 2027-05 on, every install having read its
-        // token once since.
-        save_token(t, nullptr);
-    }
-    // The earlier OAuth app's token: refused the artifacts, signed in again.
-    if (text::starts_with(t, "gho_")) return "";
-    return token_chars(t) ? t : "";
+    const std::lock_guard lock(s_lock);
+    return current();
 }
 
 bool save_token(const std::string& t, std::string* error)
 {
-    if (!token_chars(t)) {
-        if (error) *error = "unexpected token";
+    const std::lock_guard lock(s_lock);
+    std::string           why;
+    if (!save(t, shared_json::read(token_file(), SCHEMA), &why)) {
+        klog::error("github", "token not kept: {}", why);
+        if (error) *error = why;
         return false;
     }
-    if (!paths::ensure_dir(paths::data_dir())) {
-        if (error) *error = "cannot create " + paths::data_dir();
-        return false;
-    }
-    const auto sealed = secret_box::seal(t);
-    if (!sealed) {
-        if (error) *error = "the console's key cannot be had: the token is not kept";
-        return false;
-    }
-    return paths::atomic_write(token_file(), *sealed + "\n", error);
+    remove_file(own_file());
+    return true;
 }
 
 void forget_token()
 {
-    std::remove(token_file().c_str());
-    std::remove((token_file() + ".tmp").c_str());
+    const std::lock_guard lock(s_lock);
+    forget(true);
 }
 
 void forget_refused(const std::string& t)
 {
-    if (t.empty() || token() != t) return;
-    forget_token();
+    const std::lock_guard lock(s_lock);
+    if (t.empty() || current() != t) return;
+    forget(false);
 }
 
 bool forget_if_revoked(long status, const std::string& t)

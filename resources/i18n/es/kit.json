@@ -257,8 +257,10 @@
         "frame_stats_wait": "Primera línea en un segundo…",
         "glow": "Halo de fondo",
         "mode": "Modo desarrollador",
+        "mode_off_all": "Se desactiva en todas las apps de Boréale de esta consola.",
         "mode_off_body": "¿Desactivar el modo desarrollador? Sus herramientas salen de Acerca de › Desarrollador y el registro del temporizador se detiene. Siete pulsaciones de Y en Acerca de › Versión las recuperan.",
         "mode_off_confirm": "Desactivar",
+        "on_all": "El modo desarrollador está activado en todas las apps de Boréale de esta consola.",
         "presses_left": "Faltan {2} pulsaciones para activar el modo desarrollador.",
         "presses_left_one": "Falta 1 pulsación para activar el modo desarrollador.",
         "qr_failed": "El informe es demasiado grande para caber en códigos QR. Guárdalo y envíalo en línea.",
@@ -418,10 +420,10 @@
     },
     "github": {
         "account": "Cuenta de GitHub",
-        "code_note": "{0} solo pide leer los archivos del workflow de compilación (Actions), para instalar builds de desarrollo, y crear gists, para enviar informes; por lo demás solo puede leer lo que es público en GitHub.",
+        "code_note": "Un solo inicio de sesión para todas las apps de Boréale de esta consola. {0} solo pide leer los archivos del workflow de compilación (Actions), para instalar builds de desarrollo, y crear gists, para enviar informes; por lo demás solo puede leer lo que es público en GitHub.",
         "not_signed_in": "Sin sesión",
         "sign_out": "Cerrar sesión",
-        "sign_out_body": "¿Cerrar sesión en GitHub? {0} olvida su token. Para revocarlo también: GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds.",
+        "sign_out_body": "¿Cerrar sesión en GitHub? Se cierra en todas las apps de Boréale de esta consola: su token se borra. Para revocarlo también: GitHub › Settings › Applications › Authorized GitHub Apps › … dev builds.",
         "signed_in_short": "Sesión iniciada",
         "signed_out": "Sesión de GitHub cerrada."
     },
@@ -714,11 +716,9 @@
     },
     "help": {
         "export": "Exportar un informe de diagnóstico",
-        "export_note": "Se guarda en {2}. Adjúntalo a un informe de error. Nunca contiene el PIN ni el número de serie.",
         "section_diag": "Diagnóstico",
         "section_start": "Para empezar",
-        "upload": "Enviar un informe…",
-        "upload_note": "Envía un informe a un gist secreto de tu cuenta de GitHub (inicia sesión antes si hace falta) y muestra su enlace con un código QR: dáselo a quien te ayude o abre un informe de error con él."
+        "upload": "Enviar un informe…"
     },
     "restore": {
         "title": "Elegir qué restaurar",
@@ -1191,6 +1191,21 @@
         },
         "link": {
             "what": "La conexión con tu broker (Home Assistant), compartida por todos los homebrews Boréale: {0} y los demás leen el mismo archivo, {2}."
+        },
+        "upload": {
+            "what": "Envía un informe a un gist secreto de tu cuenta de GitHub (inicia sesión antes si hace falta) y muestra su enlace con un código QR: dáselo a quien te ayude o abre un informe de error con él."
+        },
+        "export": {
+            "what": "Se guarda en {2}. Adjúntalo a un informe de error. Nunca contiene el PIN ni el número de serie."
+        },
+        "update_via": {
+            "what": "Cómo se instala una versión nueva: con {0}, con sphaira o con la Homebrew App Store. La App Store publica una versión después de revisarla, a menudo unos días más tarde."
+        },
+        "sphaira_entry": {
+            "what": "Añade {0} al menú GitHub de sphaira, que ofrece cada versión en cuanto sale."
+        },
+        "github": {
+            "what": "La cuenta con la que se envían sus informes y se descargan las compilaciones de desarrollo. Una sola conexión para todas las apps de Boréale de esta consola: cerrar la sesión aquí la cierra en todas."
         }
     },
     "changes": {

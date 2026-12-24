@@ -257,8 +257,10 @@
         "frame_stats_wait": "1秒後に最初の行…",
         "glow": "背景のグロー",
         "mode": "開発者モード",
+        "mode_off_all": "この本体のすべてのBoréaleアプリでOFFになります。",
         "mode_off_body": "開発者モードをOFFにしますか？「情報 › 開発者」の項目が消え、プレイ時間の記録も止まります。「情報」の「バージョン」でYを7回押すと元に戻ります。",
         "mode_off_confirm": "OFFにする",
+        "on_all": "この本体のすべてのBoréaleアプリで開発者モードがONになりました。",
         "presses_left": "あと{2}回押すと開発者モードになります。",
         "presses_left_one": "あと1回押すと開発者モードになります。",
         "qr_failed": "レポートが大きすぎてQRコードに収まりません。保存して、オンラインで送信してください。",
@@ -418,10 +420,10 @@
     },
     "github": {
         "account": "GitHub アカウント",
-        "code_note": "{0} が要求するのは、開発ビルドをインストールするためのビルドワークフローのファイルの読み取り (Actions) と、レポート送信のための Gist 作成のみです。それ以外は GitHub 上の公開情報しか読み取れません。",
+        "code_note": "一度のログインで、この本体のすべてのBoréaleアプリに使えます。{0} が要求するのは、開発ビルドをインストールするためのビルドワークフローのファイルの読み取り (Actions) と、レポート送信のための Gist 作成のみです。それ以外は GitHub 上の公開情報しか読み取れません。",
         "not_signed_in": "未ログイン",
         "sign_out": "ログアウト",
-        "sign_out_body": "GitHub からログアウトしますか？{0} はトークンを破棄します。トークンを取り消すには: GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds。",
+        "sign_out_body": "GitHub からログアウトしますか？この本体のすべてのBoréaleアプリがログアウトし、共通のトークンは消去されます。トークンを取り消すには: GitHub › Settings › Applications › Authorized GitHub Apps › … dev builds。",
         "signed_in_short": "ログイン済み",
         "signed_out": "GitHub からログアウトしました。"
     },
@@ -714,11 +716,9 @@
     },
     "help": {
         "export": "診断レポートをエクスポート",
-        "export_note": "{2}に保存されます。不具合報告に添付してください。暗証番号やシリアル番号は含まれません。",
         "section_diag": "診断",
         "section_start": "はじめに",
-        "upload": "レポートを送信…",
-        "upload_note": "レポートを GitHub アカウントのシークレット gist に送信し（必要ならまずサインイン）、リンクを QR コードで表示します。サポートしてくれる人に渡すか、バグ報告に使ってください。"
+        "upload": "レポートを送信…"
     },
     "restore": {
         "title": "復元する項目を選択",
@@ -1191,6 +1191,21 @@
         },
         "link": {
             "what": "ブローカー（Home Assistant）への接続です。すべてのBoréale homebrewで共通で、{0}もほかのアプリも同じファイル {2} を読み込みます。"
+        },
+        "upload": {
+            "what": "レポートを GitHub アカウントのシークレット gist に送信し（必要ならまずサインイン）、リンクを QR コードで表示します。サポートしてくれる人に渡すか、バグ報告に使ってください。"
+        },
+        "export": {
+            "what": "{2}に保存されます。不具合報告に添付してください。暗証番号やシリアル番号は含まれません。"
+        },
+        "update_via": {
+            "what": "新しいバージョンの入れ方です。{0}自身、sphaira、またはHomebrew App Storeを使います。App Storeでは審査のあとに公開されるため、数日遅れることがよくあります。"
+        },
+        "sphaira_entry": {
+            "what": "sphairaのGitHubメニューに{0}を追加します。新しいバージョンが出るとすぐにそこに表示されます。"
+        },
+        "github": {
+            "what": "レポートの送信と開発版ビルドのダウンロードに使うアカウントです。サインインはこの本体のすべてのBoréaleアプリで共通です。ここでサインアウトすると、すべてのアプリからサインアウトします。"
         }
     },
     "changes": {

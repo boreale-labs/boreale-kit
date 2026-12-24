@@ -5,7 +5,8 @@
 //
 // It starts with a header (the build, when it started), then one line per
 // message ("14:25:31.042 I start-up first screen ready after 2913 ms"), and
-// ends with "=== end: clean exit ===" when the app quits normally, or
+// ends with "=== end: clean exit ===" when the app quits normally,
+// "=== end: console restart ===" when it restarted the console itself, or
 // "=== end: crash, see logs/crashes/crash_<date>.txt ===" when it caught its
 // own crash. A file without an end line is a run that stopped without
 // either (a crash outside the app's handlers, the console turned off, the
@@ -129,6 +130,11 @@ void flush();
 // The lines still waiting, then "=== end: <reason> ===", once. Nothing
 // after it is written to the file.
 void end(const std::string& reason);
+
+// The run goes on after all, once end() was called ahead of something that was
+// then refused (the console's restart): the next lines go to the file again,
+// after the end line, which then no longer ends it (only a last line does).
+void resume();
 
 // The same from the crash handlers: the lines still waiting, then
 // "=== end: crash, see logs/crashes/<name> ===", with no allocation and no

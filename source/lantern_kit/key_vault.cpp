@@ -4,6 +4,7 @@
 #include "lantern_kit/key_vault.hpp"
 
 #include <algorithm>
+#include <mutex>
 #include <span>
 
 #include <lantern/hkdf.hpp>
@@ -18,6 +19,9 @@ namespace lantern_kit
 namespace
 {
 using json = nlohmann::json;
+
+// One reader or writer at a time: reading may seal a key again.
+std::mutex s_lock;
 
 void wipe(std::string& s) { lantern::secure_wipe(std::span(reinterpret_cast<uint8_t*>(s.data()), s.size())); }
 
@@ -62,9 +66,12 @@ const json* entry(const json& root, std::string_view id)
 }
 
 // The sealed key, when this console opens it and it is the key its id says.
-std::optional<lantern::SaveKey> open(const json& k)
+// `alone` (when given) is set when only this app can open it.
+std::optional<lantern::SaveKey> open(const json& k, bool* alone = nullptr)
 {
-    auto raw = secret_box::open_for(VAULT_ID, json_util::string_at(k, "key"));
+    bool mine = false;
+    auto raw  = secret_box::open_shared(json_util::string_at(k, "key"), &mine);
+    if (mine && alone) *alone = true;
     if (!raw) {
         klog::debug("backup", "key vault: a key this console cannot open");
         return std::nullopt;
@@ -97,8 +104,38 @@ bool write(const std::string& path, json root, bool damaged, std::string* why)
     return true;
 }
 
+// Every key only this app can open, sealed again for all the Boréale apps.
+// A file that cannot be written stays as it is: tried again next time.
+void share(const std::string& path, json root)
+{
+    size_t done = 0;
+    for (json& k : root["keys"]) {
+        bool       alone = false;
+        const auto key = open(k, &alone);
+        if (!key || !alone) continue;
+        std::string raw(key->bytes().begin(), key->bytes().end());
+        const auto  sealed = secret_box::seal_shared(raw);
+        wipe(raw);
+        if (!sealed) continue;
+        k["key"] = *sealed;
+        done++;
+    }
+    std::string why;
+    if (done && write(path, std::move(root), false, &why)) klog::info("backup", "key vault: {} key(s) sealed again for every Boreale app", done);
+}
+
+// open(), and share() when it was this app's alone.
+std::optional<lantern::SaveKey> open_in(const std::string& path, const json& root, const json& k)
+{
+    bool alone = false;
+    auto key = open(k, &alone);
+    if (key && alone) share(path, root);
+    return key;
+}
+
 bool put(const std::string& path, const lantern::SaveKey& key, bool checked, bool current, std::string* why)
 {
+    const std::lock_guard lock(s_lock);
     bool newer = false, damaged = false;
     json root = read(path, &newer, &damaged);
     if (newer) {
@@ -106,7 +143,7 @@ bool put(const std::string& path, const lantern::SaveKey& key, bool checked, boo
         return false;
     }
     std::string raw(key.bytes().begin(), key.bytes().end());
-    const auto  sealed = secret_box::seal_for(VAULT_ID, raw);
+    const auto  sealed = secret_box::seal_shared(raw);
     wipe(raw);
     if (!sealed) {
         *why = "the key cannot be sealed for this console";
@@ -150,33 +187,37 @@ std::string KeyVault::file()
 
 app_backup::Key KeyVault::state() const
 {
+    const std::lock_guard lock(s_lock);
     bool        newer = false;
     const json  root = read(path_, &newer);
     if (newer) return app_backup::Key::NEWER;
     const json* k = entry(root, json_util::string_at(root, "current"));
     if (!k) return app_backup::Key::NONE;
-    if (!open(*k)) return app_backup::Key::UNREADABLE;
+    if (!open_in(path_, root, *k)) return app_backup::Key::UNREADABLE;
     return json_util::flag_at(*k, "checked") ? app_backup::Key::READY : app_backup::Key::UNCHECKED;
 }
 
 std::optional<lantern::SaveKey> KeyVault::current() const
 {
+    const std::lock_guard lock(s_lock);
     bool        newer = false;
     const json  root = read(path_, &newer);
     const json* k = entry(root, json_util::string_at(root, "current"));
-    return k ? open(*k) : std::nullopt;
+    return k ? open_in(path_, root, *k) : std::nullopt;
 }
 
 std::optional<lantern::SaveKey> KeyVault::find(std::string_view key_id) const
 {
+    const std::lock_guard lock(s_lock);
     bool        newer = false;
     const json  root = read(path_, &newer);
     const json* k = entry(root, key_id);
-    return k ? open(*k) : std::nullopt;
+    return k ? open_in(path_, root, *k) : std::nullopt;
 }
 
 std::vector<std::string> KeyVault::held() const
 {
+    const std::lock_guard lock(s_lock);
     bool                     newer = false;
     const json               root = read(path_, &newer);
     std::vector<std::string> ids;

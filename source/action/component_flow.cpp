@@ -33,6 +33,7 @@
 #include "util/keep_awake.hpp"
 #include "util/klog.hpp"
 #include "util/paths.hpp"
+#include "util/session_log.hpp"
 #include "view/download_progress.hpp"
 
 namespace component_flow
@@ -908,7 +909,11 @@ void restart_console()
         ui::in_background("restart", []() {
             ui::settle_writes();
             aurore::sync([]() {
+                // Nothing after it runs: a journal without its end line would be
+                // taken for a crash by the next start (session_log::unfinished()).
+                session_log::end("console restart");
                 if (platform_restart()) return;
+                session_log::resume();
                 klog::error("component", "the console did not restart");
                 ui::error(kit_text::str("component/restart_failed"));
             });

@@ -79,4 +79,14 @@ std::string stall_line(const std::string& stamp, const std::string& mode, const 
     return out + "  other " + buf + " ms\n";
 }
 
+std::string turn_line(uint64_t wall_us, uint64_t cpu_us, const Phases& p)
+{
+    // The two clocks are not read at the same instant: never a negative wait.
+    const uint64_t waited = wall_us > cpu_us ? wall_us - cpu_us : 0;
+    return "turn of " + ms(wall_us) + " ms: worked " + ms(cpu_us) + ", waited " + ms(waited) + "; events " + ms(p.events_us)
+         + " input " + ms(p.input_us) + " update " + ms(p.update_us) + " layout " + ms(p.layout_us) + " ("
+         + std::to_string(p.layouts) + " passes, " + std::to_string(p.views) + " views) draw " + ms(p.draw_us) + " flush "
+         + ms(p.flush_us) + " swap " + ms(p.swap_us);
+}
+
 }   // namespace frame_stats

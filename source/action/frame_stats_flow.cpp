@@ -6,6 +6,7 @@
 #include <atomic>
 #include <format>
 #include <aurore.hpp>
+#include <aurore/core/profiler.hpp>
 #include <chrono>
 #include <cstdio>
 #include <fcntl.h>
@@ -39,6 +40,8 @@ namespace
 // A frame this long after the one before is not a frame but a pause (the
 // app in the background, a dialog of the system): the second starts over.
 constexpr uint64_t PAUSE_US = 2000000;
+// The UI thread held this long is a freeze (perf::start_watch).
+constexpr int FREEZE_MS = 250;
 
 bool                s_running = false;
 std::atomic<bool>   s_warned{ false };   // one log line when the SD card refuses, not one a second
@@ -143,6 +146,36 @@ void on_freeze(const std::string& text)
     ::close(fd);
 }
 
+// The same freeze, from the loop's side: whether that turn worked or waited, and
+// in which phase, which the watch cannot know. The turn is Aurore's, so one held
+// by a system applet (the keyboard, the HOME menu) is told too: it only waited.
+void on_turn()
+{
+    static uint64_t               before = 0;
+    const uint64_t                cpu = cpu_us(), worked = before == 0 || cpu < before ? 0 : cpu - before;
+    const aurore::FrameProfile&   f = aurore::Profiler::getLastFrame();
+    before = cpu;
+    if (f.total < FREEZE_MS * 1000) return;
+    aurore::Logger::info("perf: {} [{}]", frame_stats::turn_line((uint64_t)f.total, worked,
+                                                                  { .events_us = (uint64_t)f.events, .input_us = (uint64_t)f.input,
+                                                                    .update_us = (uint64_t)f.update, .layout_us = (uint64_t)f.layout,
+                                                                    .draw_us = (uint64_t)f.draw, .flush_us = (uint64_t)f.flush,
+                                                                    .swap_us = (uint64_t)f.swap, .layouts = f.layouts, .views = f.viewsLaidOut }),
+                         s_screen);
+}
+
+// Aurore's profiler, on with the watch (a few clock reads a turn).
+void measure_turns(bool on)
+{
+    static bool s_measuring = false;
+    static aurore::Event<>::Subscription s_turns;
+    if (on == s_measuring) return;
+    s_measuring = on;
+    aurore::Profiler::setEnabled(on);
+    if (on) s_turns = aurore::Profiler::getFrameEvent()->subscribe(on_turn);
+    else aurore::Profiler::getFrameEvent()->unsubscribe(s_turns);
+}
+
 void flush()
 {
     const std::string size = std::format("{}x{}", aurore::Application::windowWidth, aurore::Application::windowHeight);
@@ -178,8 +211,9 @@ void apply()
     const bool watch = app::dev_mode() || sim_env_flag(APP_ENV "_SIM_FREEZE_WATCH");
     perf::set_enabled(watch);   // the timings of the diagnostic report
     if (watch)   // from the UI thread: it is the one watched
-        perf::start_watch(on_freeze, 250, 50, { .run_ahead = platform_run_ahead_of_main, .in_focus = platform_in_focus_now });
+        perf::start_watch(on_freeze, FREEZE_MS, 50, { .run_ahead = platform_run_ahead_of_main, .in_focus = platform_in_focus_now });
     else perf::stop_watch();
+    measure_turns(watch);
     if (app::dev_mode() && kit_settings::get().frame_stats) start();
     else stop();
 }

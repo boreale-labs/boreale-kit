@@ -406,11 +406,44 @@ unsigned char to_byte(float v)
     return (unsigned char)std::lround(std::min(std::max(v, 0.0f), 1.0f) * 255.0f);
 }
 
+// A bitmap painted off the UI thread, to be made an image by it (the images
+// belong to its context)
+struct Bitmap
+{
+    int w = 0, h = 0;
+    std::vector<unsigned char> pixels;   // RGBA, premultiplied
+
+    int upload(NVGcontext* vg) const { return nvgCreateImageRGBA(vg, w, h, NVG_IMAGE_PREMULTIPLIED, pixels.data()); }
+};
+
 void collect_pixels(const Raster& raster, std::vector<unsigned char>& pixels, size_t at)
 {
     for (size_t i = 0; i < raster.rgba.size(); i++)
         pixels[at + i] = to_byte(raster.rgba[i]);
 }
+
+// Some bitmaps of the same size, one under the other
+Bitmap stacked(const Raster* rows, int count)
+{
+    Bitmap out;
+    out.w            = rows[0].w;
+    out.h            = rows[0].h * count;
+    const size_t one = rows[0].rgba.size();
+    out.pixels.resize(one * (size_t)count);
+    for (int i = 0; i < count; i++)
+        collect_pixels(rows[i], out.pixels, one * (size_t)i);
+    return out;
+}
+
+// The garland's bitmaps while a thread paints them
+struct GarlandPainting
+{
+    float width = 0.0f;
+    bool dark   = false;
+    std::atomic<bool> done{ false };
+    Bitmap cord, glows, bulbs;
+};
+std::shared_ptr<GarlandPainting> garland_now;   // the one being painted, if any (the UI thread's)
 
 void forget_garland(NVGcontext* vg)
 {
@@ -420,8 +453,10 @@ void forget_garland(NVGcontext* vg)
     garland = GarlandSprites{};
 }
 
-void build_garland(NVGcontext* vg, float width, bool dark)
+void paint_garland(GarlandPainting& out)
 {
+    const float width = out.width;
+    const bool dark   = out.dark;
     const aurore::Time from = aurore::getCPUTimeUsec();
     // The cord (a ribbon the stroke's width) and the sockets
     {
@@ -440,9 +475,7 @@ void build_garland(NVGcontext* vg, float width, bool dark)
             r.rect(x - 2.0f, cord_y(x), 4.0f, 3.5f);
         r.color = dark ? nvgRGBA(150, 170, 150, 240) : nvgRGBA(18, 40, 30, 240);
         r.fill();
-        std::vector<unsigned char> pixels(r.rgba.size());
-        collect_pixels(r, pixels, 0);
-        garland.cord = nvgCreateImageRGBA(vg, r.w, r.h, NVG_IMAGE_PREMULTIPLIED, pixels.data());
+        out.cord = stacked(&r, 1);
     }
     // The glows: nanovg's radial gradient from 1 to 14 (the colour at half the
     // strength, to nothing), a row for each phase
@@ -464,14 +497,14 @@ void build_garland(NVGcontext* vg, float width, bool dark)
                     const float dist = std::hypot(((float)px + 0.5f) - cx, ((float)py + 0.5f) - cy) / GLOW_SCALE;
                     const float t    = std::min(std::max((dist - 1.0f) / 13.0f, 0.0f), 1.0f);
                     const float a    = 0.5f * (1.0f - t);
-                    unsigned char* out = &pixels[((size_t)(row0 + py) * w + (size_t)px) * 4];
-                    out[0] = to_byte(c.r * a);
-                    out[1] = to_byte(c.g * a);
-                    out[2] = to_byte(c.b * a);
-                    out[3] = to_byte(a);
+                    unsigned char* to = &pixels[((size_t)(row0 + py) * w + (size_t)px) * 4];
+                    to[0] = to_byte(c.r * a);
+                    to[1] = to_byte(c.g * a);
+                    to[2] = to_byte(c.b * a);
+                    to[3] = to_byte(a);
                 }
         }
-        garland.glows = nvgCreateImageRGBA(vg, w, rowh * LIGHT_PHASES, NVG_IMAGE_PREMULTIPLIED, pixels.data());
+        out.glows = Bitmap{ w, rowh * LIGHT_PHASES, std::move(pixels) };
     }
     // The bulbs at full strength, a row for each phase
     {
@@ -487,14 +520,37 @@ void build_garland(NVGcontext* vg, float width, bool dark)
             r.color = lighter(BULBS[index % 4], 0.25f);
             r.fill();
         }
-        std::vector<unsigned char> pixels(rows[0].rgba.size() * LIGHT_PHASES);
-        for (int p = 0; p < LIGHT_PHASES; p++)
-            collect_pixels(rows[p], pixels, rows[0].rgba.size() * (size_t)p);
-        garland.bulbs = nvgCreateImageRGBA(vg, rows[0].w, rows[0].h * LIGHT_PHASES, NVG_IMAGE_PREMULTIPLIED, pixels.data());
+        out.bulbs = stacked(rows, LIGHT_PHASES);
     }
-    garland.width = width;
-    garland.dark  = dark;
-    klog::debug("festive", "garland sprites {} wide built in {} ms", (int)width, (long long)((aurore::getCPUTimeUsec() - from) / 1000));
+    klog::debug("festive", "garland sprites {} wide painted in {} ms", (int)width, (long long)((aurore::getCPUTimeUsec() - from) / 1000));
+}
+
+// The garland for this width and theme: kept, or painted on a thread of its
+// own (tens of milliseconds on a console) while the last one stays on
+void prepare_garland(NVGcontext* vg, float width, bool dark)
+{
+    if (garland_now && garland_now->done)
+    {
+        const std::shared_ptr<GarlandPainting> job = garland_now;
+        garland_now.reset();
+        forget_garland(vg);
+        garland.width = job->width;
+        garland.dark  = job->dark;
+        garland.cord  = job->cord.upload(vg);
+        garland.glows = job->glows.upload(vg);
+        garland.bulbs = job->bulbs.upload(vg);
+    }
+    if (garland_now || (garland.cord != 0 && garland.width == width && garland.dark == dark))
+        return;
+    auto job    = std::make_shared<GarlandPainting>();
+    job->width  = width;
+    job->dark   = dark;
+    garland_now = job;
+    ui::in_background("festive garland", [job]()
+    {
+        paint_garland(*job);
+        job->done = true;
+    });
 }
 
 // One row of a bitmap of LIGHT_PHASES rows, as a rectangle at the top edge
@@ -508,11 +564,9 @@ void draw_row(NVGcontext* vg, int image, float width, float top, float row_heigh
 
 void draw_garland(NVGcontext* vg, float width, double seconds, bool chase, bool dark)
 {
-    if (garland.cord == 0 || garland.width != width || garland.dark != dark)
-    {
-        forget_garland(vg);
-        build_garland(vg, width, dark);
-    }
+    prepare_garland(vg, width, dark);
+    if (garland.cord == 0)
+        return;
     nvgBeginPath(vg);
     nvgRect(vg, 0.0f, 0.0f, width, CORD_HEIGHT);
     nvgFillPaint(vg, nvgImagePattern(vg, 0.0f, 0.0f, width, CORD_HEIGHT, 0.0f, garland.cord, 1.0f));
@@ -941,6 +995,11 @@ struct Frieze
 {
     FriezeKey key;
     int image = 0;
+    // Its lights
+    int firs  = 0;   // FIR_PHASES + 1 rows
+    int fir_w = 0, fir_h = 0;   // a row's pixels
+    int tree  = 0;   // TREE_PHASES + 1 rows
+    int tree_w = 0, tree_h = 0;
 };
 std::vector<Frieze> friezes;   // the most recent first
 
@@ -953,13 +1012,92 @@ void paint_frieze(V* vg, float width, float height, int hour, bool dark)
     paint_village(vg, width, height, hour, dark);
 }
 
-// A frieze painted off the main thread, and what it needs from it
+// The lit bulbs of the firs and of the big tree. Each shines on its own beat
+// (the sine of the second, shifted by its index), so they are painted once
+// per ground (with its frieze, off the UI thread: some 20 ms on a console)
+// into two small bitmaps at full strength, in a row for each of a few phases
+// (a bulb on the phase nearest its own) and a last row with them all, and drawn as one rectangle a phase, with the phase's strength as the
+// paint's alpha, where each bulb was a shape. While the lights rest they are
+// all lit: that is the last row, one rectangle. The strength is the alpha as
+// it was; the colour is the full-strength one (the original whitens it by a
+// fifth of the strength: a dim bulb is a shade lighter in its hue than it was).
+constexpr int   FIR_PHASES    = 6;
+constexpr float FIR_BEAT      = 1.7f;    // seconds a beat
+constexpr float FIR_OFFSET    = 0.31f;   // of a beat, a bulb after the other
+constexpr float FIR_ROW_TOP   = 14.0f;   // a row: from this far over the road to 4 over it, the firs' bulbs are in
+constexpr float FIR_ROW       = 10.0f;
+constexpr float FIR_SCALE     = 1.5f;    // a bulb is 4 layout units wide
+constexpr int   TREE_PHASES   = 5;
+constexpr float TREE_BEAT     = 1.3f;
+constexpr float TREE_OFFSET   = 0.27f;
+constexpr float TREE_HALF     = 14.0f;   // the tile: this far each side of the trunk
+constexpr float TREE_TILE_TOP = 24.0f;   // from this far over the road ...
+constexpr float TREE_TILE     = 22.0f;   // ... and this high
+constexpr float TREE_SCALE    = 2.0f;
+
+// The row (0 to phases - 1) that a bulb whose beat is shifted by `cycles` follows: the nearest phase
+int phase_of(double cycles, int phases)
+{
+    const double frac = cycles - std::floor(cycles);
+    return (int)std::lround(frac * phases) % phases;
+}
+
+// A bulb at full strength, in a row of a Raster
+void bulb_disc(Raster& r, float x, float y, float radius, int colour)
+{
+    r.begin();
+    r.ellipse(x, y, radius, radius);
+    r.color = lighter(BULBS[colour % 4], 0.2f);
+    r.fill();
+}
+
+// The firs' bulbs: one on a fir in three, at the height of the fir's own
+Bitmap paint_fir_lights(const FriezeKey& key)
+{
+    const float ground = key.height - ROAD;
+    Raster rows[FIR_PHASES + 1];
+    for (Raster& r : rows)
+        r.init(0.0f, ground - FIR_ROW_TOP, key.width, FIR_ROW, FIR_SCALE);
+    int index = 0;
+    for (float x = -4.0f; x < key.width + FIR_STEP; x += FIR_STEP, index++)
+    {
+        const float cx = place_x(x, index);
+        if (index % 3 != 1 || festive::skyline_at(index, cx, key.ground) != festive::Skyline::FIR)
+            continue;
+        const float cy = ground - festive::fir_height(index) * 0.45f;
+        bulb_disc(rows[phase_of((double)index * FIR_OFFSET, FIR_PHASES)], cx, cy, 2.1f, (index / 3) % 4);
+        bulb_disc(rows[FIR_PHASES], cx, cy, 2.1f, (index / 3) % 4);
+    }
+    return stacked(rows, FIR_PHASES + 1);
+}
+
+// The big tree's: three lower tiers, a bulb more on each
+Bitmap paint_tree_lights(const FriezeKey& key)
+{
+    const float ground     = key.height - ROAD;
+    const float cx         = key.ground.tree_x;
+    const float bases[4]   = { 0.66f, 0.44f, 0.22f, 0.06f };
+    const float spreads[4] = { 7.0f, 11.0f, 15.0f, 19.0f };
+    Raster rows[TREE_PHASES + 1];
+    for (Raster& r : rows)
+        r.init(cx - TREE_HALF, ground - TREE_TILE_TOP, 2.0f * TREE_HALF, TREE_TILE, TREE_SCALE);
+    for (int tier = 1; tier < 4; tier++)
+        for (int k = 0; k <= tier; k++)
+        {
+            const float bx = cx + spreads[tier] * 0.72f * (-1.0f + 2.0f * (k + 0.5f) / (tier + 1));
+            const float by = ground - BIG_TREE * bases[tier] - 2.2f;
+            bulb_disc(rows[phase_of((double)(tier * 3 + k) * TREE_OFFSET, TREE_PHASES)], bx, by, 2.0f, tier + k);
+            bulb_disc(rows[TREE_PHASES], bx, by, 2.0f, tier + k);
+        }
+    return stacked(rows, TREE_PHASES + 1);
+}
+
+// A frieze and its lights painted off the main thread, and what it needs from it
 struct Painting
 {
     FriezeKey key;
     std::atomic<bool> done{ false };
-    int w = 0, h = 0;
-    std::vector<unsigned char> pixels;
+    Bitmap frieze, firs, tree;
 };
 std::shared_ptr<Painting> painting_now;   // the one being painted, if any (the UI thread's)
 
@@ -977,12 +1115,12 @@ void paint_in_background(const FriezeKey& key)
         painting = &k.ground;
         paint_frieze(&raster, k.width, k.height, k.hour, k.dark);
         painting = nullptr;
-        job->w = raster.w;
-        job->h = raster.h;
-        job->pixels.resize((size_t)raster.w * raster.h * 4);
-        for (size_t i = 0; i < job->pixels.size(); i++)
-            job->pixels[i] = (unsigned char)std::lround(std::min(std::max(raster.rgba[i], 0.0f), 1.0f) * 255.0f);
-        klog::debug("festive", "frieze {}x{} painted in {} ms", raster.w, raster.h, (long long)((aurore::getCPUTimeUsec() - from) / 1000));
+        job->frieze = stacked(&raster, 1);
+        const aurore::Time then = aurore::getCPUTimeUsec();
+        job->firs = paint_fir_lights(k);
+        job->tree = paint_tree_lights(k);
+        klog::debug("festive", "frieze {}x{} painted in {} ms, its lights in {} ms, {} KB of textures", raster.w, raster.h, (long long)((then - from) / 1000),
+            (long long)((aurore::getCPUTimeUsec() - then) / 1000), (job->frieze.pixels.size() + job->firs.pixels.size() + job->tree.pixels.size()) / 1024);
         job->done = true;
     });
 }
@@ -995,21 +1133,31 @@ bool collect_frieze(NVGcontext* vg)
         return false;
     const std::shared_ptr<Painting> job = painting_now;
     painting_now.reset();
-    const int image = nvgCreateImageRGBA(vg, job->w, job->h, NVG_IMAGE_PREMULTIPLIED, job->pixels.data());
-    if (image == 0)
+    Frieze f;
+    f.key   = job->key;
+    f.image = job->frieze.upload(vg);
+    if (f.image == 0)
         return false;
-    friezes.insert(friezes.begin(), Frieze{ job->key, image });
+    f.firs   = job->firs.upload(vg);
+    f.fir_w  = job->firs.w;
+    f.fir_h  = job->firs.h / (FIR_PHASES + 1);
+    f.tree   = job->tree.upload(vg);
+    f.tree_w = job->tree.w;
+    f.tree_h = job->tree.h / (TREE_PHASES + 1);
+    friezes.insert(friezes.begin(), f);
     while ((int)friezes.size() > FRIEZE_KEEP)
     {
-        nvgDeleteImage(vg, friezes.back().image);
+        for (int old : { friezes.back().image, friezes.back().firs, friezes.back().tree })
+            if (old)
+                nvgDeleteImage(vg, old);
         friezes.pop_back();
     }
     return true;
 }
 
 // The frieze for this ground: kept, or painted on a thread of its own while the
-// last one that was kept stays on (the first time, no frieze for a few frames
-// and the lights on their own)
+// last one that was kept stays on (the first time, neither frieze nor lights
+// for a few frames)
 void draw_frieze(NVGcontext* vg, float width, float height, int hour, bool dark)
 {
     collect_frieze(vg);
@@ -1037,129 +1185,11 @@ void draw_frieze(NVGcontext* vg, float width, float height, int hour, bool dark)
     nvgFill(vg);
 }
 
-// The lit bulbs of the firs and of the big tree. Each shines on its own beat
-// (the sine of the second, shifted by its index), so they are painted once
-// per ground into two small bitmaps at full strength, in a row for each of a
-// few phases (a bulb on the phase nearest its own) and a last row with them
-// all, and drawn as one rectangle a phase, with the phase's strength as the
-// paint's alpha, where each bulb was a shape. While the lights rest they are
-// all lit: that is the last row, one rectangle. The strength is the alpha as
-// it was; the colour is the full-strength one (the original whitens it by a
-// fifth of the strength: a dim bulb is a shade lighter in its hue than it was).
-constexpr int   FIR_PHASES    = 6;
-constexpr float FIR_BEAT      = 1.7f;    // seconds a beat
-constexpr float FIR_OFFSET    = 0.31f;   // of a beat, a bulb after the other
-constexpr float FIR_ROW_TOP   = 14.0f;   // a row: from this far over the road to 4 over it, the firs' bulbs are in
-constexpr float FIR_ROW       = 10.0f;
-constexpr float FIR_SCALE     = 1.5f;    // a bulb is 4 layout units wide
-constexpr int   TREE_PHASES   = 5;
-constexpr float TREE_BEAT     = 1.3f;
-constexpr float TREE_OFFSET   = 0.27f;
-constexpr float TREE_HALF     = 14.0f;   // the tile: this far each side of the trunk
-constexpr float TREE_TILE_TOP = 24.0f;   // from this far over the road ...
-constexpr float TREE_TILE     = 22.0f;   // ... and this high
-constexpr float TREE_SCALE    = 2.0f;
-
-struct LightSprites
-{
-    FriezeKey key;
-    bool built       = false;
-    int firs         = 0;     // FIR_PHASES + 1 rows
-    int fir_w        = 0, fir_h = 0;
-    int tree         = 0;     // TREE_PHASES + 1 rows
-    int tree_w       = 0, tree_h = 0;
-    float tree_x     = 0.0f;
-};
-LightSprites lights;
-
-void forget_lights(NVGcontext* vg)
-{
-    for (int image : { lights.firs, lights.tree })
-        if (image)
-            nvgDeleteImage(vg, image);
-    lights = LightSprites{};
-}
-
-// The row (0 to phases - 1) that a bulb whose beat is shifted by `cycles` follows: the nearest phase
-int phase_of(double cycles, int phases)
-{
-    const double frac = cycles - std::floor(cycles);
-    return (int)std::lround(frac * phases) % phases;
-}
-
 float light_at(int phase, int phases, float beat, double seconds, bool chase)
 {
     if (!chase)
         return 1.0f;
     return 0.45f + 0.55f * (0.5f + 0.5f * std::sin((float)(6.283185307179586 * (seconds / beat + (double)phase / phases))));
-}
-
-// A bulb at full strength, in a row of a Raster
-void bulb_disc(Raster& r, float x, float y, float radius, int colour)
-{
-    r.begin();
-    r.ellipse(x, y, radius, radius);
-    r.color = lighter(BULBS[colour % 4], 0.2f);
-    r.fill();
-}
-
-void build_lights(NVGcontext* vg, const FriezeKey& key)
-{
-    const aurore::Time from = aurore::getCPUTimeUsec();
-    forget_lights(vg);
-    const float ground = key.height - ROAD;
-    // The firs' bulbs: one on a fir in three, at the height of the fir's own
-    {
-        Raster rows[FIR_PHASES + 1];
-        for (Raster& r : rows)
-            r.init(0.0f, ground - FIR_ROW_TOP, key.width, FIR_ROW, FIR_SCALE);
-        int index = 0;
-        for (float x = -4.0f; x < key.width + FIR_STEP; x += FIR_STEP, index++)
-        {
-            const float cx = place_x(x, index);
-            if (index % 3 != 1 || festive::skyline_at(index, cx, key.ground) != festive::Skyline::FIR)
-                continue;
-            const float cy = ground - festive::fir_height(index) * 0.45f;
-            bulb_disc(rows[phase_of((double)index * FIR_OFFSET, FIR_PHASES)], cx, cy, 2.1f, (index / 3) % 4);
-            bulb_disc(rows[FIR_PHASES], cx, cy, 2.1f, (index / 3) % 4);
-        }
-        const size_t one = rows[0].rgba.size();
-        std::vector<unsigned char> pixels(one * (FIR_PHASES + 1));
-        for (int p = 0; p <= FIR_PHASES; p++)
-            collect_pixels(rows[p], pixels, one * (size_t)p);
-        lights.fir_w = rows[0].w;
-        lights.fir_h = rows[0].h;
-        lights.firs  = nvgCreateImageRGBA(vg, rows[0].w, rows[0].h * (FIR_PHASES + 1), NVG_IMAGE_PREMULTIPLIED, pixels.data());
-    }
-    // The big tree's: three lower tiers, a bulb more on each
-    {
-        const float cx         = key.ground.tree_x;
-        const float bases[4]   = { 0.66f, 0.44f, 0.22f, 0.06f };
-        const float spreads[4] = { 7.0f, 11.0f, 15.0f, 19.0f };
-        Raster rows[TREE_PHASES + 1];
-        for (Raster& r : rows)
-            r.init(cx - TREE_HALF, ground - TREE_TILE_TOP, 2.0f * TREE_HALF, TREE_TILE, TREE_SCALE);
-        for (int tier = 1; tier < 4; tier++)
-            for (int k = 0; k <= tier; k++)
-            {
-                const float bx = cx + spreads[tier] * 0.72f * (-1.0f + 2.0f * (k + 0.5f) / (tier + 1));
-                const float by = ground - BIG_TREE * bases[tier] - 2.2f;
-                bulb_disc(rows[phase_of((double)(tier * 3 + k) * TREE_OFFSET, TREE_PHASES)], bx, by, 2.0f, tier + k);
-                bulb_disc(rows[TREE_PHASES], bx, by, 2.0f, tier + k);
-            }
-        const size_t one = rows[0].rgba.size();
-        std::vector<unsigned char> pixels(one * (TREE_PHASES + 1));
-        for (int p = 0; p <= TREE_PHASES; p++)
-            collect_pixels(rows[p], pixels, one * (size_t)p);
-        lights.tree_w = rows[0].w;
-        lights.tree_h = rows[0].h;
-        lights.tree_x = cx - TREE_HALF;
-        lights.tree   = nvgCreateImageRGBA(vg, rows[0].w, rows[0].h * (TREE_PHASES + 1), NVG_IMAGE_PREMULTIPLIED, pixels.data());
-    }
-    lights.key   = key;
-    lights.built = true;
-    klog::debug("festive", "light sprites for {}x{} built in {} ms, {} KB of textures", (int)key.width, (int)key.height, (long long)((aurore::getCPUTimeUsec() - from) / 1000),
-                ((long long)lights.fir_w * lights.fir_h * (FIR_PHASES + 1) + (long long)lights.tree_w * lights.tree_h * (TREE_PHASES + 1)) * 4 / 1024);
 }
 
 // One row of a bitmap of rows, as a rectangle (left, top, w x h) in layout units
@@ -1171,30 +1201,29 @@ void draw_light_row(NVGcontext* vg, int image, float left, float top, float w, f
     nvgFill(vg);
 }
 
-void draw_lights(NVGcontext* vg, float width, float height, double seconds, bool chase)
+// The lights of the frieze that is on
+void draw_lights(NVGcontext* vg, float height, double seconds, bool chase)
 {
-    FriezeKey key;
-    key.width  = width;
-    key.height = height;
-    key.ground = edge;
-    if (!lights.built || !(lights.key == key))
-        build_lights(vg, key);
-    const float ground = height - ROAD;
-    const float fw     = (float)lights.fir_w / FIR_SCALE, fh = (float)lights.fir_h / FIR_SCALE;
-    const float tw     = (float)lights.tree_w / TREE_SCALE, th = (float)lights.tree_h / TREE_SCALE;
-    const float ftop   = ground - FIR_ROW_TOP, ttop = ground - TREE_TILE_TOP;
+    if (friezes.empty() || friezes.front().firs == 0 || friezes.front().tree == 0)
+        return;
+    const Frieze& lights = friezes.front();
+    const float ground   = height - ROAD;
+    const float fw       = (float)lights.fir_w / FIR_SCALE, fh = (float)lights.fir_h / FIR_SCALE;
+    const float tw       = (float)lights.tree_w / TREE_SCALE, th = (float)lights.tree_h / TREE_SCALE;
+    const float tree_x   = lights.key.ground.tree_x;
+    const float ftop     = ground - FIR_ROW_TOP, ttop = ground - TREE_TILE_TOP;
     if (!chase)
     {
         draw_light_row(vg, lights.firs, 0.0f, ftop, fw, fh, FIR_PHASES + 1, FIR_PHASES, 1.0f);
-        draw_light_row(vg, lights.tree, lights.tree_x, ttop, tw, th, TREE_PHASES + 1, TREE_PHASES, 1.0f);
+        draw_light_row(vg, lights.tree, tree_x - TREE_HALF, ttop, tw, th, TREE_PHASES + 1, TREE_PHASES, 1.0f);
         return;
     }
     for (int p = 0; p < FIR_PHASES; p++)
         draw_light_row(vg, lights.firs, 0.0f, ftop, fw, fh, FIR_PHASES + 1, p, 0.5f + 0.5f * light_at(p, FIR_PHASES, FIR_BEAT, seconds, true));
     for (int p = 0; p < TREE_PHASES; p++)
-        draw_light_row(vg, lights.tree, lights.tree_x, ttop, tw, th, TREE_PHASES + 1, p, 0.5f + 0.5f * light_at(p, TREE_PHASES, TREE_BEAT, seconds, true));
+        draw_light_row(vg, lights.tree, tree_x - TREE_HALF, ttop, tw, th, TREE_PHASES + 1, p, 0.5f + 0.5f * light_at(p, TREE_PHASES, TREE_BEAT, seconds, true));
     // The star's glow
-    const float cx      = edge.tree_x;
+    const float cx      = tree_x;
     const float sy      = ground - BIG_TREE - 2.0f;
     const NVGcolor gold = nvgRGB(242, 201, 76);
     const float glow    = 0.3f + 0.15f * std::sin((float)(6.283185307179586 * seconds / 2.4));
@@ -1682,12 +1711,12 @@ void release_images(NVGcontext* vg)
 {
     if (garland.cord)
         forget_garland(vg);
-    if (lights.built)
-        forget_lights(vg);
     if (painting_now && painting_now->done)
         painting_now.reset();
     for (const Frieze& f : friezes)
-        nvgDeleteImage(vg, f.image);
+        for (int image : { f.image, f.firs, f.tree })
+            if (image != 0)
+                nvgDeleteImage(vg, image);
     friezes.clear();
 }
 
@@ -1783,7 +1812,7 @@ void on_underlay(NVGcontext* vg)
         }
     edge = festive::ground_for(width, from, to, spans);
     draw_frieze(vg, width, height, hour_now, dark);
-    draw_lights(vg, width, height, seconds, chase);
+    draw_lights(vg, height, seconds, chase);
     if (chase)
     {
         draw_village_smoke(vg, width, height, seconds, fade, dark);
@@ -1795,8 +1824,8 @@ void on_run_loop()
 {
     if (!look_extra::festive(kit_settings::get().look) || today() == festive::Season::NONE)
         return;
-    // A frieze that a thread has painted wants a redraw to show (redraw on demand draws none of its own)
-    if (painting_now && painting_now->done)
+    // A frieze or a garland that a thread has painted wants a redraw to show (redraw on demand draws none of its own)
+    if ((painting_now && painting_now->done) || (garland_now && garland_now->done))
         aurore::Application::requestRedraw();
     if (cost_frames >= 200)
     {

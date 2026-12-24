@@ -57,6 +57,20 @@ std::string stall_line(const std::string& stamp, const std::string& mode, const 
                        const std::string& screen, uint64_t wall_us, uint64_t cpu_us, double scopes_ms,
                        const std::string& scopes);
 
+// Where one turn of the main loop went, as Aurore's Profiler measures it.
+struct Phases
+{
+    uint64_t events_us = 0, input_us = 0, update_us = 0, layout_us = 0, draw_us = 0, flush_us = 0, swap_us = 0;
+    unsigned layouts = 0, views = 0;   // layout passes, and the views they gave a new layout
+};
+
+// What a frozen turn of the main loop did (for the log, no "\n"): "turn of
+// <ms> ms: worked <ms>, waited <ms>; events <ms> input <ms> update <ms> layout
+// <ms> (<n> passes, <n> views) draw <ms> flush <ms> swap <ms>". `cpu_us` is the
+// thread's own running time: the rest of the turn it waited (the SD card, a
+// lock, another thread on its core), which no timer of the app's work says.
+std::string turn_line(uint64_t wall_us, uint64_t cpu_us, const Phases& p);
+
 // The first line of the file: what the columns are.
 std::string header();
 

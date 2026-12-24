@@ -22,6 +22,9 @@
 #include <string>
 #include <vector>
 
+#include <sys/stat.h>
+#include <sys/time.h>
+
 #include "kit_app.hpp"
 #include "util/agent_release.hpp"
 #include "util/component_install.hpp"
@@ -684,6 +687,23 @@ static void test_file_on_card()
     fs::write(copy->nsp, "damaged");
     CHECK(!component_install::install_file("sd", probe, *copy) && fs::content_of("sd/switch/boreale-probe-switch2.nro") == "by hand");
     CHECK(!component_install::install_file("sd", probe, {}) && !component_install::install_file("sd", component::agent(1), *copy));
+    // What is installed is known without the file read again, until it changes.
+    std::string first, again;
+    fs::write("sd/file.bin", "one");
+    CHECK(sysmodule::file_sha256("sd/file.bin", &first) && first == sha("one"));
+    struct stat before{};
+    CHECK(::stat("sd/file.bin", &before) == 0);
+    const auto same_date = [&before]() {   // another content of the same size and date: only a read would tell
+        fs::write("sd/file.bin", "two");
+        const struct timeval at[2] = { { before.st_mtime, 0 }, { before.st_mtime, 0 } };
+        return ::utimes("sd/file.bin", at) == 0;
+    };
+    CHECK(same_date() && sysmodule::file_sha256("sd/file.bin", &again) && again == first);
+    sysmodule::forget_files();
+    CHECK(sysmodule::file_sha256("sd/file.bin", &again) && again == sha("two"));
+    fs::write("sd/file.bin", "three");
+    CHECK(sysmodule::file_sha256("sd/file.bin", &again) && again == sha("three"));
+    CHECK(!sysmodule::file_sha256("sd/none.bin", &again));
     // Removed, with its note; again, nothing to do.
     CHECK(component_install::remove_file("sd", probe) && component_install::remove_file("sd", probe));
     CHECK(!component_install::state("sd", probe).installed && !paths::file_exists("sd/config/boreale/probe/version.txt"));

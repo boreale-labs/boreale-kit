@@ -132,12 +132,8 @@ sysmodule::State state(const std::string& sd_root, const component::Component& c
 {
     if (c.place == component::Place::Module) return sysmodule::state(sd_root, c.module);
     sysmodule::State s;
-    std::string bytes;
-    if (c.place != component::Place::File || !paths::file_exists(join(sd_root, c.sd_file)) ||
-        !paths::read_file(join(sd_root, c.sd_file), bytes))
-        return s;
+    if (c.place != component::Place::File || !sysmodule::file_sha256(join(sd_root, c.sd_file), &s.sha256)) return s;
     s.installed = true;
-    s.sha256 = sha256_of(bytes);
     sysmodule::read_note(join(sd_root, c.sd_note), &s);
     return s;
 }
@@ -152,7 +148,10 @@ sysmodule::Applied install_file(const std::string& sd_root, const component::Com
     const std::string target = join(sd_root, c.sd_file), note = join(sd_root, c.sd_note);
     if (!paths::ensure_dir(folder_of(target))) return std::unexpected("cannot create " + folder_of(target));
     std::string why;
-    if (!paths::atomic_write(target, bytes, &why)) return std::unexpected(why);
+    sysmodule::forget_files();
+    const bool written = paths::atomic_write(target, bytes, &why);
+    sysmodule::forget_files();
+    if (!written) return std::unexpected(why);
     std::string back;
     if (!paths::read_file(target, back) || sha256_of(back) != b.sha256) {
         std::remove(target.c_str());
@@ -169,7 +168,10 @@ sysmodule::Applied remove_file(const std::string& sd_root, const component::Comp
 {
     if (c.place != component::Place::File) return std::unexpected(c.id + " is not a file of its own");
     const std::string target = join(sd_root, c.sd_file);
-    if (!gone(target)) return std::unexpected("cannot remove " + target + ": " + std::strerror(errno));
+    const bool        removed = gone(target);
+    const int         why = errno;
+    sysmodule::forget_files();
+    if (!removed) return std::unexpected("cannot remove " + target + ": " + std::strerror(why));
     if (!gone(join(sd_root, c.sd_note))) klog::warn("component", "{}: removed, its note is still there", c.id);
     klog::info("component", "{}: removed", c.id);
     return {};

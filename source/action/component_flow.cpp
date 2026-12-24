@@ -2,6 +2,7 @@
 #include "action/component_flow.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <map>
 #include <memory>
@@ -666,12 +667,33 @@ void check(bool quiet)
     });
 }
 
-void at_start()
+namespace
+{
+void read_at_start()
 {
     tell_bell();
     const bool due = component_logic::check_due(cache(), ui::today_date(), kit_settings::get().update_daily);
     klog::debug("component", "start-up: last check \"{}\", due {}", cache().checked, due);
     if (due) check(true);
+}
+}   // namespace
+
+void at_start()
+{
+    // The files of the components are read and hashed off the UI thread (more
+    // than 100 ms each on a console); the bell then finds them known.
+    auto files = std::make_shared<std::vector<component::Component>>();
+    for (const Entry* e : entries()) files->push_back(chosen(*e));
+    ui::in_background("components read", [files, root = paths::sd_root()]() {
+        const auto from = std::chrono::steady_clock::now();
+        for (const component::Component& c : *files) {
+            component_install::state(root, c);
+            if (c.place == component::Place::Module) sysmodule::previous(root, c.module);
+        }
+        klog::debug("component", "start-up: {} component(s) read in {} ms", files->size(),
+                    std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - from).count());
+        aurore::sync(read_at_start);
+    });
 }
 
 std::string version_text(const sysmodule::State& s)

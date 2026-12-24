@@ -25,6 +25,8 @@ struct Path
     bool              open = false;           // the screen of `at` is, or was, on the stack
     bool              done = false;           // done(): the next one, whatever closed it
     aurore::Activity* main = nullptr;         // the main screen under it (compared, never read)
+    aurore::Activity* last = nullptr;         // the last main screen shown (the same)
+    unsigned          shows = 0;              // main screens shown: only the newest is looked at
     aurore::HookToken shown;
 };
 
@@ -34,8 +36,10 @@ Path& path()
     return p;
 }
 
-// The main screen when it is the one shown, else nullptr. Not ui::main_screen():
+// The main screen when it is the one on top, else nullptr. Not ui::main_screen():
 // the first one stays at the bottom of the stack under those built after it.
+// Only before a path: a screen that closes stays on the stack until its
+// animation ends, so Path::last says afterwards which main screen is shown.
 aurore::Activity* main_shown()
 {
     const auto& stack   = aurore::Application::getActivitiesStack();
@@ -48,7 +52,7 @@ void open_step()
     Path& p = path();
     p.open = true;
     p.done = false;
-    p.main = main_shown();
+    p.main = p.last;
     klog::info("path", "step {} of {}: {}", p.at + 1, p.steps.size(), p.steps[p.at].id);
     aurore::Application::pushActivity(p.steps[p.at].make());
 }
@@ -56,9 +60,8 @@ void open_step()
 void look()
 {
     Path& p = path();
-    aurore::Activity* main = main_shown();
-    if (p.steps.empty() || !p.open || !main) return;
-    if (p.done || main == p.main) p.at++;
+    if (p.steps.empty() || !p.open || !p.last) return;
+    if (p.done || p.last == p.main) p.at++;
     else klog::debug("path", "the screens were built again: '{}' once more", p.steps[p.at].id);
     if (p.at < p.steps.size()) return open_step();
     klog::info("path", "done, {} step(s)", p.steps.size());
@@ -74,8 +77,13 @@ void run(std::vector<Step> steps)
     Path& p = path();
     p.steps = std::move(steps);
     p.at    = 0;
+    p.last  = main_shown();
     p.shown = aurore::hooks().activity_shown.subscribe([](aurore::Activity* a) {
-        if (const auto& is_main = ui::hooks::get().is_main; is_main && is_main(a)) aurore::delay(SETTLE_MS, look);
+        if (const auto& is_main = ui::hooks::get().is_main; !is_main || !is_main(a)) return;
+        path().last = a;
+        aurore::delay(SETTLE_MS, [show = ++path().shows]() {
+            if (show == path().shows) look();
+        });
     });
     open_step();
 }

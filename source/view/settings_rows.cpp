@@ -18,7 +18,8 @@ Rows::Rows(aurore::Box* column, settings_lines::Lines lines)
     for (size_t i = 0; i < this->rows.size(); i++) {
         this->rows[i].cell = this->make(i);
         column->addView(this->rows[i].cell);
-        if (!this->rows[i].line.help.empty()) setting_help::attach(this->rows[i].cell, this->rows[i].line.help);
+        const settings_lines::Line& line = this->rows[i].line;
+        if (!line.help.empty()) setting_help::attach(this->rows[i].cell, line.help, line.help_title, line.help_arg);
     }
     this->refresh();
 }

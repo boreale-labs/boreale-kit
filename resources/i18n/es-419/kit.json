@@ -1185,6 +1185,9 @@
         },
         "log": {
             "what": "El registro de la app y el del agente del enlace remoto siguen estos ajustes. Depuración y Detallado, ofrecidos en modo desarrollador, registran mucho más y llenan los archivos más rápido. Un archivo se corta al tamaño elegido y los anteriores se conservan hasta el número elegido."
+        },
+        "reports": {
+            "what": "Se aplica a los reportes de diagnóstico, a los archivos de fallo, a los registros de sesión y a los enlaces de los reportes enviados en línea en {2}, cada uno por separado, al iniciar y al cambiar un límite. El más reciente siempre se conserva."
         }
     }
 }

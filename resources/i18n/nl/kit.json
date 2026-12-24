@@ -1185,6 +1185,9 @@
         },
         "log": {
             "what": "Het logboek van de app en dat van de agent van de externe verbinding volgen deze instellingen. Debug en Uitgebreid, beschikbaar in ontwikkelaarsmodus, leggen veel meer vast en vullen de bestanden sneller. Een bestand wordt op de gekozen grootte afgekapt en de oudere blijven bewaard tot het gekozen aantal."
+        },
+        "reports": {
+            "what": "Geldt voor de diagnoserapporten, de crashbestanden, de sessielogs en de links van de online verstuurde rapporten in {2}, elk apart, bij het starten en wanneer een limiet verandert. Het nieuwste blijft altijd staan."
         }
     }
 }

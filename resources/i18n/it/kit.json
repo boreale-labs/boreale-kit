@@ -1185,6 +1185,9 @@
         },
         "log": {
             "what": "Il registro dell'app e quello dell'agente del collegamento remoto seguono queste impostazioni. Debug e Dettagliato, offerti in modalità sviluppatore, registrano molto di più e riempiono i file più in fretta. Un file viene tagliato alla dimensione scelta e quelli più vecchi sono conservati fino al numero scelto."
+        },
+        "reports": {
+            "what": "Si applica ai rapporti di diagnostica, ai file di arresto anomalo, ai log di sessione e ai link dei rapporti inviati online in {2}, ciascuno per conto proprio, all'avvio e quando cambia un limite. Il più recente resta sempre."
         }
     }
 }

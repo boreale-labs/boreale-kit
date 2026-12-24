@@ -1185,6 +1185,9 @@
         },
         "log": {
             "what": "The app's journal and the remote link agent's follow these settings. Debug and Verbose, offered in developer mode, record much more and fill the files faster. A file is cut at the size set and the older ones are kept, up to the number set."
+        },
+        "reports": {
+            "what": "Applies to the diagnostic reports, the crash files, the session logs and the links of the reports sent online in {2}, each on its own, at start-up and when a limit changes. The newest one always stays."
         }
     }
 }

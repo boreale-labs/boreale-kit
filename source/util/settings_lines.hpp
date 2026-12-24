@@ -45,8 +45,12 @@ struct Line
     // Whether the line has any effect now. Unset: always.
     std::function<bool()> applies{};
     // Its help: the key its texts are under in a catalog (view/setting_help).
-    // Empty: none.
+    // Empty: none. Its dialog is named after the line, unless help_title names
+    // it (a help for this line and those after it); help_arg (a folder)
+    // takes the place of "{}" in an app's texts, "{2}" in the kit's.
     std::string help{};
+    std::string help_title{};
+    std::string help_arg{};
 };
 using Lines = std::vector<Line>;
 

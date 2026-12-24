@@ -1185,6 +1185,9 @@
         },
         "log": {
             "what": "O registo da app e o do agente da ligação remota seguem estas definições. Depuração e Detalhado, oferecidos no modo programador, registam muito mais e enchem os ficheiros mais depressa. Um ficheiro é cortado no tamanho escolhido e os anteriores são guardados até ao número escolhido."
+        },
+        "reports": {
+            "what": "Aplica-se aos relatórios de diagnóstico, aos ficheiros de falha, aos registos de sessão e às ligações dos relatórios enviados online em {2}, cada um por si, ao iniciar e quando um limite muda. O mais recente fica sempre."
         }
     }
 }

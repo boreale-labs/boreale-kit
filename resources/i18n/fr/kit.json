@@ -1185,6 +1185,9 @@
         },
         "log": {
             "what": "Le journal de l'app et celui de l'agent du lien distant suivent ces réglages. Debug et Verbose, proposés en mode développeur, enregistrent beaucoup plus et remplissent les fichiers plus vite. Un fichier est coupé à la taille choisie et les plus anciens sont gardés, jusqu'au nombre choisi."
+        },
+        "reports": {
+            "what": "S'applique aux rapports de diagnostic, aux fichiers de plantage, aux journaux de session et aux liens des rapports envoyés en ligne dans {2}, chacun de son côté, au démarrage et quand une limite change. Le plus récent est toujours gardé."
         }
     }
 }

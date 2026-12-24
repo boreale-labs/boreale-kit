@@ -1185,6 +1185,9 @@
         },
         "log": {
             "what": "O registro do app e o do agente da conexão remota seguem estas configurações. Depuração e Detalhado, oferecidos no modo desenvolvedor, registram muito mais e enchem os arquivos mais rápido. Um arquivo é cortado no tamanho escolhido e os anteriores são mantidos até o número escolhido."
+        },
+        "reports": {
+            "what": "Vale para os relatórios de diagnóstico, os arquivos de falha, os logs de sessão e os links dos relatórios enviados on-line em {2}, cada um separadamente, ao iniciar e quando um limite muda. O mais recente sempre fica."
         }
     }
 }

@@ -16,6 +16,7 @@
 #include "util/appearance.hpp"
 #include "util/klog.hpp"
 #include "util/look_extra.hpp"
+#include "util/paths.hpp"
 
 using settings_lines::Line;
 using settings_lines::Lines;
@@ -181,7 +182,11 @@ Section logs_screen()
                      settings_lines::value("pf_logs_days", "calendar", kit_text::str("log/reports_days"), log::reports_days, log::pick_reports_days),
                      settings_lines::value("pf_logs_mb", "save", kit_text::str("log/reports_mb"), log::reports_mb, log::pick_reports_mb),
                  };
-                 lines[1].help = "kit/setting_help/log";
+                 // Once for the journal's lines, once for the reports': on the first of each.
+                 lines[1].help       = "kit/setting_help/log";
+                 lines[1].help_title = kit_text::str("log/title");
+                 lines[4].help       = "kit/setting_help/reports";
+                 lines[4].help_arg   = paths::logs_dir();
                  return lines;
              },
              .says = []() { return log_prefs_flow::level_label(log_prefs_flow::level_index()); } };

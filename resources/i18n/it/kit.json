@@ -1300,5 +1300,30 @@
         "backup": "Riprova quando torna: viene inviato lo stesso backup, non un secondo.",
         "sign_in": "Per ora non è possibile accedere. Riprova quando torna.",
         "signed_out": "Il server è in manutenzione: {0} lo avviserà da solo quando torna."
+    },
+    "line": {
+        "nth_first": "{2}º",
+        "nth_ends_1": "{2}º",
+        "nth_ends_2": "{2}º",
+        "nth_ends_3": "{2}º",
+        "nth_other": "{2}º",
+        "in_line": "In coda",
+        "in_line_nth": "{2} in coda",
+        "first": "con precedenza",
+        "about_minutes": "circa {2} min",
+        "about_hours": "circa {2} h",
+        "about_hours_minutes": "circa {2} h {3}",
+        "by_itself": "parte da solo",
+        "turn": "È il tuo turno",
+        "full": "C'è una coda: molti stanno scaricando",
+        "pass": "Passa avanti",
+        "pass_ask": "Usare un pass rapido? Questa console va prima delle altre, una volta.",
+        "pass_left": "Ne restano {2} questa settimana.",
+        "pass_last": "È l'ultimo di questa settimana.",
+        "pass_used": "Pass rapido usato",
+        "pass_none": "Nessun pass rapido rimasto questa settimana. Ne arrivano di nuovi lunedì.",
+        "pass_failed": "Il pass rapido non è stato usato: il server non ha risposto.",
+        "passes": "{2} pass rapidi questa settimana",
+        "passes_one": "1 pass rapido questa settimana"
     }
 }

@@ -1300,5 +1300,30 @@
         "backup": "Probeer het als hij terug is: dezelfde back-up wordt verzonden, geen tweede.",
         "sign_in": "Inloggen kan nu even niet. Probeer het als hij terug is.",
         "signed_out": "De server is in onderhoud: {0} meldt het vanzelf als hij terug is."
+    },
+    "line": {
+        "nth_first": "{2}e",
+        "nth_ends_1": "{2}e",
+        "nth_ends_2": "{2}e",
+        "nth_ends_3": "{2}e",
+        "nth_other": "{2}e",
+        "in_line": "In de wachtrij",
+        "in_line_nth": "{2} in de wachtrij",
+        "first": "met voorrang",
+        "about_minutes": "ongeveer {2} min",
+        "about_hours": "ongeveer {2} uur",
+        "about_hours_minutes": "ongeveer {2} uur {3}",
+        "by_itself": "begint vanzelf",
+        "turn": "Je bent aan de beurt",
+        "full": "Er is een wachtrij: velen zijn aan het downloaden",
+        "pass": "Voorgaan",
+        "pass_ask": "Een fastpass gebruiken? Deze console gaat één keer vóór de andere.",
+        "pass_left": "Nog {2} over deze week.",
+        "pass_last": "Het is de laatste van deze week.",
+        "pass_used": "Fastpass gebruikt",
+        "pass_none": "Geen fastpass meer over deze week. Maandag komen er nieuwe.",
+        "pass_failed": "De fastpass is niet gebruikt: de server antwoordde niet.",
+        "passes": "{2} fastpasses deze week",
+        "passes_one": "1 fastpass deze week"
     }
 }

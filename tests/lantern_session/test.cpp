@@ -25,6 +25,7 @@ struct Net final : lantern::Transport
     std::function<Reply(const std::string& url)> respond;
     std::vector<std::string>                     asked;
     std::vector<std::string>                     bearer;
+    std::string                                  language;   // Accept-Language, of the last one
     bool                                         erased = false;   // the access was asked to be withdrawn
     bool                                         with_token = false;   // the request being answered carries one
 
@@ -33,11 +34,14 @@ struct Net final : lantern::Transport
         const std::string url(r.url);
         asked.push_back(url);
         with_token = false;
-        for (const auto& hd : r.headers)
+        language.clear();
+        for (const auto& hd : r.headers) {
+            if (hd.name == "Accept-Language") language = std::string(hd.value);
             if (hd.name == "Authorization") {
                 bearer.push_back(std::string(hd.value));
                 with_token = true;
             }
+        }
         if (r.method == lantern::Method::delete_) erased = url.ends_with("/account/devices/current");
         const Reply a = respond(url);
         if (a.down) return lantern::fail(lantern::Category::transport, "connection refused");
@@ -303,10 +307,26 @@ void test_sign_out()
         CHECK(w.store.kept.empty() && !w.net.erased && w.net.bearer.empty() && !why.empty());
     }
 }
+
+// What a server is told of the app's language, and that it is told.
+void test_language()
+{
+    CHECK(accept_language("fr") == "fr, en;q=0.5");
+    CHECK(accept_language("fr-CA") == "fr-CA, fr;q=0.9, en;q=0.5");
+    CHECK(accept_language("zh-Hans") == "zh-Hans, zh;q=0.9, en;q=0.5");
+    CHECK(accept_language("en-US") == "en-US, en;q=0.9");
+    for (const char* none : { "", "f", "system\r\nX: y", "fr_CA", "-fr", "a-very-long-code-that-no-language-ever-had" }) CHECK(accept_language(none).empty());
+    World w;
+    w.env.language = accept_language("fr-CA");
+    w.net.respond  = [](const std::string& url) { return lantern_server(url, "u-1", "wan.example.org"); };
+    CHECK(reach(server("", "https://wan.example.org", "u-1"), w.env, w.store).status == Status::Ok);
+    CHECK(w.net.language == "fr-CA, fr;q=0.9, en;q=0.5");
+}
 }   // namespace
 
 int main()
 {
+    test_language();
     test_choose();
     test_not_paired();
     test_untrusted();
@@ -317,5 +337,5 @@ int main()
     test_down_and_no_address();
     test_relocated();
     test_sign_out();
-    CHECK_DONE("lantern session: address choice, not paired, a session closed, another server refused, a server found again by uid, signing out passed");
+    CHECK_DONE("lantern session: the language told, address choice, not paired, a session closed, another server refused, a server found again by uid, signing out passed");
 }

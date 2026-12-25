@@ -50,6 +50,11 @@ struct Setup
 void                     set_up(Setup setup);
 std::vector<std::string> scopes();
 
+// The language of the app's strings ("fr-CA"), told to every server from then
+// on: some of what they write is in it. Given by server_messages_flow, which
+// follows the preference. From any thread.
+void set_language(const std::string& locale);
+
 // The servers that answer on the console's network. Blocking, off the UI
 // thread; `why` when the network could not be asked.
 std::vector<Found> find_servers(std::string* why);

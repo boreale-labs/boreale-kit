@@ -64,6 +64,18 @@ void prepare_trust(Env& env, const std::string& uid, lantern::CredentialStore& s
 }
 }   // namespace
 
+std::string accept_language(std::string_view locale)
+{
+    const auto letter = [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); };
+    if (locale.size() < 2 || locale.size() > 35 || !letter(locale[0]) || !letter(locale[1])) return "";
+    if (!std::ranges::all_of(locale, [&](char c) { return letter(c) || (c >= '0' && c <= '9') || c == '-'; })) return "";
+    std::string            out(locale);
+    const std::string_view language = locale.substr(0, locale.find('-'));
+    if (language != locale) out += ", " + std::string(language) + ";q=0.9";
+    if (language != "en") out += ", en;q=0.5";
+    return out;
+}
+
 bool session_closed(const lantern::Error& e)
 {
     const lantern::Code code = e.effective_code();

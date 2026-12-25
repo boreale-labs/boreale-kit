@@ -9,6 +9,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <lantern/lantern.hpp>
@@ -34,6 +35,10 @@ struct Env
     // Left empty where nothing can be asked (the simulator, the tests).
     std::function<std::string(const std::string& uid)> relocate = nullptr;
 };
+
+// Accept-Language for strings in `locale` ("fr-CA"): it, its language alone, then
+// English, for what a server has in neither. "" for what is not a language's code.
+std::string accept_language(std::string_view locale);
 
 // Closed: the server no longer takes the token kept here (401: revoked on its
 // side, or expired): the person signs in again.

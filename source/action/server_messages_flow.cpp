@@ -13,6 +13,7 @@
 
 #include <aurore.hpp>
 #include <aurore/cadran/ui/hooks.hpp>
+#include <aurore/cadran/ui/live_prefs.hpp>
 #include <aurore/cadran/util/text.hpp>
 
 #include "action/message_flow.hpp"
@@ -423,6 +424,7 @@ void start(App app)
     s_app     = std::move(app);
     s_started = true;
     s_opening = true;
+    lantern_kit::set_language(live_prefs::locale());
     const auto all = servers();
     klog::debug("messages", "start: {} server(s) to ask", all.size());
     for (const Server& server : all) ask(server);
@@ -432,6 +434,7 @@ void start(App app)
 void tick()
 {
     if (!s_started) return;
+    lantern_kit::set_language(live_prefs::locale());   // changed in the preferences: the main screen is made again, then ticks
     if (!s_opening) show(false);
     for (const Server& server : servers()) {
         tell_bell(server);   // the day's summary, or the settings, count others

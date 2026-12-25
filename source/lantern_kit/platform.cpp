@@ -4,6 +4,7 @@
 #include "lantern_kit/platform.hpp"
 
 #include <algorithm>
+#include <mutex>
 
 #include "lantern_kit/discovery.hpp"
 #include "lantern_kit/system.hpp"
@@ -66,7 +67,25 @@ std::string relocate_by_uid(const std::string& uid)
 
 SimHooks s_sim;
 Setup    s_setup;
+
+std::mutex  s_language_lock;   // a Platform is made on any thread
+std::string s_language;        // Accept-Language
+
+std::string language()
+{
+    const std::lock_guard hold(s_language_lock);
+    return s_language;
+}
 }   // namespace
+
+void set_language(const std::string& locale)
+{
+    std::string           said = accept_language(locale);
+    const std::lock_guard hold(s_language_lock);
+    if (said == s_language) return;
+    klog::debug("lantern", "language told to the servers: {}", said.empty() ? "none" : said);
+    s_language = std::move(said);
+}
 
 void set_up(Setup setup) { s_setup = std::move(setup); }
 
@@ -104,7 +123,7 @@ Platform::Platform()
         klog::debug("lantern", "platform: simulator transport");
         transport_ = s_sim.transport(trust_);
         if (s_sim.store) sim_store_ = s_sim.store();
-        env_ = std::make_unique<Env>(Env{ *transport_, trust_, random_, clock_, user_agent(), "switch", "", scopes() });
+        env_ = std::make_unique<Env>(Env{ *transport_, trust_, random_, clock_, user_agent(), "switch", language(), scopes() });
         return;
     }
 #if defined(__SWITCH__)
@@ -132,7 +151,7 @@ Platform::Platform()
     } else {
         klog::debug("lantern", "platform: transport ready");
     }
-    env_ = std::make_unique<Env>(Env{ *transport_, trust_, random_, clock_, user_agent(), "switch", "", scopes() });
+    env_ = std::make_unique<Env>(Env{ *transport_, trust_, random_, clock_, user_agent(), "switch", language(), scopes() });
 #if !defined(__EMSCRIPTEN__)
     env_->relocate = relocate_by_uid;
 #endif

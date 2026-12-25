@@ -1300,5 +1300,30 @@
         "backup": "Tenta quando ele voltar: é enviada a mesma cópia, não uma segunda.",
         "sign_in": "De momento não é possível iniciar sessão. Tenta quando ele voltar.",
         "signed_out": "O servidor está em manutenção: o {0} avisa-o sozinho quando ele voltar."
+    },
+    "line": {
+        "nth_first": "{2}.º",
+        "nth_ends_1": "{2}.º",
+        "nth_ends_2": "{2}.º",
+        "nth_ends_3": "{2}.º",
+        "nth_other": "{2}.º",
+        "in_line": "Na fila",
+        "in_line_nth": "{2} na fila",
+        "first": "com prioridade",
+        "about_minutes": "cerca de {2} min",
+        "about_hours": "cerca de {2} h",
+        "about_hours_minutes": "cerca de {2} h {3}",
+        "by_itself": "começa sozinho",
+        "turn": "É a tua vez",
+        "full": "Há uma fila: muitos estão a transferir",
+        "pass": "Passar à frente",
+        "pass_ask": "Usar um passe rápido? Esta consola passa antes das outras, uma vez.",
+        "pass_left": "Restam {2} esta semana.",
+        "pass_last": "É o último desta semana.",
+        "pass_used": "Passe rápido usado",
+        "pass_none": "Não há mais passes rápidos esta semana. Há novos na segunda-feira.",
+        "pass_failed": "O passe rápido não foi usado: o servidor não respondeu.",
+        "passes": "{2} passes rápidos esta semana",
+        "passes_one": "1 passe rápido esta semana"
     }
 }

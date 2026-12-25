@@ -3,6 +3,7 @@
 
 #include "lantern_kit/session.hpp"
 
+#include "lantern_kit/line.hpp"
 #include "lantern_kit/maintenance.hpp"
 
 #include <aurore/cadran/util/safe_text.hpp>
@@ -30,7 +31,7 @@ std::string without_slash(std::string u)
     return u;
 }
 
-// `uid`: the server's, whose maintenance its clients share; "" when it is not known yet.
+// `uid`: the server's, whose maintenance and line its clients share; "" when it is not known yet.
 lantern::ClientConfig config_of(const Env& env, const std::string& origin, const std::string& uid)
 {
     lantern::ClientConfig c;
@@ -42,6 +43,7 @@ lantern::ClientConfig config_of(const Env& env, const std::string& origin, const
     c.clock           = &env.clock;
     c.trust           = &env.trust;
     c.maintenance     = maintenance::shared(uid);
+    c.line            = line::shared(uid);   // alone, it tells the others that their turn came
     return c;
 }
 

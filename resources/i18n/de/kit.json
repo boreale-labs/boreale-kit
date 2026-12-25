@@ -1300,5 +1300,30 @@
         "backup": "Versuche es danach erneut: Dieselbe Sicherung wird gesendet, keine zweite.",
         "sign_in": "Die Anmeldung ist gerade nicht möglich. Versuche es danach erneut.",
         "signed_out": "Der Server wird gewartet: {0} sagt es ihm danach von selbst."
+    },
+    "line": {
+        "nth_first": "{2}.",
+        "nth_ends_1": "{2}.",
+        "nth_ends_2": "{2}.",
+        "nth_ends_3": "{2}.",
+        "nth_other": "{2}.",
+        "in_line": "In der Warteschlange",
+        "in_line_nth": "{2} in der Warteschlange",
+        "first": "mit Vorrang",
+        "about_minutes": "etwa {2} Min.",
+        "about_hours": "etwa {2} Std.",
+        "about_hours_minutes": "etwa {2} Std. {3}",
+        "by_itself": "startet von selbst",
+        "turn": "Du bist dran",
+        "full": "Es gibt eine Warteschlange: Viele laden gerade",
+        "pass": "Vorgehen",
+        "pass_ask": "Fast Pass einsetzen? Diese Konsole kommt einmal vor den anderen dran.",
+        "pass_left": "Diese Woche noch {2} übrig.",
+        "pass_last": "Es ist der letzte in dieser Woche.",
+        "pass_used": "Fast Pass eingesetzt",
+        "pass_none": "Diese Woche ist kein Fast Pass mehr übrig. Neue gibt es am Montag.",
+        "pass_failed": "Der Fast Pass wurde nicht eingesetzt: Der Server hat nicht geantwortet.",
+        "passes": "{2} Fast Passes diese Woche",
+        "passes_one": "1 Fast Pass diese Woche"
     }
 }

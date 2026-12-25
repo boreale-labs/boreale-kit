@@ -1300,5 +1300,30 @@
         "backup": "Try again when it is back: the same backup is sent, not a second one.",
         "sign_in": "Signing in is not possible for now. Try again when it is back.",
         "signed_out": "The server is in maintenance: {0} tells it by itself when it is back."
+    },
+    "line": {
+        "nth_first": "{2}st",
+        "nth_ends_1": "{2}st",
+        "nth_ends_2": "{2}nd",
+        "nth_ends_3": "{2}rd",
+        "nth_other": "{2}th",
+        "in_line": "In line",
+        "in_line_nth": "{2} in line",
+        "first": "priority",
+        "about_minutes": "about {2} min",
+        "about_hours": "about {2} h",
+        "about_hours_minutes": "about {2} h {3}",
+        "by_itself": "starts by itself",
+        "turn": "Your turn has come",
+        "full": "There is a line: many are downloading",
+        "pass": "Go first",
+        "pass_ask": "Use a fast pass? This console goes ahead of the others, once.",
+        "pass_left": "{2} left this week.",
+        "pass_last": "It is the last one this week.",
+        "pass_used": "Fast pass used",
+        "pass_none": "No fast pass left this week. New ones come on Monday.",
+        "pass_failed": "The fast pass was not used: the server did not answer.",
+        "passes": "{2} fast passes this week",
+        "passes_one": "1 fast pass this week"
     }
 }

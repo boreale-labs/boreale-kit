@@ -1300,5 +1300,30 @@
         "backup": "Réessayez à son retour : la même sauvegarde est envoyée, pas une seconde.",
         "sign_in": "La connexion n'est pas possible pour l'instant. Réessayez à son retour.",
         "signed_out": "Le serveur est en maintenance : {0} le préviendra tout seul à son retour."
+    },
+    "line": {
+        "nth_first": "{2}er",
+        "nth_ends_1": "{2}e",
+        "nth_ends_2": "{2}e",
+        "nth_ends_3": "{2}e",
+        "nth_other": "{2}e",
+        "in_line": "Dans la file",
+        "in_line_nth": "{2} dans la file",
+        "first": "prioritaire",
+        "about_minutes": "environ {2} min",
+        "about_hours": "environ {2} h",
+        "about_hours_minutes": "environ {2} h {3}",
+        "by_itself": "démarre tout seul",
+        "turn": "C'est votre tour",
+        "full": "Il y a une file : beaucoup téléchargent",
+        "pass": "Passer devant",
+        "pass_ask": "Utiliser un fast pass ? Cette console passe avant les autres, une fois.",
+        "pass_left": "Il en reste {2} cette semaine.",
+        "pass_last": "C'est le dernier de la semaine.",
+        "pass_used": "Fast pass utilisé",
+        "pass_none": "Plus de fast pass cette semaine. Il y en aura de nouveaux lundi.",
+        "pass_failed": "Le fast pass n'a pas été utilisé : le serveur n'a pas répondu.",
+        "passes": "{2} fast pass cette semaine",
+        "passes_one": "1 fast pass cette semaine"
     }
 }

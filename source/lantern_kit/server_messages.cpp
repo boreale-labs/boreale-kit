@@ -109,7 +109,8 @@ void fetch(lantern::Client& client, Shelf& shelf, const std::string& cursor, ser
     if (!answer) {
         r.got    = got_of(answer.error());
         r.detail = lantern_kit::maintenance::reason(client, answer.error());
-        klog::warn("messages", "not read: {}", r.detail);
+        if (lantern_kit::maintenance::in_maintenance(answer.error())) klog::info("messages", "not read, the server is in maintenance: {}", r.detail);
+        else klog::warn("messages", "not read: {}", r.detail);
         return;
     }
     if (!*answer) {

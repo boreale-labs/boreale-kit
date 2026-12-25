@@ -34,10 +34,14 @@ void forget(const lantern_kit::Server& server);
 // now on, the server is asked in the background to withdraw this console's
 // access and to erase what it shared, then all of it is forgotten here,
 // whatever the server answered. The person is told when it could not be: the
-// access is then still listed there. `done(true)` once forgotten (server.uid is
+// access is then still listed there; a server in maintenance is told later (tell_due). `done(true)` once forgotten (server.uid is
 // empty in servers.json, the rest of it is the caller's to remove);
 // `done(false)` when the access could not be erased from the SD card, which
 // they were told too. UI thread; one at a time, and no sign-in meanwhile.
 void leave(const lantern_kit::Server& server, std::function<void(bool left)> done);
+
+// The servers left during their maintenance (leave) are told now, in the background, if they
+// can be: maintenance_flow calls it as the app starts and from time to time.
+void tell_due();
 
 }   // namespace lantern_sign_in_flow

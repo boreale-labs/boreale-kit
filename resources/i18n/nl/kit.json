@@ -1280,5 +1280,25 @@
             "workshop": "Build en tests",
             "other": "Al het andere"
         }
+    },
+    "maintenance": {
+        "title": "{2} is in onderhoud",
+        "text": "Er is niets mis: je games, je account en wat wacht blijven bewaard. {0} gaat daarna vanzelf verder.",
+        "now": "In onderhoud",
+        "now_until": "In onderhoud, terug rond {2}",
+        "back_at": "Terug rond {2}",
+        "planned": "Onderhoud gepland: {2} – {3}",
+        "planned_from": "Onderhoud gepland vanaf {2}",
+        "planned_title": "{2}: onderhoud gepland",
+        "hour": "{2}:{3}",
+        "day_hour": "{2}, {3}",
+        "quote": "‘{2}’",
+        "soon": "{2} gaat om {3} in onderhoud.",
+        "over": "{2} is terug.",
+        "still": "{2} is nog in onderhoud.",
+        "not_sent": "Niet verzonden. De server is in onderhoud: probeer het als hij terug is.",
+        "backup": "Probeer het als hij terug is: dezelfde back-up wordt verzonden, geen tweede.",
+        "sign_in": "Inloggen kan nu even niet. Probeer het als hij terug is.",
+        "signed_out": "De server is in onderhoud: {0} meldt het vanzelf als hij terug is."
     }
 }

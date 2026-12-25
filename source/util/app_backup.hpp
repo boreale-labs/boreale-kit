@@ -94,6 +94,7 @@ enum class Sent
 {
     OK,
     UNREACHABLE,   // try again: the same bytes are sent
+    MAINTENANCE,   // the same, once the server's is over
     TOO_LARGE,
     FULL,          // the account's room on the server is used up
     CLOSED,
@@ -107,6 +108,7 @@ enum class Opened
 {
     OK,
     UNREACHABLE,
+    MAINTENANCE,
     OTHER_KEY,   // another recovery phrase's
     DAMAGED,     // it does not open whole: nothing of it is used
     GONE,        // erased meanwhile

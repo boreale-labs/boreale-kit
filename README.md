@@ -26,7 +26,7 @@ It is written for these apps. There is nothing to install on a console, and the 
 - **Shared screens**: start-up, notifications, help on a setting, About, What's new, sign-in by QR code, list export (CSV, JSON, XLSX, PDF).
 - **System care**: no sleep during a long job, HOME button blocked while the SD card is written.
 - **Logs and reports**: journal, diagnostics, masking of serial numbers, ids and addresses in anything that leaves the console.
-- **Lantern client flows**: pairing, encrypted app backups, messages, sharing consent (for an app that links lantern-sdk).
+- **Lantern client flows**: pairing, encrypted app backups, messages, sharing consent, servers in maintenance (for an app that links lantern-sdk).
 
 [Each feature, with its entry points](docs/features.md)
 

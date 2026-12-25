@@ -1280,5 +1280,25 @@
             "workshop": "Build and tests",
             "other": "Everything else"
         }
+    },
+    "maintenance": {
+        "title": "{2} is in maintenance",
+        "text": "Nothing is wrong: your games, your account and what waits are kept. {0} goes on by itself afterwards.",
+        "now": "In maintenance",
+        "now_until": "In maintenance, back at about {2}",
+        "back_at": "Back at about {2}",
+        "planned": "Maintenance planned: {2} – {3}",
+        "planned_from": "Maintenance planned from {2}",
+        "planned_title": "{2}: maintenance planned",
+        "hour": "{2}:{3}",
+        "day_hour": "{2}, {3}",
+        "quote": "“{2}”",
+        "soon": "{2} goes into maintenance at {3}.",
+        "over": "{2} is back.",
+        "still": "{2} is still in maintenance.",
+        "not_sent": "Not sent. The server is in maintenance: try again when it is back.",
+        "backup": "Try again when it is back: the same backup is sent, not a second one.",
+        "sign_in": "Signing in is not possible for now. Try again when it is back.",
+        "signed_out": "The server is in maintenance: {0} tells it by itself when it is back."
     }
 }

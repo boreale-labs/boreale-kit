@@ -212,6 +212,9 @@ Outcome outcome_of(Got got, const std::string& server, const std::string& detail
         case Got::UNREACHABLE:
             return { "server", "cadran/amber", "cadran/amber_surf", kit_text::str("signin/unreachable", server),
                      kit_text::str("signin/unreachable_text"), detail };
+        case Got::MAINTENANCE:   // calm: nothing is wrong, and until when is the first thing to know
+            return { "tools", "cadran/teal", "cadran/teal_soft", kit_text::str("maintenance/title", server),
+                     detail.empty() ? kit_text::str("maintenance/text") : detail, detail.empty() ? "" : kit_text::str("maintenance/text") };
         case Got::SIGNED_OUT:
             return { "lock", "cadran/amber", "cadran/amber_surf", kit_text::str("account/closed"), kit_text::str("account/closed_text"), "" };
         case Got::NOT_ALLOWED:
@@ -223,6 +226,18 @@ Outcome outcome_of(Got got, const std::string& server, const std::string& detail
         default: break;
     }
     return { "alert", "cadran/coral", "cadran/coral_soft", kit_text::str("account/failed"), "", detail };
+}
+
+std::string in_maintenance(const std::string& server, const std::string& detail)
+{
+    const std::string title = kit_text::str("maintenance/title", server);
+    return detail.empty() ? title : title + "\n" + detail;
+}
+
+std::string reason_of(Got got, const std::string& server, const std::string& detail)
+{
+    if (got == Got::UNREACHABLE) return kit_text::str("signin/unreachable", server);
+    return got == Got::MAINTENANCE ? in_maintenance(server, detail) : detail;
 }
 
 std::string ago(int64_t posix)

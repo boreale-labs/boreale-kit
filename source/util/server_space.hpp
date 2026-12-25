@@ -57,12 +57,15 @@ enum class Got
 {
     OK,
     UNREACHABLE,   // no answer
+    MAINTENANCE,   // the server is in one: nothing is wrong, it comes back by itself (`detail`: until when, in its words)
     SIGNED_OUT,    // the server no longer knows this console's access (a 401)
     NOT_ALLOWED,   // the access lacks this right: signing in again asks for it
     NOT_OFFERED,   // the server has no such thing, or no more (a 404): nothing to ask for
     FAILED,        // anything else (`detail` says what)
 };
 const char* name(Got got);   // for the journal
+// Whether the same thing asked again later may be answered: what is known stays meanwhile.
+constexpr bool may_pass(Got got) { return got == Got::UNREACHABLE || got == Got::MAINTENANCE || got == Got::FAILED; }
 
 // ------------------------------------------------------------ the account
 struct Device
@@ -173,6 +176,7 @@ enum class Sent
     TOO_LONG,
     TOO_MANY,      // too many messages in a while: `wait` seconds, 0: not said
     UNREACHABLE,
+    MAINTENANCE,   // not sent, to try again once it is over
     SIGNED_OUT,
     NOT_ALLOWED,
     NOT_OFFERED,   // the server takes no message any more

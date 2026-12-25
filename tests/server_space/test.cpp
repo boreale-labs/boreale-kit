@@ -297,7 +297,7 @@ int main()
     test_messages();
     test_renew();
     test_when();
-    for (Got g : { Got::OK, Got::UNREACHABLE, Got::SIGNED_OUT, Got::NOT_ALLOWED, Got::NOT_OFFERED, Got::FAILED }) CHECK(*name(g));
-    for (Sent s : { Sent::OK, Sent::TOO_LONG, Sent::TOO_MANY, Sent::UNREACHABLE, Sent::SIGNED_OUT, Sent::NOT_ALLOWED, Sent::NOT_OFFERED, Sent::FAILED }) CHECK(*name(s));
+    for (Got g : { Got::OK, Got::UNREACHABLE, Got::MAINTENANCE, Got::SIGNED_OUT, Got::NOT_ALLOWED, Got::NOT_OFFERED, Got::FAILED }) CHECK(*name(g));
+    for (Sent s : { Sent::OK, Sent::TOO_LONG, Sent::TOO_MANY, Sent::UNREACHABLE, Sent::MAINTENANCE, Sent::SIGNED_OUT, Sent::NOT_ALLOWED, Sent::NOT_OFFERED, Sent::FAILED }) CHECK(*name(s));
     return CHECK_DONE("server_space: OK");
 }

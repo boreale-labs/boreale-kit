@@ -73,6 +73,11 @@ aurore::Box* outcome(const Outcome& how, float min_height = 316);
 void         add_centred(aurore::Box* card, const std::string& text, float size, const char* color, float top);
 // The same for an answer that is not OK: no answer, signed out, not allowed…
 Outcome outcome_of(server_space::Got got, const std::string& server, const std::string& detail);
+// "Living room shelf is in maintenance", then until when and why (`detail`,
+// lantern_kit::maintenance::words) when it said so.
+std::string in_maintenance(const std::string& server, const std::string& detail);
+// A dialog's reason for an answer that is not OK: no answer, in maintenance, else `detail`.
+std::string reason_of(server_space::Got got, const std::string& server, const std::string& detail);
 
 // "Now", "5 min ago", "3 h ago", "Yesterday, 19:05", "Fri, Dec 4, 19:05"; ""
 // for 0. The console's clock and time zone.

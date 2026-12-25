@@ -296,7 +296,7 @@ void answered(const Server& server, unsigned turn, const server_messages::Look& 
     State* s = still(server.id, turn);
     if (!s) return;
     s->asking   = false;
-    s->answered = got.reply.got != Got::UNREACHABLE && got.reply.got != Got::FAILED;
+    s->answered = !server_space::may_pass(got.reply.got);
     s->asked    = false;
     const auto told = std::exchange(s->changed, {});
     if (got.reply.got == Got::OK) {

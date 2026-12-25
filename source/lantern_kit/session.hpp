@@ -46,12 +46,12 @@ bool session_closed(const lantern::Error& e);
 // An SDK error, for a person: that the session was closed, else plain().
 std::string describe(const lantern::Error& e);
 // Whether it is no answer at all: nothing came back, or a proxy says that the
-// server behind it is away.
+// server behind it is away. Not a server that says it is in maintenance.
 bool no_answer(const lantern::Error& e);
 // Whether a pairing stopped because the page to approve on is not https: often
 // a proxy in front of the server that does not say it speaks https.
 bool page_not_https(const lantern::Error& e);
-// "category: detail" of it.
+// "category: detail" of it, "maintenance: …" for a server that says it is in one.
 std::string plain(const lantern::Error& e);
 
 // The address to use: the one set, or in Auto the LAN one when its
@@ -71,6 +71,7 @@ struct Connected
     Status                       status = Status::Failed;
     std::string                  why;
     bool                         silent = false;   // Failed: no answer, rather than one that says no
+    bool                         closed = false;   // Failed: the server is in maintenance (lantern_kit/maintenance), nothing is wrong
     std::optional<lantern::Client> client;
     std::string                  endpoint;
     bool                         on_lan = false;
@@ -86,6 +87,7 @@ enum class SignedOut
 {
     Everywhere,   // no access is left on the server
     HereOnly,     // it could not be told: the access is still listed there
+    Later,        // the same, for its maintenance: to be told again afterwards (lantern_kit/leaving)
     Failed,       // the credentials are still in `store`
 };
 // Asks the server to withdraw this console's access, then erases it from

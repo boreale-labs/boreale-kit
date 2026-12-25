@@ -141,7 +141,7 @@ void ServerMessagesActivity::load(bool quiet)
                 klog::debug("messages", "{} message(s), {} unread, more {}", answer.conversation.messages.size(),
                             server_space::unread(answer.conversation), answer.conversation.more);
             else klog::warn("messages", "messages not read: {}", server_space::name(answer.got));
-            if (had && (answer.got == Got::UNREACHABLE || answer.got == Got::FAILED)) {
+            if (had && server_space::may_pass(answer.got)) {
                 // What is there stays; asked for by hand, the reason is said.
                 if (!quiet) ui::refuse(server_card::outcome_of(answer.got, service.server.name, "").title);
             } else {
@@ -490,6 +490,7 @@ void ServerMessagesActivity::sent(const server_space::SendReply& answer)
                                              : kit_text::str("messages/too_many");
             break;
         case Sent::UNREACHABLE: this->not_sent = kit_text::str("messages/not_sent_offline"); break;
+        case Sent::MAINTENANCE: this->not_sent = kit_text::str("maintenance/not_sent"); break;
         case Sent::SIGNED_OUT:  this->not_sent = kit_text::str("messages/not_sent_closed"); break;
         case Sent::NOT_ALLOWED: this->not_sent = kit_text::str("messages/not_sent_right"); break;
         case Sent::NOT_OFFERED: this->not_sent = kit_text::str("messages/not_sent_off"); break;

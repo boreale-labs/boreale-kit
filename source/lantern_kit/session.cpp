@@ -3,6 +3,8 @@
 
 #include "lantern_kit/session.hpp"
 
+#include "lantern_kit/maintenance.hpp"
+
 #include <aurore/cadran/util/safe_text.hpp>
 
 #include "util/klog.hpp"
@@ -28,7 +30,8 @@ std::string without_slash(std::string u)
     return u;
 }
 
-lantern::ClientConfig config_of(const Env& env, const std::string& origin)
+// `uid`: the server's, whose maintenance its clients share; "" when it is not known yet.
+lantern::ClientConfig config_of(const Env& env, const std::string& origin, const std::string& uid)
 {
     lantern::ClientConfig c;
     c.origin          = origin;
@@ -38,6 +41,7 @@ lantern::ClientConfig config_of(const Env& env, const std::string& origin)
     c.random          = &env.random;
     c.clock           = &env.clock;
     c.trust           = &env.trust;
+    c.maintenance     = maintenance::shared(uid);
     return c;
 }
 
@@ -68,6 +72,7 @@ bool session_closed(const lantern::Error& e)
 
 bool no_answer(const lantern::Error& e)
 {
+    if (maintenance::in_maintenance(e)) return false;
     return e.category() == lantern::Category::transport || (e.status() >= 502 && e.status() <= 504);
 }
 
@@ -83,6 +88,7 @@ std::string describe(const lantern::Error& e)
 
 std::string plain(const lantern::Error& e)
 {
+    if (maintenance::in_maintenance(e)) return "maintenance: " + (e.detail().empty() ? "the server is in maintenance" : safe_text::clean(std::string(e.detail()), 200, false));
     const std::string_view cat = lantern::category_name(e.category());
     std::string            out(cat);
     if (!e.detail().empty()) out += ": " + std::string(e.detail());
@@ -100,7 +106,7 @@ std::string choose(const Server& server, Env& env, lantern::CredentialStore& sto
         const auto  p0  = std::chrono::steady_clock::now();
         const char* way = url == server.lan_url ? "lan" : "wan";
         prepare_trust(env, server.uid, store);
-        auto client = lantern::Client::create(env.transport, config_of(env, without_slash(url)));
+        auto client = lantern::Client::create(env.transport, config_of(env, without_slash(url), server.uid));
         if (!client) {
             klog::debug("lantern", "probe {}: no client ({})", way, describe(client.error()));
             return false;
@@ -132,6 +138,7 @@ Status sign_in(lantern::Client& client, lantern::CredentialStore& store, std::st
         *why = describe(mine.error());
         return session_closed(mine.error()) ? Status::Closed : Status::Failed;
     }
+    maintenance::note(client);
     if (!*mine) {
         *why = "the server speaks a newer version of Lantern than this one reads";
         return Status::Failed;
@@ -157,7 +164,7 @@ Connected reach(const Server& server, Env& env, lantern::CredentialStore& store)
     c.on_lan = !server.lan_url.empty() && c.endpoint == without_slash(server.lan_url);
 
     prepare_trust(env, server.uid, store);
-    auto created = lantern::Client::create(env.transport, config_of(env, c.endpoint));
+    auto created = lantern::Client::create(env.transport, config_of(env, c.endpoint, server.uid));
     if (!created) {
         c.why = describe(created.error());
         klog::warn("lantern", "connect: client not created: {}", c.why);
@@ -172,7 +179,7 @@ Connected reach(const Server& server, Env& env, lantern::CredentialStore& store)
         klog::debug("lantern", "connect: saved address silent, relocated on the network: {}",
                     moved.empty() ? "not found" : "found");
         if (moved.starts_with("https://") && moved != c.endpoint) {
-            auto again = lantern::Client::create(env.transport, config_of(env, moved));
+            auto again = lantern::Client::create(env.transport, config_of(env, moved, server.uid));
             if (again) {
                 auto answer = again->handshake();
                 if (answer && *answer) {
@@ -187,7 +194,13 @@ Connected reach(const Server& server, Env& env, lantern::CredentialStore& store)
     if (!shake) {
         c.why    = describe(shake.error());
         c.silent = no_answer(shake.error());
-        klog::warn("lantern", "connect: handshake failed: {} ({} ms)", c.why, ms_since(t0));
+        // It says so itself, or it said that it would be in one now.
+        c.closed = maintenance::in_maintenance(shake.error()) || (c.silent && maintenance::closed(server.uid));
+        if (c.closed) {
+            if (c.silent) c.why = "maintenance: no answer, during a maintenance the server had said";
+            c.silent = false;
+            klog::info("lantern", "connect: {} ({} ms)", c.why, ms_since(t0));
+        } else klog::warn("lantern", "connect: handshake failed: {} ({} ms)", c.why, ms_since(t0));
         // A server of this network with a certificate of its own, never signed
         // in to: signing in is what shows its key and keeps it.
         if (server.uid.empty() && c.on_lan && shake.error().category() == lantern::Category::refused)
@@ -256,12 +269,20 @@ SignedOut sign_out(const Server& server, Env& env, lantern::CredentialStore& sto
         }
         everywhere = *done;
         if (!everywhere) *why = "the server did not withdraw the access";
+        if (!everywhere && maintenance::closed(server.uid)) {
+            klog::info("lantern", "signed out here, the server is in maintenance: to be told later");
+            return SignedOut::Later;
+        }
     } else {
         *why = c.why;
         if (const auto erased = store.erase(server.uid); !erased) {
             *why = plain(erased.error());
             klog::error("lantern", "sign-out: the access is still kept here: {}", *why);
             return SignedOut::Failed;
+        }
+        if (c.closed) {
+            klog::info("lantern", "signed out here, the server is in maintenance: to be told later");
+            return SignedOut::Later;
         }
     }
     if (everywhere) klog::info("lantern", "signed out, the server withdrew the access");
@@ -279,7 +300,7 @@ lantern::Result<Pairing> begin_pairing(const std::string& endpoint, bool on_lan,
     if (ask.key) env.trust.pin(*ask.key);
     else if (take) env.trust.allow_unverified();
     else env.trust.require_ca();
-    auto created = lantern::Client::create(env.transport, config_of(env, without_slash(endpoint)));
+    auto created = lantern::Client::create(env.transport, config_of(env, without_slash(endpoint), ""));
     if (!created) {
         klog::warn("lantern", "pairing: client not created: {}", plain(created.error()));
         return std::unexpected(created.error());

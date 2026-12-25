@@ -27,6 +27,7 @@ class ServerAccountActivity : public aurore::Activity
     enum class SignedOut
     {
         EVERYWHERE,   // the server withdrew the access as well
+        LATER,        // the same, for its maintenance: told once it is over (lantern_kit/leaving)
         HERE_ONLY,    // the server did not answer, or is too old to be told
         FAILED,       // the access could not be removed from the SD card
     };

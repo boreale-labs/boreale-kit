@@ -12,6 +12,7 @@
 
 #include "lantern_kit/backup_choice.hpp"
 #include "util/date.hpp"
+#include "lantern_kit/maintenance.hpp"
 #include "util/klog.hpp"
 
 namespace lantern_kit
@@ -60,6 +61,7 @@ class Collect final : public lantern::DownloadSink
 Got got_of(const lantern::Error& e)
 {
     if (session_closed(e)) return Got::SIGNED_OUT;
+    if (maintenance::in_maintenance(e)) return Got::MAINTENANCE;
     if (no_answer(e)) return Got::UNREACHABLE;
     return e.status() == 403 ? Got::NOT_ALLOWED : Got::FAILED;
 }
@@ -72,7 +74,7 @@ Got got_of(const Connected& c)
         case Status::Closed:    return Got::SIGNED_OUT;
         case Status::Failed:    break;
     }
-    return c.silent ? Got::UNREACHABLE : Got::FAILED;
+    return c.closed ? Got::MAINTENANCE : c.silent ? Got::UNREACHABLE : Got::FAILED;
 }
 
 Sent sent_of(Got got)
@@ -80,6 +82,7 @@ Sent sent_of(Got got)
     switch (got) {
         case Got::OK:          return Sent::OK;
         case Got::UNREACHABLE: return Sent::UNREACHABLE;
+        case Got::MAINTENANCE: return Sent::MAINTENANCE;
         case Got::SIGNED_OUT:  return Sent::SIGNED_OUT;
         case Got::NOT_ALLOWED: return Sent::NOT_ALLOWED;
         case Got::NOT_OFFERED:
@@ -90,7 +93,7 @@ Sent sent_of(Got got)
 
 Opened opened_of(Got got)
 {
-    return got == Got::UNREACHABLE ? Opened::UNREACHABLE : got == Got::SIGNED_OUT ? Opened::SIGNED_OUT : Opened::FAILED;
+    return got == Got::MAINTENANCE ? Opened::MAINTENANCE : got == Got::UNREACHABLE ? Opened::UNREACHABLE : got == Got::SIGNED_OUT ? Opened::SIGNED_OUT : Opened::FAILED;
 }
 
 // A connection of its own for one call.
@@ -101,7 +104,7 @@ struct Line
     {
         if (world.problem.empty() && world.env) {
             got = got_of(to);
-            why = to.why;
+            why = to.closed ? maintenance::words(server.uid) : to.why;
         } else {
             klog::warn("backup", "no transport: {}", world.problem);
             why = world.problem;
@@ -149,7 +152,7 @@ app_backup::State AppBackups::load()
             const auto page = client.app_backups(query);
             if (!page || !*page) {
                 state.got    = page ? Got::FAILED : got_of(page.error());
-                state.detail = page ? "a newer version of Lantern than this one reads" : plain(page.error());
+                state.detail = page ? "a newer version of Lantern than this one reads" : maintenance::reason(client, page.error());
                 state.entries.clear();
                 klog::warn("backup", "list: failed: {}", state.detail);
                 return state;
@@ -247,7 +250,7 @@ SentReply AppBackups::send(Parcel& parcel)
         if (e.category() == lantern::Category::limit) how = Sent::TOO_LARGE;
         else if (e.status() == 413) how = Sent::FULL;   // its size was within the limit it gives
         klog::warn("backup", "send: {}: {}", app_backup::name(how), plain(e));
-        return { how, plain(e) };
+        return { how, maintenance::reason(*line.to.client, e) };
     }
     choice.sent  = line.world.env->clock.unix_seconds();
     choice.print = parcel.print;
@@ -282,7 +285,7 @@ OpenedReply AppBackups::open(const std::string& backup_id)
                  e.category() == lantern::Category::invalid_response)
             how = Opened::DAMAGED;
         klog::warn("backup", "open: {}: {}", app_backup::name(how), plain(e));
-        return { how, plain(e), "" };
+        return { how, maintenance::reason(*line.to.client, e), "" };
     }
     klog::info("backup", "opened: {} bytes", out.text.size());
     return { Opened::OK, "", std::move(out.text) };
@@ -301,7 +304,7 @@ ErasedReply AppBackups::erase(const std::string& backup_id)
     const auto done = line.to.client->delete_app_backup(*entry);
     if (!done && done.error().status() != 404) {
         klog::warn("backup", "erase: failed: {}", plain(done.error()));
-        return { got_of(done.error()), plain(done.error()) };
+        return { got_of(done.error()), maintenance::reason(*line.to.client, done.error()) };
     }
     klog::info("backup", "one erased");
     return { Got::OK, "" };
@@ -319,7 +322,7 @@ ErasedReply AppBackups::stop(bool erase)
     const auto done = line.to.client->delete_app_backups(homebrew_);
     if (!done) {
         klog::warn("backup", "erase all: failed: {}", plain(done.error()));
-        return { got_of(done.error()), plain(done.error()) };
+        return { got_of(done.error()), maintenance::reason(*line.to.client, done.error()) };
     }
     klog::info("backup", "all erased");
     return { Got::OK, "" };

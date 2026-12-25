@@ -1280,5 +1280,25 @@
             "workshop": "Compilación y pruebas",
             "other": "Todo lo demás"
         }
+    },
+    "maintenance": {
+        "title": "{2} está en mantenimiento",
+        "text": "Todo va bien: tus juegos, tu cuenta y lo que espera se conservan. {0} continúa solo después.",
+        "now": "En mantenimiento",
+        "now_until": "En mantenimiento, vuelve hacia las {2}",
+        "back_at": "Vuelve hacia las {2}",
+        "planned": "Mantenimiento previsto: {2} – {3}",
+        "planned_from": "Mantenimiento previsto a partir de: {2}",
+        "planned_title": "{2}: mantenimiento previsto",
+        "hour": "{2}:{3}",
+        "day_hour": "{2}, {3}",
+        "quote": "«{2}»",
+        "soon": "{2} entra en mantenimiento a las {3}.",
+        "over": "{2} ha vuelto.",
+        "still": "{2} sigue en mantenimiento.",
+        "not_sent": "No enviado. El servidor está en mantenimiento: inténtalo cuando vuelva.",
+        "backup": "Inténtalo cuando vuelva: se envía la misma copia, no una segunda.",
+        "sign_in": "Por ahora no se puede iniciar sesión. Inténtalo cuando vuelva.",
+        "signed_out": "El servidor está en mantenimiento: {0} se lo dirá solo cuando vuelva."
     }
 }

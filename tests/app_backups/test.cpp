@@ -114,10 +114,12 @@ struct Shelf final : lantern::Transport
                           R"(,"next":)" + (i < kept.size() ? "\"c" + std::to_string(i) + "\"" : "null") + "}" };
     }
 
-    static std::string problem(int status)
+    bool closed = false;   // its 503 are those of a maintenance
+
+    std::string problem(int status) const
     {
         return R"({"schema":1,"type":"about:blank","title":"Refused","status":)" + std::to_string(status) + R"(,"code":")" +
-               (status == 401 ? "unauthorized" : status == 403 ? "forbidden" : "refused") + "\"}";
+               (status == 401 ? "unauthorized" : status == 403 ? "forbidden" : closed ? "maintenance" : "refused") + "\"}";
     }
 
     [[nodiscard]] bool streams_bodies() const noexcept override { return true; }   // as the console's and the desktop's
@@ -346,7 +348,14 @@ void test_failures()
         if (!CHECK(sent == c.sent && opened == c.opened && erased == c.got && listed == c.got))
             std::fprintf(stderr, "  %d: %s, %s, %s, %s\n", c.status, name(sent), name(opened), server_space::name(erased), server_space::name(listed));
     }
+    // In maintenance: what was to be sent stays to be, and nothing is said to have failed.
+    status         = 503;
+    w.shelf.closed = true;
+    CHECK(w.backups.send(p).how == Sent::MAINTENANCE && w.backups.open(id).how == Opened::MAINTENANCE);
+    CHECK(w.backups.erase(id).got == Got::MAINTENANCE && w.backups.load().got == Got::MAINTENANCE);
+    w.shelf.closed  = false;
     w.shelf.instead = nullptr;
+    CHECK(w.backups.load().got == Got::OK);   // over: silent from here on is broken down again
     w.shelf.down = true;
     CHECK(w.backups.send(p).how == Sent::UNREACHABLE && w.backups.load().got == Got::UNREACHABLE && w.backups.open(id).how == Opened::UNREACHABLE);
     w.shelf.down = false;

@@ -1280,5 +1280,25 @@
             "workshop": "Build und Tests",
             "other": "Alles Übrige"
         }
+    },
+    "maintenance": {
+        "title": "{2} wird gewartet",
+        "text": "Alles in Ordnung: Deine Spiele, dein Konto und alles, was wartet, bleiben erhalten. {0} macht danach von selbst weiter.",
+        "now": "Wird gewartet",
+        "now_until": "Wird gewartet, zurück gegen {2}",
+        "back_at": "Zurück gegen {2}",
+        "planned": "Wartung geplant: {2} – {3}",
+        "planned_from": "Wartung geplant ab {2}",
+        "planned_title": "{2}: Wartung geplant",
+        "hour": "{2}:{3}",
+        "day_hour": "{2}, {3}",
+        "quote": "„{2}“",
+        "soon": "{2} wird ab {3} gewartet.",
+        "over": "{2} ist wieder da.",
+        "still": "{2} wird noch gewartet.",
+        "not_sent": "Nicht gesendet. Der Server wird gewartet: Versuche es danach erneut.",
+        "backup": "Versuche es danach erneut: Dieselbe Sicherung wird gesendet, keine zweite.",
+        "sign_in": "Die Anmeldung ist gerade nicht möglich. Versuche es danach erneut.",
+        "signed_out": "Der Server wird gewartet: {0} sagt es ihm danach von selbst."
     }
 }

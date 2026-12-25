@@ -122,7 +122,7 @@ void SharingAskActivity::answer(Items yes)
             const bool ok = reply.kept && (reply.told == Got::OK || !yes.has(Item::SEEN));
             if (!ok) {
                 ui::haptic(haptics::Event::ERROR);
-                ui::error(kit_text::str("sharing/not_saved"), reply.told == Got::UNREACHABLE ? kit_text::str("signin/unreachable", server) : reply.detail);
+                ui::error(kit_text::str("sharing/not_saved"), server_card::reason_of(reply.told, server, reply.detail));
             } else {
                 ui::haptic(haptics::Event::DONE);
                 ui::notify(kit_text::str(yes.empty() ? "sharing/refused" : "sharing/saved"), ui::Toast::Done);

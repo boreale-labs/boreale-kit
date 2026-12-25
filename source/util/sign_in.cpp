@@ -27,6 +27,7 @@ Phase phase_of(Outcome outcome, bool invited, bool early)
         case Outcome::EXPIRED:     return invited ? Phase::INVITATION_REFUSED : Phase::EXPIRED;
         case Outcome::GONE:        return invited ? Phase::INVITATION_REFUSED : early ? Phase::DENIED : Phase::EXPIRED;
         case Outcome::UNREACHABLE: return Phase::UNREACHABLE;
+        case Outcome::MAINTENANCE: return Phase::MAINTENANCE;
         case Outcome::INSECURE:    return Phase::INSECURE;
         case Outcome::INSECURE_PAGE: return Phase::INSECURE_PAGE;
         case Outcome::KEY_CHANGED: return Phase::KEY_CHANGED;
@@ -47,6 +48,7 @@ const char* name(Phase phase)
         case Phase::EXPIRED:             return "expired";
         case Phase::INVITATION_REFUSED:  return "invitation refused";
         case Phase::UNREACHABLE:         return "unreachable";
+        case Phase::MAINTENANCE:         return "server in maintenance";
         case Phase::INSECURE:            return "insecure";
         case Phase::INSECURE_PAGE:       return "approval page not https";
         case Phase::KEY_CHANGED:         return "key changed";
@@ -114,13 +116,15 @@ State run(const std::function<Started(const Request&)>& start, const Request& re
         }
         const Reply reply = started.ask();
         klog::verbose("sign-in", "question {}: outcome {}", asked, (int)reply.outcome);
-        if (reply.outcome == Outcome::UNREACHABLE && ++silent < MAX_SILENT) {
-            klog::warn("sign-in", "no answer ({} of {}): {}", silent, MAX_SILENT, reply.detail);
+        const bool closed = reply.outcome == Outcome::MAINTENANCE;   // the code still counts, as long as it lasts
+        if (closed || (reply.outcome == Outcome::UNREACHABLE && ++silent < MAX_SILENT)) {
+            if (closed) klog::info("sign-in", "the server is in maintenance: asked again in {} s", MAINTENANCE_EVERY);
+            else klog::warn("sign-in", "no answer ({} of {}): {}", silent, MAX_SILENT, reply.detail);
             if (!state.retrying) {
                 state.retrying = true;
                 say(state.phase);
             }
-            wait = interval;
+            wait = closed ? MAINTENANCE_EVERY : interval;
             continue;
         }
         if (reply.outcome != Outcome::PENDING && reply.outcome != Outcome::SLOW_DOWN) return settle(reply);

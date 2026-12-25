@@ -2,6 +2,7 @@
 #if __has_include(<lantern/client.hpp>)   // an app without the SDK compiles this file to nothing
 
 #include "lantern_kit/sign_in_attempt.hpp"
+#include "lantern_kit/maintenance.hpp"
 #include "lantern_kit/memory_store.hpp"
 
 #include <optional>
@@ -64,6 +65,9 @@ sign_in::Reply reply_of(const lantern::Error& e, const lantern::ServerTrust& tru
     } else if (page_not_https(e)) {
         r.outcome = Outcome::INSECURE_PAGE;
         r.detail.clear();   // the screen says it in the person's language
+    } else if (maintenance::in_maintenance(e)) {
+        r.outcome = Outcome::MAINTENANCE;
+        r.detail  = std::string(e.detail());
     } else if (no_answer(e)) {
         r.outcome = Outcome::UNREACHABLE;
     } else if (e.effective_code() == lantern::Code::gone) {

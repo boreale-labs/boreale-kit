@@ -26,6 +26,7 @@ std::string words_of(Sent how, const std::string& server, const std::string& why
 {
     switch (how) {
         case Sent::UNREACHABLE: return kit_text::str("backup/unreachable", server);
+        case Sent::MAINTENANCE: return server_card::in_maintenance(server, why) + "\n\n" + kit_text::str("maintenance/backup");
         case Sent::TOO_LARGE:   return kit_text::str("backup/too_large");
         case Sent::FULL:        return kit_text::str("backup/full");
         case Sent::CLOSED:      return kit_text::str("backup/closed");
@@ -39,6 +40,7 @@ std::string words_of(Got got, const std::string& server, const std::string& why)
 {
     switch (got) {
         case Got::UNREACHABLE: return kit_text::str("signin/unreachable", server);
+        case Got::MAINTENANCE: return server_card::in_maintenance(server, why);
         case Got::SIGNED_OUT:  return kit_text::str("account/closed");
         case Got::NOT_ALLOWED: return kit_text::str("account/not_allowed");
         default:               return why;
@@ -49,6 +51,7 @@ std::string words_of(Opened how, const std::string& server, const std::string& w
 {
     switch (how) {
         case Opened::UNREACHABLE: return kit_text::str("signin/unreachable", server);
+        case Opened::MAINTENANCE: return server_card::in_maintenance(server, why);
         case Opened::OTHER_KEY:   return kit_text::str("phrase/other_text");
         case Opened::DAMAGED:     return kit_text::str("backup/damaged");
         case Opened::GONE:        return kit_text::str("backup/gone");
@@ -182,7 +185,7 @@ void AppBackupsActivity::fill_side()
     if (working.empty() && loaded) {
         const bool ok = state.got == Got::OK;
         const bool on = ok && (state.offer == Offer::OPEN || state.offer == Offer::CLOSED);
-        if (state.got == Got::UNREACHABLE || state.got == Got::FAILED)
+        if (server_space::may_pass(state.got))
             this->add_action("refresh", kit_text::str("signin/retry"), "", [this]() { this->load(); });
         if (ok && state.offer == Offer::OPEN && state.key != Key::NEWER)
             this->add_action("upload", kit_text::str("backup/now"), "", [this]() { this->back_up(); });

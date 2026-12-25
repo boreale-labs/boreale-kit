@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "util/date.hpp"
+#include "lantern_kit/maintenance.hpp"
 #include "util/klog.hpp"
 
 namespace server_messages
@@ -30,13 +31,14 @@ Got got_of(const Connected& c)
         case Status::Ok: return Got::OK;
         case Status::NotPaired:
         case Status::Closed: return Got::SIGNED_OUT;
-        default: return c.silent ? Got::UNREACHABLE : Got::FAILED;
+        default: return c.closed ? Got::MAINTENANCE : c.silent ? Got::UNREACHABLE : Got::FAILED;
     }
 }
 
 Got got_of(const lantern::Error& e)
 {
     if (session_closed(e)) return Got::SIGNED_OUT;
+    if (lantern_kit::maintenance::in_maintenance(e)) return Got::MAINTENANCE;
     if (no_answer(e)) return Got::UNREACHABLE;
     if (e.status() == 403) return Got::NOT_ALLOWED;
     return e.status() == 404 ? Got::NOT_OFFERED : Got::FAILED;
@@ -46,6 +48,7 @@ Sent sent_of(Got got)
 {
     switch (got) {
         case Got::UNREACHABLE: return Sent::UNREACHABLE;
+        case Got::MAINTENANCE: return Sent::MAINTENANCE;
         case Got::SIGNED_OUT: return Sent::SIGNED_OUT;
         case Got::NOT_ALLOWED: return Sent::NOT_ALLOWED;
         case Got::NOT_OFFERED: return Sent::NOT_OFFERED;
@@ -87,12 +90,13 @@ Connected open(const With& with, Got* got, std::string* why)
 {
     Connected c = connect(with.server, with.env, with.store);
     *got = got_of(c);
-    *why = c.why;
+    *why = c.closed ? lantern_kit::maintenance::words(with.server.uid) : c.why;
     if (*got == Got::OK && c.client->offers(lantern::Family::messages) == 0) {
         *got = Got::NOT_OFFERED;
         *why = "this server has no messages";
         klog::debug("messages", "{}", *why);
-    } else if (*got != Got::OK) klog::warn("messages", "no connection: {}", *why);
+    } else if (*got == Got::MAINTENANCE) klog::debug("messages", "the server is in maintenance: asked again later");
+    else if (*got != Got::OK) klog::warn("messages", "no connection: {}", *why);
     return c;
 }
 
@@ -104,7 +108,7 @@ void fetch(lantern::Client& client, Shelf& shelf, const std::string& cursor, ser
     const auto answer = client.messages(query);
     if (!answer) {
         r.got    = got_of(answer.error());
-        r.detail = plain(answer.error());
+        r.detail = lantern_kit::maintenance::reason(client, answer.error());
         klog::warn("messages", "not read: {}", r.detail);
         return;
     }
@@ -135,7 +139,7 @@ bool done(const With& with, const char* what, std::string* why, Call call)
     Connected c = open(with, &got, why);
     if (got != Got::OK) return false;
     if (const auto answer = call(*c.client); !answer) {
-        *why = describe(answer.error());
+        *why = lantern_kit::maintenance::in_maintenance(answer.error()) ? lantern_kit::maintenance::words(with.server.uid) : describe(answer.error());
         klog::warn("messages", "{}: refused: {}", what, plain(answer.error()));
         return false;
     }
@@ -218,7 +222,7 @@ server_space::SendReply send(const With& with, const server_space::Draft& draft)
     if (!answer) {
         const lantern::Error& e = answer.error();
         r.sent   = e.status() == 429 ? Sent::TOO_MANY : e.status() == 413 ? Sent::TOO_LONG : sent_of(got_of(e));
-        r.detail = plain(e);
+        r.detail = lantern_kit::maintenance::reason(*c.client, e);
         r.wait   = (int)std::min<uint32_t>(e.retry_after(), MAX_WAIT);
         klog::warn("messages", "not sent: {}", r.detail);
         return r;
@@ -279,7 +283,7 @@ Told say_seen(const With& with, const std::vector<std::string>& ids)
     if (!answer) {
         klog::warn("messages", "what was seen not said: {}", plain(answer.error()));
         const Got why_not = got_of(answer.error());
-        return why_not == Got::UNREACHABLE || why_not == Got::FAILED ? Told::NOT_YET : Told::NOT_SHARED;
+        return server_space::may_pass(why_not) ? Told::NOT_YET : Told::NOT_SHARED;
     }
     klog::info("messages", "{} message(s) {}", ids.size(), *answer ? "said seen" : "not said seen: the account no longer shares it");
     return *answer ? Told::YES : Told::NOT_SHARED;

@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "util/json_util.hpp"
+#include "lantern_kit/maintenance.hpp"
 #include "util/klog.hpp"
 #include "util/paths.hpp"
 #include "util/sha256.hpp"
@@ -360,6 +361,7 @@ void release_console_id(const std::string& key, const std::string& app)
 Got got_of(const lantern::Error& e)
 {
     if (session_closed(e)) return Got::SIGNED_OUT;
+    if (maintenance::in_maintenance(e)) return Got::MAINTENANCE;
     if (no_answer(e)) return Got::UNREACHABLE;
     return e.status() == 403 ? Got::NOT_ALLOWED : Got::FAILED;
 }
@@ -372,7 +374,7 @@ Got got_of(const Connected& c)
         case Status::Closed:    return Got::SIGNED_OUT;
         case Status::Failed:    break;
     }
-    return c.silent ? Got::UNREACHABLE : Got::FAILED;
+    return c.closed ? Got::MAINTENANCE : c.silent ? Got::UNREACHABLE : Got::FAILED;
 }
 
 struct Line
@@ -382,7 +384,7 @@ struct Line
     {
         if (world.problem.empty() && world.env) {
             got = got_of(to);
-            why = to.why;
+            why = to.closed ? maintenance::words(server.uid) : to.why;
         } else why = world.problem;
         if (got != Got::OK) klog::debug("sharing", "not connected: {}: {}", server_space::name(got), why);
     }
@@ -417,7 +419,7 @@ Got settle(lantern::Client& client, const std::string& uid, const std::string& h
                                     done.error().category() == lantern::Category::unsupported);
         if (!done && !gone) {
             klog::warn("sharing", "a stop not told: {}: {}", what.stop, plain(done.error()));
-            *why = plain(done.error());
+            *why = maintenance::reason(client, done.error());
             return got_of(done.error());
         }
         klog::info("sharing", "told the server: {} stopped{}", what.stop, gone ? ", it had nothing" : "");
@@ -656,7 +658,7 @@ sharing::Reply Sharing::apply(const sharing::State& shown, Items told, Items sta
             if (!seen) {
                 klog::warn("sharing", "the messages seen are not shared: {}", plain(done.error()));
                 reply.told   = got_of(done.error());
-                reply.detail = plain(done.error());
+                reply.detail = maintenance::reason(line->client(), done.error());
             }
         }
     }

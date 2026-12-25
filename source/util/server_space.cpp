@@ -176,6 +176,7 @@ const char* name(Got got)
     switch (got) {
         case Got::OK:          return "ok";
         case Got::UNREACHABLE: return "unreachable";
+        case Got::MAINTENANCE: return "in maintenance";
         case Got::SIGNED_OUT:  return "signed out";
         case Got::NOT_ALLOWED: return "not allowed";
         case Got::NOT_OFFERED: return "not offered";
@@ -191,6 +192,7 @@ const char* name(Sent sent)
         case Sent::TOO_LONG:    return "too long";
         case Sent::TOO_MANY:    return "too many";
         case Sent::UNREACHABLE: return "unreachable";
+        case Sent::MAINTENANCE: return "in maintenance";
         case Sent::SIGNED_OUT:  return "signed out";
         case Sent::NOT_ALLOWED: return "not allowed";
         case Sent::NOT_OFFERED: return "not offered";

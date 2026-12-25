@@ -101,7 +101,7 @@ void ServerAccountActivity::load()
             else klog::warn("account", "account not read: {}", server_space::name(answer.got));
             // Refreshed behind the person's back: an answer that failed for a
             // moment takes nothing away; a closed session does.
-            if (had && (answer.got == Got::UNREACHABLE || answer.got == Got::FAILED)) return;
+            if (had && server_space::may_pass(answer.got)) return;
             this->reply  = answer;
             this->loaded = true;
             this->fill();
@@ -195,7 +195,7 @@ void ServerAccountActivity::fill_side()
     const bool                   closed = this->loaded && this->reply.got == Got::SIGNED_OUT;
     if (!this->leaving) {
         const bool again = closed || (this->loaded && this->reply.got == Got::NOT_ALLOWED) || (ok && a.limited);
-        if (this->loaded && (this->reply.got == Got::UNREACHABLE || this->reply.got == Got::FAILED))
+        if (this->loaded && server_space::may_pass(this->reply.got))
             this->add_action("refresh", kit_text::str("signin/retry"), "", [this]() { this->load(); });
         if (ok && service.open_messages)
             this->add_action("bell", kit_text::str("messages/title"),
@@ -250,13 +250,15 @@ void ServerAccountActivity::sign_out()
                 this->loaded  = had;
                 return this->fill();
             }
-            const bool everywhere = done.how == SignedOut::EVERYWHERE;
+            const bool everywhere = done.how == SignedOut::EVERYWHERE, later = done.how == SignedOut::LATER;
             if (everywhere) klog::info("account", "signed out");
+            else if (later) klog::info("account", "signed out here, the server in maintenance is told afterwards");
             else klog::warn("account", "signed out here only{}: {}", done.shared ? ", what it shared still there" : "", done.detail);
             // On whatever screen is there: it must be read when the access is
             // still listed on the server.
-            const auto say = [everywhere, shared = done.shared, after]() {
+            const auto say = [everywhere, later, shared = done.shared, after]() {
                 if (everywhere) ui::notify(kit_text::str("account/signed_out"), ui::Toast::Done);
+                else if (later) ui::notice("tools", ui::Check::Ok, kit_text::str("account/signed_out"), kit_text::str("maintenance/signed_out"));
                 else
                     ui::notice("alert", ui::Check::Warn, kit_text::str("account/signed_out_here"),
                                kit_text::str(shared ? "account/signed_out_here_shared" : "account/signed_out_here_text"));

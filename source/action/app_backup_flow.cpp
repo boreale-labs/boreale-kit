@@ -86,7 +86,7 @@ void open(const lantern_kit::Server& server, App app)
         if (!desk->waiting) return Sent::FAILED;
         const lantern_kit::SentReply reply = desk->backups.send(*desk->waiting);
         *why = reply.detail;
-        if (reply.how != Sent::UNREACHABLE) desk->waiting.reset();
+        if (reply.how != Sent::UNREACHABLE && reply.how != Sent::MAINTENANCE) desk->waiting.reset();
         return reply.how;
     };
     s.restore = [desk](const std::string& id, std::string* why) {

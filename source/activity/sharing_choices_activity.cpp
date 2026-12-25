@@ -144,7 +144,7 @@ void SharingChoicesActivity::fill_side()
             if (!this->asking() && !state.on.empty())
                 add("stop", kit_text::str("sharing/stop_all"), [this]() { this->save({}); }, true);
         }
-        if (state.got == Got::UNREACHABLE || (state.got == Got::FAILED && shown.empty()))
+        if (state.got == Got::UNREACHABLE || state.got == Got::MAINTENANCE || (state.got == Got::FAILED && shown.empty()))
             add("refresh", kit_text::str("signin/retry"), [this]() { this->load(); });
         const bool again = state.got == Got::SIGNED_OUT || state.got == Got::NOT_ALLOWED || (state.got == Got::OK && state.offer == Offer::OLD_ACCESS);
         if (again && service.sign_in_again)
@@ -170,6 +170,7 @@ void SharingChoicesActivity::fill_note()
     else if (missing == sharing::Missing::USE) text = kit_text::str("sharing/need_use");
     else if (missing == sharing::Missing::SECTION) text = kit_text::str("sharing/need_section");
     else if (!idle.empty()) text = kit_text::str("sharing/idle", sharing_lines::titles(idle));
+    else if (state.got == Got::MAINTENANCE) text = server_card::in_maintenance(service.server.name, state.detail);
     else if (state.got != Got::OK) text = kit_text::str("sharing/offline", service.server.name);
     else if (state.untold) text = kit_text::str("sharing/untold", service.server.name);
     else {
@@ -220,11 +221,11 @@ void SharingChoicesActivity::save(Items to)
             aurore::sync([this, weak, cut, reply, changed, server]() {
                 if (!reply.kept) {
                     ui::haptic(haptics::Event::ERROR);
-                    ui::error(kit_text::str("sharing/not_saved"), reply.told == Got::UNREACHABLE ? kit_text::str("signin/unreachable", server) : reply.detail);
+                    ui::error(kit_text::str("sharing/not_saved"), server_card::reason_of(reply.told, server, reply.detail));
                 } else if (reply.told != Got::OK && !cut.empty()) {
                     ui::notice("info", ui::Check::Warn, kit_text::str("sharing/saved"), kit_text::str("sharing/untold", server));
                 } else if (reply.told != Got::OK) {
-                    ui::error(kit_text::str("sharing/not_saved"), reply.told == Got::UNREACHABLE ? kit_text::str("signin/unreachable", server) : reply.detail);
+                    ui::error(kit_text::str("sharing/not_saved"), server_card::reason_of(reply.told, server, reply.detail));
                 } else {
                     ui::haptic(haptics::Event::DONE);
                     ui::notify(kit_text::str(cut.empty() ? "sharing/saved" : "sharing/stopped"), ui::Toast::Done);

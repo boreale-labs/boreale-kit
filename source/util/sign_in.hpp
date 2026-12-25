@@ -28,6 +28,7 @@ enum class Outcome
     GONE,          // the server knows the code no longer, without saying why (Lantern's 410):
                    // a refusal before the code's end, else its expiry
     UNREACHABLE,   // no answer: tried again a few times while a code is waiting
+    MAINTENANCE,   // the server is in one: waited for while a code is
     INSECURE,      // no TLS (http://), or a connection that cannot be trusted at all
     INSECURE_PAGE, // the server answers over https, but the page it gives to approve on is not https
     KEY_CHANGED,   // the server's key is not the one kept for it
@@ -85,6 +86,7 @@ enum class Phase
     EXPIRED,
     INVITATION_REFUSED,
     UNREACHABLE,
+    MAINTENANCE,
     INSECURE,
     INSECURE_PAGE,
     KEY_CHANGED,
@@ -116,6 +118,8 @@ struct Clock
 State run(const std::function<Started(const Request&)>& start, const Request& request, const Clock& clock,
           const std::function<void(const State&)>& publish);
 
+// Seconds between two questions while the server is in maintenance.
+constexpr int MAINTENANCE_EVERY = 30;
 // Questions without an answer, one after the other, before giving up.
 constexpr int MAX_SILENT = 3;
 

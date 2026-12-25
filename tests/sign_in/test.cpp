@@ -114,6 +114,13 @@ int main()
     r = play({ silent, silent, silent });
     CHECK(r.end.phase == Phase::UNREACHABLE && r.end.detail == "timeout" && !r.end.retrying && r.asked == MAX_SILENT);
 
+    // A server in maintenance is waited for as long as the code lasts, and said when it is there from the start.
+    const Reply closed{ .outcome = Outcome::MAINTENANCE, .detail = "A larger disk" };
+    r = play({ closed, closed, closed, closed, { .outcome = Outcome::APPROVED } });
+    CHECK((r.waits == std::vector<int>{ 5, 30, 30, 30, 30 }) && r.end.phase == Phase::APPROVED && r.retried);
+    r = play({}, "", closed);
+    CHECK(r.end.phase == Phase::MAINTENANCE && settled(r.end.phase) && r.end.detail == "A larger disk" && r.asked == 0);
+
     // An invitation: asked about at once, no code shown.
     r = play({ { .outcome = Outcome::APPROVED } }, INVITATION);
     CHECK((r.phases == std::vector<Phase>{ Phase::CHECKING_INVITATION, Phase::APPROVED }) && r.waits.empty());

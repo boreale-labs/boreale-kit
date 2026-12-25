@@ -83,6 +83,7 @@ const char* name(Sent sent)
     switch (sent) {
         case Sent::OK:          return "ok";
         case Sent::UNREACHABLE: return "no answer";
+        case Sent::MAINTENANCE: return "in maintenance";
         case Sent::TOO_LARGE:   return "too large";
         case Sent::FULL:        return "no room left";
         case Sent::CLOSED:      return "closed to new ones";
@@ -98,6 +99,7 @@ const char* name(Opened opened)
     switch (opened) {
         case Opened::OK:          return "ok";
         case Opened::UNREACHABLE: return "no answer";
+        case Opened::MAINTENANCE: return "in maintenance";
         case Opened::OTHER_KEY:   return "another key's";
         case Opened::DAMAGED:     return "does not open";
         case Opened::GONE:        return "erased meanwhile";

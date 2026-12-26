@@ -9,6 +9,8 @@
 #include <aurore/cadran/ui/effects.hpp>
 #include <aurore/cadran/ui/motion.hpp>
 #include <aurore/cadran/view/header_settings.hpp>
+
+#include "ui/keys.hpp"
 #include <aurore/cadran/view/tab_badge.hpp>
 #include <aurore/cadran/view/version_badge.hpp>
 
@@ -169,7 +171,7 @@ void NoticeBell::install()
 static void show_counts(aurore::View* content)
 {
     const int n = notices::bell_count();
-    content->updateActionHint(aurore::BUTTON_Y, n > 0 ? kit_text::str("notices/hint_count", n) : kit_text::str("notices/title"));
+    content->updateActionHint(keys::NOTICES, n > 0 ? kit_text::str("notices/hint_count", n) : kit_text::str("notices/title"));
     aurore::Application::getGlobalHintsUpdateEvent()->fire();
     auto* frame   = content->getView("main_tabs");
     auto* sidebar = frame ? dynamic_cast<aurore::Sidebar*>(frame->getView("aurore/tab_frame/sidebar")) : nullptr;
@@ -185,7 +187,7 @@ int NoticeBell::attach(aurore::View* content)
         notices::open();
         return true;
     };
-    content->registerAction(kit_text::str("notices/title"), aurore::BUTTON_Y, open);
+    content->registerAction(kit_text::str("notices/title"), keys::NOTICES, open);
     show_counts(content);
     // Next frame, once this screen is there: the entries may change.
     aurore::sync([]() { notices::follow_language(); });

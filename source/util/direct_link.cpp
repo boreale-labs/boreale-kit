@@ -31,7 +31,10 @@ constexpr int      JOIN_TRIES = 5;
 constexpr uint32_t BACK_MS    = 30000;    // for the network to come back by itself
 constexpr uint32_t BACK_ASKED = 50000;    // then once the system was asked for it
 
-constexpr uint8_t MAGIC[4] = { 'B', 'R', 'D', 'L' };
+constexpr size_t  MAGIC_BYTES        = 4;
+constexpr uint8_t MAGIC[MAGIC_BYTES] = { 'B', 'R', 'D', 'L' };
+constexpr size_t  TOKEN_AT           = MAGIC_BYTES + 1;                  // after the schema
+constexpr size_t  NAME_AT            = TOKEN_AT + advert::TOKEN + 1;     // after the name's length
 
 struct State
 {
@@ -479,26 +482,22 @@ std::string clean(const std::string& name)
 size_t write(uint8_t* out, const uint8_t token[TOKEN], const std::string& name)
 {
     const std::string said = clean(name);
-    size_t            at   = 0;
-    std::memcpy(out, MAGIC, sizeof(MAGIC));
-    at += sizeof(MAGIC);
-    out[at++] = SCHEMA;
-    std::memcpy(out + at, token, TOKEN);
-    at += TOKEN;
-    out[at++] = (uint8_t)said.size();
-    std::memcpy(out + at, said.data(), said.size());
-    return at + said.size();
+    std::memcpy(out, MAGIC, MAGIC_BYTES);
+    out[MAGIC_BYTES] = SCHEMA;
+    std::memcpy(&out[TOKEN_AT], token, TOKEN);
+    out[NAME_AT - 1] = (uint8_t)said.size();
+    std::memcpy(&out[NAME_AT], said.data(), said.size());
+    return NAME_AT + said.size();
 }
 
 bool read(const uint8_t* data, size_t size, Said& out)
 {
-    const size_t head = sizeof(MAGIC) + 1 + TOKEN + 1;
-    if (!data || size < head || std::memcmp(data, MAGIC, sizeof(MAGIC)) != 0) return false;
-    if (data[sizeof(MAGIC)] != SCHEMA) return false;   // another schema: no network of ours
-    const size_t len = data[head - 1];
-    if (len > NAME_BYTES || head + len > size) return false;
-    std::memcpy(out.token, data + sizeof(MAGIC) + 1, TOKEN);
-    out.name = clean(std::string((const char*)data + head, len));
+    if (!data || size < NAME_AT || std::memcmp(data, MAGIC, MAGIC_BYTES) != 0) return false;
+    if (data[MAGIC_BYTES] != SCHEMA) return false;   // another schema: no network of ours
+    const size_t len = data[NAME_AT - 1];
+    if (len > NAME_BYTES || NAME_AT + len > size) return false;
+    std::memcpy(out.token, &data[TOKEN_AT], TOKEN);
+    out.name = clean(std::string((const char*)&data[NAME_AT], len));
     return true;
 }
 

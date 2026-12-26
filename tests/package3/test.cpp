@@ -68,10 +68,10 @@ static void test_file()
     write(fake(2, 0, 1, 5, 3 * 1024 * 1024));
     CHECK(read_file(file, &h) == Read::Ok && h.major == 2 && h.micro == 1 && h.git_revision == 5);
     SysInfo info{};
-    info.is_atmosphere = true; info.ams_valid = true; info.ams_major = 2; info.ams_micro = 1; info.ams_git_valid = true; info.ams_git = 5;
+    info.is_atmosphere = true; info.ams_valid = true; info.ams_major = 2; info.ams_micro = 1; info.ams_git_valid = true; info.ams_git = 0x00000005'12345678ULL;
     std::string detail;
     CHECK(check(root, info, &detail) == Restart::NotNeeded && detail.find("rev 00000005") != std::string::npos);
-    info.ams_git = 6;
+    info.ams_git = 0x00000006'12345678ULL;
     CHECK(check(root, info, &detail) == Restart::Needed);
     unlink(file.c_str());
     CHECK(check(root, info, &detail) == Restart::Unknown && detail == "package3 absent");
@@ -111,11 +111,11 @@ static void test_running()
 {
     SysInfo info{};
     CHECK(!running_from(info).version_valid && !running_from(info).git_valid);   // not Atmosphère
-    info.ams_valid = true; info.ams_git_valid = true; info.ams_git = 0x1FFFFFFFFULL;
+    info.ams_valid = true; info.ams_git_valid = true; info.ams_git = 0x1a2b3c4d'5e6f7081ULL;
     CHECK(!running_from(info).version_valid);                                    // kaiHEN or stock: nothing runs
     info.is_atmosphere = true; info.ams_major = 1; info.ams_minor = 12;
     const Running r = running_from(info);
-    CHECK(r.version_valid && r.major == 1 && r.minor == 12 && r.git_valid && r.git_revision == 0xFFFFFFFFu);   // low 32 bits
+    CHECK(r.version_valid && r.major == 1 && r.minor == 12 && r.git_valid && r.git_revision == 0x1a2b3c4du);   // the first 8 hex digits, as package3 carries
     CHECK(std::string(restart_name(Restart::Needed)) == "needed" && std::string(restart_name(Restart::Unknown)) == "unknown");
 }
 

@@ -75,7 +75,9 @@ Running running_from(const SysInfo& info)
     r.minor = info.ams_minor;
     r.micro = info.ams_micro;
     r.git_valid    = info.ams_git_valid;
-    r.git_revision = static_cast<std::uint32_t>(info.ams_git & 0xFFFFFFFFu);
+    // Exosphère gives 16 hex digits of the commit; package3 carries the first 8
+    // (Atmosphère's build_package3.py), so the high half.
+    r.git_revision = static_cast<std::uint32_t>(info.ams_git >> 32);
     return r;
 }
 

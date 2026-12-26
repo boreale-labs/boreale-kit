@@ -28,10 +28,11 @@ void sysinfo_get(SysInfo *out)
     out->product_model = out->kaihen_marker ? 9 : 1;
     out->ams_valid = out->is_atmosphere;
     out->ams_major = 1; out->ams_minor = 12; out->ams_micro = 0;
-    // <APP>_SIM_AMS_GIT=1a2b3c4d: the running build's revision (default none: version only).
+    // <APP>_SIM_AMS_GIT=1a2b3c4d: the running build's revision as package3 shows it
+    // (default none: version only). The console reads it in the high half.
     const char *git = sim_env(APP_ENV "_SIM_AMS_GIT");
     if (out->is_atmosphere && git) {
-        out->ams_git = strtoull(git, NULL, 16);
+        out->ams_git = strtoull(git, NULL, 16) << 32;
         out->ams_git_valid = true;
     }
     out->emummc_valid = out->is_atmosphere;

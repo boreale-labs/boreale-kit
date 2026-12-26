@@ -637,6 +637,7 @@
         "restart_needed": "Redémarrez la console : l'Atmosphère de la carte SD n'est pas celui qui tourne.",
         "section_update": "Mises à jour",
         "sphaira_entry": "Entrée dans le menu GitHub de sphaira",
+        "pack_keep": "Rester en place quand un pack est installé",
         "storage_emummc": "Copie sur la carte SD (emuMMC)",
         "storage_sysmmc": "Mémoire interne (sysMMC)",
         "storage_unknown": "Inconnu (Atmosphère non détecté)",
@@ -1231,6 +1232,11 @@
         },
         "sphaira_entry": {
             "what": "Ajoute {0} au menu GitHub de sphaira, qui propose chaque version dès sa sortie."
+        },
+        "pack_keep": {
+            "what": "Inscrit {0}, ses modules et ses réglages dans la liste de ce que gardent AIO-Switch-Updater et OQB-updater (preserve.txt). Sans cela, installer un pack avec OQB-updater efface les modules de {0}.",
+            "practice": "Vos propres lignes de ce fichier ne sont jamais modifiées. Désactivé, seules les lignes ajoutées par {0} sont retirées.",
+            "limits": "Un module gardé reste tel quel quand un pack change Atmosphère : ouvrez ensuite {0} pour vérifier que ses modules sont à jour."
         },
         "github": {
             "what": "Le compte avec lequel vos rapports sont envoyés et les builds de développement téléchargés. Une seule connexion pour toutes les apps Boréale de cette console : se déconnecter ici les déconnecte toutes."

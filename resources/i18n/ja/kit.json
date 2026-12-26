@@ -637,6 +637,7 @@
         "restart_needed": "本体を再起動してください。SDカードのAtmosphèreは、実行中のものと異なります。",
         "section_update": "アップデート",
         "sphaira_entry": "sphairaのGitHubメニューに登録",
+        "pack_keep": "パックのインストール時に残す",
         "storage_emummc": "SDカード上のコピー（emuMMC）",
         "storage_sysmmc": "本体保存メモリー（sysMMC）",
         "storage_unknown": "不明（Atmosphèreが見つかりません）",
@@ -1231,6 +1232,11 @@
         },
         "sphaira_entry": {
             "what": "sphairaのGitHubメニューに{0}を追加します。新しいバージョンが出るとすぐにそこに表示されます。"
+        },
+        "pack_keep": {
+            "what": "{0}とそのモジュール、設定を、AIO-Switch-UpdaterとOQB-updaterが残すもののリスト（preserve.txt）に追加します。追加しないと、OQB-updaterでパックをインストールしたときに{0}のモジュールが消去されます。",
+            "practice": "このファイルにあるご自身の行は変更されません。オフにすると、{0}が追加した行だけが取り除かれます。",
+            "limits": "残したモジュールは、パックがAtmosphèreを変更してもそのままです。その後{0}を開いて、モジュールが最新か確認してください。"
         },
         "github": {
             "what": "レポートの送信と開発版ビルドのダウンロードに使うアカウントです。サインインはこの本体のすべてのBoréaleアプリで共通です。ここでサインアウトすると、すべてのアプリからサインアウトします。"

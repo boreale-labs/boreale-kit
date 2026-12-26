@@ -49,6 +49,11 @@ struct Settings
     // About › Entry in sphaira: the app's own entry in sphaira's GitHub menu
     // (util/sphaira_entry.hpp), kept up to date at start-up, removed when off.
     bool        sphaira_entry = true;
+    // About › Kept when a pack is installed: the app's lines in the list a
+    // pack installer keeps (util/pack_keep.hpp), so installing a pack takes
+    // neither its modules nor its settings away; kept up to date at start-up
+    // and after each change of a module, removed when off.
+    bool        pack_keep = true;
     std::string update_checked;        // "YYYY-MM-DD" of the last check, any kind
     // The latest release the last check found ("1.2.0"): a newer one than the
     // running version is offered at each start-up (action/update_flow) until

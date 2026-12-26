@@ -637,6 +637,7 @@
         "restart_needed": "請重新啟動主機：SD 卡上的 Atmosphère 與正在執行的不是同一個版本。",
         "section_update": "更新",
         "sphaira_entry": "在 sphaira 的 GitHub 選單中顯示",
+        "pack_keep": "安裝整合包時保留",
         "storage_emummc": "SD卡上的副本（emuMMC）",
         "storage_sysmmc": "主機內部儲存空間（sysMMC）",
         "storage_unknown": "不明（未偵測到Atmosphère）",
@@ -1231,6 +1232,11 @@
         },
         "sphaira_entry": {
             "what": "將 {0} 加入 sphaira 的 GitHub 選單，新版本一推出就會在那裡顯示。"
+        },
+        "pack_keep": {
+            "what": "將{0}及其模組和設定加入 AIO-Switch-Updater 與 OQB-updater 的保留清單（preserve.txt）。否則，用 OQB-updater 安裝整合包會刪除{0}的模組。",
+            "practice": "該檔案中您自己的行絕不會被修改。關閉後，只會移除{0}新增的行。",
+            "limits": "整合包變更 Atmosphère 時，被保留的模組維持原樣：之後請開啟{0}，確認其模組是最新的。"
         },
         "github": {
             "what": "用來傳送報告和下載開發版本的帳號。這台主機上的所有 Boréale 應用程式共用一次登入：在這裡登出，所有應用程式都會登出。"

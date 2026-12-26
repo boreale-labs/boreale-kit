@@ -5,6 +5,7 @@
 
 #include "action/diagnostic_flow.hpp"
 #include "action/github_login_flow.hpp"
+#include "action/pack_keep_flow.hpp"
 #include "action/update_flow.hpp"
 #include "action/upload_flow.hpp"
 #include "activity/prefs_screens.hpp"
@@ -18,6 +19,7 @@
 #include "util/klog.hpp"
 #include "util/launcher.hpp"
 #include "util/paths.hpp"
+#include "util/pack_keep.hpp"
 #include "util/sphaira_entry.hpp"
 #include "view/funding.hpp"
 
@@ -81,7 +83,17 @@ Lines updates()
                                           });
     sphaira.help    = "kit/setting_help/sphaira_entry";
     sphaira.applies = [there = sphaira_entry::sphaira_found()]() { return there; };
-    return { check, daily, via, sphaira };
+    Line keep = settings_lines::toggle("ab_pack_keep", "shield", kit_text::str("tools/pack_keep"),
+                                       []() { return kit_settings::get().pack_keep; }, [](bool on) {
+                                           klog::info("updates", "A: kept when a pack is installed {}", on ? "on" : "off");
+                                           kit_settings::get().pack_keep = on;
+                                           ui::save_config();
+                                           pack_keep_flow::sync();
+                                       });
+    keep.help    = "kit/setting_help/pack_keep";
+    // Only with such an installer on the SD card: without one there is no list.
+    keep.applies = [there = pack_keep::tool_found()]() { return there; };
+    return { check, daily, via, sphaira, keep };
 }
 
 bool signed_in()

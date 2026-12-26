@@ -4,7 +4,7 @@
 
 Back to [what the kit does](features.md).
 
-**Off by default, and not tried on a console yet.** No app turns it on. Everything below was run on a fake radio (`tests/direct_link`) and on the simulator's.
+**Off by default, and not tried on a console yet.** An app that has it shows its own setting, off, before anything. Everything below was run on a fake radio (`tests/direct_link`) and on the simulator's.
 
 ## The rules
 
@@ -47,6 +47,23 @@ direct_link::shutdown();   // the app is closing
 - While a link is up the console is off its network: no server, no broker. The app stops what needs them. The automatic sleep is held off (`util/keep_awake`).
 - The name given to `open()` is a console's, never an account's: 32 bytes of UTF-8 at most, cleaned and cut here.
 - The console's side is `core/direct_link_nx.c`; an app's simulator builds `sim/sim_direct_link.c` instead.
+
+## The screen
+
+`activity/direct_link_activity` is the screen two consoles are linked from, so that no app draws its own:
+
+```cpp
+DirectLinkActivity::show({
+    .name = lantern_kit::load_device_name(),          // said by radio
+    .give = { "upload", title, text, ready },           // opens
+    .take = { "download", title, text, ready },         // joins
+    .opening = ..., .linked = ..., .dropped = ...,     // stop what needs the network, start what goes over the link
+    .ended = ...,                                      // back on the network, or nothing opened
+    .doing = ...,                                      // what goes over the link now
+});
+```
+
+It shows the two ways, the wait and its seconds, the same code on both screens (the first 8 digits of the link's random value), the return to the network and why a link ended. B stops the wait and asks before closing a link; leaving the screen closes it. `util/direct_link_page` is what it decides from a status (host-tested). The app calls `direct_link::set_allowed()` before showing it and `direct_link::shutdown()` when it closes.
 
 ## In the simulator
 

@@ -14,6 +14,7 @@
 #include "core/direct_link_hw.h"
 #include "core/platform.h"
 #include "util/direct_link.hpp"
+#include "util/direct_link_page.hpp"
 #include "util/klog.hpp"
 
 using namespace direct_link;
@@ -608,10 +609,39 @@ static void test_journal()
           && std::string(word(Network::NotBack)) == "not back");
 }
 
+// What the screen shows of a status (util/direct_link_page).
+static void test_page()
+{
+    using direct_link_page::Page;
+    Status st;
+    CHECK(direct_link_page::page(false, End::None, st) == Page::Choose);
+    CHECK(direct_link_page::page(true, End::None, st) == Page::Starting);
+    CHECK(direct_link_page::page(true, End::Restricted, st) == Page::Over);
+    st.phase = Phase::Waiting;
+    CHECK(direct_link_page::page(true, End::None, st) == Page::Waiting);
+    st.phase = Phase::Linked;
+    CHECK(direct_link_page::page(true, End::None, st) == Page::Linked);
+    st.phase = Phase::Returning;
+    st.end = End::Lost;
+    CHECK(direct_link_page::page(true, End::None, st) == Page::Returning);
+    st.phase = Phase::Idle;
+    CHECK(direct_link_page::page(true, End::None, st) == Page::Over);
+
+    CHECK(direct_link_page::code("3fa91c07aabb") == "3FA9 1C07");
+    CHECK(direct_link_page::code("3fa9").empty());
+    CHECK(direct_link_page::end_key(End::NoRadio) == "direct/end_noradio");
+    CHECK(direct_link_page::end_key(End::None).empty());
+    CHECK(direct_link_page::end_key(End::AppClosing).empty());
+    CHECK(direct_link_page::network_key(Network::Back) == "direct/network_back");
+    CHECK(direct_link_page::network_key(Network::NotBack) == "direct/network_lost");
+    CHECK(direct_link_page::network_key(Network::WasOff).empty());
+}
+
 int main()
 {
     klog::install(capture, session_log::VERBOSE);
     test_advert();
+    test_page();
     test_off_by_default();
     test_parental();
     test_open_and_nobody();

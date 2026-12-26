@@ -61,6 +61,13 @@ TitleFamily title_id_family(uint64_t id)
 
 bool title_id_is_switch2(uint64_t id) { return title_id_family(id) == TitleFamily_Switch2; }
 
+bool title_id_is_game(uint64_t id)
+{
+    // The system keeps what is below; an application's id ends in 000, its update's and add-ons' do not.
+    const uint64_t first = 0x0100000000010000ULL, past = 0x0200000000000000ULL, part = 0x1FFF;
+    return title_id_is_switch2(id) || (id >= first && id < past && (id & part) == 0);
+}
+
 const char *title_family_name(TitleFamily family)
 {
     switch (family) {

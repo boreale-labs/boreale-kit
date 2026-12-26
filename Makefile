@@ -107,6 +107,8 @@ sys_platform_SRC := source/core/sys_platform.c tests/sys_platform/test.c
 sys_platform_FLAGS := -std=gnu11 -Isource/core
 title_id_SRC := source/util/title_id.c tests/title_id/test.c
 title_id_FLAGS := -std=gnu11 -Isource/util
+shown_kinds_SRC := source/util/title_id.c tests/shown_kinds/test.cpp
+shown_kinds_FLAGS := -std=c++23 -Isource
 capabilities_SRC := source/core/capabilities.c source/core/sys_platform.c tests/capabilities/test.c
 capabilities_FLAGS := -std=gnu11 -Isource/core
 startup_SRC := source/util/startup.c tests/startup/test.c

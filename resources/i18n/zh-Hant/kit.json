@@ -1353,5 +1353,13 @@
         "moved_text": "{3} 表示 {2} 現在的位址是 {4}。使用這個位址嗎？",
         "moved_use": "使用",
         "moved_done": "{2} 換了位址：{0} 已儲存新位址。"
+    },
+    "kinds": {
+        "games": "遊戲",
+        "homebrews": "自製軟體",
+        "both": "遊戲與自製軟體",
+        "setting": "主畫面顯示",
+        "unnamed": "未命名項目",
+        "unnamed_homebrew": "未命名自製軟體"
     }
 }

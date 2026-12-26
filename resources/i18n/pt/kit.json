@@ -1353,5 +1353,13 @@
         "moved_text": "{3} diz que {2} responde agora em {4}. Usar este endereço?",
         "moved_use": "Usar",
         "moved_done": "{2} mudou de endereço: {0} tem o novo."
+    },
+    "kinds": {
+        "games": "Jogos",
+        "homebrews": "Aplicações homebrew",
+        "both": "Jogos e homebrew",
+        "setting": "No ecrã inicial",
+        "unnamed": "Título sem nome",
+        "unnamed_homebrew": "Homebrew sem nome"
     }
 }

@@ -1353,5 +1353,13 @@
         "moved_text": "{3} zegt dat {2} nu antwoordt op {4}. Dit adres gebruiken?",
         "moved_use": "Gebruiken",
         "moved_done": "{2} is verhuisd: {0} heeft het nieuwe adres."
+    },
+    "kinds": {
+        "games": "Games",
+        "homebrews": "Homebrew-apps",
+        "both": "Games en homebrew",
+        "setting": "Op het startscherm",
+        "unnamed": "Titel zonder naam",
+        "unnamed_homebrew": "Homebrew zonder naam"
     }
 }

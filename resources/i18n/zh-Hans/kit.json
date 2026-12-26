@@ -1353,5 +1353,13 @@
         "moved_text": "{3} 表示 {2} 现在的地址是 {4}。使用这个地址吗？",
         "moved_use": "使用",
         "moved_done": "{2} 换了地址：{0} 已保存新地址。"
+    },
+    "kinds": {
+        "games": "游戏",
+        "homebrews": "自制软件",
+        "both": "游戏和自制软件",
+        "setting": "主页显示",
+        "unnamed": "未命名条目",
+        "unnamed_homebrew": "未命名自制软件"
     }
 }

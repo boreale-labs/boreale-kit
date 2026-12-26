@@ -1353,5 +1353,13 @@
         "moved_text": "{3} sagt, dass {2} jetzt unter {4} antwortet. Diese Adresse verwenden?",
         "moved_use": "Verwenden",
         "moved_done": "{2} ist umgezogen: {0} hat die neue Adresse."
+    },
+    "kinds": {
+        "games": "Spiele",
+        "homebrews": "Homebrew-Programme",
+        "both": "Spiele und Homebrew",
+        "setting": "Auf der Startseite",
+        "unnamed": "Titel ohne Namen",
+        "unnamed_homebrew": "Homebrew ohne Namen"
     }
 }

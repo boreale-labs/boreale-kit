@@ -38,6 +38,10 @@ bool title_id_normalize(const char *text, char *out);
 TitleFamily title_id_family(uint64_t id);
 bool        title_id_is_switch2(uint64_t id);
 
+// A game, not a homebrew's HOME menu icon nor a program of the system: a Switch 2
+// title, or an application's own id in the Switch 1 range.
+bool title_id_is_game(uint64_t id);
+
 // "system", "switch1", "switch2", "forwarder", "unknown": for logs and reports.
 const char *title_family_name(TitleFamily family);
 

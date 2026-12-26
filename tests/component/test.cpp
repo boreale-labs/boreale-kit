@@ -45,8 +45,8 @@ static void test_artifacts()
     } const names[] = {
         { "boreale-link-0.3.0-pr101-1f0a059-agent", &agent },
         { "boreale-link-0.3.0-main-2bd4996-agent", &agent },
-        { "boreale-link-0.3.0-pr101-1f0a059-probe-switch", &sw1 },
-        { "boreale-link-0.3.0-pr101-1f0a059-probe-switch2", &sw2 },
+        { "boreale-probe-0.1.0-pr101-1f0a059-switch", &sw1 },
+        { "boreale-probe-0.1.0-pr101-1f0a059-switch2", &sw2 },
         { "kittest-1.4.0-pr92-1f0a059-rescue", &boot },
         { "kittest-1.4.0-pr92-1f0a059-nro", &component::app() },
         { "kittest_release", &component::app() },
@@ -54,6 +54,7 @@ static void test_artifacts()
         { "boreale-link-agent", nullptr },
         { "boreale-probe-switch2", nullptr },
         { "boreale-link-0.4.0-release-2bd4996-release", nullptr },
+        { "boreale-probe-0.1.0-release-2bd4996-release", nullptr },
         { "kittest-1.4.0-pr92-1f0a059-switch2-nro", nullptr },
         { "kittest-nro", nullptr },
         { "", nullptr },

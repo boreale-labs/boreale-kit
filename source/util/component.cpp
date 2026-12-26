@@ -72,15 +72,15 @@ Component probe(bool switch2)
 {
     Component c;
     c.id = "probe";
-    c.repo = "boreale-labs/boreale-link";
+    c.repo = "boreale-labs/boreale-probe";
     c.workflow = "ci.yml";
-    c.artifact_head = "boreale-link";
-    c.artifact_tail = switch2 ? "probe-switch2" : "probe-switch";
+    c.artifact_head = "boreale-probe";
+    c.artifact_tail = switch2 ? "switch2" : "switch";
     c.file = switch2 ? "boreale-probe-switch2.nro" : "boreale-probe.nro";
     c.manifest = "boreale-probe.json";
     c.platform = switch2 ? "switch2" : "switch";
     c.max_size = 16 * MIB;
-    c.source = sysmodule::AGENT_SOURCE;   // released, and numbered, with the agent
+    c.source = "boreale-probe";   // released, and numbered, on its own
     c.place = Place::File;
     c.sd_file = "switch/" + c.file;
     // The probe's own folder; one note each, both may be on the card.

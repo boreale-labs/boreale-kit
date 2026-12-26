@@ -39,6 +39,7 @@ migrations_SRC := source/util/paths.cpp source/util/date.cpp source/util/update.
 app_rename_SRC := source/util/app_rename.cpp source/util/secret_box.cpp source/util/aes.cpp source/util/sha256.cpp source/util/paths.cpp source/sim/sim_device_key.cpp tests/app_rename/test.cpp
 critical_section_SRC := source/util/critical_section.cpp tests/critical_section/test.cpp
 keep_awake_SRC := source/util/keep_awake.cpp tests/keep_awake/test.cpp
+direct_link_SRC := source/util/direct_link.cpp source/util/keep_awake.cpp tests/direct_link/test.cpp
 appearance_SRC := source/util/appearance.cpp tests/appearance/test.cpp
 settings_lines_SRC := source/util/settings_lines.cpp tests/settings_lines/test.cpp
 look_extra_SRC := source/util/look_extra.cpp tests/look_extra/test.cpp

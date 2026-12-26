@@ -109,6 +109,7 @@ for rel, allowed in sorted(ACTION_SCREENS.items()):
 CONSOLE_ONLY = {
     "crash_handler.c": "the console's exception handler",
     "device_key.c": "sim_device_key.cpp",
+    "direct_link_nx.c": "sim_direct_link.c",
     "led_nx.c": "sim_led.c",
     "local_time.c": "sim_local_time.c",
     "platform.c": "sim_platform.cpp",

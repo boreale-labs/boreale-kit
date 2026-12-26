@@ -1,5 +1,130 @@
 # Changelog
 
+## [0.8.0](https://github.com/boreale-labs/boreale-kit/compare/v0.7.0...v0.8.0) (2026-12-26)
+
+
+### 🚀 Features
+
+* **about:** Help and about in short screens ([#188](https://github.com/boreale-labs/boreale-kit/issues/188)) ([7d0c58e](https://github.com/boreale-labs/boreale-kit/commit/7d0c58e7c7a3e9b9f9ec797217325b072d3f5038))
+* **activity:** take the start-up screens and the sidebar logic from the apps ([#121](https://github.com/boreale-labs/boreale-kit/issues/121)) ([0fc5b39](https://github.com/boreale-labs/boreale-kit/commit/0fc5b39e6433ec6ebaae85bd3a8f7da8065ef0f7))
+* **agent:** compare the agent by version and keep the previous one ([#127](https://github.com/boreale-labs/boreale-kit/issues/127)) ([af82179](https://github.com/boreale-labs/boreale-kit/commit/af821793a5d5708ac36c0af22255abfff514ee21))
+* **appearance:** offer the Switch's own look, and keep Boréale as Aurore's default ([#152](https://github.com/boreale-labs/boreale-kit/issues/152)) ([e82f3d5](https://github.com/boreale-labs/boreale-kit/commit/e82f3d53944fdc87be78e7ebf227f0b7b3d0a36e))
+* **backup:** keep an app's encrypted backups on a Lantern server ([#149](https://github.com/boreale-labs/boreale-kit/issues/149)) ([41344ce](https://github.com/boreale-labs/boreale-kit/commit/41344cedf007e56cec4739e2dccf35c358c2c3f7))
+* **changelog:** sort a changelog by subject and make it pleasant to read ([#190](https://github.com/boreale-labs/boreale-kit/issues/190)) ([605a50a](https://github.com/boreale-labs/boreale-kit/commit/605a50a0e31b21fe3ee98b3acf56104482bc62c9))
+* **component:** add the Components screens ([#129](https://github.com/boreale-labs/boreale-kit/issues/129)) ([47a2462](https://github.com/boreale-labs/boreale-kit/commit/47a24629f5d92a1c7000ffb34fe69edcfa415e5d))
+* **component:** offer only an agent this app can use, and say when the app comes first ([#134](https://github.com/boreale-labs/boreale-kit/issues/134)) ([b4d85be](https://github.com/boreale-labs/boreale-kit/commit/b4d85bed1809a6bf800978c9fa2f34fb0ab2a994))
+* **core:** block HOME and hold the exit during critical writes ([#117](https://github.com/boreale-labs/boreale-kit/issues/117)) ([e2239fe](https://github.com/boreale-labs/boreale-kit/commit/e2239fe26d7ed0dd59afead8eb983977ac47b056))
+* **core:** detect the system platform (Atmosphère, kaiHEN) and the Switch 2 ([#108](https://github.com/boreale-labs/boreale-kit/issues/108)) ([48a9b6c](https://github.com/boreale-labs/boreale-kit/commit/48a9b6c0c27cb61bf3a0134f933f3c5a9a888a36))
+* **core:** platform capabilities, title id families and a startup report ([#118](https://github.com/boreale-labs/boreale-kit/issues/118)) ([4dc47e2](https://github.com/boreale-labs/boreale-kit/commit/4dc47e27a07f6637476b224abc6e373d6a8a977e))
+* **diagnostics:** report a restart needed after an Atmosphère update ([#113](https://github.com/boreale-labs/boreale-kit/issues/113)) ([801222a](https://github.com/boreale-labs/boreale-kit/commit/801222ad973d54b17d769acdf3efd30de72b4184))
+* **error:** hints for microSD and sigpatches errors ([#111](https://github.com/boreale-labs/boreale-kit/issues/111)) ([dc9642a](https://github.com/boreale-labs/boreale-kit/commit/dc9642aea3c4c980f46f4767f6e5e36f1af4c4fe))
+* **export:** share the export of a list between the apps ([#139](https://github.com/boreale-labs/boreale-kit/issues/139)) ([dacd6d8](https://github.com/boreale-labs/boreale-kit/commit/dacd6d83e6bf563598f35a96287c305c4efb25b1))
+* **festive:** wear the feasts in the landscape of Horizon ([#189](https://github.com/boreale-labs/boreale-kit/issues/189)) ([1d20d91](https://github.com/boreale-labs/boreale-kit/commit/1d20d9101e389bc6e9afdb1189450c76627bc2a0))
+* **games:** share the console's games and their icons between the apps ([#136](https://github.com/boreale-labs/boreale-kit/issues/136)) ([3dcd21b](https://github.com/boreale-labs/boreale-kit/commit/3dcd21b19b547f762f83b67585c520703b57cbe3))
+* **github:** share the sign-in and the developer mode between the apps ([#186](https://github.com/boreale-labs/boreale-kit/issues/186)) ([e23c0db](https://github.com/boreale-labs/boreale-kit/commit/e23c0dbb3618c6ee8ab075e3340225c3877a6678))
+* **haptics:** add optional controller vibration for confirmations, done and errors ([#114](https://github.com/boreale-labs/boreale-kit/issues/114)) ([975b5af](https://github.com/boreale-labs/boreale-kit/commit/975b5af80cc6f8643a9d388751babfad54ecb489))
+* **help:** a mark on a setting's row and its help in a popup ([#172](https://github.com/boreale-labs/boreale-kit/issues/172)) ([b3cf7f5](https://github.com/boreale-labs/boreale-kit/commit/b3cf7f517d822e61c41c36122ecda36d0ae3fb31))
+* **home:** add the shared screens of the Horizon look ([#168](https://github.com/boreale-labs/boreale-kit/issues/168)) ([e126bf7](https://github.com/boreale-labs/boreale-kit/commit/e126bf741ce23c5155a149c2b537ab353d0e99ea))
+* **home:** draw the Mosaic main screen on a landscape ([#164](https://github.com/boreale-labs/boreale-kit/issues/164)) ([ccbcaf9](https://github.com/boreale-labs/boreale-kit/commit/ccbcaf91802039606293b9ca28ad31cb101139c6))
+* **home:** show the main screen in large tiles under the Mosaic appearance ([#154](https://github.com/boreale-labs/boreale-kit/issues/154)) ([f4bc03a](https://github.com/boreale-labs/boreale-kit/commit/f4bc03a5ff9a8a24d32050ab4529aabae9c6b260))
+* **horizon:** share what goes over the landscape, and a picture's night ([#173](https://github.com/boreale-labs/boreale-kit/issues/173)) ([77fe7b8](https://github.com/boreale-labs/boreale-kit/commit/77fe7b8f4aae27ab102435e9011d747ea55b68f8))
+* **horizon:** the landscape on every screen, the house in winter and asleep ([#170](https://github.com/boreale-labs/boreale-kit/issues/170)) ([11b8c3e](https://github.com/boreale-labs/boreale-kit/commit/11b8c3e9a7408d6cba910a2086bed22a1b04814d))
+* **keep-awake:** keep the console awake during long jobs ([#112](https://github.com/boreale-labs/boreale-kit/issues/112)) ([cc176db](https://github.com/boreale-labs/boreale-kit/commit/cc176db4a216d211f9e3d29fefd9420c3b72bd32))
+* **lantern:** add the other server that one of yours names ([#200](https://github.com/boreale-labs/boreale-kit/issues/200)) ([73aee04](https://github.com/boreale-labs/boreale-kit/commit/73aee04e14abde539faf336f987f1011f2403910))
+* **lantern:** lead from a targeted message to what is shared ([#163](https://github.com/boreale-labs/boreale-kit/issues/163)) ([97aa5ee](https://github.com/boreale-labs/boreale-kit/commit/97aa5ee00145aa9ba59d1ec9a7b928d1cab3c3e2))
+* **lantern:** let the user order their servers and keep one apart ([#195](https://github.com/boreale-labs/boreale-kit/issues/195)) ([93a4510](https://github.com/boreale-labs/boreale-kit/commit/93a4510643e01bf85883a4440582e0619fad3920))
+* **lantern:** say when a server is in maintenance ([#197](https://github.com/boreale-labs/boreale-kit/issues/197)) ([d2184f4](https://github.com/boreale-labs/boreale-kit/commit/d2184f4dea80b19a16f37d9ea6ab394560bc20cc))
+* **lantern:** share finding a server and the backup of the day ([#160](https://github.com/boreale-labs/boreale-kit/issues/160)) ([84382a0](https://github.com/boreale-labs/boreale-kit/commit/84382a05c9c5bd9e53365e173070c24cd6ce74f4))
+* **lantern:** share how fast downloads go with their server, if the player agrees ([#194](https://github.com/boreale-labs/boreale-kit/issues/194)) ([8ab230b](https://github.com/boreale-labs/boreale-kit/commit/8ab230b5bbf763a4aaa0285ec85a82e99cf90de5))
+* **lantern:** share reading and telling a server's messages ([#162](https://github.com/boreale-labs/boreale-kit/issues/162)) ([2f086b9](https://github.com/boreale-labs/boreale-kit/commit/2f086b920c4b97c0acd2006d6e63aeb4c85f735e))
+* **lantern:** wait for one's turn in a server's line ([#199](https://github.com/boreale-labs/boreale-kit/issues/199)) ([ecdc333](https://github.com/boreale-labs/boreale-kit/commit/ecdc33310061f447887f2f8610d1ee0c138eb047))
+* **lantern:** withdraw a replaced access, and give Pulka what its sign-in needs ([#157](https://github.com/boreale-labs/boreale-kit/issues/157)) ([83066ba](https://github.com/boreale-labs/boreale-kit/commit/83066ba8303e53ed7a201d5c645b213b40cbbd36))
+* **lantern:** withdraw this console's access when a server is disconnected ([#161](https://github.com/boreale-labs/boreale-kit/issues/161)) ([ff42988](https://github.com/boreale-labs/boreale-kit/commit/ff429887d4bb59239cf897c790106dae8e9a97fa))
+* **led:** show the work state on the controllers' HOME light ([#115](https://github.com/boreale-labs/boreale-kit/issues/115)) ([5f0316e](https://github.com/boreale-labs/boreale-kit/commit/5f0316eeffb93d4fd9c5c59b901babe376af31b3))
+* **link:** show the broker's settings as a short screen of lines ([#185](https://github.com/boreale-labs/boreale-kit/issues/185)) ([4bd1cb5](https://github.com/boreale-labs/boreale-kit/commit/4bd1cb5648f6b5134abac8cf5e7491d8de2f09c3))
+* **log:** write what the journal costs as its last Debug line ([#103](https://github.com/boreale-labs/boreale-kit/issues/103)) ([900c219](https://github.com/boreale-labs/boreale-kit/commit/900c219e83e3c8a6691f684797bdbcc30f65fc68))
+* **look:** add the palette Landscape ([#165](https://github.com/boreale-labs/boreale-kit/issues/165)) ([3d41ad1](https://github.com/boreale-labs/boreale-kit/commit/3d41ad1d581b637455c8c28664696d6208daca4d))
+* **looks:** list only the palettes that go with the look ([#178](https://github.com/boreale-labs/boreale-kit/issues/178)) ([c96706b](https://github.com/boreale-labs/boreale-kit/commit/c96706b278705007aa89553a878771cc091f7e68))
+* **looks:** offer the looks at a first start, each with its palette ([#174](https://github.com/boreale-labs/boreale-kit/issues/174)) ([4cd88ed](https://github.com/boreale-labs/boreale-kit/commit/4cd88ed6c746c62693ee280da7be8193ec35304a))
+* **messages:** show a Lantern server's rich messages ([#158](https://github.com/boreale-labs/boreale-kit/issues/158)) ([990459d](https://github.com/boreale-labs/boreale-kit/commit/990459d64825516bad79d6509429becdad735aa0))
+* **notices:** list recent messages in the bell, keep what was read in any language ([#144](https://github.com/boreale-labs/boreale-kit/issues/144)) ([5a5c609](https://github.com/boreale-labs/boreale-kit/commit/5a5c60953e3307a6abfb89a237c05c1597dc7a69))
+* **notices:** share the notification bell and its list between the apps ([#141](https://github.com/boreale-labs/boreale-kit/issues/141)) ([2736477](https://github.com/boreale-labs/boreale-kit/commit/27364777d1519e120b151475e74b6a2958ab3bd9))
+* **pack-keep:** keep the app's modules and settings when a pack is installed ([#203](https://github.com/boreale-labs/boreale-kit/issues/203)) ([d891a21](https://github.com/boreale-labs/boreale-kit/commit/d891a21afbef9e68283352b0bf01ce42aed87fbd))
+* **perf:** let the desktop smokes turn the freeze watch on ([#104](https://github.com/boreale-labs/boreale-kit/issues/104)) ([b5cca82](https://github.com/boreale-labs/boreale-kit/commit/b5cca82c465042dbc938c2351f072cbbf6a11653))
+* **perf:** tell counted freezes from loading ones, expose a summary ([#101](https://github.com/boreale-labs/boreale-kit/issues/101)) ([085fa07](https://github.com/boreale-labs/boreale-kit/commit/085fa0735d2774b157a7be160fdead1d7baa18fc))
+* **prefs:** add an Appearance preference for the Aurore platform profile ([#119](https://github.com/boreale-labs/boreale-kit/issues/119)) ([af8eef5](https://github.com/boreale-labs/boreale-kit/commit/af8eef5a0b27bf7d25cd21059c7f1afd88460e7c))
+* **prefs:** keep the kit's look settings in Aurore's Prefs::extra ([#143](https://github.com/boreale-labs/boreale-kit/issues/143)) ([80296a8](https://github.com/boreale-labs/boreale-kit/commit/80296a899a6d41aa58763dc89c2a0a2f3d70cacc))
+* **prefs:** keep the reports' help on Logs and reports ([#182](https://github.com/boreale-labs/boreale-kit/issues/182)) ([41bf572](https://github.com/boreale-labs/boreale-kit/commit/41bf572545ee307599b3c2b6718edc5a2c0bbbb6))
+* **prefs:** the shared preferences as a menu of short screens ([#176](https://github.com/boreale-labs/boreale-kit/issues/176)) ([3eb8619](https://github.com/boreale-labs/boreale-kit/commit/3eb8619c54a4cbcb65f60ede9cad18d3cfca7940))
+* **rename:** carry an app's files and secrets over to its new name ([#147](https://github.com/boreale-labs/boreale-kit/issues/147)) ([1eb90a6](https://github.com/boreale-labs/boreale-kit/commit/1eb90a6ce38441c5c4aade907049df303037d5ae))
+* **server:** read the messages again by themselves, and say when a server takes none ([#150](https://github.com/boreale-labs/boreale-kit/issues/150)) ([695f59f](https://github.com/boreale-labs/boreale-kit/commit/695f59f44f4ec426fc147aa8d0d52ba89b34b267))
+* **server:** server card, account and messages screens shared by the apps ([#125](https://github.com/boreale-labs/boreale-kit/issues/125)) ([a56e296](https://github.com/boreale-labs/boreale-kit/commit/a56e296f3c20472323e6b4aae488f0eadf0890ff))
+* **sharing:** ask once for all a Lantern server wants to know ([#159](https://github.com/boreale-labs/boreale-kit/issues/159)) ([8778790](https://github.com/boreale-labs/boreale-kit/commit/877879002dc71dbebf44daab8cdc015697436e7f))
+* **sign-in:** one sign-in screen for any server, GitHub's first ([#122](https://github.com/boreale-labs/boreale-kit/issues/122)) ([8bb0161](https://github.com/boreale-labs/boreale-kit/commit/8bb01613e12a676e42747e321ff6bf24f52cbc7a))
+* **tools:** share the apps' check tools and test headers ([#123](https://github.com/boreale-labs/boreale-kit/issues/123)) ([a119c01](https://github.com/boreale-labs/boreale-kit/commit/a119c01171fc063b4203f23bce0a246d0cf7d4d2))
+* **ui:** draw a backdrop behind the console's PIN screen ([#142](https://github.com/boreale-labs/boreale-kit/issues/142)) ([6fb6f52](https://github.com/boreale-labs/boreale-kit/commit/6fb6f52f718da35597582c17722b9c85160319c7))
+* **ui:** one ＋ menu for every app, and only the lines they use ([#193](https://github.com/boreale-labs/boreale-kit/issues/193)) ([1ba9115](https://github.com/boreale-labs/boreale-kit/commit/1ba91152d71fa7a217ab1b6280960dee76fca756))
+* **ui:** polish the screens the apps share ([#192](https://github.com/boreale-labs/boreale-kit/issues/192)) ([137bc6e](https://github.com/boreale-labs/boreale-kit/commit/137bc6ebe524fb737b70fdcfdc2e7c4cd86ee03a))
+* **update:** check every Boréale app's releases from the kit ([#138](https://github.com/boreale-labs/boreale-kit/issues/138)) ([9d50c34](https://github.com/boreale-labs/boreale-kit/commit/9d50c344995a40221deeae484c31817df140fa25))
+* **update:** update the agent, the probe and boot modules like the app ([#128](https://github.com/boreale-labs/boreale-kit/issues/128)) ([48a9f03](https://github.com/boreale-labs/boreale-kit/commit/48a9f0369580796647149a66d8d02a1ade2701e0))
+
+
+### 🐞 Bug Fixes
+
+* **account:** say what stays shared when signing out alone ([#167](https://github.com/boreale-labs/boreale-kit/issues/167)) ([6397a2e](https://github.com/boreale-labs/boreale-kit/commit/6397a2ed66227664448317ccd05b1d2f1e207214))
+* **aurore:** send B to the sidebar after a touch in a tab ([#183](https://github.com/boreale-labs/boreale-kit/issues/183)) ([7510cbc](https://github.com/boreale-labs/boreale-kit/commit/7510cbcac087c27fa2e5c328f80caf812eb6749a))
+* **changelog:** name Pulka's subjects and draw the emoji of a build's title ([#191](https://github.com/boreale-labs/boreale-kit/issues/191)) ([357649c](https://github.com/boreale-labs/boreale-kit/commit/357649cee5dacb5506d0c9cf4eacf46746caf519))
+* **component:** place a build of main among the others ([#140](https://github.com/boreale-labs/boreale-kit/issues/140)) ([005e334](https://github.com/boreale-labs/boreale-kit/commit/005e3349a8437d0feeb7c93fb2a3ba9561ead51f))
+* **core:** read NACP titles tolerantly ([#109](https://github.com/boreale-labs/boreale-kit/issues/109)) ([ea44c76](https://github.com/boreale-labs/boreale-kit/commit/ea44c761acce6467cc6d6d793e15cfce9adec0f3))
+* **diagnostics:** keep identifiers out of what leaves the console ([#126](https://github.com/boreale-labs/boreale-kit/issues/126)) ([c4df523](https://github.com/boreale-labs/boreale-kit/commit/c4df52374dc818dc8e2f04751d966b64ab525e03))
+* **diagnostics:** no false crash after a restart, no freeze for the report ([#187](https://github.com/boreale-labs/boreale-kit/issues/187)) ([3e8ee35](https://github.com/boreale-labs/boreale-kit/commit/3e8ee35dde6ef581b3c1f4599b4a76dccc31ab8e))
+* **files:** tell a read the card stopped from an empty file ([#202](https://github.com/boreale-labs/boreale-kit/issues/202)) ([71c4b49](https://github.com/boreale-labs/boreale-kit/commit/71c4b49f3ec964be48ca73054d85b65538524282))
+* **home:** follow a palette with its own picture ([#169](https://github.com/boreale-labs/boreale-kit/issues/169)) ([9d85122](https://github.com/boreale-labs/boreale-kit/commit/9d85122103cab917d80e93ff14b5f428e40e7b23))
+* **horizon:** its own shore over the Landscape palette ([#171](https://github.com/boreale-labs/boreale-kit/issues/171)) ([49da178](https://github.com/boreale-labs/boreale-kit/commit/49da1781cbde91bb40ee9ccf7c6b8e9798703cf0))
+* **i18n:** one tone per language in the kit's texts ([#133](https://github.com/boreale-labs/boreale-kit/issues/133)) ([d33cd15](https://github.com/boreale-labs/boreale-kit/commit/d33cd1540840137c297229e0bb3dfb3f4eff3d2a))
+* **i18n:** translate the kit's texts still in English ([#130](https://github.com/boreale-labs/boreale-kit/issues/130)) ([c8d72da](https://github.com/boreale-labs/boreale-kit/commit/c8d72dae7663f269671d4ce3db056bf63417aa11))
+* **input:** leave the Y key to Aurore's key map ([#151](https://github.com/boreale-labs/boreale-kit/issues/151)) ([94b4874](https://github.com/boreale-labs/boreale-kit/commit/94b48741f87b060e38f53f5fd35d765355ee58bb))
+* **lantern:** draw the icon of choosing who to write to on an older Aurore ([#166](https://github.com/boreale-labs/boreale-kit/issues/166)) ([9b27fbc](https://github.com/boreale-labs/boreale-kit/commit/9b27fbc63b8254ae606d40bb1c4c1a2375960bd4))
+* **lantern:** name an approval page without https, and erasing once stopped ([#156](https://github.com/boreale-labs/boreale-kit/issues/156)) ([37da644](https://github.com/boreale-labs/boreale-kit/commit/37da644a3c2ee32c9d099e7214ed5ac58d92799e))
+* **lantern:** tell the servers the app's language ([#198](https://github.com/boreale-labs/boreale-kit/issues/198)) ([621c28b](https://github.com/boreale-labs/boreale-kit/commit/621c28b79dc575f97ffbe8e3724327d10ce1bd8e))
+* **looks:** end the first screens as soon as the last one closes ([#179](https://github.com/boreale-labs/boreale-kit/issues/179)) ([748d5f8](https://github.com/boreale-labs/boreale-kit/commit/748d5f859f835b02349d6a78a0dcd09c4525465e))
+* **looks:** show the pictures whole when an app offers two looks ([#180](https://github.com/boreale-labs/boreale-kit/issues/180)) ([80e080c](https://github.com/boreale-labs/boreale-kit/commit/80e080c7497209b4e851fb0e57b1be7b83026a5c))
+* **messages:** read older messages when the server forgot their place ([#201](https://github.com/boreale-labs/boreale-kit/issues/201)) ([0c655c6](https://github.com/boreale-labs/boreale-kit/commit/0c655c6cacef1941ebba12d7325e5cb8710d46e4))
+* **perf:** do not count the console's sleep as a freeze ([#124](https://github.com/boreale-labs/boreale-kit/issues/124)) ([c0c8c0d](https://github.com/boreale-labs/boreale-kit/commit/c0c8c0d9a239e4c04076c2d656a9cb3c4d2c1f67))
+* **perf:** log how long a freeze lasted, and leave the system's screens out ([#137](https://github.com/boreale-labs/boreale-kit/issues/137)) ([54eb027](https://github.com/boreale-labs/boreale-kit/commit/54eb0271e95023070671ff901fc28b1c41bf32f9))
+* **prefs:** compile the settings lines for the Switch ([#181](https://github.com/boreale-labs/boreale-kit/issues/181)) ([fb25888](https://github.com/boreale-labs/boreale-kit/commit/fb2588885de37ecb1c65a0944193baee453f694a))
+* **privacy:** hide the console id in every name the link gives it ([#132](https://github.com/boreale-labs/boreale-kit/issues/132)) ([a048110](https://github.com/boreale-labs/boreale-kit/commit/a048110d774971f83466c08e6bd26934c7f11b1c))
+* **report:** keep the QR page's note clear of the numbers ([#131](https://github.com/boreale-labs/boreale-kit/issues/131)) ([2707a53](https://github.com/boreale-labs/boreale-kit/commit/2707a5348fda1b121164c148668003ba2417a46d))
+* **security:** resolve CodeQL alerts ([#110](https://github.com/boreale-labs/boreale-kit/issues/110)) ([6dce9d2](https://github.com/boreale-labs/boreale-kit/commit/6dce9d2057867a8e82703075be68477f28d78876))
+* **tests:** create the package3 test file owner-only ([#120](https://github.com/boreale-labs/boreale-kit/issues/120)) ([1424548](https://github.com/boreale-labs/boreale-kit/commit/142454876dde7103a49f1d271fe7265f99f99f9c))
+* **tools:** fail when the screens could not be compared ([#135](https://github.com/boreale-labs/boreale-kit/issues/135)) ([b84c5d4](https://github.com/boreale-labs/boreale-kit/commit/b84c5d49d64fe683cb5c407f769067ff167fbd8c))
+* **ui:** give the ＋ menu's rows room in the largest text ([#196](https://github.com/boreale-labs/boreale-kit/issues/196)) ([289f907](https://github.com/boreale-labs/boreale-kit/commit/289f9070ee7f3e5d05c0bd377c36ad5ce6215e18))
+* **update:** name the app's own .nro in Japanese and Chinese ([#148](https://github.com/boreale-labs/boreale-kit/issues/148)) ([54d38e7](https://github.com/boreale-labs/boreale-kit/commit/54d38e78b8236fc7ee50e65e880f2f2219bf73a7))
+
+
+### ✨ Polish
+
+* **festive:** draw the garland's lights from three bitmaps ([#105](https://github.com/boreale-labs/boreale-kit/issues/105)) ([bf55386](https://github.com/boreale-labs/boreale-kit/commit/bf55386fb951370a2fc5890a046a5967be93ad78))
+* **festive:** paint the firs', tree's and lamps' lights from bitmaps ([#106](https://github.com/boreale-labs/boreale-kit/issues/106)) ([83ac74a](https://github.com/boreale-labs/boreale-kit/commit/83ac74a37f982eba0fb3989605f7c21514a2470b))
+* **ui:** keep the decor's painting and the component files off the UI thread ([#184](https://github.com/boreale-labs/boreale-kit/issues/184)) ([8a07b59](https://github.com/boreale-labs/boreale-kit/commit/8a07b5977f7cfc6f2274a72bbb1cba499b8d9928))
+
+
+### 🧰 Other
+
+* **aurore:** take stb from its fork, through Aurore ([#153](https://github.com/boreale-labs/boreale-kit/issues/153)) ([0f94852](https://github.com/boreale-labs/boreale-kit/commit/0f948520e97f00ff16081d9ef2bcc13eda770763))
+* **release:** check that boreale-link is on a release tag too ([#146](https://github.com/boreale-labs/boreale-kit/issues/146)) ([bd4efb0](https://github.com/boreale-labs/boreale-kit/commit/bd4efb08dab115138de3aca2b8eda574a1b8a589))
+
+
+### 🧪 Tests
+
+* **secret_box:** keep the shared-box check out of the repository ([#155](https://github.com/boreale-labs/boreale-kit/issues/155)) ([7b010da](https://github.com/boreale-labs/boreale-kit/commit/7b010da6d9b7683aa25c9beacb77464a4969e126))
+
+
+### 📚 Documentation
+
+* **readme:** plain technical terms, with the layout of the sources ([#177](https://github.com/boreale-labs/boreale-kit/issues/177)) ([c2e6042](https://github.com/boreale-labs/boreale-kit/commit/c2e604270b5017211b01730eacea1c649db5fdf3))
+* **readme:** say what the kit saves an app, the details apart ([#175](https://github.com/boreale-labs/boreale-kit/issues/175)) ([b1ffdee](https://github.com/boreale-labs/boreale-kit/commit/b1ffdeeebf71b5bc70e0c7ac07b49236da9e0d17))
+
 ## [0.7.0](https://github.com/boreale-labs/boreale-kit/compare/v0.6.0...v0.7.0) (2026-12-15)
 
 

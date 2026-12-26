@@ -32,6 +32,8 @@ struct Script
     std::string limits;                                       // more of them
     std::string views;                                        // the account's, "": not said
     bool        down = false;
+    uint16_t    lost = 0;       // the server does not know its cursors of before any more: how it says so
+    bool        moved = false;  // and a message came meanwhile
     std::map<std::string, uint16_t> fails;   // the status of a route
 };
 
@@ -75,6 +77,17 @@ struct Net final : lantern::Transport
         if (route != "/messages") return say(h, 404, R"({"status":404})");
         if (method == "POST ")
             return say(h, 200, R"({"schema":1,"id":"m_9","from":"account","device":"Living room","created":"2026-12-22T20:05:00Z","body":"Hello"})");
+        if (s.lost && path.find("cursor=c_2") != std::string::npos) return say(h, s.lost, "{\"status\":" + std::to_string(s.lost) + "}");
+        const auto page = [&](const std::string& next, std::initializer_list<const char*> ids) {
+            std::string items;
+            for (const char* id : ids)
+                items += std::string(items.empty() ? "" : ",") + R"({"id":")" + id + R"(","from":"server","author":"Camille","created":"2026-12-20T20:00:00Z","body":"Hi","read":true})";
+            return say(h, 200, R"({"schema":1,"unread":0,"next":)" + next + R"(,"items":[)" + items + "]}");
+        };
+        if (path.find("cursor=e_2") != std::string::npos) return page(R"("e_3")", { "m_2", "m_1" });
+        if (path.find("cursor=e_3") != std::string::npos) return page("null", { "m_0" });
+        if (s.lost && s.moved) return page(R"("e_2")", { "m_4", "m_3" });
+        if (s.lost) return page(R"("e_3")", { "m_3", "m_2" });
         if (path.find("cursor=c_2") != std::string::npos)
             return say(h, 200, R"({"schema":1,"unread":1,"next":null,"items":[
               {"id":"m_1","from":"server","announcement":true,"level":"loud","author":"Camille","created":"2026-12-20T20:00:00Z","body":"Welcome","read":true}]})");
@@ -144,6 +157,44 @@ void test_read()
     CHECK(before.conversation.messages[0].everyone && !before.conversation.messages[0].important && !before.conversation.more);
     const size_t asked = w.net.asked.size();
     CHECK(read(w.with(), w.shelf, "m_1").got == Got::OK && w.net.asked.size() == asked);   // nothing older: not asked for
+}
+
+// A cursor lives an hour, and may not outlive the server's restart: the place of the message is found again.
+void test_older_after_the_marks_are_lost()
+{
+    const auto ids = [](const server_space::ConversationReply& r) {
+        std::string all;
+        for (const auto& m : r.conversation.messages) all += m.id + " ";
+        return all;
+    };
+    for (const uint16_t how : { 400, 410 }) {
+        World w;
+        REQUIRE(read(w.with(), w.shelf).got == Got::OK);
+        w.net.s.lost = how;
+        auto r = read(w.with(), w.shelf, "m_2");
+        CHECK(r.got == Got::OK && ids(r) == "m_0 " && !r.conversation.more);
+        const size_t asked = w.net.asked.size();
+        r = read(w.with(), w.shelf, "m_2");   // the new one is known now
+        CHECK(r.got == Got::OK && w.net.asked.size() == asked + 1);
+
+        World moved;   // the message ends no page any more: none after it is left out
+        REQUIRE(read(moved.with(), moved.shelf).got == Got::OK);
+        moved.net.s.lost  = how;
+        moved.net.s.moved = true;
+        r = read(moved.with(), moved.shelf, "m_2");
+        CHECK(r.got == Got::OK && ids(r) == "m_1 " && r.conversation.more);
+        r = read(moved.with(), moved.shelf, "m_1");
+        CHECK(r.got == Got::OK && ids(r) == "m_0 " && !r.conversation.more);
+    }
+    World gone;   // deleted there since: said as it is, and not asked for ever
+    REQUIRE(read(gone.with(), gone.shelf).got == Got::OK);
+    lantern::Messages page;
+    page.next.assign("c_2");
+    page.items.emplace_back().id.assign("m_8");
+    gone.shelf.note(page);
+    gone.net.s.lost = 410;
+    const size_t asked = gone.net.asked.size();
+    CHECK(read(gone.with(), gone.shelf, "m_8").got == Got::FAILED && gone.net.asked.size() <= asked + 4);
 }
 
 void test_refused()
@@ -235,6 +286,7 @@ void test_seen()
 int main()
 {
     test_read();
+    test_older_after_the_marks_are_lost();
     test_refused();
     test_look();
     test_calls();

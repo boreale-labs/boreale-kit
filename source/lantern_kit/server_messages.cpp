@@ -20,6 +20,7 @@ using server_space::Got;
 using server_space::Sent;
 
 constexpr uint32_t         PER_PAGE = 50;
+constexpr int              MAX_PAGES = 40;     // read again to find a message's place: as many as a screen holds, and more
 constexpr int              MAX_WAIT = 86400;   // of a server that asks to wait
 constexpr std::string_view RIGHT = "messages";
 
@@ -100,24 +101,31 @@ Connected open(const With& with, Got* got, std::string* why)
     return c;
 }
 
-void fetch(lantern::Client& client, Shelf& shelf, const std::string& cursor, server_space::ConversationReply& r)
+// The page after `cursor`; false when the server does not know that cursor (any more).
+bool fetch(lantern::Client& client, Shelf& shelf, const std::string& cursor, server_space::ConversationReply& r)
 {
     lantern::PageQuery query;
     query.page_size = PER_PAGE;
     query.cursor    = cursor;
     const auto answer = client.messages(query);
     if (!answer) {
+        if (const auto status = answer.error().status(); !cursor.empty() && (status == 400 || status == 410)) {
+            klog::debug("messages", "the server does not know this place in the list any more: {}", plain(answer.error()));
+            r.got    = Got::FAILED;
+            r.detail = lantern_kit::maintenance::reason(client, answer.error());
+            return false;
+        }
         r.got    = got_of(answer.error());
         r.detail = lantern_kit::maintenance::reason(client, answer.error());
         if (lantern_kit::maintenance::in_maintenance(answer.error())) klog::info("messages", "not read, the server is in maintenance: {}", r.detail);
         else klog::warn("messages", "not read: {}", r.detail);
-        return;
+        return true;
     }
     if (!*answer) {
         r.got    = Got::FAILED;
         r.detail = "the messages are in a newer version than this one reads";
         klog::warn("messages", "{}", r.detail);
-        return;
+        return true;
     }
     const lantern::Messages& page = **answer;
     shelf.note(page);
@@ -130,6 +138,40 @@ void fetch(lantern::Client& client, Shelf& shelf, const std::string& cursor, ser
     r.conversation.more      = !page.next.empty();
     r.conversation.max_bytes = max_bytes(client);
     klog::debug("messages", "{} read, {} unread, older ones {}", page.items.size(), page.unread, r.conversation.more);
+    return true;
+}
+
+// The messages older than `before`, whose place the server forgot (a cursor lives an hour, and may not outlive a restart):
+// the list is read from its start to where it stands now.
+void find_older(lantern::Client& client, Shelf& shelf, const std::string& before, server_space::ConversationReply& r)
+{
+    const server_space::ConversationReply refused = r;
+    std::string                           cursor;
+    for (int page = 0; page < MAX_PAGES; page++) {
+        server_space::ConversationReply one{ .got = Got::OK, .detail = "", .conversation = {} };
+        if (!fetch(client, shelf, cursor, one) || one.got != Got::OK) {
+            r = std::move(one);
+            return;
+        }
+        auto&      messages = one.conversation.messages;
+        const auto at       = std::ranges::find(messages, before, &server_space::Message::id);
+        if (at != messages.end()) {
+            klog::debug("messages", "found again on page {}", page);
+            messages.erase(messages.begin(), at + 1);
+            r = std::move(one);
+            // It ends its page: those older are on the next
+            if (r.conversation.messages.empty() && r.conversation.more) {
+                r.conversation = {};
+                (void)fetch(client, shelf, shelf.before(before), r);
+            }
+            return;
+        }
+        if (!one.conversation.more) break;
+        cursor = shelf.before(messages.empty() ? "" : messages.back().id);
+        if (cursor.empty()) break;
+    }
+    klog::warn("messages", "the message to go on from is not in the list any more");
+    r = refused;
 }
 
 // One call on an open connection, its failure said in `why` for a person.
@@ -173,7 +215,7 @@ server_space::ConversationReply read(const With& with, Shelf& shelf, const std::
         return r;
     }
     Connected c = open(with, &r.got, &r.detail);
-    if (r.got == Got::OK) fetch(*c.client, shelf, cursor, r);
+    if (r.got == Got::OK && !fetch(*c.client, shelf, cursor, r)) find_older(*c.client, shelf, before, r);
     return r;
 }
 
@@ -195,7 +237,7 @@ Look look(const With& with, Shelf& shelf)
         else l.again = has_right((**account).scopes);
     }
     if (allowed) {
-        fetch(*c.client, shelf, "", l.reply);
+        (void)fetch(*c.client, shelf, "", l.reply);
         return l;
     }
     l.reply.got = Got::NOT_ALLOWED;

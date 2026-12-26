@@ -64,7 +64,8 @@ bool ensure_dir(const std::string& dir);
 [[nodiscard]] bool atomic_write(const std::string& path, const std::string& content, std::string* error = nullptr);
 
 // Whole file. When `path` is missing but `path`.tmp exists (atomic_write
-// stopped between its remove and its rename), reads that one instead.
+// stopped between its remove and its rename), reads that one instead. False,
+// `out` untouched, when it is missing or the card stops the read on an error.
 bool read_file(const std::string& path, std::string& out);
 
 // Part of a large file, for when only its start or its end is used: its

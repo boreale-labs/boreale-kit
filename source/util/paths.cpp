@@ -9,10 +9,10 @@
 #include <cstring>
 #include <dirent.h>
 #include <fcntl.h>
-#include <fstream>
 #include <sstream>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <utility>
 
 namespace paths
 {
@@ -154,14 +154,18 @@ bool atomic_write(const std::string& path, const std::string& content, std::stri
     return true;
 }
 
+// False too when the read stops on an error: what came before it is not the file.
 static bool read_whole(const std::string& path, std::string& out)
 {
-    std::ifstream in(path, std::ios::binary);
-    if (!in) return false;
-    std::stringstream ss;
-    ss << in.rdbuf();
-    out = ss.str();
-    return true;
+    FILE* f = std::fopen(path.c_str(), "rb");
+    if (!f) return false;
+    std::string text;
+    char buf[8192];
+    for (size_t n; (n = std::fread(buf, 1, sizeof(buf), f)) > 0;) text.append(buf, n);
+    const bool ok = !std::ferror(f);
+    std::fclose(f);
+    if (ok) out = std::move(text);
+    return ok;
 }
 
 // The first `head` bytes, then the last `tail` (all of it when the file is

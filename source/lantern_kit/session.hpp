@@ -117,7 +117,9 @@ struct PairingAsk
     std::string device;       // what the server's list calls this console
     std::string invitation;   // § 5.5, or empty. A secret: never logged, and
                               // sent only to a key vouched for or given below
-    std::optional<lantern::Digest> key;   // the only key accepted: the one kept, or shown before
+    std::optional<lantern::Digest> key = {};   // the only key accepted: the one kept, or shown before
+    // The one another server named (§ 26): the invitation goes to it alone.
+    std::optional<lantern::Companion> companion = {};
 };
 
 // Opens a pairing with the server at `endpoint`. Without `key`, a self-signed

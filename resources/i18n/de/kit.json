@@ -1244,6 +1244,9 @@
             "what": "Ein auf diesem Server begonnener Download kann auf einem anderen Ihrer Server weiterlaufen, der dasselbe Spiel hat, zum Beispiel wenn dieser nicht mehr antwortet. Er kann auch für die anderen einspringen.",
             "practice": "Ausgeschaltet bleibt dieser Server für sich: Was von ihm kommt, kommt nur von ihm, und er hilft den anderen nicht.",
             "limits": "Kein Server erfährt, dass Sie weitere nutzen."
+        },
+        "server_refused": {
+            "what": "Server, die einer Ihrer Server nennt und die Sie nicht hinzugefügt haben. Wählen Sie einen aus, um noch einmal gefragt zu werden."
         }
     },
     "changes": {
@@ -1325,5 +1328,24 @@
         "pass_failed": "Der Fast Pass wurde nicht eingesetzt: Der Server hat nicht geantwortet.",
         "passes": "{2} Fast Passes diese Woche",
         "passes_one": "1 Fast Pass diese Woche"
+    },
+    "companion": {
+        "title": "{2} auch hinzufügen?",
+        "question": "{2} ({3}) auch hinzufügen?\n\n{4} nennt ihn. Ihre Spiele laufen von dort weiter, wenn dieser ausfällt.",
+        "bell": "{2} nennt ihn ({3}). Ihre Spiele können von dort weiterlaufen, wenn dieser ausfällt.",
+        "see": "Ansehen",
+        "add": "Hinzufügen",
+        "no": "Nicht hinzufügen",
+        "adding": "{2} wird hinzugefügt…",
+        "added": "{2} ist hinzugefügt",
+        "added_text": "Ihre Spiele laufen von dort weiter, wenn {2} ausfällt.",
+        "failed": "{2} wurde nicht hinzugefügt",
+        "away": "{2} antwortet gerade nicht. Versuchen Sie es später noch einmal.",
+        "other": "Das ist nicht der Server, den {2} nennt. Es wurde nichts an ihn gesendet.",
+        "refused": "Nicht hinzugefügte Server",
+        "moved_title": "{2} ist umgezogen",
+        "moved_text": "{3} sagt, dass {2} jetzt unter {4} antwortet. Diese Adresse verwenden?",
+        "moved_use": "Verwenden",
+        "moved_done": "{2} ist umgezogen: {0} hat die neue Adresse."
     }
 }

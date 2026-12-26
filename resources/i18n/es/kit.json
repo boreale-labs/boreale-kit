@@ -1244,6 +1244,9 @@
             "what": "Una descarga empezada en este servidor puede seguir en otro de tus servidores que tenga el mismo juego, por ejemplo cuando deja de responder. También puede continuar las de los otros.",
             "practice": "Desactivado, este servidor queda aparte: lo que viene de él solo viene de él, y no ayuda a los otros.",
             "limits": "Ningún servidor llega a saber que usas otros."
+        },
+        "server_refused": {
+            "what": "Los servidores que uno de los tuyos indica y que no has añadido. Elige uno para que se te vuelva a preguntar."
         }
     },
     "changes": {
@@ -1325,5 +1328,24 @@
         "pass_failed": "El pase rápido no se ha usado: el servidor no ha respondido.",
         "passes": "{2} pases rápidos esta semana",
         "passes_one": "1 pase rápido esta semana"
+    },
+    "companion": {
+        "title": "¿Añadir también {2}?",
+        "question": "¿Añadir también {2} ({3})?\n\n{4} lo indica. Tus juegos siguen desde allí cuando este no funciona.",
+        "bell": "{2} lo indica ({3}). Tus juegos pueden seguir desde allí cuando este no funciona.",
+        "see": "Ver",
+        "add": "Añadir",
+        "no": "No añadir",
+        "adding": "Añadiendo {2}…",
+        "added": "{2} se ha añadido",
+        "added_text": "Tus juegos siguen desde allí cuando {2} no funciona.",
+        "failed": "{2} no se ha añadido",
+        "away": "{2} no responde por ahora. Inténtalo más tarde.",
+        "other": "Este no es el servidor que {2} indica. No se le ha enviado nada.",
+        "refused": "Servidores no añadidos",
+        "moved_title": "{2} ha cambiado de dirección",
+        "moved_text": "{3} dice que {2} responde ahora en {4}. ¿Usar esta dirección?",
+        "moved_use": "Usarla",
+        "moved_done": "{2} ha cambiado de dirección: {0} tiene la nueva."
     }
 }

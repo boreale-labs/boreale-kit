@@ -49,7 +49,7 @@ bool https_or_empty(const std::string& u) { return u.empty() || (u.size() > 8 &&
 constexpr size_t MAX_ASKED = 32;   // rights, of a file edited by hand
 
 // The keys of a server servers_to_json writes.
-constexpr const char* KNOWN[] = { "id", "name", "lan_url", "wan_url", "connection", "uid", "asked", "elsewhere" };
+constexpr const char* KNOWN[] = { "id", "name", "lan_url", "wan_url", "connection", "uid", "asked", "elsewhere", "named_by" };
 
 // The schema of servers.json's text: 1 when it has none (files from before
 // it was read), 0 when it is not a whole number.
@@ -82,6 +82,7 @@ std::string servers_to_json(const std::vector<Server>& servers, const std::strin
         j["uid"] = s.uid;
         if (!s.asked.empty()) j["asked"] = s.asked;
         if (!s.elsewhere) j["elsewhere"] = false;
+        if (!s.named_by.empty()) j["named_by"] = s.named_by;
         list.push_back(j);
     }
     json root = previous.empty() ? json::object() : json::parse(previous, nullptr, false);
@@ -123,6 +124,7 @@ std::vector<Server> servers_from_json(const std::string& text)
         const std::string c = str(j, "connection", 8);
         s.connection = c == "lan" ? Connection::Lan : c == "wan" ? Connection::Wan : Connection::Auto;
         s.uid = str(j, "uid", 64);
+        s.named_by = str(j, "named_by", 64);
         if (const auto asked = j.find("asked"); asked != j.end() && asked->is_array())
             for (const json& scope : *asked)
                 if (scope.is_string() && s.asked.size() < MAX_ASKED) s.asked.push_back(scope.get<std::string>());

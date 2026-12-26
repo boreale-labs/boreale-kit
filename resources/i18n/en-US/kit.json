@@ -1354,6 +1354,14 @@
         "moved_use": "Use it",
         "moved_done": "{2} has moved: {0} has its new address."
     },
+    "kinds": {
+        "games": "Games",
+        "homebrews": "Homebrew",
+        "both": "Games and homebrew",
+        "setting": "Shown on Home",
+        "unnamed": "Unnamed title",
+        "unnamed_homebrew": "Unnamed homebrew"
+    },
     "direct": {
         "title": "Direct link",
         "how": "Keep the two consoles side by side. While they are linked, each one leaves its Wi-Fi network; it goes back to it afterwards.",

@@ -1354,6 +1354,14 @@
         "moved_use": "Usalo",
         "moved_done": "{2} ha cambiato indirizzo: {0} ha quello nuovo."
     },
+    "kinds": {
+        "games": "Giochi",
+        "homebrews": "Programmi homebrew",
+        "both": "Giochi e homebrew",
+        "setting": "Nella schermata iniziale",
+        "unnamed": "Titolo senza nome",
+        "unnamed_homebrew": "Homebrew senza nome"
+    },
     "direct": {
         "title": "Collegamento diretto",
         "how": "Tieni le due console una accanto all’altra. Finché sono collegate, ognuna lascia la sua rete Wi-Fi e poi ci torna.",

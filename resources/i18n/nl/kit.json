@@ -1354,6 +1354,14 @@
         "moved_use": "Gebruiken",
         "moved_done": "{2} is verhuisd: {0} heeft het nieuwe adres."
     },
+    "kinds": {
+        "games": "Games",
+        "homebrews": "Homebrew-apps",
+        "both": "Games en homebrew",
+        "setting": "Op het startscherm",
+        "unnamed": "Titel zonder naam",
+        "unnamed_homebrew": "Homebrew zonder naam"
+    },
     "direct": {
         "title": "Directe verbinding",
         "how": "Houd de twee consoles naast elkaar. Zolang ze verbonden zijn, verlaat elk zijn wifinetwerk en keert daarna terug.",

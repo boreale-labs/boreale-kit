@@ -1354,6 +1354,14 @@
         "moved_use": "Usar",
         "moved_done": "{2} mudou de endereço: {0} tem o novo."
     },
+    "kinds": {
+        "games": "Jogos",
+        "homebrews": "Aplicativos homebrew",
+        "both": "Jogos e homebrew",
+        "setting": "Na tela inicial",
+        "unnamed": "Título sem nome",
+        "unnamed_homebrew": "Homebrew sem nome"
+    },
     "direct": {
         "title": "Conexão direta",
         "how": "Deixe os dois consoles lado a lado. Enquanto estão conectados, cada um sai da sua rede Wi-Fi e volta a ela depois.",

@@ -1354,6 +1354,14 @@
         "moved_use": "Verwenden",
         "moved_done": "{2} ist umgezogen: {0} hat die neue Adresse."
     },
+    "kinds": {
+        "games": "Spiele",
+        "homebrews": "Homebrew-Programme",
+        "both": "Spiele und Homebrew",
+        "setting": "Auf der Startseite",
+        "unnamed": "Titel ohne Namen",
+        "unnamed_homebrew": "Homebrew ohne Namen"
+    },
     "direct": {
         "title": "Direktverbindung",
         "how": "Lass die beiden Konsolen nebeneinander. Solange sie verbunden sind, verlässt jede ihr WLAN und kehrt danach dorthin zurück.",

@@ -1354,6 +1354,14 @@
         "moved_use": "使用",
         "moved_done": "{2} 换了地址：{0} 已保存新地址。"
     },
+    "kinds": {
+        "games": "游戏",
+        "homebrews": "自制软件",
+        "both": "游戏和自制软件",
+        "setting": "主页显示",
+        "unnamed": "未命名条目",
+        "unnamed_homebrew": "未命名自制软件"
+    },
     "direct": {
         "title": "直接连接",
         "how": "请将两台主机并排放置。连接期间，每台主机都会离开其 Wi-Fi 网络，结束后再回到该网络。",

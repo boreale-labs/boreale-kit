@@ -48,10 +48,23 @@ static void test_family(void)
     CHECK(strcmp(title_family_name(TitleFamily_Unknown), "unknown") == 0);
 }
 
+static void test_game(void)
+{
+    CHECK(title_id_is_game(0x0100000000010000ull));
+    CHECK(title_id_is_game(0x01007EF00011E000ull));
+    CHECK(title_id_is_game(0x0400A1B2C3D4E000ull));
+    CHECK(!title_id_is_game(0x051EC3EBE3A5C000ull));   // a homebrew's HOME menu icon
+    CHECK(!title_id_is_game(0x0100000000001000ull));   // the system's own
+    CHECK(!title_id_is_game(0x01007EF00011E800ull));   // an update
+    CHECK(!title_id_is_game(0x0200000000000000ull));
+    CHECK(!title_id_is_game(0));
+}
+
 int main(void)
 {
     test_parse();
     test_format();
     test_family();
+    test_game();
     return CHECK_DONE("title_id: all tests passed");
 }

@@ -1354,6 +1354,14 @@
         "moved_use": "使用",
         "moved_done": "{2} 換了位址：{0} 已儲存新位址。"
     },
+    "kinds": {
+        "games": "遊戲",
+        "homebrews": "自製軟體",
+        "both": "遊戲與自製軟體",
+        "setting": "主畫面顯示",
+        "unnamed": "未命名項目",
+        "unnamed_homebrew": "未命名自製軟體"
+    },
     "direct": {
         "title": "直接連線",
         "how": "請將兩台主機並排放置。連線期間，每台主機都會離開其 Wi-Fi 網路，結束後再回到該網路。",

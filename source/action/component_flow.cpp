@@ -17,6 +17,7 @@
 #include "action/agent_manage_flow.hpp"
 #include "action/dev_build_flow.hpp"
 #include "action/notices.hpp"
+#include "action/pack_keep_flow.hpp"
 #include "activity/component_activity.hpp"
 #include "activity/components_activity.hpp"
 #include "activity/dev_build_activity.hpp"
@@ -146,6 +147,8 @@ void changed()
     aurore::sync([]() {
         tell_bell();
         changes().notify();
+        // A module installed or removed: its line in the pack installer's list follows.
+        pack_keep_flow::sync();
     });
 }
 
@@ -690,6 +693,7 @@ void at_start()
     // than 100 ms each on a console); the bell then finds them known.
     auto files = std::make_shared<std::vector<component::Component>>();
     for (const Entry* e : entries()) files->push_back(chosen(*e));
+    pack_keep_flow::sync();
     ui::in_background("components read", [files, root = paths::sd_root()]() {
         const auto from = std::chrono::steady_clock::now();
         for (const component::Component& c : *files) {

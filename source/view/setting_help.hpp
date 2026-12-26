@@ -14,12 +14,12 @@
 #include <aurore.hpp>
 #include <string>
 
+#include "ui/keys.hpp"
+
 namespace setting_help
 {
 
-// Free on every screen of the apps: Y is the bell, X reads again, + saves, −
-// opens the quick settings, L and R change the page, ZR takes back a change.
-inline constexpr aurore::ControllerButton BUTTON = aurore::BUTTON_LT;
+inline constexpr aurore::ControllerButton BUTTON = keys::HELP;
 
 // The mark and ZL on a row. `row` is a line of a list (a DetailCell or a
 // BooleanCell: the mark follows its title), a tile (its corner) or a chip (its

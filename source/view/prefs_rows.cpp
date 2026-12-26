@@ -45,7 +45,7 @@ struct Icon
     const char* id;
     const char* icon;
 };
-constexpr Icon ICONS[] = { { ID_LANGUAGE, "language" }, { ID_THEME, "contrast" }, { ID_PALETTE, "palette" }, { ID_TEXT_SIZE, "eye" },
+constexpr Icon ICONS[] = { { ID_LANGUAGE, "language" }, { ID_THEME, "contrast" }, { ID_PALETTE, "palette" }, { ID_TEXT_SIZE, "eye" }, { ID_DENSITY, "list" },
                            { ID_EFFECTS, "sparkle" }, { ID_APPEARANCE, "tv" }, { ID_LOOK, "users" }, { ID_INTRO, "eye" },
                            { ID_FESTIVE, "firework" }, { ID_HAPTICS, "gamepad" }, { ID_LED, "sparkle" }, { ID_SUPPORT, "heart" },
                            { ID_AWAKE, "sun" }, { ID_NOTICES_REMIND, "alert" }, { ID_NOTICES_OTHERS, "list" } };
@@ -104,6 +104,11 @@ Line palette()
 Line text_size()
 {
     return picker(ID_TEXT_SIZE, kit_text::str("prefs/text_size"), []() { return ui::text_size_name(true); }, ui::pick_text_size);
+}
+
+Line density()
+{
+    return picker(ID_DENSITY, aurore::getStr("cadran/prefs/density"), ui::density_name, ui::pick_density);
 }
 
 Line effects()

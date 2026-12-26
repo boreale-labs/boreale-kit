@@ -17,6 +17,7 @@ inline constexpr const char* ID_LANGUAGE  = "pf_language";
 inline constexpr const char* ID_THEME     = "pf_theme";
 inline constexpr const char* ID_PALETTE   = "pf_palette";
 inline constexpr const char* ID_TEXT_SIZE = "pf_text_size";
+inline constexpr const char* ID_DENSITY   = "pf_density";
 inline constexpr const char* ID_EFFECTS   = "pf_effects";
 inline constexpr const char* ID_APPEARANCE = "pf_appearance";
 inline constexpr const char* ID_LOOK      = "pf_look_shared";
@@ -45,6 +46,7 @@ settings_lines::Line language();
 settings_lines::Line theme();
 settings_lines::Line palette();
 settings_lines::Line text_size();
+settings_lines::Line density();
 settings_lines::Line effects();
 settings_lines::Line appearance();   // applies only where Aurore has another look to offer
 settings_lines::Line look_shared(const Hooks& hooks);

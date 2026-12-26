@@ -39,7 +39,7 @@ It is written for these apps. There is nothing to install on a console, and the 
 
 ## Use it in an app
 
-It is a git submodule, `library/boreale-kit`, compiled with the app's own toolchain and flags: [using it](docs/using.md).
+It is a git submodule, `library/boreale-kit`, compiled with the app's own toolchain and flags: [using it](docs/using.md). The keys the apps share: [docs/keys.md](docs/keys.md).
 
 ## Build and test
 

@@ -1,4 +1,5 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#include "ui/keys.hpp"
 #include "activity/dev_builds_activity.hpp"
 
 #include <format>
@@ -288,7 +289,7 @@ void DevBuildsActivity::fill()
     // Ⓨ looks for the build of any pull request or commit: with a GitHub
     // token only (signed out, no hint: the Sign in line is there instead).
     const bool can_find = !cache.needs_login && about.component.test_builds;
-    this->getContentView()->registerAction(can_find ? kit_text::str("dev_build/find_hint") : "", aurore::BUTTON_Y,
+    this->getContentView()->registerAction(can_find ? kit_text::str("dev_build/find_hint") : "", keys::SEARCH,
                                            [can_find](aurore::View*) {
                                                if (can_find) dev_build_flow::find();
                                                return true;

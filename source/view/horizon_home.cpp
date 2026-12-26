@@ -67,6 +67,7 @@ aurore::View* HorizonHome::make_bar(int selected)
     std::vector<std::string> names;
     for (const Place& place : this->setup.places) names.push_back(place.name);
     this->tabs = horizon::places(names, selected);
+    this->tabs->wraps = true;   // R on the last place is the first again (ui/keys)
     this->tabs->bind(this);
     this->tabs->on_change = [this](int) {
         klog::info("home", "place '{}'", this->place_shown());

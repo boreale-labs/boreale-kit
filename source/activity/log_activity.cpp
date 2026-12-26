@@ -1,4 +1,5 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#include "ui/keys.hpp"
 #include "activity/log_activity.hpp"
 
 #include <algorithm>
@@ -250,17 +251,17 @@ void LogActivity::onContentAvailable()
     pause_cell->registerClickAction([this](aurore::View*) { this->toggle_pause(); return true; });
     bottom_cell->registerClickAction([this](aurore::View*) { this->to_bottom(); return true; });
     export_cell->registerClickAction([this](aurore::View*) { this->export_shown(); return true; });
-    // The controller's shortcuts, in the hints: Y the level, X the module, R
-    // reads the lines again.
-    this->getContentView()->registerAction(kit_text::str("log/level"), aurore::BUTTON_Y, [this](aurore::View*) {
+    // The controller's shortcuts, in the hints: the two filters on ZL (the
+    // level) and ZR (the module), X reads the lines again (ui/keys).
+    this->getContentView()->registerAction(kit_text::str("log/level"), keys::NEXT_FILTER, [this](aurore::View*) {
         this->choose_level();
         return true;
     });
-    this->getContentView()->registerAction(kit_text::str("log/module"), aurore::BUTTON_X, [this](aurore::View*) {
+    this->getContentView()->registerAction(kit_text::str("log/module"), keys::NEXT_SORT, [this](aurore::View*) {
         this->choose_module();
         return true;
     });
-    this->getContentView()->registerAction(kit_text::str("log/refresh"), aurore::BUTTON_RB, [this](aurore::View*) {
+    this->getContentView()->registerAction(kit_text::str("log/refresh"), keys::REFRESH, [this](aurore::View*) {
         this->reload();
         return true;
     });

@@ -198,7 +198,7 @@ Lines menu(App app)
     const Section look = look_screen(app), language = language_screen(app), start = start_screen(app), controllers = controllers_screen(),
                   notices = notices_screen(app), sidebar = sidebar_screen(app);
     open_again({ look, language });
-    return { in_menu(look), in_menu(language), prefs_rows::text_size(), in_menu(start), in_menu(controllers), in_menu(notices), in_menu(sidebar) };
+    return { in_menu(look), in_menu(language), prefs_rows::text_size(), prefs_rows::density(), in_menu(start), in_menu(controllers), in_menu(notices), in_menu(sidebar) };
 }
 
 void open_logs()

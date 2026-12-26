@@ -1246,7 +1246,7 @@
             "limits": "Nenhum servidor fica a saber que usa outros."
         },
         "server_refused": {
-            "what": "Os servidores que um dos teus indica e que não adicionaste. Escolhe um para que a pergunta volte a ser feita."
+            "what": "Os servidores que um dos seus indica e que não adicionou. Escolha um para que a pergunta volte a ser feita."
         }
     },
     "changes": {
@@ -1331,16 +1331,16 @@
     },
     "companion": {
         "title": "Adicionar também {2}?",
-        "question": "Adicionar também {2} ({3})?\n\n{4} indica-o. Os teus jogos continuam a partir daí quando este não funciona.",
-        "bell": "{2} indica-o ({3}). Os teus jogos podem continuar a partir daí quando este não funciona.",
+        "question": "Adicionar também {2} ({3})?\n\n{4} indica-o. Os seus jogos continuam a partir daí quando este não funciona.",
+        "bell": "{2} indica-o ({3}). Os seus jogos podem continuar a partir daí quando este não funciona.",
         "see": "Ver",
         "add": "Adicionar",
         "no": "Não adicionar",
         "adding": "A adicionar {2}…",
         "added": "{2} foi adicionado",
-        "added_text": "Os teus jogos continuam a partir daí quando {2} não funciona.",
+        "added_text": "Os seus jogos continuam a partir daí quando {2} não funciona.",
         "failed": "{2} não foi adicionado",
-        "away": "{2} não responde por agora. Tenta mais tarde.",
+        "away": "{2} não responde por agora. Tente mais tarde.",
         "other": "Este não é o servidor que {2} indica. Nada lhe foi enviado.",
         "refused": "Servidores não adicionados",
         "moved_title": "{2} mudou de endereço",

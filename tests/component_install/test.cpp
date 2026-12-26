@@ -373,11 +373,12 @@ static void test_mismatches()
     CHECK(!error_of(component::app(), Build{}).empty());
 }
 
-static std::string artifact_json(const std::string& name, const std::string& branch, const std::string& commit, int run, int head_repo = 1)
+static std::string artifact_json(const std::string& name, const std::string& branch, const std::string& commit, int run, int head_repo = 1,
+                                 const std::string& repo = "boreale-link")
 {
     return R"({"name": ")" + name + R"(", "size_in_bytes": 10, "expired": false, "created_at": "2026-12-22T01:0)" + std::to_string(run % 10) +
            R"(:00Z", "expires_at": "2027-03-22T01:00:00Z", "digest": "sha256:)" + std::string(64, 'a') +
-           R"(", "archive_download_url": "https://api.github.com/repos/boreale-labs/boreale-link/actions/artifacts/)" + std::to_string(run) +
+           R"(", "archive_download_url": "https://api.github.com/repos/boreale-labs/)" + repo + "/actions/artifacts/" + std::to_string(run) +
            R"(/zip", "workflow_run": {"id": )" + std::to_string(run) + R"(, "repository_id": 1, "head_repository_id": )" +
            std::to_string(head_repo) + R"(, "head_branch": ")" + branch + R"(", "head_sha": ")" + commit + R"("}})";
 }
@@ -395,10 +396,10 @@ static std::string run_json(int id, const std::string& commit, int head_repo = 1
         "display_title": "feat: x", "repository": {"id": 1}, "head_repository": {"id": )" + std::to_string(head_repo) + "}}";
 }
 
-static std::string asset(const std::string& tag, const std::string& name)
+static std::string asset(const std::string& tag, const std::string& name, const std::string& repo = "boreale-link")
 {
     return R"({"name": ")" + name + R"(", "size": 10, "updated_at": "2026-12-22T00:00:00Z", "digest": "sha256:)" + std::string(64, 'a') +
-           R"(", "browser_download_url": "https://github.com/boreale-labs/boreale-link/releases/download/)" + tag + "/" + name + R"("})";
+           R"(", "browser_download_url": "https://github.com/boreale-labs/)" + repo + "/releases/download/" + tag + "/" + name + R"("})";
 }
 
 static std::string release_json(const std::string& tag, const std::string& assets)
@@ -412,19 +413,15 @@ static void test_list()
     const std::string API = "https://api.github.com/repos/boreale-labs/boreale-link";
     const std::string A(40, 'a'), B(40, 'b'), C(40, 'c'), D(40, 'd');
     const std::string v3 = asset("v0.3.0", "boreale-link.nsp") + "," + asset("v0.3.0", "boreale-link.json");
-    const std::string v4 = asset("v0.4.0", "boreale-link.nsp") + "," + asset("v0.4.0", "boreale-link.json") + "," +
-                           asset("v0.4.0", "boreale-probe.nro") + "," + asset("v0.4.0", "boreale-probe-switch2.nro") + "," +
-                           asset("v0.4.0", "boreale-probe.json");
+    const std::string v4 = asset("v0.4.0", "boreale-link.nsp") + "," + asset("v0.4.0", "boreale-link.json");
     // 0.2.0 has a file and no manifest: it could not be checked, it is left out.
     s_web[API + "/releases?per_page=20"] =
         "[" + release_json("v0.4.0", v4) + "," + release_json("v0.3.0", v3) + "," + release_json("v0.2.0", asset("v0.2.0", "boreale-link.nsp")) + "]";
     s_web[API + "/releases/latest"] = release_json("v0.4.0", v4);
-    // 5 built both, 6 the agent alone, 7 is a fork's.
+    // 5 and 6 have a build, 7 is a fork's.
     s_web[API + "/pulls?state=open&per_page=50"] =
         "[" + pull_json(5, "feat/both", B) + "," + pull_json(6, "feat/agent", C) + "," + pull_json(7, "main", D, 2) + "]";
-    const std::string of5 = artifact_json("boreale-link-0.4.0-pr5-bbbbbbb-agent", "feat/both", B, 5) + "," +
-                            artifact_json("boreale-link-0.4.0-pr5-bbbbbbb-probe-switch", "feat/both", B, 5) + "," +
-                            artifact_json("boreale-link-0.4.0-pr5-bbbbbbb-probe-switch2", "feat/both", B, 5);
+    const std::string of5 = artifact_json("boreale-link-0.4.0-pr5-bbbbbbb-agent", "feat/both", B, 5);
     const std::string of6 = artifact_json("boreale-link-0.4.0-pr6-ccccccc-agent", "feat/agent", C, 6);
     const std::string of7 = artifact_json("boreale-link-0.4.0-pr7-ddddddd-agent", "main", D, 7, 2);
     s_web[API + "/actions/artifacts?per_page=100&page=1"] =
@@ -455,8 +452,21 @@ static void test_list()
         CHECK(dev_builds::decode_cache(dev_builds::encode_cache(cache), &back) && back.builds.size() == listed->size());
         if (!back.builds.empty()) CHECK(back.builds[0].manifest_url == (*listed)[0].manifest_url);
     }
-    // The probe for the Switch 2: the same releases without 0.3.0 (it had none),
-    // and pull request 6 said to have no build of it.
+    // The probe for the Switch 2, from its own repository: one release, and pull
+    // request 6 (documentation only) with no build.
+    const std::string PROBE = "https://api.github.com/repos/boreale-labs/boreale-probe", REPO = "boreale-probe";
+    const std::string p4 = asset("v0.4.0", "boreale-probe.nro", REPO) + "," + asset("v0.4.0", "boreale-probe-switch2.nro", REPO) + "," +
+                           asset("v0.4.0", "boreale-probe.json", REPO);
+    s_web[PROBE + "/releases?per_page=20"] = "[" + release_json("v0.4.0", p4) + "]";
+    s_web[PROBE + "/releases/latest"]      = release_json("v0.4.0", p4);
+    s_web[PROBE + "/pulls?state=open&per_page=50"] = "[" + pull_json(5, "feat/both", B) + "," + pull_json(6, "docs/guide", C) + "]";
+    s_web[PROBE + "/actions/artifacts?per_page=100&page=1"] =
+        "{\"artifacts\": [" + artifact_json("boreale-probe-0.4.0-pr5-bbbbbbb-switch", "feat/both", B, 5, 1, REPO) + "," +
+        artifact_json("boreale-probe-0.4.0-pr5-bbbbbbb-switch2", "feat/both", B, 5, 1, REPO) + "]}";
+    s_web[PROBE + "/actions/workflows/ci.yml/runs?per_page=34"] =
+        "{\"workflow_runs\": [" + run_json(6, C) + "," + run_json(5, B) + "]}";
+    s_web[PROBE + "/actions/workflows/ci.yml/runs?per_page=20&head_sha=" + C] = "{\"workflow_runs\": [" + run_json(6, C) + "]}";
+    s_web[PROBE + "/actions/runs/6/artifacts?per_page=100"] = "{\"artifacts\": []}";
     const Component sw2 = component::probe(true);
     listed = dev_builds::fetch(&needs_login, nullptr, sw2, &without);
     if (CHECK(listed.has_value())) {
@@ -466,6 +476,8 @@ static void test_list()
     // Asked for by its number, or by its commit: the same answer.
     s_web[API + "/pulls/6"] = pull_json(6, "feat/agent", C);
     s_web[API + "/commits/ccccccc"] = "{\"sha\": \"" + C + "\"}";
+    s_web[PROBE + "/pulls/6"] = pull_json(6, "docs/guide", C);
+    s_web[PROBE + "/commits/ccccccc"] = s_web[API + "/commits/ccccccc"];
     dev_builds::Query q;
     for (const char* text : { "#6", "ccccccc" }) {
         REQUIRE(dev_builds::parse_query(text, &q));
@@ -475,7 +487,7 @@ static void test_list()
         CHECK(found && found->commit == "ccccccc");
     }
     // GitHub not answering for the run is not "not built".
-    s_web.erase(API + "/actions/runs/6/artifacts?per_page=100");
+    s_web.erase(PROBE + "/actions/runs/6/artifacts?per_page=100");
     auto found = dev_builds::find(q, sw2);
     CHECK(!found && found.error() == "HTTP 404");
     without.clear();
@@ -490,7 +502,7 @@ static void test_list()
     // The latest release: the file of each, by its sheet.
     auto latest = dev_builds::fetch_release(sw2);
     CHECK(latest && latest->version == "0.4.0" && latest->url.ends_with("/boreale-probe-switch2.nro"));
-    s_web[API + "/releases/latest"] = release_json("v0.3.0", v3);
+    s_web[PROBE + "/releases/latest"] = release_json("v0.3.0", asset("v0.3.0", "boreale-probe.json", REPO));
     latest = dev_builds::fetch_release(sw2);
     CHECK(!latest && latest.error() == "no boreale-probe-switch2.nro in the latest release");
 

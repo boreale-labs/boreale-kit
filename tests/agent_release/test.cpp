@@ -155,10 +155,10 @@ static void test_other_components()
     r.sha256 = SHA_A;
     const component::Component probe = component::probe(true);
     CHECK(decide(probe, {}, {}, r) == Verdict::Newer);   // it names no protocol, none is asked for
-    CHECK(decide(probe, card(SHA_B, "1.5.0"), {}, r) == Verdict::UpToDate);
+    CHECK(decide(probe, card(SHA_B, "1.5.0", "boreale-probe"), {}, r) == Verdict::UpToDate);
     CHECK(agent_release::file_url(probe, "1.5.0") ==
-          "https://github.com/boreale-labs/boreale-link/releases/download/v1.5.0/boreale-probe-switch2.nro");
-    CHECK(agent_release::manifest_url(probe) == "https://github.com/boreale-labs/boreale-link/releases/latest/download/boreale-probe.json");
+          "https://github.com/boreale-labs/boreale-probe/releases/download/v1.5.0/boreale-probe-switch2.nro");
+    CHECK(agent_release::manifest_url(probe) == "https://github.com/boreale-labs/boreale-probe/releases/latest/download/boreale-probe.json");
 
     component::Component rescue = component::agent(2);
     rescue.source = "playguard";

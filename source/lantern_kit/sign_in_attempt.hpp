@@ -36,8 +36,11 @@ struct SignInWorld
 class SignIn
 {
   public:
-    SignIn(Server server, std::function<SignInWorld()> make_world)
-        : server_(std::move(server)), make_world_(std::move(make_world))
+    // `server` is in servers.json, but for a companion another one named
+    // (lantern_kit/companions): it enters it with its credentials, and only that
+    // server gets the invitation, at its addresses in the order given.
+    SignIn(Server server, std::function<SignInWorld()> make_world, std::optional<lantern::Companion> companion = {})
+        : server_(std::move(server)), make_world_(std::move(make_world)), companion_(std::move(companion))
     {
     }
 
@@ -56,6 +59,7 @@ class SignIn
   private:
     Server                        server_;
     std::function<SignInWorld()>           make_world_;
+    std::optional<lantern::Companion>      companion_;
     std::mutex                             lock_;
     std::map<std::string, lantern::Digest> shown_;   // by address: the key shown with a code
     std::shared_ptr<std::optional<Replaced>> replaced_ = std::make_shared<std::optional<Replaced>>();   // the UI thread's

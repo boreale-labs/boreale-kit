@@ -1244,6 +1244,9 @@
             "what": "Uma transferência iniciada neste servidor pode continuar noutro dos seus servidores que tenha o mesmo jogo, por exemplo quando este deixa de responder. Também pode continuar as dos outros.",
             "practice": "Desativado, este servidor fica à parte: o que vem dele vem só dele, e não ajuda os outros.",
             "limits": "Nenhum servidor fica a saber que usa outros."
+        },
+        "server_refused": {
+            "what": "Os servidores que um dos seus indica e que não adicionou. Escolha um para que a pergunta volte a ser feita."
         }
     },
     "changes": {
@@ -1325,5 +1328,24 @@
         "pass_failed": "O passe rápido não foi usado: o servidor não respondeu.",
         "passes": "{2} passes rápidos esta semana",
         "passes_one": "1 passe rápido esta semana"
+    },
+    "companion": {
+        "title": "Adicionar também {2}?",
+        "question": "Adicionar também {2} ({3})?\n\n{4} indica-o. Os seus jogos continuam a partir daí quando este não funciona.",
+        "bell": "{2} indica-o ({3}). Os seus jogos podem continuar a partir daí quando este não funciona.",
+        "see": "Ver",
+        "add": "Adicionar",
+        "no": "Não adicionar",
+        "adding": "A adicionar {2}…",
+        "added": "{2} foi adicionado",
+        "added_text": "Os seus jogos continuam a partir daí quando {2} não funciona.",
+        "failed": "{2} não foi adicionado",
+        "away": "{2} não responde por agora. Tente mais tarde.",
+        "other": "Este não é o servidor que {2} indica. Nada lhe foi enviado.",
+        "refused": "Servidores não adicionados",
+        "moved_title": "{2} mudou de endereço",
+        "moved_text": "{3} diz que {2} responde agora em {4}. Usar este endereço?",
+        "moved_use": "Usar",
+        "moved_done": "{2} mudou de endereço: {0} tem o novo."
     }
 }

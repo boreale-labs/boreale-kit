@@ -12,6 +12,7 @@
 #include <aurore.hpp>
 #include <aurore/cadran/util/text.hpp>
 
+#include "action/companion_flow.hpp"
 #include "activity/sign_in_activity.hpp"
 #include "kit_text.hpp"
 #include "lantern_kit/backup_choice.hpp"
@@ -100,6 +101,8 @@ void start(const lantern_kit::Server& server, std::function<void(bool)> done, st
             // Another access: what was agreed to share went with the old one.
             lantern_kit::Sharing::forget(server.uid);
             withdraw_replaced(*attempts, server, in_use);
+            const auto all = lantern_kit::load_servers();
+            if (const auto* now = lantern_kit::find_server(all, server.id)) companion_flow::signed_in(*now);
         }
         if (done) done(signed_in);
     };
@@ -122,6 +125,7 @@ void forget(const lantern_kit::Server& server)
     for (lantern_kit::Server& s : all)
         if (s.id == server.id) {
             s.uid.clear();
+            s.named_by.clear();
             s.asked.clear();
         }
     const bool saved = lantern_kit::save_servers(all, &why);
@@ -156,6 +160,7 @@ void leave(const lantern_kit::Server& server, std::function<void(bool)> done)
                 return;
             }
             forget(server);
+            companion_flow::removed(server);   // another server that names it does not offer it again
             if (how == lantern_kit::SignedOut::Later)
                 ui::notice("tools", ui::Check::Ok, kit_text::str("account/signed_out"), kit_text::str("maintenance/signed_out"));
             else if (how == lantern_kit::SignedOut::Everywhere) ui::notify(kit_text::str("account/signed_out"), ui::Toast::Done);

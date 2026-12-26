@@ -3,6 +3,8 @@
 
 #include "lantern_kit/session.hpp"
 
+#include <lantern/companions.hpp>
+
 #include "lantern_kit/line.hpp"
 #include "lantern_kit/maintenance.hpp"
 
@@ -334,6 +336,10 @@ lantern::Result<Pairing> begin_pairing(const std::string& endpoint, bool on_lan,
     }
     p.uid  = std::string((*shake)->uid);
     p.name = safe_text::clean(std::string((*shake)->name), 128, false);
+    if (ask.companion && !lantern::may_redeem(*ask.companion, p.uid, env.trust.seen(), !ask.companion->spki)) {
+        klog::warn("lantern", "pairing: another server than the one named, nothing sent");
+        return lantern::fail(lantern::Category::refused, "another server answers at this address");
+    }
 
     const std::vector<std::string_view> scopes(env.scopes.begin(), env.scopes.end());
     // "<app>/<version>": the app beside the console's name in the server's lists.

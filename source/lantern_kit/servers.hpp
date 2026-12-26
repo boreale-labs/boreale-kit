@@ -34,6 +34,9 @@ struct Server
     // "Also download elsewhere": off, this server is kept apart, neither helped
     // by another one nor helping one (may_help). Written only when off.
     bool elsewhere = true;
+    // The uid of the server that named this one, for one added from there
+    // (lantern_kit/companions): whom it names in turn is not offered. "" else.
+    std::string named_by = {};
 };
 
 constexpr size_t MAX_SERVERS = 16;

@@ -5,6 +5,7 @@
 #include "lantern_kit/maintenance.hpp"
 #include "lantern_kit/memory_store.hpp"
 
+#include <algorithm>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -25,7 +26,8 @@ struct Attempt
     Pairing     pairing;
     uint32_t    interval = 5;
     MemoryStore got;   // the credentials, until they are kept
-    std::string server_id;
+    Server      server;
+    bool        companion = false;   // to be entered in servers.json
 };
 
 // The addresses to try, the first that answers wins: this network's before
@@ -115,8 +117,10 @@ bool keep(Attempt& a, std::optional<SignIn::Replaced>* replaced, std::string* wh
         return false;
     }
     std::vector<Server> all = load_servers();
+    // The person may have signed in to it meanwhile: not listed twice.
+    if (a.companion && std::ranges::none_of(all, [&](const Server& s) { return s.uid == uid; })) all.push_back(a.server);
     for (Server& s : all)
-        if (s.id == a.server_id) {
+        if (s.id == a.server.id) {
             s.uid = uid;
             s.asked = a.world.env->scopes;
             if (s.name.empty()) s.name = a.pairing.name;
@@ -138,7 +142,8 @@ std::optional<SignIn::Replaced> SignIn::take_replaced() { return std::exchange(*
 sign_in::Started SignIn::start(const sign_in::Request& request)
 {
     sign_in::Started out;
-    const auto       addresses = candidates(server_);
+    auto             addresses = candidates(server_);
+    if (companion_ && !companion_->urls.empty() && addresses.size() > 1 && addresses[1].first == std::string_view(companion_->urls.front())) std::swap(addresses[0], addresses[1]);
     const bool       invited = !request.invitation.empty();
     klog::info("pairing", "sign-in: {} address(es) to try, invitation {}", addresses.size(), invited);
     if (addresses.empty()) {
@@ -146,7 +151,8 @@ sign_in::Started SignIn::start(const sign_in::Request& request)
         return out;
     }
     auto a = std::make_shared<Attempt>();
-    a->server_id = server_.id;
+    a->server    = server_;
+    a->companion = companion_.has_value();
 
     bool failed = false;
     for (const auto& [url, on_lan] : addresses) {
@@ -157,7 +163,8 @@ sign_in::Started SignIn::start(const sign_in::Request& request)
             out.reply.detail = a->world.problem;
             return out;
         }
-        PairingAsk ask_for{ request.device, request.invitation, std::nullopt };
+        PairingAsk ask_for{ request.device, request.invitation, std::nullopt, companion_ };
+        if (companion_) ask_for.key = companion_->spki;
         if (!server_.uid.empty())
             if (const auto kept = a->world.store->load(server_.uid, {}); kept && *kept) ask_for.key = (*kept)->spki;
         if (!ask_for.key && invited && on_lan) {
@@ -190,6 +197,7 @@ sign_in::Started SignIn::start(const sign_in::Request& request)
         if (!failed || out.reply.outcome == Outcome::UNREACHABLE) out.reply = std::move(reply);
         failed = true;
         if (answered) break;   // the server's own word: its other address says the same
+        if (companion_ && p.error().category() == lantern::Category::refused) break;   // not the one named: it stops there (L-26.3-6)
     }
     // Nothing to wait for yet: the person tries again, `wait` seconds later.
     if (out.reply.outcome == Outcome::SLOW_DOWN) out.reply.outcome = Outcome::FAILED;

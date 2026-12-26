@@ -1244,6 +1244,9 @@
             "what": "Een download die op deze server begint, kan verdergaan op een andere server van je die hetzelfde spel heeft, bijvoorbeeld als deze niet meer antwoordt. Hij kan het ook van de andere overnemen.",
             "practice": "Uitgeschakeld blijft deze server apart: wat ervan komt, komt alleen daarvan, en hij helpt de andere niet.",
             "limits": "Geen enkele server komt te weten dat je er meer gebruikt."
+        },
+        "server_refused": {
+            "what": "Servers die een van de jouwe noemt en die je niet hebt toegevoegd. Kies er een om het opnieuw gevraagd te krijgen."
         }
     },
     "changes": {
@@ -1325,5 +1328,24 @@
         "pass_failed": "De fastpass is niet gebruikt: de server antwoordde niet.",
         "passes": "{2} fastpasses deze week",
         "passes_one": "1 fastpass deze week"
+    },
+    "companion": {
+        "title": "{2} ook toevoegen?",
+        "question": "{2} ({3}) ook toevoegen?\n\n{4} noemt hem. Je games gaan van daaruit verder als deze uitvalt.",
+        "bell": "{2} noemt hem ({3}). Je games kunnen van daaruit verder als deze uitvalt.",
+        "see": "Bekijken",
+        "add": "Toevoegen",
+        "no": "Niet toevoegen",
+        "adding": "{2} wordt toegevoegd…",
+        "added": "{2} is toegevoegd",
+        "added_text": "Je games gaan van daaruit verder als {2} uitvalt.",
+        "failed": "{2} is niet toegevoegd",
+        "away": "{2} antwoordt nu niet. Probeer het later opnieuw.",
+        "other": "Dit is niet de server die {2} noemt. Er is niets naartoe gestuurd.",
+        "refused": "Niet toegevoegde servers",
+        "moved_title": "{2} is verhuisd",
+        "moved_text": "{3} zegt dat {2} nu antwoordt op {4}. Dit adres gebruiken?",
+        "moved_use": "Gebruiken",
+        "moved_done": "{2} is verhuisd: {0} heeft het nieuwe adres."
     }
 }

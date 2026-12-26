@@ -211,6 +211,9 @@ waiting_line_SRC      := source/util/waiting_line.cpp tests/waiting_line/test.cp
 lantern_line_SRC      := $(SESSION) source/util/paths.cpp tests/lantern_line/test.cpp
 lantern_maintenance_SRC := source/lantern_kit/leaving.cpp source/lantern_kit/credential_store.cpp $(filter-out source/sim/sim_device_key.cpp,$(SECRET_BOX)) $(SESSION) tests/lantern_maintenance/test.cpp
 lantern_sign_in_SRC   := source/lantern_kit/sign_in_attempt.cpp $(SESSION) source/util/paths.cpp tests/lantern_sign_in/test.cpp
+lantern_companions_SRC := source/lantern_kit/companions.cpp source/lantern_kit/sign_in_attempt.cpp source/util/server_address.cpp source/util/privacy.cpp source/util/outgoing.cpp $(SESSION) source/util/paths.cpp tests/lantern_companions/test.cpp
+lantern_companions_CSRC := library/boreale-link/source/bl_kv.c library/boreale-link/source/bl_link_conf.c source/core/calendar.c
+lantern_companions_CFLAGS := -std=gnu11 -Ilibrary/boreale-link/source -Isource/core
 lantern_system_SRC    := source/lantern_kit/system.cpp tests/lantern_system/test.cpp
 lantern_discovery_SRC := source/lantern_kit/discovery.cpp $(SAFE_TEXT) tests/lantern_discovery/test.cpp
 key_vault_SRC         := source/lantern_kit/key_vault.cpp $(filter-out source/sim/sim_device_key.cpp,$(SECRET_BOX)) tests/key_vault/test.cpp
@@ -218,7 +221,7 @@ app_backups_SRC       := source/lantern_kit/app_backups.cpp source/lantern_kit/b
 message_parts_SRC     := source/lantern_kit/message_parts.cpp source/util/rich_message.cpp source/util/message_settings.cpp source/util/date.cpp source/util/paths.cpp $(SAFE_TEXT) tests/message_parts/test.cpp
 server_messages_SRC   := source/lantern_kit/server_messages.cpp source/lantern_kit/message_parts.cpp source/lantern_kit/session.cpp source/lantern_kit/server.cpp source/util/rich_message.cpp $(MAINTENANCE) $(LINE) $(SAFE_TEXT) tests/server_messages/test.cpp
 lantern_sharing_SRC   := source/lantern_kit/sharing.cpp source/util/sharing.cpp source/util/server_space.cpp source/util/rich_message.cpp source/util/sha256.cpp $(SESSION) source/util/paths.cpp tests/lantern_sharing/test.cpp
-LANTERN_SUITES := lantern_line lantern_maintenance message_parts server_messages lantern_store lantern_session lantern_sign_in lantern_system lantern_discovery key_vault app_backups lantern_sharing
+LANTERN_SUITES := lantern_companions lantern_line lantern_maintenance message_parts server_messages lantern_store lantern_session lantern_sign_in lantern_system lantern_discovery key_vault app_backups lantern_sharing
 $(foreach s,$(LANTERN_SUITES),$(eval $s_FLAGS := $(TEST_CXXFLAGS) $(LANTERN_INC))$(eval $s_LIBS := $(LANTERN_LIB) -lz))
 $(addprefix $(TESTOUT)/,$(LANTERN_SUITES)): $(LANTERN_LIB)
 seen_messages_SRC   := source/util/paths.cpp source/util/seen_messages.cpp tests/seen_messages/test.cpp

@@ -1244,6 +1244,9 @@
             "what": "A download started on this server can go on with another of your servers that has the same game, for example when this one stops answering. It can also take over from the others.",
             "practice": "Off, this server is kept apart: what comes from it comes only from it, and it does not help the others.",
             "limits": "No server learns that you use others."
+        },
+        "server_refused": {
+            "what": "Servers that one of yours names, and that you did not add. Choose one to be asked again."
         }
     },
     "changes": {
@@ -1325,5 +1328,24 @@
         "pass_failed": "The fast pass was not used: the server did not answer.",
         "passes": "{2} fast passes this week",
         "passes_one": "1 fast pass this week"
+    },
+    "companion": {
+        "title": "Also add {2}?",
+        "question": "Also add {2} ({3})?\n\n{4} names it. Your games go on from there when this one is down.",
+        "bell": "{2} names it ({3}). Your games can go on from there when this one is down.",
+        "see": "See",
+        "add": "Add",
+        "no": "Do not add",
+        "adding": "Adding {2}…",
+        "added": "{2} is added",
+        "added_text": "Your games go on from there when {2} is down.",
+        "failed": "{2} was not added",
+        "away": "{2} does not answer for now. Try again later.",
+        "other": "This is not the server that {2} names. Nothing was sent to it.",
+        "refused": "Servers not added",
+        "moved_title": "{2} has moved",
+        "moved_text": "{3} says that {2} now answers at {4}. Use this address?",
+        "moved_use": "Use it",
+        "moved_done": "{2} has moved: {0} has its new address."
     }
 }

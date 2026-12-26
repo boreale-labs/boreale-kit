@@ -1244,6 +1244,9 @@
             "what": "Un téléchargement commencé sur ce serveur peut continuer sur un autre de vos serveurs qui a le même jeu, par exemple quand il ne répond plus. Il peut aussi prendre la suite des autres.",
             "practice": "Désactivé, ce serveur reste à part : ce qui vient de lui ne vient que de lui, et il n'aide pas les autres.",
             "limits": "Aucun serveur n'apprend que vous en utilisez d'autres."
+        },
+        "server_refused": {
+            "what": "Les serveurs que l'un des vôtres indique et que vous n'avez pas ajoutés. Choisissez-en un pour que la question soit reposée."
         }
     },
     "changes": {
@@ -1325,5 +1328,24 @@
         "pass_failed": "Le fast pass n'a pas été utilisé : le serveur n'a pas répondu.",
         "passes": "{2} fast pass cette semaine",
         "passes_one": "1 fast pass cette semaine"
+    },
+    "companion": {
+        "title": "Ajouter aussi {2} ?",
+        "question": "Ajouter aussi {2} ({3}) ?\n\n{4} l'indique. Vos jeux continuent de là-bas quand celui-ci est en panne.",
+        "bell": "{2} l'indique ({3}). Vos jeux peuvent continuer de là-bas quand celui-ci est en panne.",
+        "see": "Voir",
+        "add": "Ajouter",
+        "no": "Ne pas ajouter",
+        "adding": "Ajout de {2}…",
+        "added": "{2} est ajouté",
+        "added_text": "Vos jeux continuent de là-bas quand {2} est en panne.",
+        "failed": "{2} n'a pas été ajouté",
+        "away": "{2} ne répond pas pour le moment. Réessayez plus tard.",
+        "other": "Ce n'est pas le serveur que {2} indique. Rien ne lui a été envoyé.",
+        "refused": "Serveurs non ajoutés",
+        "moved_title": "{2} a changé d'adresse",
+        "moved_text": "{3} dit que {2} répond maintenant à {4}. Utiliser cette adresse ?",
+        "moved_use": "L'utiliser",
+        "moved_done": "{2} a changé d'adresse : {0} a la nouvelle."
     }
 }

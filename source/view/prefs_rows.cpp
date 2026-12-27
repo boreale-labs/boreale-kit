@@ -1,4 +1,5 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#include "core/sys_platform.h"
 #include "view/prefs_rows.hpp"
 
 #include <string_view>
@@ -170,9 +171,12 @@ Line festive()
 }
 
 // The HOME light of the controllers as a status; turned on, it flashes once.
+// No such line on a Switch 2, which refuses the light.
 Line controller_led()
 {
-    return helped("controller_led", setting(ID_LED, "prefs/controller_led", &kit_settings::Settings::controller_led, [](bool on) { led_flow::set_enabled(on, true); }));
+    Line line = helped("controller_led", setting(ID_LED, "prefs/controller_led", &kit_settings::Settings::controller_led, [](bool on) { led_flow::set_enabled(on, true); }));
+    line.applies = []() { return !sys_platform_get_is_switch2(); };
+    return line;
 }
 
 // A short vibration of the controller at a confirmation, a task done or an

@@ -13,9 +13,14 @@
 extern "C" {
 #endif
 
+// The console took none of the patterns it was sent (a Switch 2 does this):
+// it is not asked again in this run.
+#define LED_HW_REFUSED (-2)
+
 // Puts `pattern` on every controller that has a HOME light (a right Joy-Con,
 // a Pro Controller). Returns how many it reached, 0 when none is connected,
-// and -1 when the service is not there or refused (told once in the journal).
+// -1 when the service is not there or its controllers cannot be listed, and
+// LED_HW_REFUSED when every controller refused the pattern.
 int led_hw_apply(const LedPattern *pattern);
 
 // Takes the light off every such controller (a steady 0), whatever pattern

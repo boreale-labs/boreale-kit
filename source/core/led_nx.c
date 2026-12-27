@@ -77,7 +77,7 @@ int led_hw_apply(const LedPattern *pattern)
         if (R_SUCCEEDED(rc)) lit++;
         else led_log('W', "hidsysSetNotificationLedPattern failed (rc 0x%x)", (unsigned)rc);
     }
-    return lit == 0 ? -1 : lit;
+    return lit == 0 ? LED_HW_REFUSED : lit;
 }
 
 void led_hw_clear(void)

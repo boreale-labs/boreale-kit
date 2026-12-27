@@ -8,6 +8,7 @@
 
 #include "util/diagnostics.hpp"
 #include "util/package3.hpp"
+#include "core/sys_platform.h"
 #include "util/paths.hpp"
 
 #include <format>
@@ -27,6 +28,8 @@ std::string hos_text(u32 version)
 std::string fw_text(const SysInfo& info)
 {
     const std::string fw = hos_text(info.hos_version);
+    // A Switch 2 has no Atmosphère: name what runs there, when it is known.
+    if (sys_platform_get_is_switch2()) return sys_platform_get() == SysPlatform_KaiHen ? fw + " · kaiHEN" : fw;
     std::string ams = info.ams_valid ? std::format("{}.{}.{}", info.ams_major, info.ams_minor, info.ams_micro)
                                      : std::string("?");
     return std::format("{} · Atmosphère {}", fw, ams);

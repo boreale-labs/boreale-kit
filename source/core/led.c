@@ -13,6 +13,7 @@ static struct {
     LedLogOn    log_on;
     LedLogWrite log_write;
     bool        enabled;
+    bool        refused;        // the console refuses the light: left alone for the run
     int         work;           // tasks running
     bool        error;          // a task failed, not acknowledged
     bool        restart;        // the console must restart
@@ -71,6 +72,18 @@ void led_work_begin(void)
     s.error = false;   // a new task answers the last error
     s.done = false;
     led_log('D', "work begins (%d running)", s.work);
+}
+
+// Every pattern goes through here: a refusal is told once, and ends the asking.
+static int apply_light(const LedPattern *p)
+{
+    const int n = led_hw_apply(p);
+    if (n == LED_HW_REFUSED) {
+        s.refused = true;
+        s.track.lit = false;
+        led_log('I', "the console refuses the controller light: not asked again in this run");
+    }
+    return n;
 }
 
 static void start_done(void)
@@ -163,14 +176,15 @@ void led_tick(void)
         led_log('I', "light state %s -> %s", led_state_name(s.last_want), led_state_name(want));
         s.last_want = want;
     }
-    const bool low = s.enabled && want == LedState_Work && battery_low(now);
-    const LedAct act = led_track_step(&s.track, want, s.enabled, low, now);
+    const bool on = s.enabled && !s.refused;
+    const bool low = on && want == LedState_Work && battery_low(now);
+    const LedAct act = led_track_step(&s.track, want, on, low, now);
     if (act == LedAct_Clear) {
         clear_light("nothing to show");
     } else if (act == LedAct_Apply) {
         LedPattern p;
         if (!led_pattern_for(want, low, &p)) return;
-        const int n = led_hw_apply(&p);
+        const int n = apply_light(&p);
         if (n < 0) led_log('W', "light %s refused by the console", led_state_name(want));
         else if (n == 0) led_log('D', "light %s: no controller with a HOME light", led_state_name(want));
         else led_log('D', "light %s on %d controller(s)%s", led_state_name(want), n, low ? " (low battery)" : "");
@@ -184,11 +198,11 @@ void led_shutdown(void)
     led_log('I', "shutdown (state %s)", led_state_name(led_state()));
     // The restart light is meant to outlive the app: it is left on, or put on
     // now over what the app was showing. Everything else goes out.
-    if (s.restart && s.enabled) {
+    if (s.restart && s.enabled && !s.refused) {
         if (!(s.track.lit && s.track.applied == LedState_Restart)) {
             LedPattern p;
             led_pattern_for(LedState_Restart, false, &p);
-            const int n = led_hw_apply(&p);
+            const int n = apply_light(&p);
             led_log('D', "restart light put on for the exit (%d controller(s))", n);
         } else {
             led_log('D', "restart light left on");

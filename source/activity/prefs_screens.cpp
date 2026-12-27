@@ -1,4 +1,5 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#include "core/sys_platform.h"
 #include "activity/prefs_screens.hpp"
 
 #include <aurore.hpp>
@@ -140,7 +141,7 @@ Section controllers_screen()
              .lines = []() { return Lines{ prefs_rows::controller_led(), prefs_rows::haptics(), prefs_rows::keep_awake() }; },
              .says = []() {
                  const auto&       cfg = kit_settings::get();
-                 const std::string on = settings_lines::summary({ cfg.controller_led ? kit_text::str("prefs/light_short") : "",
+                 const std::string on = settings_lines::summary({ cfg.controller_led && !sys_platform_get_is_switch2() ? kit_text::str("prefs/light_short") : "",
                                                                   cfg.haptics ? kit_text::str("prefs/haptics_short") : "",
                                                                   cfg.keep_awake ? kit_text::str("prefs/awake_short") : "" });
                  return on.empty() ? kit_text::str("prefs/all_off") : on;

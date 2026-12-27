@@ -1,4 +1,5 @@
 // Copyright (C) 2026 JigSawFr, (C) 2026 Taylor.  GPLv3-or-later (see LICENSE).
+#include "core/sys_platform.h"
 #include "util/diagnostics.hpp"
 
 #include <ctime>
@@ -111,16 +112,19 @@ std::string build_report(const Snapshot& snap)
     char fw[16];
     sysinfo_version_string(si.hos_version, fw, sizeof(fw));
 
+    // A Switch 2 has no Atmosphère, package3 or sys-patch: nothing is read for them.
+    const bool switch2 = sys_platform_get_is_switch2();
+
     // Game patches: sys-patch state and sigpatch files (no personal data).
     std::string patches_text;
-    {
+    if (!switch2) {
         perf::Timed timed("report: game patches");
         patches_text = patch_line(patches::detect(paths::sd_root(), fw, si.emummc));
     }
 
     // Whether the Atmosphère on the SD card is the one that runs (util/package3.hpp).
     std::string restart_text;
-    {
+    if (!switch2) {
         perf::Timed timed("report: package3");
         std::string detail;
         const package3::Restart restart = package3::check(paths::sd_root(), si, &detail);
@@ -135,12 +139,11 @@ std::string build_report(const Snapshot& snap)
         "app version : {}{}\n"
         "modes       : read_only={} dev={} platform={}\n"
         "firmware    : {}\n"
-        "atmosphere  : {} ({})\n"
-        "restart     : {}\n"
+        "{}"
         "launch mode : {}\n"
         "storage     : {}\n"
         "prodinfo    : {}\n"
-        "game patches: {}\n",
+        "{}",
         app::version(), app::commit().empty() ? std::string() : " (commit " + app::commit() + ")",
         app::read_only() ? 1 : 0, app::dev_mode() ? 1 : 0,
 #ifdef __SWITCH__
@@ -149,13 +152,14 @@ std::string build_report(const Snapshot& snap)
         "desktop-simulation",
 #endif
         fw,
-        si.ams_valid ? std::format("{}.{}.{}", si.ams_major, si.ams_minor, si.ams_micro) : std::string("unknown"),
-        si.is_atmosphere ? "detected" : "not detected",
-        restart_text,
+        switch2 ? std::format("platform    : {} (Switch 2)\n", sys_platform_name(sys_platform_get()))
+                : std::format("atmosphere  : {} ({})\nrestart     : {}\n",
+                              si.ams_valid ? std::format("{}.{}.{}", si.ams_major, si.ams_minor, si.ams_micro) : std::string("unknown"),
+                              si.is_atmosphere ? "detected" : "not detected", restart_text),
         si.applet_mode ? "applet (album)" : "application (over a game)",
         std::format("{} (data: nand/{})", storage ? storage : "unknown", paths::nand_key()),
         !si.blank_valid ? "unknown" : (si.blank ? "blanked" : "not blanked"),
-        patches_text);
+        switch2 ? std::string() : "game patches: " + patches_text + "\n");
     for (const auto& line : snap.header_lines) out += line;
     out += "\n";
 

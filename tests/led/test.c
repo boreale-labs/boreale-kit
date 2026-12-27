@@ -76,6 +76,29 @@ static void test_setting_off(void)
     led_ack();
 }
 
+// A console that refuses the light (a Switch 2) is asked once, then left alone.
+// Run last: the refusal holds for the whole run.
+static void test_refused_once(void)
+{
+    reset();
+    led_set_enabled(true);
+    s_pads = LED_HW_REFUSED;
+    led_preview();
+    advance(1000);
+    CHECK(s_applies == 1 && logged("refused"));
+    s_nlines = 0;
+    led_set_enabled(false);
+    led_set_enabled(true);
+    led_work_begin();
+    advance(1000);
+    advance(LED_RENEW_MS);
+    led_work_end(false);
+    advance(1000);
+    led_shutdown();
+    CHECK(s_applies == 1 && s_clears == 0);
+    CHECK(!logged("W "));
+}
+
 static void test_work_done(void)
 {
     reset();
@@ -273,5 +296,6 @@ int main(void)
     test_turning_off_and_preview();
     test_slow_loop_still_shows_the_flashes();
     test_throttle();
+    test_refused_once();
     CHECK_DONE("led");
 }

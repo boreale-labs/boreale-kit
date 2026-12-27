@@ -4,6 +4,7 @@
 #include <string>
 
 #include "core/led.h"
+#include "core/sys_platform.h"
 #include "kit_settings.hpp"
 #include "util/klog.hpp"
 #include "util/session_log.hpp"
@@ -31,7 +32,8 @@ void log_write(char level, const char* text) { klog::emit(level, "led", std::str
 void install()
 {
     led_set_logger(log_on, log_write);
-    const bool on = kit_settings::get().controller_led;
+    // A Switch 2 refuses the light: the kept setting is left alone, and unused.
+    const bool on = kit_settings::get().controller_led && !sys_platform_get_is_switch2();
     klog::info("led", "install: controller light {}", on ? "on" : "off");
     led_set_enabled(on);
 }

@@ -1,4 +1,5 @@
 // Copyright (C) 2026 JigSawFr, (C) 2026 Taylor.  GPLv3-or-later (see LICENSE).
+#include "core/sys_platform.h"
 #include "activity/init_error_activity.hpp"
 
 #include <format>
@@ -25,7 +26,8 @@ void InitErrorActivity::onContentAvailable()
     const std::string fw = ui::hos_text(si.hos_version);
     std::string ams = si.ams_valid ? std::format("{}.{}.{}", si.ams_major, si.ams_minor, si.ams_micro)
                                    : "cadran/common/unavailable"_i18n;
-    this->error_fw->setText(kit_text::str("init_error/firmware", fw, ams, ui::storage_short(si)));
+    this->error_fw->setText(sys_platform_get_is_switch2() ? ui::fw_text(si)
+                                                          : kit_text::str("init_error/firmware", fw, ams, ui::storage_short(si)));
     klog::debug("init_error", "firmware {}, Atmosphère {}", fw, ams);
 
     this->getContentView()->registerAction("hints/exit"_i18n, aurore::BUTTON_B, [](aurore::View*) {

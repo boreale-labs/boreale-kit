@@ -135,6 +135,16 @@ jobs:
           submodules: true
       - name: nanovg and its stb (Aurore's nested submodules, for their headers)
         run: git -C library/aurore submodule update --init --recursive --depth 1 library/lib/extern/nanovg
+      # The Lantern SDK's library is a third of the run's compile time and only
+      # changes with the SDK's commit, the compiler or the way it is built.
+      - name: What the Lantern library is built from
+        id: lantern
+        run: |
+          echo "key=$(git rev-parse HEAD:library/lantern-sdk)-$(${{ matrix.cc }} --version | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/lantern-host/liblantern.a
+          key: lantern-host-${{ matrix.cc }}-${{ steps.lantern.outputs.key }}-${{ hashFiles('Makefile') }}
       - name: make test (${{ matrix.cc }})
         run: make test CC=${{ matrix.cc }} CXX=${{ matrix.cc == 'gcc' && 'g++' || 'clang++' }}
 

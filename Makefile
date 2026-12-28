@@ -257,15 +257,37 @@ $(TEST_FLAGS_FILE): FORCE | $(TESTOUT)
 	@echo "$(CC) $(CXX) $(CWARN)" | cmp -s - $@ || echo "$(CC) $(CXX) $(CWARN)" > $@
 FORCE:
 
-.SECONDEXPANSION:
 test_flags  = $(or $($1_FLAGS),$(if $(filter %.cpp,$($1_SRC)),$(TEST_CXXFLAGS)))
 test_csrc   = $(or $($1_CSRC),$(if $(filter source/util/date.cpp,$($1_SRC)),$(CALENDAR_C)))
 test_cflags = $(if $($1_CSRC),$($1_CFLAGS),$(CALENDAR_CFLAGS))
-test_cobj   = $(TESTOUT)/$1.$(basename $(notdir $2)).o
-test_cobjs  = $(foreach c,$(call test_csrc,$1),$(call test_cobj,$1,$c))
-$(TEST_PROGRAMS): $(TESTOUT)/%: $$($$*_SRC) $$(call test_csrc,$$*) $(TEST_HEADERS) $(TEST_FLAGS_FILE) | $(TESTOUT)
-	$(foreach c,$(call test_csrc,$*),$(CC) $(call test_cflags,$*) $(CWARN) -c $c -o $(call test_cobj,$*,$c) &&) true
-	$(if $(filter %.cpp,$($*_SRC)),$(CXX),$(CC)) $(call test_flags,$*) $(CWARN) $($*_SRC) $(call test_cobjs,$*) $($*_LIBS) -o $@
+
+# Most sources belong to many suites (paths.cpp to nearly fifty): each is
+# compiled once per compiler command, into a directory named after that
+# command's checksum, and the suites that share it link the same object. A
+# suite with its own defines or include paths gets its own objects.
+OBJ := $(TESTOUT)/obj
+obj_dir = $(OBJ)/$(firstword $(shell echo "$(strip $1)" | cksum))
+
+define obj_rule
+$1/%.o: % $$(TEST_HEADERS)
+	@mkdir -p $$(@D)
+	$2 -c $$< -o $$@
+OBJ_DIRS += $1
+endef
+# $1: a compiler command, $2: sources. Gives their objects, and adds the
+# directory's rule the first time the command is seen.
+objs     = $(call objs_in,$(call obj_dir,$1),$(strip $1),$2)
+objs_in  = $(if $(filter $1,$(OBJ_DIRS)),,$(eval $(call obj_rule,$1,$2)))$(patsubst %,$1/%.o,$3)
+
+define suite_rule
+$1_LD   := $$(if $$(filter %.cpp,$$($1_SRC)),$$(CXX),$$(CC))
+$1_OBJS := $$(call objs,$$($1_LD) $$(call test_flags,$1) $$(CWARN),$$($1_SRC))
+$1_OBJS += $$(if $$(call test_csrc,$1),$$(call objs,$$(CC) $$(call test_cflags,$1) $$(CWARN),$$(call test_csrc,$1)))
+$$(TESTOUT)/$1: $$($1_OBJS) $$(TEST_FLAGS_FILE) | $$(TESTOUT)
+	$$($1_LD) $$(call test_flags,$1) $$(CWARN) $$($1_OBJS) $$($1_LIBS) -o $$@
+endef
+OBJ_DIRS :=
+$(foreach s,$(TESTS),$(eval $(call suite_rule,$s)))
 
 # Running it: the output goes to <name>.log and the terminal; <name>.ok only
 # when it passed.

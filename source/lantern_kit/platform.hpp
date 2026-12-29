@@ -36,10 +36,9 @@ void set_sim(SimHooks hooks);
 // What the app says of itself, once at start-up and before any thread.
 struct Setup
 {
-    // The rights it asks for when it signs in ("library", "saves"). Those of
-    // the kit's own screens are always added: `account`, whose document says
-    // what signing in again would give, and `app_backups`. A server ignores
-    // the ones it does not know.
+    // The rights it asks for when it signs in, beyond those of the Boréale
+    // apps, which are always added: one access serves them all. A server
+    // ignores the ones it does not know.
     std::vector<std::string> scopes;
     // The console's certificate authorities (PEM): the app ships the file.
     std::string authorities = "romfs:/data/ca-bundle.pem";

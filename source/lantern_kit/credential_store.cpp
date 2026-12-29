@@ -3,12 +3,15 @@
 
 #include "lantern_kit/credential_store.hpp"
 
+#include <random>
+
 #include <aurore/extern/nlohmann/json.hpp>
 
 #include "app_id.h"
 #include "util/klog.hpp"
 #include "util/paths.hpp"
 #include "util/secret_box.hpp"
+#include "util/shared_json.hpp"
 
 namespace lantern_kit
 {
@@ -42,6 +45,15 @@ std::optional<lantern::KeySeed> seed_of(const std::string& hex)
     return seed;
 }
 
+std::string new_access()
+{
+    std::random_device rd;
+    std::string        id;
+    for (int i = 0; i < 16; i++)
+        id += HEX[rd() & 15];
+    return id;
+}
+
 // The file's object, or an empty one when it is absent or unreadable.
 // `newer` tells a file of a later schema, which is never written over.
 json read_root(const std::string& path, bool& newer)
@@ -69,7 +81,7 @@ json read_root(const std::string& path, bool& newer)
 lantern::Result<void> write_root(const std::string& path, json root)
 {
     root["schema"] = CREDENTIALS_SCHEMA;
-    if (!paths::ensure_dir(paths::data_dir())) {
+    if (!paths::ensure_dir(path.substr(0, path.rfind('/')))) {
         klog::warn("lantern", "credentials: cannot create the data folder");
         return lantern::fail(lantern::Category::storage, "cannot create the data folder");
     }
@@ -83,7 +95,7 @@ lantern::Result<void> write_root(const std::string& path, json root)
 }
 }   // namespace
 
-std::string credentials_file() { return paths::data_dir() + "/lantern.json"; }
+std::string credentials_file() { return shared_json::path("lantern"); }
 
 lantern::Result<std::optional<lantern::Credentials>> FileCredentialStore::load(std::string_view uid, lantern::Allocator allocator)
 {
@@ -107,7 +119,7 @@ lantern::Result<std::optional<lantern::Credentials>> FileCredentialStore::load(s
         klog::debug("lantern", "credentials load: entry has no token");
         return std::optional<lantern::Credentials>{};
     }
-    const auto token = secret_box::open(sealed->get<std::string>());
+    const auto token = secret_box::open_shared(sealed->get<std::string>());
     if (!token || token->empty()) {
         klog::warn("lantern", "credentials load: the token cannot be opened on this console, pair again");
         return std::optional<lantern::Credentials>{};
@@ -116,7 +128,7 @@ lantern::Result<std::optional<lantern::Credentials>> FileCredentialStore::load(s
     lantern::Credentials c{allocator};
     c.token.assign(*token);
     if (const auto k = it->find("key"); k != it->end() && k->is_string()) {
-        const auto seed = secret_box::open(k->get<std::string>());
+        const auto seed = secret_box::open_shared(k->get<std::string>());
         if (!seed) {
             klog::warn("lantern", "credentials load: the device key cannot be opened");
             return std::optional<lantern::Credentials>{};
@@ -146,7 +158,7 @@ lantern::Result<void> FileCredentialStore::store(std::string_view uid, const lan
         klog::warn("lantern", "credentials store: refused, the file is from a newer " APP_NAME);
         return lantern::fail(lantern::Category::storage, "lantern.json is from a newer " APP_NAME);
     }
-    const auto token = secret_box::seal(std::string(credentials.token));
+    const auto token = secret_box::seal_shared(std::string(credentials.token));
     if (!token) {
         klog::warn("lantern", "credentials store: cannot seal the token");
         return lantern::fail(lantern::Category::storage, "cannot seal the token");
@@ -158,11 +170,16 @@ lantern::Result<void> FileCredentialStore::store(std::string_view uid, const lan
         const auto old = root["servers"].find(std::string(uid));
         if (old != root["servers"].end() && old->is_object()) entry = *old;
     }
+    // Another token is another access: apps forget what they agreed to for
+    // the earlier one (lantern_kit/shared_servers).
+    const auto before = entry.find("token");
+    if (before == entry.end() || !before->is_string() || secret_box::open_shared(before->get<std::string>()) != std::string(credentials.token))
+        entry["access"] = new_access();
     entry["token"] = *token;
     entry.erase("key");
     entry.erase("spki");
     if (credentials.key) {
-        const auto key = secret_box::seal(to_hex(*credentials.key));
+        const auto key = secret_box::seal_shared(to_hex(*credentials.key));
         if (!key) {
             klog::warn("lantern", "credentials store: cannot seal the device key");
             return lantern::fail(lantern::Category::storage, "cannot seal the device key");

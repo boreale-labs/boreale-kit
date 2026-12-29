@@ -8,11 +8,25 @@
 #pragma once
 
 #include <functional>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "lantern_kit/servers.hpp"
 
 namespace lantern_sign_in_flow
 {
+
+// The servers are every Boréale app's (lantern_kit/shared_servers): call once
+// at start-up, after the app's own migrations and before anything reads them.
+// Takes what this app kept for itself into the shared files, and forgets what
+// it agreed to send with an access another app has since removed or replaced.
+// Returns (old id, id now) for the servers another app had already added.
+std::vector<std::pair<std::string, std::string>> share_servers();
+
+// "This server is removed from all the Boréale apps of this console.": for the
+// app's own question before it takes a server off the list.
+std::string removal_note();
 
 // `server` is in servers.json already. `done(true)` once signed in and the
 // screen closed; `done(false)` when it was left, refused or failed (the

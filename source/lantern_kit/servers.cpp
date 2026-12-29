@@ -14,6 +14,7 @@
 #include "app_id.h"
 #include "util/klog.hpp"
 #include "util/paths.hpp"
+#include "util/shared_json.hpp"
 
 namespace lantern_kit
 {
@@ -156,7 +157,7 @@ std::vector<Server> servers_from_json(const std::string& text)
     return out;
 }
 
-std::string servers_file() { return paths::data_dir() + "/servers.json"; }
+std::string servers_file() { return shared_json::path("servers"); }
 
 std::vector<Server> load_servers()
 {
@@ -195,6 +196,38 @@ bool servers_foreign(const std::string& text)
 
 namespace
 {
+constexpr size_t MAX_REMOVED = 64;
+
+// `text` with the servers that left the list since `old`, or were signed out
+// of, under "removed": another app that still kept one for itself does not
+// bring it back (lantern_kit/shared_servers). One added again is taken off.
+std::string with_removed(const std::string& text, const std::string& old, const std::vector<Server>& now)
+{
+    json root = json::parse(text, nullptr, false);
+    if (!root.is_object()) return text;
+    json       removed = root.contains("removed") && root["removed"].is_array() ? root["removed"] : json::array();
+    const auto back    = [&](const json& r) {
+        const std::string uid = str(r, "uid", 64), lan = str(r, "lan_url"), wan = str(r, "wan_url");
+        return std::ranges::any_of(now, [&](const Server& s) {
+            if (!uid.empty()) return s.uid == uid;
+            return (!lan.empty() && s.lan_url == lan) || (!wan.empty() && s.wan_url == wan);
+        });
+    };
+    if (!old.empty())
+        for (const Server& before : servers_from_json(old)) {
+            const Server* s = find_server(now, before.id);
+            if (s && (before.uid.empty() || s->uid == before.uid)) continue;
+            removed.push_back({ { "uid", before.uid }, { "lan_url", before.lan_url }, { "wan_url", before.wan_url } });
+        }
+    json kept = json::array();
+    for (const json& r : removed)
+        if (r.is_object() && !back(r)) kept.push_back(r);
+    while (kept.size() > MAX_REMOVED) kept.erase(kept.begin());
+    if (kept.empty()) root.erase("removed");
+    else root["removed"] = std::move(kept);
+    return root.dump(2) + "\n";
+}
+
 bool write(const std::vector<Server>* servers, const std::string* device, std::string* why)
 {
     // Another build's file is left as it is: this one would lose what it
@@ -205,12 +238,13 @@ bool write(const std::vector<Server>* servers, const std::string* device, std::s
         klog::warn("lantern", "servers: save refused, servers.json is of another version of " APP_NAME);
         return false;
     }
-    if (!paths::ensure_dir(paths::data_dir())) {
-        if (why) *why = "cannot create " + paths::data_dir();
+    const std::string dir = servers_file().substr(0, servers_file().rfind('/'));
+    if (!paths::ensure_dir(dir)) {
+        if (why) *why = "cannot create " + dir;
         klog::warn("lantern", "servers: save failed, cannot create the data folder");
         return false;
     }
-    std::string text = servers ? servers_to_json(*servers, old) : old;
+    std::string text = servers ? with_removed(servers_to_json(*servers, old), old, *servers) : old;
     if (device) {
         // The servers as they are.
         json root = json::parse(old.empty() ? servers_to_json({}) : old, nullptr, false);
@@ -243,7 +277,7 @@ std::string load_device_name()
     // The pairing codes' symbols: none to mistake for another.
     static const char  SYMBOLS[] = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
     std::random_device rd;
-    std::string        name = APP_NAME " ";
+    std::string        name = "Boréale ";
     for (int i = 0; i < 4; i++) name += SYMBOLS[rd() & 31];
     std::string why;
     klog::info("lantern", "servers: a name made for this console");

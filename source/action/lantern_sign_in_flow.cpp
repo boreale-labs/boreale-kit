@@ -20,6 +20,7 @@
 #include "lantern_kit/maintenance.hpp"
 #include "lantern_kit/memory_store.hpp"
 #include "lantern_kit/platform.hpp"
+#include "lantern_kit/shared_servers.hpp"
 #include "lantern_kit/sharing.hpp"
 #include "lantern_kit/sign_in_attempt.hpp"
 #include "ui/ui.hpp"
@@ -59,7 +60,33 @@ void forget_backups(const lantern_kit::Server& server)
     if (lantern_kit::load_choice().server == server.uid && !lantern_kit::save_choice({}, &why))
         klog::warn("pairing", "forget: the yes to its backups is still kept: {}", why);
 }
+
+// Another app signed out of it, or signed in again.
+void forget_agreed(const std::string& uid)
+{
+    lantern_kit::Server server;
+    server.uid = uid;
+    forget_backups(server);
+    lantern_kit::Sharing::forget(uid);
+    if (!lantern_kit::has_access(uid)) lantern_kit::Sharing::erased(uid);
+}
 }   // namespace
+
+std::vector<std::pair<std::string, std::string>> share_servers()
+{
+    lantern_kit::Shared      shared = lantern_kit::share_servers();
+    std::vector<std::string> gone = lantern_kit::stale_accesses();
+    gone.insert(gone.end(), shared.replaced.begin(), shared.replaced.end());
+    for (const std::string& uid : gone)
+        forget_agreed(uid);
+    if (!gone.empty()) klog::info("pairing", "{} access(es) changed by another app: what was agreed to is asked again", gone.size());
+    return std::move(shared.renamed);
+}
+
+std::string removal_note()
+{
+    return kit_text::str("server/remove_everywhere");
+}
 
 void start(const lantern_kit::Server& server, std::function<void(bool)> done, std::function<bool()> in_use)
 {
@@ -100,6 +127,7 @@ void start(const lantern_kit::Server& server, std::function<void(bool)> done, st
         if (signed_in) {
             // Another access: what was agreed to share went with the old one.
             lantern_kit::Sharing::forget(server.uid);
+            (void)lantern_kit::stale_accesses();   // what is agreed from now on is for this access
             withdraw_replaced(*attempts, server, in_use);
             const auto all = lantern_kit::load_servers();
             if (const auto* now = lantern_kit::find_server(all, server.id)) companion_flow::signed_in(*now);

@@ -1,6 +1,6 @@
 // A server's companions (SPEC.md § 26): the other servers of the person who
 // runs it, that it names to its consoles. What each one named when it was last
-// read, and which the user said no to, in sd:/config/<app>/companions.json;
+// read, and which the user said no to, in sd:/config/boreale/companions.json;
 // what may be offered from it; adding one without typing anything; and the new
 // address of a server that moved, once the same key answered there.
 //

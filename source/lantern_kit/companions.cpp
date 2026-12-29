@@ -15,6 +15,7 @@
 #include "util/json_util.hpp"
 #include "util/klog.hpp"
 #include "util/paths.hpp"
+#include "util/shared_json.hpp"
 #include "util/server_address.hpp"
 
 namespace lantern_kit::companions
@@ -113,7 +114,7 @@ void address(Server& s, const Named& n)
 }
 }   // namespace
 
-std::string file() { return paths::data_dir() + "/companions.json"; }
+std::string file() { return shared_json::path("companions"); }
 
 Book load()
 {
@@ -159,7 +160,7 @@ bool save(const Book& book, std::string* why)
     root["schema"]  = SCHEMA;
     root["lists"]   = std::move(lists);
     root["refused"] = std::move(refused);
-    if (!paths::ensure_dir(paths::data_dir())) {
+    if (!paths::ensure_dir(file().substr(0, file().rfind('/')))) {
         *why = "cannot create the data folder";
         return false;
     }

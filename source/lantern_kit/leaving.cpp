@@ -11,6 +11,7 @@
 #include "lantern_kit/credential_store.hpp"
 #include "util/klog.hpp"
 #include "util/paths.hpp"
+#include "util/shared_json.hpp"
 
 namespace lantern_kit
 {
@@ -35,7 +36,7 @@ std::string text_at(const json& entry, const char* key)
 }
 }   // namespace
 
-std::string leaving_file() { return paths::data_dir() + "/lantern-leaving.json"; }
+std::string leaving_file() { return shared_json::path("lantern-leaving"); }
 
 bool keep_leaving(const Server& server, const lantern::Credentials& credentials, int64_t now, std::string* why)
 {

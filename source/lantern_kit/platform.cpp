@@ -92,7 +92,9 @@ void set_up(Setup setup) { s_setup = std::move(setup); }
 std::vector<std::string> scopes()
 {
     std::vector<std::string> all = s_setup.scopes;
-    for (const char* mine : { "account", "app_backups" })
+    // One access serves every Boréale app (lantern_kit/shared_servers), and a
+    // token never gains a right: whichever app signs in asks for all of them.
+    for (const char* mine : { "library", "saves", "cheats", "requests", "account", "messages", "pickups", "sync.read", "sync.write", "app_backups" })
         if (std::ranges::find(all, mine) == all.end()) all.emplace_back(mine);
     return all;
 }

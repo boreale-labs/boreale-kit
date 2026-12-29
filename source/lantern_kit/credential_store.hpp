@@ -1,8 +1,8 @@
 // What this console keeps for each paired Lantern server (the SDK's
 // CredentialStore): its token, the device key the token is bound to and the
-// server key it pinned, by the server's `uid`, in lantern.json on the SD
+// server key it pinned, by the server's `uid`, in sd:/config/boreale/lantern.json on the SD
 // card. The token and the key's seed are sealed for this console
-// (secret_box); the pinned key is public. schema 1: a newer file is read as
+// (secret_box::seal_shared), one access per server for all the Boréale apps; the pinned key is public. schema 1: a newer file is read as
 // absent and never written over; a key this build does not know is kept.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
@@ -20,7 +20,7 @@ namespace lantern_kit
 
 constexpr int CREDENTIALS_SCHEMA = 1;
 
-// lantern.json in paths::data_dir().
+// sd:/config/boreale/lantern.json.
 std::string credentials_file();
 
 class FileCredentialStore final : public lantern::CredentialStore

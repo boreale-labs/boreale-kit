@@ -47,6 +47,14 @@ class ServerAccountActivity : public aurore::Activity
         // Blocking too: the server forgets the activity; false, with why.
         // Unset: no such line.
         std::function<bool(std::string* why)> clear_activity;
+        // Everything the app holds of this server read again, and what is due
+        // sent (server_sync_flow::of): called on the UI thread, `done` on it
+        // too, false when a part did not get through. Unset: the button only
+        // reads the account again, and is called "Refresh".
+        std::function<void(std::function<void(bool ok)> done)> sync;
+        // The server's uid: when it was last synchronised is kept by it
+        // (util/synced). Empty: not kept.
+        std::string uid;
         // Opens the messages. Unset: the server has none.
         std::function<void()> open_messages;
         // Opens the sign-in screen, once this one has closed. Unset: not offered.
@@ -74,6 +82,8 @@ class ServerAccountActivity : public aurore::Activity
     void sign_out();
     void ask_clear();
     void sign_in_again();
+    void synchronise();
+    void synced_now(const server_space::AccountReply& answer);   // the read that ends a synchronisation
     void agree();   // the screen of what the server requires, then read again
     void add_action(const char* icon, const std::string& title, const std::string& text, std::function<void()> run, bool danger = false);
 
@@ -84,6 +94,10 @@ class ServerAccountActivity : public aurore::Activity
     bool                       loading = false;
     bool                       leaving = false;   // signing out
     bool                       stale = false;     // the messages were opened: read the account again after
+    bool                       syncing = false;   // asked for, until the account is read again
+    bool                       sync_done = false; // the app's part ended: the read under way ends it
+    bool                       sync_ok = true;
+    std::string                updated;           // when last synchronised or refreshed; "" never
     ui::Alive                  alive = ui::make_alive();
 
     AURORE_BIND(aurore::Box, head, "ac_head");

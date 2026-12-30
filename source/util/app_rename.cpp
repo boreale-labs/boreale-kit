@@ -348,6 +348,7 @@ std::vector<Item> kit_items()
         { "servers.json", Kind::File, true, json_with({ "schema" }) },
         { "lantern.json", Kind::File, true, json_with({ "servers" }) },
         { "backups.json", Kind::File, false, json_with({ "schema", "server" }) },
+        { "synced.json", Kind::File, false, json_with({ "schema", "servers" }) },
         { "migrations.json", Kind::File, true, json_with({ "level", "version" }) },
         { "previous_build.json", Kind::File, false, json_with({ "label" }) },
         { "boot_check.json", Kind::File, false, json_with({ "label", "starts" }) },

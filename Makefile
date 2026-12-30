@@ -43,6 +43,7 @@ direct_link_SRC := source/util/direct_link.cpp source/util/direct_link_page.cpp 
 appearance_SRC := source/util/appearance.cpp tests/appearance/test.cpp
 settings_lines_SRC := source/util/settings_lines.cpp tests/settings_lines/test.cpp
 server_list_SRC := source/util/server_list.cpp tests/server_list/test.cpp
+synced_SRC := source/util/paths.cpp source/util/synced.cpp tests/synced/test.cpp
 look_extra_SRC := source/util/look_extra.cpp tests/look_extra/test.cpp
 look_palette_SRC := source/util/look_palette.cpp tests/look_palette/test.cpp
 sign_in_SRC := library/aurore/library/lib/cadran/util/safe_text.cpp source/util/sign_in.cpp source/util/sharing.cpp tests/sign_in/test.cpp

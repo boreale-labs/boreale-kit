@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstring>
 #include <set>
+#include <string_view>
 #include <utility>
 
 #include <zlib.h>
@@ -225,6 +226,22 @@ void sanitize(Account* a)
         if (a->activity->size() > MAX_ACTIVITY) a->activity->resize(MAX_ACTIVITY);
         for (Activity& e : *a->activity) e.subject = line(e.subject, NAME * 2);
     }
+    if (!a->missing.empty()) a->limited = true;
+}
+
+std::vector<std::string> right_keys(const std::vector<std::string>& missing)
+{
+    constexpr std::pair<std::string_view, const char*> KNOWN[] = {
+        { "library", "library" }, { "saves", "saves" },       { "cheats", "cheats" },
+        { "requests", "requests" }, { "account", "account" }, { "messages", "messages" },
+        { "pickups", "pickups" }, { "sync.read", "sync" },    { "sync.write", "sync" },
+        { "app_backups", "app_backups" },
+    };
+    std::vector<std::string> keys;
+    for (const std::string& right : missing)
+        for (const auto& [name, key] : KNOWN)
+            if (right == name && std::ranges::find(keys, key) == keys.end()) keys.emplace_back(key);
+    return keys;
 }
 
 void sanitize(Conversation* c)

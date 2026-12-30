@@ -258,6 +258,16 @@ Lines ServerPageActivity::settings()
         const auto server = find(at);
         return kit_text::str(server && !server->uid.empty() ? "servers/sign_in_again" : "servers/sign_in");
     };
+    // Signed in and well: nothing to sign in for. A right that is missing is
+    // said, with the way, by the screen that needs it (account, messages,
+    // backups, sharing).
+    sign.applies = [at]() {
+        const auto server = find(at);
+        if (!server) return false;
+        if (server->uid.empty()) return true;
+        const State state = servers_flow::state(*server);
+        return state == State::SIGNED_OUT || state == State::FAILED;
+    };
     sign.todo = [at]() {
         const auto server = find(at);
         return server && (server->uid.empty() || servers_flow::state(*server) == State::SIGNED_OUT);

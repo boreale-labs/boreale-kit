@@ -128,6 +128,9 @@ struct Account
     std::optional<std::vector<Activity>> activity{};
     int  activity_days = 0;      // how long the server keeps it, 0: not said
     bool limited = false;        // signing in again would show more
+    // The rights this console's access lacks, by their protocol names, which
+    // the screen words; empty: not told (`limited` alone is said).
+    std::vector<std::string> missing{};
 };
 struct AccountReply
 {
@@ -140,6 +143,9 @@ constexpr size_t MAX_ACTIVITY = 60;
 // Texts cleaned; this console first, then the devices and the activity by the
 // newest; what is past the limits left out.
 void sanitize(Account* account);
+// The rights the screen has words for, of `missing`, once each, as the key of
+// their text ("account/right_<key>"): sync.read and sync.write are one.
+std::vector<std::string> right_keys(const std::vector<std::string>& missing);
 
 // ------------------------------------------------------------ the messages
 struct Message

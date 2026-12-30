@@ -36,8 +36,10 @@ struct App
     std::function<std::string()>                    in_use;
     std::function<void(const lantern_kit::Server&)> use;
 
-    // Asked before a server is added, signed in to, used, moved to another
-    // address or removed: a parent's code, which says itself why not. Unset: yes.
+    // Asked before a server is added, signed in to, used, changed (name,
+    // address, connection, place) or removed, from every screen of the kit,
+    // companion_flow's included: a parent's code, which says itself why not.
+    // Unset: yes.
     std::function<bool()> allowed;
     // Something still reads with a server's access: the one a new sign-in takes
     // the place of is left there (lantern_sign_in_flow::start). Unset: no.
@@ -57,6 +59,11 @@ struct App
 // Once at start-up, after lantern_sign_in_flow::share_servers().
 void        set_app(App app);
 const App&  app();
+
+// Whether the app's `allowed` lets a server be added or changed now; true when
+// it has none. Asked by every flow of the kit that does one of the two, as the
+// person says so, never before.
+bool allowed();
 
 // The list.
 void open();

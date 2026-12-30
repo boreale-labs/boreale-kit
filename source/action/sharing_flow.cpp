@@ -14,6 +14,7 @@
 #include <aurore/cadran/util/text.hpp>
 
 #include "action/lantern_sign_in_flow.hpp"
+#include "action/servers_flow.hpp"
 #include "activity/sharing_ask_activity.hpp"
 #include "activity/sharing_choices_activity.hpp"
 #include "app_id.h"
@@ -219,6 +220,10 @@ void open(const lantern_kit::Server& server, App app)
     s.changed       = [server, app]() { send_soon(server, app); };
     s.allowed       = app.allowed;
     s.sign_in_again = [server, app]() {
+        if (!servers_flow::allowed()) {
+            klog::info("sharing", "not signed in again, the app refused");
+            return;
+        }
         lantern_sign_in_flow::start(server, [app, id = server.id](bool signed_in) {
             if (!signed_in) return;
             // As it is now: its uid may be new.

@@ -12,6 +12,7 @@
 #include <aurore/cadran/util/text.hpp>
 
 #include "action/lantern_sign_in_flow.hpp"
+#include "action/servers_flow.hpp"
 #include "action/notices.hpp"
 #include "action/sharing_flow.hpp"
 #include "activity/app_backups_activity.hpp"
@@ -124,7 +125,12 @@ void open(const lantern_kit::Server& server, App app)
             const auto all = lantern_kit::load_servers();
             if (const auto* fresh = lantern_kit::find_server(all, id)) open(*fresh, desk->app);
         };
+        // The app's own way asks its gate itself.
         if (desk->app.sign_in_again) return desk->app.sign_in_again(server, done);
+        if (!servers_flow::allowed()) {
+            klog::info("backup", "not signed in again, the app refused");
+            return;
+        }
         lantern_sign_in_flow::start(server, [done](bool signed_in) {
             if (signed_in) done();
         });

@@ -93,7 +93,7 @@ void type_address(const std::string& id, bool lan, std::function<void()> after)
 {
     const auto s = find(id);
     if (!s || ui::refuse_read_only()) return;
-    if (servers_flow::app().allowed && !servers_flow::app().allowed()) return;
+    if (!servers_flow::allowed()) return;
     const std::string old = lan ? s->lan_url : s->wan_url;
     const std::string initial = old.empty() ? "https://" : old;
     ui::prompt_text(kit_text::str("server/address_header"), initial, 1024, [id, lan, old, after](const std::string& text) {
@@ -140,6 +140,7 @@ void open_addresses(const std::string& id)
         std::vector<std::string> labels{ connection_text(Connection::Auto), connection_text(Connection::Lan), connection_text(Connection::Wan) };
         ui::pick(kit_text::str("servers/connection"), labels, s->connection == Connection::Lan ? 1 : s->connection == Connection::Wan ? 2 : 0,
                  [id, after](int i) {
+                     if (!servers_flow::allowed()) return;
                      const Connection to = i == 1 ? Connection::Lan : i == 2 ? Connection::Wan : Connection::Auto;
                      if (edit(id, [to](Server& now) { now.connection = to; })) klog::info("servers", "connection mode {}", i);
                      servers_flow::forget_seen(id);
@@ -154,6 +155,7 @@ void rename(const std::string& id, std::function<void()> after)
     const auto s = find(id);
     if (!s || ui::refuse_read_only()) return;
     ui::prompt_text(kit_text::str("servers/name"), s->name, 64, [id, after](const std::string& text) {
+        if (!servers_flow::allowed()) return;
         if (edit(id, [&](Server& now) { now.name = text; })) klog::info("servers", "a server renamed ({} char(s))", text.size());
         after();
     });
@@ -167,6 +169,7 @@ void move(const std::string& id, std::function<void()> after)
     std::vector<std::string> places;
     for (size_t i = 0; i < all.size(); i++) places.push_back(std::to_string(i + 1) + ". " + name_of(all[i]));
     ui::pick(kit_text::str("server/place"), places, (int)now, [id, after](int to) {
+        if (!servers_flow::allowed()) return;
         if (servers_flow::change([&](std::vector<Server>& servers) { return lantern_kit::move_server(servers, id, (size_t)to); })) {
             klog::info("servers", "a server moved to place {}", to + 1);
             after();
@@ -238,7 +241,7 @@ Lines ServerPageActivity::settings()
     Line use = settings_lines::value("pg_use", "check", kit_text::str("servers/use"), {}, [at, after](std::function<void()>) {
         const auto server = find(at);
         const auto& app = servers_flow::app();
-        if (!server || !app.use || (app.allowed && !app.allowed())) return;
+        if (!server || !app.use || !servers_flow::allowed()) return;
         klog::info("servers", "another server used from now on");
         app.use(*server);
         after();
@@ -280,6 +283,7 @@ Lines ServerPageActivity::settings()
         const auto server = find(at);
         return server && server->elsewhere;
     }, [at](bool on) {
+        if (!servers_flow::allowed()) return;
         const bool kept = edit(at, [on](Server& now) { now.elsewhere = on; });
         klog::info("servers", "downloads also elsewhere: {} ({})", on, kept ? "saved" : "not saved");
     });

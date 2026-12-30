@@ -15,6 +15,7 @@
 #include <aurore.hpp>
 
 #include "action/notices.hpp"
+#include "action/servers_flow.hpp"
 #include "core/local_time.h"
 #include "kit_app.hpp"
 #include "kit_text.hpp"
@@ -103,9 +104,17 @@ std::string host_of(const Server& s)
 void ask_moved(const std::string& uid)
 {
     const auto it = s_moved.find(uid);
-    if (it == s_moved.end() || ui::refuse_read_only()) return;
+    if (it == s_moved.end() || ui::refuse_read_only()) {
+        klog::verbose("lantern", "companions: no new address to ask about, or read-only");
+        return;
+    }
     const Moved m = it->second;
     ui::confirm(kit_text::str("companion/moved_text", name_of(m.server), m.by, host_of(m.server)), kit_text::str("companion/moved_use"), [m, uid]() {
+        // Refused: the bell keeps it, to be pressed again.
+        if (!servers_flow::allowed()) {
+            klog::info("lantern", "companions: a new address not taken, the app refused");
+            return;
+        }
         s_moved.erase(uid);
         apply(m);
         tell_bell();
@@ -154,7 +163,16 @@ void tell(How how, const std::string& why, const Offer& offer)
 
 void add(const Offer& offer, std::function<void()> done)
 {
-    if (s_adding) return;
+    if (s_adding) {
+        klog::debug("lantern", "companions: one is being added already");
+        return;
+    }
+    // The app's gate (a parent's code): refused, it is still offered.
+    if (!servers_flow::allowed()) {
+        klog::info("lantern", "companions: not added, the app refused");
+        if (done) done();
+        return;
+    }
     s_adding = true;
     klog::info("lantern", "companions: adding one");
     ui::notify(kit_text::str("companion/adding", offer.there.name));

@@ -1063,6 +1063,7 @@
         "ask": "Sicherungen von {0} an {2} senden?",
         "ask_yes": "Zustimmen und fortfahren",
         "closed": "Dieser Server nimmt keine neuen Sicherungen an. Vorhandene können weiterhin wiederhergestellt oder gelöscht werden.",
+        "contents": "Inhalt",
         "damaged": "Sie lässt sich nicht vollständig öffnen. Auf dieser Konsole wurde nichts geändert.",
         "enter_phrase": "Wiederherstellungsphrase eingeben",
         "erase": "Diese Sicherung löschen",
@@ -1079,6 +1080,8 @@
         "full": "Ihr Platz auf diesem Server ist voll. Löschen Sie zuerst ältere Sicherungen.",
         "gone": "Sie ist nicht mehr auf dem Server.",
         "last": "Letzte Sicherung: {2}",
+        "limit_kept": "{2} pro Konsole aufbewahrt",
+        "limit_size": "Höchstens {2} pro Sicherung",
         "loading": "Ihre Sicherungen werden gelesen …",
         "more": "Ältere Sicherungen werden nicht angezeigt.",
         "never": "Noch keine Sicherung von dieser Konsole",
@@ -1093,6 +1096,8 @@
         "old": "Melden Sie sich erneut an, um es zu erfahren",
         "old_text": "Diese Konsole wurde mit einer früheren Version angemeldet, und ihr Zugang verrät nicht, ob {2} Ihre Sicherungen von {0} aufbewahren kann. Melden Sie sich erneut an, um es zu erfahren: Auf der Konsole geht nichts verloren.",
         "other_key": "braucht ihre Phrase",
+        "read_failed": "Die Sicherung wurde nicht gelesen",
+        "reading": "Sicherung wird gelesen…",
         "restore": "Diese Sicherung wiederherstellen",
         "restore_ask": "Sicherung vom {2} wiederherstellen?",
         "restore_failed": "Die Sicherung wurde nicht wiederhergestellt",
@@ -1101,11 +1106,18 @@
         "restore_yes": "Wiederherstellen",
         "restored": "Sicherung wiederhergestellt.",
         "restoring": "Wird wiederhergestellt …",
+        "see_contents": "Inhalt ansehen",
         "sending": "Ihre Sicherung wird gesendet …",
         "sent": "Sicherung gesendet.",
+        "sent_of": "{2} von {3}",
         "show_ask": "Wiederherstellungsphrase auf dem Bildschirm anzeigen? Achten Sie darauf, dass niemand sonst sie sehen kann und der Bildschirm nicht geteilt wird.",
         "show_phrase": "Meine Wiederherstellungsphrase anzeigen",
         "show_yes": "Anzeigen",
+        "stay": "Das Senden läuft weiter, wenn du diesen Bildschirm verlässt. Schließe {0} erst, wenn es fertig ist.",
+        "step_confirm": "Bestätigen",
+        "step_encrypt": "Verschlüsseln",
+        "step_prepare": "Vorbereiten",
+        "step_send": "Senden",
         "stop": "Sicherungen beenden",
         "stop_ask": "Alle Sicherungen von {0} auf {2} löschen?",
         "stop_erase": "Beenden und alle löschen",
@@ -1117,6 +1129,7 @@
         "stopping": "Wird beendet …",
         "title": "Meine Sicherungen",
         "too_large": "Sie ist größer, als dieser Server annimmt.",
+        "underway": "Sicherung läuft",
         "unreachable": "{2} antwortet nicht. Versuchen Sie es erneut: Es wird dieselbe Sicherung gesendet, keine zweite."
     },
     "sharing": {
@@ -1479,5 +1492,12 @@
         "stopped_elsewhere_text": "Was {2} verlangt, wurde auf seiner Seite oder von einer anderen Konsole aus beendet. {0} betrachtet das als deine Entscheidung und nutzt diesen Server nicht mehr. Um ihn wieder zu nutzen, stimme in den Freigabe-Einstellungen zu.",
         "unread": "Erforderlich, aber von {0} nicht gelesen",
         "unread_text": "{0} liest das nicht, also wird davon nichts gesendet. Die Verbindung wird dadurch nicht verhindert."
+    },
+    "universe": {
+        "here": "Auf dieser Konsole",
+        "open_manual": "Öffne {2} über das Homebrew-Menü.",
+        "scan": "Mit dem Smartphone scannen",
+        "title": "Die Welt von Boréale",
+        "version": "Version {2}"
     }
 }

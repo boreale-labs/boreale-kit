@@ -1063,6 +1063,7 @@
         "ask": "Enviar cópias de {0} para {2}?",
         "ask_yes": "Aceitar e continuar",
         "closed": "Este servidor não aceita novas cópias. As que tem ainda podem ser restauradas ou apagadas.",
+        "contents": "Conteúdo",
         "damaged": "Não abre por inteiro, por isso nada foi alterado nesta consola.",
         "enter_phrase": "Introduzir uma frase de recuperação",
         "erase": "Apagar esta cópia",
@@ -1079,6 +1080,8 @@
         "full": "O seu espaço neste servidor está cheio. Apague primeiro cópias antigas.",
         "gone": "Já não está no servidor.",
         "last": "Última cópia: {2}",
+        "limit_kept": "{2} guardadas por consola",
+        "limit_size": "Até {2} por cópia",
         "loading": "A ler as suas cópias…",
         "more": "As cópias mais antigas não são mostradas.",
         "never": "Ainda não há cópias desta consola",
@@ -1093,6 +1096,8 @@
         "old": "Inicie sessão de novo para saber",
         "old_text": "Esta consola iniciou sessão com uma versão anterior, e o seu acesso não diz se {2} pode guardar as suas cópias de {0}. Inicie sessão de novo para saber: nada se perde na consola.",
         "other_key": "precisa da sua frase",
+        "read_failed": "A cópia não foi lida",
+        "reading": "A ler a cópia…",
         "restore": "Restaurar esta cópia",
         "restore_ask": "Restaurar a cópia de {2}?",
         "restore_failed": "A cópia não foi restaurada",
@@ -1101,11 +1106,18 @@
         "restore_yes": "Restaurar",
         "restored": "Cópia restaurada.",
         "restoring": "A restaurar…",
+        "see_contents": "Ver o conteúdo",
         "sending": "A enviar a sua cópia…",
         "sent": "Cópia enviada.",
+        "sent_of": "{2} de {3}",
         "show_ask": "Mostrar a frase de recuperação no ecrã? Certifique-se de que mais ninguém a pode ver e de que o ecrã não está a ser partilhado.",
         "show_phrase": "Mostrar a minha frase de recuperação",
         "show_yes": "Mostrar",
+        "stay": "O envio continua se saíres deste ecrã. Não feches {0} antes do fim.",
+        "step_confirm": "Confirmação",
+        "step_encrypt": "Encriptação",
+        "step_prepare": "Preparação",
+        "step_send": "Envio",
         "stop": "Parar as cópias",
         "stop_ask": "Apagar todas as cópias de {0} em {2}?",
         "stop_erase": "Parar e apagar todas",
@@ -1117,6 +1129,7 @@
         "stopping": "A parar…",
         "title": "As minhas cópias",
         "too_large": "É maior do que este servidor aceita.",
+        "underway": "Cópia de segurança em curso",
         "unreachable": "{2} não responde. Tente novamente: é enviada a mesma cópia, não uma segunda."
     },
     "sharing": {
@@ -1479,5 +1492,12 @@
         "stopped_elsewhere_text": "O que {2} exige foi interrompido na página dele ou a partir de outra consola. {0} trata isso como uma escolha sua e já não usa este servidor. Para voltar a utilizá-lo, aceite nos definições de partilhamento.",
         "unread": "Exigido, mas não lido por {0}",
         "unread_text": "{0} não lê isto, portanto nada disso é enviado. Isso não impede a ligação."
+    },
+    "universe": {
+        "here": "Nesta consola",
+        "open_manual": "Abra {2} a partir do menu de homebrew.",
+        "scan": "Leia com o telemóvel",
+        "title": "O universo Boréale",
+        "version": "Versão {2}"
     }
 }

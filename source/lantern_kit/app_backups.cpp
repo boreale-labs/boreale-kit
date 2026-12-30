@@ -41,6 +41,33 @@ class Content final : public lantern::UploadSource
     const std::string& text_;
 };
 
+// The same bytes, saying how far they were read.
+class Counted final : public lantern::UploadSource
+{
+  public:
+    Counted(lantern::UploadSource& under, uint64_t total, const std::function<void(const app_backup::Progress&)>& watch)
+        : under_(under), total_(total), watch_(watch)
+    {
+    }
+    lantern::Result<void> read(std::uint64_t offset, std::span<std::byte> out) override
+    {
+        const std::uint64_t size = out.size();
+        auto done = under_.read(offset, out);
+        if (done && watch_) {
+            meter_.read(&progress_, offset, size, total_);
+            watch_(progress_);
+        }
+        return done;
+    }
+
+  private:
+    lantern::UploadSource&                                   under_;
+    uint64_t                                                 total_;
+    const std::function<void(const app_backup::Progress&)>& watch_;
+    app_backup::Meter                                        meter_;
+    app_backup::Progress                                     progress_;
+};
+
 class Collect final : public lantern::DownloadSink
 {
   public:
@@ -139,6 +166,10 @@ app_backup::State AppBackups::load()
     }
     lantern::Client& client = *line.to.client;
     state.offer = offer_of(client);
+    if (const auto* server = client.server(); server && server->limits) {
+        state.max_size = server->limits->app_backup_size.value_or(0);
+        state.kept     = server->limits->app_backups_kept.value_or(0);
+    }
     const BackupChoice choice = load_choice();
     state.agreed = !line.to.uid.empty() && choice.server == line.to.uid;
     state.last   = state.agreed ? choice.sent : 0;
@@ -207,7 +238,7 @@ bool AppBackups::agree(std::string* why)
     return save_choice(choice, why);
 }
 
-SentReply AppBackups::send(Parcel& parcel)
+SentReply AppBackups::send(Parcel& parcel, const std::function<void(const app_backup::Progress&)>& watch)
 {
     const auto key = vault_.state() == app_backup::Key::READY ? vault_.current() : std::nullopt;
     if (!key) {
@@ -251,7 +282,8 @@ SentReply AppBackups::send(Parcel& parcel)
         return { Sent::FAILED, plain(sealed.error()) };
     }
     klog::debug("backup", "send: {} bytes, {} encrypted", parcel.content.size(), sealed->size());
-    const auto kept = client.send_app_backup(homebrew_, *sealed, sealed->size());
+    Counted    counted(*sealed, sealed->size(), watch);
+    const auto kept = client.send_app_backup(homebrew_, counted, sealed->size());
     if (!kept) {
         const lantern::Error& e = kept.error();
         Sent                  how = sent_of(got_of(e));

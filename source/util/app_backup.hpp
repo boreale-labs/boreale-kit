@@ -9,6 +9,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -64,6 +65,8 @@ struct State
     int64_t            last = 0;          // the last one sent from here, 0: none
     std::vector<Entry> entries{};
     bool               more = false;      // past MAX_ENTRIES
+    uint64_t           max_size = 0;      // the server's limits, 0: not said
+    uint64_t           kept = 0;          // per console
 };
 constexpr size_t MAX_ENTRIES = 200;
 // Texts cleaned; this console's first, then by console; the newest first in
@@ -120,6 +123,59 @@ enum class Opened
     FAILED,
 };
 const char* name(Opened opened);
+
+// One thing a backup holds, as the app names it.
+struct Item
+{
+    std::string name{};
+    uint64_t    size = 0;   // in clear
+};
+
+enum class Step
+{
+    PREPARE,   // gathered, and the server reached
+    ENCRYPT,
+    SEND,
+    CONFIRM,   // all sent, the server has not answered yet
+};
+
+struct Progress
+{
+    Step              step = Step::PREPARE;
+    uint64_t          done = 0;    // bytes sent, or encrypted while ENCRYPT
+    uint64_t          total = 0;   // the encrypted backup's, 0: not known yet
+    std::vector<Item> items{};
+};
+
+// What the reads of an encrypted backup say of its sending: it is read whole
+// once for its digest, then again as it goes out.
+class Meter
+{
+  public:
+    void read(Progress* progress, uint64_t offset, uint64_t size, uint64_t total);
+
+  private:
+    bool digested_ = false;
+};
+
+// A backup on its way, known to every screen until this goes: one at a time
+// for a `key` (the server and the app). Any thread.
+class Underway
+{
+  public:
+    static std::optional<Underway> begin(const std::string& key);   // nothing: one is
+    Underway(Underway&& other) noexcept;
+    Underway& operator=(Underway&&) = delete;
+    ~Underway();
+
+    void content(std::vector<Item> items);
+    void set(const Progress& progress);   // its items are left alone
+
+  private:
+    explicit Underway(std::string key) : key_(std::move(key)) {}
+    std::string key_;   // "" once moved from
+};
+std::optional<Progress> underway(const std::string& key);
 
 // Whether one is due without being asked for: a day after the last, and only
 // when what it would hold changed.

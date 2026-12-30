@@ -114,6 +114,7 @@
         "choose_title": "{2}: escolher uma versão",
         "choose_note": "A versão escolhida substitui a do cartão SD, que é guardada. Fora das versões publicadas, o {0} não propõe nada mais recente do que a versão incluída nele enquanto não voltar a elas.",
         "choose_note_file": "A versão escolhida substitui a do cartão SD.",
+        "choose_note_own": "Estas são as versões publicadas de {0}. Cada uma inclui este módulo, que tem a sua própria versão: só muda quando o módulo muda.",
         "not_installed": "Não instalado",
         "unknown_version": "versão desconhecida",
         "short_running": "{2} em execução",

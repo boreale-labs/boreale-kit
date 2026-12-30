@@ -5,7 +5,10 @@
 #include <string.h>
 #include <switch.h>
 
+// The agent has no app_id.h: it has device_key_of() alone.
+#if __has_include("app_id.h")
 #include "app_id.h"
+#endif
 
 // The app's own sources ("the app kek v1", "the app key v1", the first
 // 16 bytes, zeros after a shorter one): any fixed bytes give a key of their
@@ -18,7 +21,9 @@ static void source_of(const char* name, const char* what, u8 out[16])
     memcpy(out, text, strnlen(text, 16));
 }
 
+#ifdef APP_NAME
 Result device_key(u8 out[16]) { return device_key_of(APP_NAME, out); }
+#endif
 
 Result device_key_of(const char* name, u8 out[16])
 {

@@ -50,6 +50,13 @@ server_space_SRC := library/aurore/library/lib/cadran/util/safe_text.cpp source/
 server_space_LIBS := -lz
 rich_message_SRC := library/aurore/library/lib/cadran/util/safe_text.cpp source/util/rich_message.cpp tests/rich_message/test.cpp
 message_settings_SRC := library/aurore/library/lib/cadran/util/safe_text.cpp source/util/paths.cpp source/util/rich_message.cpp source/util/message_settings.cpp tests/message_settings/test.cpp
+sealed_box_SRC := source/util/aes.cpp source/util/sha256.cpp tests/sealed_box/test.cpp
+sealed_box_CSRC := source/core/sealed_box.c
+sealed_box_CFLAGS := -std=gnu11 -Isource/core
+outbox_SRC := source/core/outbox.c tests/outbox/test.c
+outbox_CSRC := library/boreale-link/source/bl_jread.c library/boreale-link/source/bl_json.c
+outbox_FLAGS := -std=gnu11 -Isource -Isource/core -Ilibrary/boreale-link/source
+outbox_CFLAGS := -std=gnu11 -Ilibrary/boreale-link/source
 write_guard_SRC := source/core/write_guard.c tests/write_guard/test.c
 write_guard_FLAGS := -std=gnu11 -Isource/core
 dev_builds_SRC := source/util/paths.cpp source/util/sha256.cpp source/util/date.cpp source/util/update.cpp library/aurore/library/lib/cadran/util/safe_text.cpp source/util/dev_builds.cpp source/util/component.cpp source/util/zip_read.cpp source/util/github_auth.cpp source/util/secret_box.cpp source/util/aes.cpp source/sim/sim_device_key.cpp tests/dev_builds/test.cpp
@@ -266,6 +273,10 @@ FORCE:
 test_flags  = $(or $($1_FLAGS),$(if $(filter %.cpp,$($1_SRC)),$(TEST_CXXFLAGS)))
 test_csrc   = $(or $($1_CSRC),$(if $(filter source/util/date.cpp,$($1_SRC)),$(CALENDAR_C)))
 test_cflags = $(if $($1_CSRC),$($1_CFLAGS),$(CALENDAR_CFLAGS))
+# util/secret_box.cpp opens through core/sealed_box.c: a suite that links it
+# gets that C file too.
+SEALED_C := source/core/sealed_box.c
+sealed_c  = $(if $(filter source/util/secret_box.cpp,$($1_SRC)),$(filter-out $(call test_csrc,$1),$(SEALED_C)))
 
 # Most sources belong to many suites (paths.cpp to nearly fifty): each is
 # compiled once per compiler command, into a directory named after that
@@ -289,6 +300,7 @@ define suite_rule
 $1_LD   := $$(if $$(filter %.cpp,$$($1_SRC)),$$(CXX),$$(CC))
 $1_OBJS := $$(call objs,$$($1_LD) $$(call test_flags,$1) $$(CWARN),$$($1_SRC))
 $1_OBJS += $$(if $$(call test_csrc,$1),$$(call objs,$$(CC) $$(call test_cflags,$1) $$(CWARN),$$(call test_csrc,$1)))
+$1_OBJS += $$(if $$(call sealed_c,$1),$$(call objs,$$(CC) -std=gnu11 $$(CWARN),$$(call sealed_c,$1)))
 $$(TESTOUT)/$1: $$($1_OBJS) $$(TEST_FLAGS_FILE) | $$(TESTOUT)
 	$$($1_LD) $$(call test_flags,$1) $$(CWARN) $$($1_OBJS) $$($1_LIBS) -o $$@
 endef

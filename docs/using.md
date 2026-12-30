@@ -8,6 +8,10 @@ The kit's own texts are in `resources/i18n/<lang>/kit.json`, which the app copie
 
 For the screen of the Boréale universe (`UniverseActivity`), the app copies `library/boreale-site/simulator/sites.json` to `resources/boreale/sites.json` and pushes the activity from a line titled `kit/universe/title`.
 
+## The C files the agent shares
+
+`core/sealed_box` opens what `util/secret_box` sealed, and `core/outbox` reads and writes a backup waiting to be sent (`sd:/config/boreale/outbox/`): both in C, for the console's agent too. `util/secret_box.cpp` opens through `core/sealed_box.c`, so an app that lists the kit's `core/` files one by one (a desktop build, a host test) adds it wherever it builds `secret_box.cpp`. The agent gives it `core/sealed_box_nx.c`'s AES and HMAC.
+
 ## The developer mode
 
 It is saved once for every Boréale app (`util/developer_mode`), no longer in the app's own settings:

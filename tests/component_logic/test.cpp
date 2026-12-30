@@ -414,8 +414,20 @@ static void test_names()
     CHECK(!component_logic::is_installed(s, release_build(SHA_B)));
 }
 
+static void test_tell_apart()
+{
+    const std::string a(64, 'a'), b(64, 'b');
+    const auto        told = component_logic::tell_apart({ { "1.5.0", a, "1111111222" }, { "1.5.0", b, "3333333444" }, { "1.4.0", b, "5555555" }, { "", a, "9999999" } });
+    CHECK(told[0] == "1.5.0 (1111111)" && told[1] == "1.5.0 (3333333)" && told[2] == "1.4.0" && told[3].empty());
+    // The same file twice, or one whose commit is not known: nothing to add.
+    CHECK(component_logic::tell_apart({ { "2.0.0", a, "1111111" }, { "2.0.0", a, "1111111" } })[0] == "2.0.0");
+    CHECK(component_logic::tell_apart({ { "2.0.0", a, "" }, { "2.0.0", b, "" } })[1] == "2.0.0");
+    CHECK(component_logic::tell_apart({ { "PR 1111111", a, "1111111222" }, { "PR 1111111", b, "1111111222" } })[0] == "PR 1111111");
+}
+
 int main()
 {
+    test_tell_apart();
     test_view();
     test_compat();
     test_cache();

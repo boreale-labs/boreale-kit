@@ -114,6 +114,7 @@
         "choose_title": "{2}：選擇版本",
         "choose_note": "所選版本會取代 SD 卡上的版本，原版本會保留。使用非正式版本時，在回到正式版本之前，{0} 不會提供比內附版本更新的版本。",
         "choose_note_file": "所選版本會取代 SD 卡上的版本。",
+        "choose_note_own": "這些是 {0} 的發行版本。每個版本都附有此模組，模組有自己的版本號，僅在模組變更時更新。",
         "not_installed": "未安裝",
         "unknown_version": "未知版本",
         "short_running": "{2} 執行中",

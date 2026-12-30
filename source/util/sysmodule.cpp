@@ -31,6 +31,9 @@ std::string join(const std::string& root, const std::string& rel)
     return root + "/" + rel;
 }
 
+// The "protocol=" line's number, 0 without a plain one.
+int protocol_of(const std::string& text);
+
 bool is_dir(const std::string& path)
 {
     struct stat st;
@@ -57,6 +60,13 @@ std::string value_of(const std::string& text, const std::string& key)
         at = end + 1;
     }
     return "";
+}
+
+int protocol_of(const std::string& text)
+{
+    const std::string v = value_of(text, "protocol");
+    if (v.empty() || v.size() > 6 || v.find_first_not_of("0123456789") != std::string::npos) return 0;
+    return std::stoi(v);
 }
 
 // The version.txt beside a module, "" when there is none or when it is about
@@ -113,6 +123,8 @@ Bundle bundled(const std::string& bundle_dir, const Module& m)
     b.source = value_of(text, "source");
     b.channel = value_of(text, "channel");
     b.date = value_of(text, "date");
+    b.protocol = protocol_of(text);
+    b.takes_over = value_of(text, "takes_over");
     if (b.source.empty()) b.source = APP_ID;
     if (b.channel.empty()) b.channel = CHANNEL_RELEASE;
     b.present = b.sha256.size() == 64;
@@ -186,6 +198,8 @@ void read_note(const std::string& path, State* s)
     s->commit = value_of(note, "commit");
     s->date = value_of(note, "date");
     s->left = value_of(note, "left");
+    s->protocol = protocol_of(note);
+    s->takes_over = value_of(note, "takes_over");
 }
 
 Bundle previous(const std::string& sd_root, const Module& m)
@@ -202,6 +216,8 @@ Bundle previous(const std::string& sd_root, const Module& m)
     b.source = value_of(note, "source");
     b.channel = value_of(note, "channel");
     b.date = value_of(note, "date");
+    b.protocol = protocol_of(note);
+    b.takes_over = value_of(note, "takes_over");
     return b;
 }
 
@@ -237,12 +253,14 @@ Offer offer(const State& s, const Bundle& b)
     const bool main_there = s.channel == CHANNEL_MAIN, main_here = b.channel == CHANNEL_MAIN;
     if (!is_release(s.channel) && !main_there) return Offer::None;
     if (s.source.empty()) return main_there ? Offer::None : Offer::Update;
-    if (s.source != b.source) return !main_there && b.source == AGENT_SOURCE ? Offer::Update : Offer::None;
+    const bool own = !b.takes_over.empty();
+    if (s.source != b.source)
+        return !main_there && (b.source == AGENT_SOURCE || (own && s.source == b.takes_over)) ? Offer::Update : Offer::None;
     const int newer = update::compare_versions(b.version, s.version);
     if (newer != 0) return newer > 0 ? Offer::Update : Offer::None;
     if (main_there) return main_here && later(s, b) ? Offer::Update : Offer::None;
     if (main_here) return same_commit(s.commit, b.commit) ? Offer::None : Offer::Update;
-    return b.source == AGENT_SOURCE ? Offer::None : Offer::Update;
+    return b.source == AGENT_SOURCE || own ? Offer::None : Offer::Update;
 }
 
 bool unasked(const State& s, const Bundle& b)
@@ -257,6 +275,8 @@ std::string version_txt(const Bundle& b)
     if (!b.channel.empty()) text += "channel=" + b.channel + "\n";
     if (!b.date.empty()) text += "date=" + b.date + "\n";
     if (!b.left.empty()) text += "left=" + b.left + "\n";
+    if (b.protocol > 0) text += "protocol=" + std::to_string(b.protocol) + "\n";
+    if (!b.takes_over.empty()) text += "takes_over=" + b.takes_over + "\n";
     return text;
 }
 
@@ -377,6 +397,9 @@ Applied rollback(const std::string& sd_root, const Module& m)
         about.commit = value_of(text, "commit");
         about.source = value_of(text, "source");
         about.channel = value_of(text, "channel");
+        about.date = value_of(text, "date");
+        about.protocol = protocol_of(text);
+        about.takes_over = value_of(text, "takes_over");
         about.left = bad;
         if (std::string why; !paths::atomic_write(note, version_txt(about), &why))
             klog::warn("sysmodule", "{}: the build that did not work is not noted, it will be proposed again: {}", m.name, why);

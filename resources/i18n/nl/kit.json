@@ -114,6 +114,7 @@
         "choose_title": "{2}: kies een versie",
         "choose_note": "De gekozen versie vervangt die op de SD-kaart, die bewaard blijft. Buiten de releases biedt {0} niets nieuwers aan dan de meegeleverde versie tot je ernaar teruggaat.",
         "choose_note_file": "De gekozen versie vervangt die op de SD-kaart.",
+        "choose_note_own": "Dit zijn de releases van {0}. Elke release bevat deze module, die een eigen versie heeft: die verandert alleen als de module verandert.",
         "not_installed": "Niet geïnstalleerd",
         "unknown_version": "onbekende versie",
         "short_running": "{2} actief",

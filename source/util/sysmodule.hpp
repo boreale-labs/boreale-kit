@@ -16,7 +16,11 @@
 // and left, the SHA-256 of the build this one was put back in place of (on
 // purpose, or because that one did not start), which is not proposed again unless
 // asked for (unasked()). A reader skips the keys it does not know. One without a
-// source is from before: its version is known, not whose it is.
+// source is from before: its version is known, not whose it is. Two more lines
+// come with a module that is numbered on its own, apart from the app's releases:
+// protocol, the contract it has with the app (the manifest's), and takes_over,
+// the source whose numbers it followed before. Its number names the module: two
+// copies of the same number are the same one, whatever their bytes.
 // No UI and no console calls: host-tested (tests/sysmodule) on a fake SD
 // card; starting and stopping a module is the app's (its console service).
 // The app describes its modules (`Module`); the kit knows the shared agent's
@@ -63,6 +67,8 @@ struct Bundle
     std::string date;           // "" when not known
     bool        back = false;   // previous(): installing it goes back, on purpose
     std::string left;           // version_txt(): see State::left
+    int         protocol = 0;   // the contract with the app; 0 when not said
+    std::string takes_over;     // not "": numbered on its own, after this source's numbers
 };
 // The copy the app carries: <bundle_dir>/<name>/exefs.nsp and version.txt. One
 // that names no source was built by the app, with its version (APP_ID); one that
@@ -81,6 +87,8 @@ struct State
     std::string commit;              // the same
     std::string date;                // the same
     std::string left;                // the same: the SHA-256 of the build left for this one, "" when none was
+    int         protocol = 0;        // the same: its contract with the app, 0 when not said
+    std::string takes_over;          // the same
 };
 State state(const std::string& sd_root, const Module& m);
 // The SHA-256 of a file, for what only says what is there: read and hashed once,

@@ -1,7 +1,8 @@
 // secret_box — a secret kept on the SD card only sealed for this console: a
 // password, a token. "v1:" and base64 of a random 16-byte nonce, the secret
 // encrypted with AES-128-CTR, and an HMAC-SHA256 of "v1", the nonce and the
-// ciphertext (encrypt-then-MAC). The two keys are derived from the
+// ciphertext (encrypt-then-MAC). It is opened by core/sealed_box.h, which the
+// agent, in C, reads a box with too. The two keys are derived from the
 // console's own key (core/device_key.h: spl's device-unique key on the
 // Switch, a random file on a PC), so a copy of the SD card's files on
 // another console or a PC opens nothing; open() refuses a box whose tag
@@ -47,7 +48,7 @@ std::optional<std::string> open_as(const std::string& id, const std::string& box
 // app's own under the same id, still opens in the app that made it, and
 // `reseal_it` says to seal it again, for the others to open it.
 // Migration: goes from 2027-05 on (development builds of December 2026).
-constexpr const char*      SHARED_ID = "boreale";
+constexpr const char*      SHARED_ID = "boreale";   // SEALED_SHARED_ID (core/sealed_box.h)
 std::optional<std::string> seal_shared(const std::string& secret);
 std::optional<std::string> open_shared(const std::string& box, bool* reseal_it = nullptr);
 

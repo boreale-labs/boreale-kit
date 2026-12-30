@@ -410,14 +410,17 @@ dev_build_flow::Target target_of(const Entry& e)
     dev_build_flow::Target t;
     t.component = chosen(e);
     t.name = e.title;
-    t.note = kit_text::str(e.component.place == component::Place::Module ? "component/choose_note" : "component/choose_note_file");
+    t.note = kit_text::str(!e.component.takes_over.empty()           ? "component/choose_note_own"
+                           : e.component.place == component::Place::Module ? "component/choose_note"
+                                                                           : "component/choose_note_file");
     t.installed = [with](const dev_builds::Build& b) {
         return with([&b](const Entry& now) { return component_logic::is_installed(facts(now).installed, b); });
     };
     t.version = [with]() {
         return with([](const Entry& now) {
             const sysmodule::State s = facts(now).installed;
-            return s.installed && sysmodule::is_release(s.channel) ? s.version : std::string();
+            // A number of its own says nothing next to the releases' tags.
+            return s.installed && now.component.takes_over.empty() && sysmodule::is_release(s.channel) ? s.version : std::string();
         });
     };
     t.replaces = [with](const dev_builds::Build&) {
@@ -430,8 +433,9 @@ dev_build_flow::Target target_of(const Entry& e)
     };
     t.previous = [with](std::string* label) {
         return with([label](const Entry& now) {
-            const sysmodule::Bundle b = facts(now).previous;
-            if (b.present && label) *label = component_logic::version_label(b.version, b.channel, b.commit);
+            const Facts             f = facts(now);
+            const sysmodule::Bundle b = f.previous;
+            if (b.present && label) *label = told_apart(now, f)[2];
             if (b.present && label && label->empty()) *label = kit_text::str("component/unknown_version");
             return b.present;
         });
@@ -608,6 +612,21 @@ Facts facts(const Entry& e)
                   f.carried.commit, f.carried.date, f.previous.version, f.known.release.version, f.running,
                   f.restart_pending);
     return f;
+}
+
+std::vector<std::string> told_apart(const Entry& e, const Facts& f)
+{
+    const auto label = [](const std::string& version, const std::string& channel, const std::string& commit) {
+        return component_logic::version_label(version, channel, commit);
+    };
+    component_logic::Shown active;
+    if (e.active_build) active = e.active_build();
+    active.label = active_version(e);
+    return component_logic::tell_apart({
+        { label(f.installed.version, f.installed.channel, f.installed.commit), f.installed.sha256, f.installed.commit },
+        active,
+        { label(f.previous.version, f.previous.channel, f.previous.commit), f.previous.sha256, f.previous.commit },
+    });
 }
 
 std::string active_version(const Entry& e)
@@ -803,8 +822,11 @@ void install_build(const std::string& id, const dev_builds::Build& b)
         const Entry* e = begin(id);
         if (!e) return;
         const component::Component c = chosen(*e);
-        const std::string version = component_logic::version_label(b.version, component_install::channel_of(b.kind), b.commit);
-        klog::info("component", "{}: {} picked", id, version);
+        // A release's tag is not the number of a component numbered on its own.
+        const std::string version = c.takes_over.empty() || b.kind != dev_builds::Kind::Release
+                                        ? component_logic::version_label(b.version, component_install::channel_of(b.kind), b.commit)
+                                        : "";
+        klog::info("component", "{}: {} picked", id, b.version);
         auto manifest = std::make_shared<component::Manifest>();
         download_and_place(
             *e, version, b.size,
@@ -841,9 +863,18 @@ void go_back(const std::string& id)
     if (!e) return;
     const Facts f = facts(*e);
     if (!f.previous.present) return;
-    std::string to = component_logic::version_label(f.previous.version, f.previous.channel, f.previous.commit);
+    // One that says its contract, and another than this app's: not put back.
+    if (!f.component.takes_over.empty() && f.previous.protocol > 0 && f.previous.protocol != f.component.contract) {
+        ui::info(e->contract.why.empty() ? held_text(name_of(*e, f.previous.version), compat::say(f.component, f.known.compat, f.previous.protocol,
+                                                                                               f.component.ipc, "", f.app_version))
+                                         : e->contract.why);
+        return;
+    }
+    const std::vector<std::string> told = told_apart(*e, f);
+    const std::string              from = told[0].empty() ? version_text(f.installed) : told[0];
+    std::string                    to = told[2];
     if (to.empty()) to = kit_text::str("component/unknown_version");
-    ui::confirm(kit_text::str("component/back_body", version_text(f.installed), to), kit_text::str("dev_build/back_confirm"),
+    ui::confirm(kit_text::str("component/back_body", from, to), kit_text::str("dev_build/back_confirm"),
                 [id, bundle = f.previous]() {
                     const Entry* now = begin(id);
                     if (!now) return;

@@ -61,6 +61,9 @@ std::string version_txt(const component::Component& c, const component::Manifest
     b.source = c.source;
     b.channel = channel;
     b.date = date;
+    // Noted for a module numbered on its own: what tells whether it can be put back.
+    b.takes_over = c.takes_over;
+    b.protocol = c.takes_over.empty() ? 0 : m.protocol;
     return sysmodule::version_txt(b);
 }
 
@@ -96,6 +99,8 @@ std::expected<sysmodule::Bundle, std::string> staged(const component::Component&
     b.source = s.source;
     b.channel = s.channel;
     b.date = s.date;
+    b.protocol = s.protocol;
+    b.takes_over = s.takes_over;
     return b;
 }
 
@@ -125,6 +130,9 @@ std::expected<sysmodule::Bundle, std::string> stage(const component::Component& 
     b.source = c.source;
     b.channel = channel;
     b.date = date;
+    // Noted for a module numbered on its own: what tells whether it can be put back.
+    b.takes_over = c.takes_over;
+    b.protocol = c.takes_over.empty() ? 0 : m.protocol;
     return b;
 }
 

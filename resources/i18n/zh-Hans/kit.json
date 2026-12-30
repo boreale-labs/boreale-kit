@@ -1496,5 +1496,31 @@
         "scan": "用手机扫描",
         "title": "Boréale 宇宙",
         "version": "版本 {2}"
+    },
+    "agent_plugin": {
+        "state": "状态",
+        "not_installed": "未安装",
+        "running": "运行中",
+        "stopped": "已停止",
+        "kaihen_needed": "需要 kaiHEN 1.0.0",
+        "kaihen_restart": "请重启主机",
+        "kaihen_needed_body": "代理需要 kaiHEN 1.0.0 或更高版本。请将新版 kaiHEN（ouncebrew/kaihen）复制到 SD 卡，然后重启主机。{0} 的其他功能照常可用。",
+        "kaihen_restart_body": "SD 卡上已是 kaiHEN 1.0.0，但运行中的仍是旧版本。请重启主机，然后重新启动 kaiHEN。{0} 的其他功能照常可用。",
+        "still_closing": "代理仍在关闭中。请稍后再试。",
+        "no_hen": "kaiHEN 没有响应",
+        "about": "{0} 关闭时，代理保持远程连接。在 Switch 2 上它是一个 kaiHEN 插件：它从不随主机启动，只能在此启动。",
+        "install": "安装",
+        "update": "更新",
+        "installed_ok": "代理已安装",
+        "start": "启动",
+        "start_body": "代理尚未在实机上试过。如果主机卡住，请长按电源键关机：代理不会自行启动。",
+        "started": "代理运行中",
+        "stop": "停止",
+        "stopped_ok": "代理已停止",
+        "remove": "移除",
+        "remove_body": "从 SD 卡移除代理？",
+        "removed_ok": "代理已移除",
+        "busy": "kaiHEN 仍在处理代理",
+        "failed": "操作未成功"
     }
 }

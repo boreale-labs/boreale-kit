@@ -1496,5 +1496,31 @@
         "scan": "Mit dem Smartphone scannen",
         "title": "Die Welt von Boréale",
         "version": "Version {2}"
+    },
+    "agent_plugin": {
+        "state": "Status",
+        "not_installed": "Nicht installiert",
+        "running": "Läuft",
+        "stopped": "Angehalten",
+        "kaihen_needed": "kaiHEN 1.0.0 erforderlich",
+        "kaihen_restart": "Konsole neu starten",
+        "kaihen_needed_body": "Der Agent benötigt kaiHEN 1.0.0 oder neuer. Kopiere das neue kaiHEN (ouncebrew/kaihen) auf die SD-Karte und starte dann die Konsole neu. Der Rest von {0} funktioniert weiter.",
+        "kaihen_restart_body": "kaiHEN 1.0.0 liegt auf der SD-Karte, aber es läuft noch eine ältere Version. Starte die Konsole neu und dann wieder kaiHEN. Der Rest von {0} funktioniert weiter.",
+        "still_closing": "Der Agent wird noch beendet. Versuche es gleich noch einmal.",
+        "no_hen": "kaiHEN antwortet nicht",
+        "about": "Der Agent hält die Fernverbindung, während {0} geschlossen ist. Auf der Switch 2 ist er ein kaiHEN-Plugin: Er startet nie mit der Konsole, nur von hier aus.",
+        "install": "Installieren",
+        "update": "Aktualisieren",
+        "installed_ok": "Der Agent ist installiert",
+        "start": "Starten",
+        "start_body": "Der Agent wurde noch nie auf einer Konsole ausprobiert. Friert sie ein, halte die Ein/Aus-Taste gedrückt, um sie auszuschalten: Der Agent startet nicht von selbst.",
+        "started": "Der Agent läuft",
+        "stop": "Anhalten",
+        "stopped_ok": "Der Agent ist angehalten",
+        "remove": "Entfernen",
+        "remove_body": "Den Agenten von der SD-Karte entfernen?",
+        "removed_ok": "Der Agent ist entfernt",
+        "busy": "kaiHEN ist noch mit dem Agenten beschäftigt",
+        "failed": "Das hat nicht geklappt"
     }
 }

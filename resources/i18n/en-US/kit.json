@@ -1496,5 +1496,31 @@
         "scan": "Scan with your phone",
         "title": "The Boréale universe",
         "version": "Version {2}"
+    },
+    "agent_plugin": {
+        "state": "State",
+        "not_installed": "Not installed",
+        "running": "Running",
+        "stopped": "Stopped",
+        "kaihen_needed": "kaiHEN 1.0.0 needed",
+        "kaihen_restart": "Restart the console",
+        "kaihen_needed_body": "The agent needs kaiHEN 1.0.0 or later. Copy the new kaiHEN (ouncebrew/kaihen) to the SD card, then restart the console. The rest of {0} keeps working.",
+        "kaihen_restart_body": "kaiHEN 1.0.0 is on the SD card, but an older one is still running. Restart the console, then start kaiHEN again. The rest of {0} keeps working.",
+        "still_closing": "The agent is still closing. Try again in a moment.",
+        "no_hen": "kaiHEN does not answer",
+        "about": "The agent keeps the remote link while {0} is closed. On a Switch 2 it is a kaiHEN plugin: it never starts with the console, only from here.",
+        "install": "Install",
+        "update": "Update",
+        "installed_ok": "The agent is installed",
+        "start": "Start",
+        "start_body": "The agent has not been tried on a console yet. If the console freezes, hold the power button to turn it off: the agent does not start by itself.",
+        "started": "The agent is running",
+        "stop": "Stop",
+        "stopped_ok": "The agent is stopped",
+        "remove": "Remove",
+        "remove_body": "Remove the agent from the SD card?",
+        "removed_ok": "The agent is removed",
+        "busy": "kaiHEN is still busy with the agent",
+        "failed": "That did not work"
     }
 }

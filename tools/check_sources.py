@@ -72,6 +72,7 @@ UPWARD = re.compile(r'^\s*#\s*include\s+"((?:activity|tab)/[^"]+)"', re.M)
 # A flow that opens its own screen includes it (the flow is the screen's way
 # in); nothing else of action/ includes a screen.
 ACTION_SCREENS = {
+    "source/action/agent_plugin_flow.cpp": {"activity/settings_activity.hpp"},   # the agent's screen on a Switch 2
     "source/action/app_backup_flow.cpp": {"activity/app_backups_activity.hpp"},   # "Encrypted backups"
     "source/action/component_flow.cpp": {"activity/component_activity.hpp", "activity/components_activity.hpp",
                                          "activity/dev_build_activity.hpp"},   # "Components", one of them, its test build

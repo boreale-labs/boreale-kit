@@ -1496,5 +1496,31 @@
         "scan": "휴대전화로 스캔하세요",
         "title": "Boréale의 세계",
         "version": "버전 {2}"
+    },
+    "agent_plugin": {
+        "state": "상태",
+        "not_installed": "설치되지 않음",
+        "running": "실행 중",
+        "stopped": "중지됨",
+        "kaihen_needed": "kaiHEN 1.0.0 필요",
+        "kaihen_restart": "본체를 다시 시작하세요",
+        "kaihen_needed_body": "에이전트에는 kaiHEN 1.0.0 이상이 필요합니다. 새 kaiHEN(ouncebrew/kaihen)을 SD 카드에 복사한 다음 본체를 다시 시작하세요. {0}의 나머지 기능은 계속 작동합니다.",
+        "kaihen_restart_body": "kaiHEN 1.0.0이 SD 카드에 있지만 이전 버전이 아직 실행 중입니다. 본체를 다시 시작한 다음 kaiHEN을 다시 실행하세요. {0}의 나머지 기능은 계속 작동합니다.",
+        "still_closing": "에이전트가 아직 종료되는 중입니다. 잠시 후 다시 시도하세요.",
+        "no_hen": "kaiHEN이 응답하지 않습니다",
+        "about": "{0}를 닫은 동안 에이전트가 원격 연결을 유지합니다. Switch 2에서는 kaiHEN 플러그인입니다. 본체와 함께 시작되지 않으며 여기에서만 시작합니다.",
+        "install": "설치",
+        "update": "업데이트",
+        "installed_ok": "에이전트를 설치했습니다",
+        "start": "시작",
+        "start_body": "에이전트는 아직 실제 본체에서 시험되지 않았습니다. 본체가 멈추면 전원 버튼을 길게 눌러 끄세요. 에이전트는 저절로 시작되지 않습니다.",
+        "started": "에이전트가 실행 중입니다",
+        "stop": "중지",
+        "stopped_ok": "에이전트를 중지했습니다",
+        "remove": "삭제",
+        "remove_body": "SD 카드에서 에이전트를 삭제할까요?",
+        "removed_ok": "에이전트를 삭제했습니다",
+        "busy": "kaiHEN이 아직 에이전트를 처리하고 있습니다",
+        "failed": "실패했습니다"
     }
 }

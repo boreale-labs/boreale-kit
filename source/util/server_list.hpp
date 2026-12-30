@@ -58,7 +58,8 @@ enum class State : uint8_t
 const char* name(State state);   // for the journal
 
 // `signed_in`: the server has a uid in servers.json.
-State state_of(bool signed_in, const Seen& seen);
+// `in_maintenance`: what another call to it has learned since it was read.
+State state_of(bool signed_in, const Seen& seen, bool in_maintenance = false);
 
 // The kit's text of a state ("servers/state_..."), without the "kit/".
 const char* text_key(State state);

@@ -259,7 +259,10 @@ Seen seen(const Server& server)
     return it == s_kept.end() || it->second.uid != server.uid ? Seen{} : it->second.seen;
 }
 
-State state(const Server& server) { return server_list::state_of(!server.uid.empty(), seen(server)); }
+State state(const Server& server)
+{
+    return server_list::state_of(!server.uid.empty(), seen(server), maintenance_flow::closed(server));
+}
 
 void look()
 {

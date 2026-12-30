@@ -1,7 +1,7 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
-#include "activity/server_page_activity.hpp"
-
 #if __has_include(<lantern/client.hpp>)   // an app without the SDK compiles this file to nothing
+
+#include "activity/server_page_activity.hpp"
 
 #include <vector>
 

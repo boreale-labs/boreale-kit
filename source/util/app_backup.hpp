@@ -104,6 +104,7 @@ enum class Sent
     SIGNED_OUT,
     NOT_ALLOWED,
     TERMS,       // the server waits for the person's agreement
+    SUSPENDED,   // the access is suspended on the server
     FAILED,
 };
 const char* name(Sent sent);
@@ -118,6 +119,7 @@ enum class Opened
     GONE,        // erased meanwhile
     SIGNED_OUT,
     TERMS,       // the server waits for the person's agreement
+    SUSPENDED,   // the access is suspended on the server
     FAILED,
 };
 const char* name(Opened opened);

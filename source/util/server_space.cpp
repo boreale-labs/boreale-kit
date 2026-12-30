@@ -182,6 +182,7 @@ const char* name(Got got)
         case Got::NOT_OFFERED: return "not offered";
         case Got::TERMS_HELD: return "waiting for agreement";
         case Got::TERMS_REFUSED: return "terms refused";
+        case Got::SUSPENDED:     return "access suspended";
         case Got::FAILED:      break;
     }
     return "failed";
@@ -199,6 +200,7 @@ const char* name(Sent sent)
         case Sent::NOT_ALLOWED: return "not allowed";
         case Sent::NOT_OFFERED: return "not offered";
         case Sent::TERMS:       return "waiting for agreement";
+        case Sent::SUSPENDED:   return "access suspended";
         case Sent::FAILED:      break;
     }
     return "failed";

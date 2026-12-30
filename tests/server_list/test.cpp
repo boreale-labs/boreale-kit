@@ -28,6 +28,7 @@ void test_states()
     CHECK(state_of(true, read(Reach::SIGNED_OUT)) == State::SIGNED_OUT);
     CHECK(state_of(true, read(Reach::AWAY)) == State::AWAY);
     CHECK(state_of(true, read(Reach::FAILED)) == State::FAILED);
+    CHECK(state_of(true, read(Reach::SUSPENDED)) == State::SUSPENDED && !wants_action(State::SUSPENDED));
 
     Seen owes = read(Reach::ONLINE);
     owes.owes = true;
@@ -53,7 +54,7 @@ void test_marks()
     CHECK(std::string(color_key(State::WAITING)) == "cadran/amber");
     CHECK(std::string(color_key(State::AWAY)) == "cadran/text2");
     for (const State s : { State::NOT_SIGNED_IN, State::CHECKING, State::ONLINE, State::UNREACHABLE, State::MAINTENANCE, State::SIGNED_OUT,
-                           State::WAITING, State::AWAY, State::FAILED }) {
+                           State::WAITING, State::AWAY, State::SUSPENDED, State::FAILED }) {
         CHECK(std::string(text_key(s)).starts_with("servers/state_"));
         CHECK(*icon(s) != '\0');
         CHECK(*name(s) != '?');
@@ -72,6 +73,7 @@ void test_stale()
     held.held = true;
     CHECK(stale(held, RETRY_SECONDS));
     CHECK(!stale(read(Reach::AWAY), RETRY_SECONDS));
+    CHECK(stale(read(Reach::SUSPENDED), RETRY_SECONDS));   // lifted on the server: seen without asking
 }
 
 void test_names()

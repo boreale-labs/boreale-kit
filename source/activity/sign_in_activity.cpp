@@ -336,8 +336,10 @@ void SignInActivity::build_side()
     side->clearViews(true);
     const Phase phase = this->state.phase;
     const bool  over = sign_in::settled(phase);
+    // A code on screen is kept: leaving gives nothing up.
+    const bool back = over || phase == Phase::WAITING;
     this->getContentView()->updateActionHint(
-        aurore::BUTTON_B, kit_text::str(phase == Phase::APPROVED ? "signin/continue" : over ? "signin/back" : "signin/cancel"));
+        aurore::BUTTON_B, kit_text::str(phase == Phase::APPROVED ? "signin/continue" : back ? "signin/back" : "signin/cancel"));
 
     if (phase == Phase::APPROVED) {
         this->add_row("check", kit_text::str("signin/continue"), "", [this]() { this->close(true); });
@@ -362,7 +364,7 @@ void SignInActivity::build_side()
             this->add_row("pencil", kit_text::str("signin/device"), service.device, [this]() { this->ask_device(); });
         // B does it everywhere; a line of its own when there is no other.
         if (side->getChildren().empty())
-            this->add_row(nullptr, kit_text::str(over ? "signin/back" : "signin/cancel"), "", [this]() { this->close(false); });
+            this->add_row(nullptr, kit_text::str(back ? "signin/back" : "signin/cancel"), "", [this]() { this->close(false); });
         if (!over) {
             aurore::Label* note = add_label(side, service.note.empty() ? kit_text::str("signin/note") : service.note,
                                             cadran::kit::TEXT_META, "cadran/text3", 6);

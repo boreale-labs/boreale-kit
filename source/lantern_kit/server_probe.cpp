@@ -21,7 +21,8 @@ server_list::Seen probe(const Server& server, Env& env, lantern::CredentialStore
     if (to.status == Status::Ok) {
         seen.reach = Reach::ONLINE;
         if (const lantern::Handshake* hello = to.client->server()) seen.account = std::string(hello->account.name);
-    } else if (to.away) seen.reach = Reach::AWAY;
+    } else if (to.suspended) seen.reach = Reach::SUSPENDED;
+    else if (to.away) seen.reach = Reach::AWAY;
     else if (to.status != Status::Failed) seen.reach = Reach::SIGNED_OUT;
     else if (to.closed) seen.reach = Reach::MAINTENANCE;
     else seen.reach = to.silent ? Reach::SILENT : Reach::FAILED;

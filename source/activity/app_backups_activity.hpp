@@ -70,7 +70,8 @@ class AppBackupsActivity : public aurore::Activity
     void onContentAvailable() override;
 
   private:
-    void load();
+    void load(bool quiet = false);
+    void look_again();   // at a suspended access, lifted on the server's side
     void fill();
     void fill_main();
     void fill_progress(const app_backup::Progress& progress);

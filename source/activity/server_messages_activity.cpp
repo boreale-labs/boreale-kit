@@ -105,7 +105,7 @@ void ServerMessagesActivity::onContentAvailable()
     if (service.every <= 0) return;
     look_timer.setPeriod((aurore::Time)service.every * 1000);
     look_timer.setCallback([this]() {
-        if (ui::has_focus(this) && this->loaded && this->reply.got == Got::OK) this->load(true);
+        if (ui::has_focus(this) && this->loaded && (this->reply.got == Got::OK || this->reply.got == Got::SUSPENDED)) this->load(true);
     });
     look_timer.start();
 }
@@ -501,6 +501,7 @@ void ServerMessagesActivity::sent(const server_space::SendReply& answer)
         case Sent::NOT_ALLOWED: this->not_sent = kit_text::str("messages/not_sent_right"); break;
         case Sent::NOT_OFFERED: this->not_sent = kit_text::str("messages/not_sent_off"); break;
         case Sent::TERMS:       this->not_sent = kit_text::str("terms/held"); break;
+        case Sent::SUSPENDED:   this->not_sent = kit_text::str("account/suspended"); break;
         default:                this->not_sent = kit_text::str("messages/not_sent"); break;
     }
     this->fill_foot();

@@ -1,11 +1,13 @@
 // source/lantern_kit/session.cpp over a scripted network: the address chosen
 // (LAN, else WAN), a server not paired yet, a paired one, a session closed,
-// another server answering at a known address, signing out told to the server.
+// another server answering at a known address, signing out told to the server,
+// and what the shared screen of the servers reads of one (server_probe).
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include <functional>
 #include <map>
 
 #include "check.h"
+#include "lantern_kit/server_probe.hpp"
 #include "lantern_kit/session.hpp"
 
 using namespace lantern_kit;
@@ -322,10 +324,37 @@ void test_language()
     CHECK(reach(server("", "https://wan.example.org", "u-1"), w.env, w.store).status == Status::Ok);
     CHECK(w.net.language == "fr-CA, fr;q=0.9, en;q=0.5");
 }
+// What the shared screen of the servers reads of one.
+void test_probe()
+{
+    using server_list::Reach;
+    const Server paired = server("", "https://wan.example.org", "u-1");
+    {
+        World w;
+        w.net.respond = [](const std::string&) { return Reply{ 0, "", true }; };
+        CHECK(probe(server("", "https://wan.example.org", ""), w.env, w.store).reach == Reach::SIGNED_OUT && w.net.asked.empty());
+        const server_list::Seen seen = probe(paired, w.env, w.store);
+        CHECK(seen.reach == Reach::SILENT && !seen.detail.empty());
+    }
+    {
+        World w;
+        w.net.respond = [](const std::string& url) { return lantern_server(url, "u-1", "wan.example.org"); };
+        // No access kept for it here: to be signed in to again.
+        CHECK(probe(paired, w.env, w.store).reach == Reach::SIGNED_OUT);
+        w.store.kept["u-1"].token = "et_fictional";
+        CHECK(probe(paired, w.env, w.store).reach == Reach::ONLINE);
+        // Refused what it requires: not called at all.
+        stay_away("u-1", true);
+        const size_t asked = w.net.asked.size();
+        CHECK(probe(paired, w.env, w.store).reach == Reach::AWAY && w.net.asked.size() == asked);
+        stay_away("u-1", false);
+    }
+}
 }   // namespace
 
 int main()
 {
+    test_probe();
     test_language();
     test_choose();
     test_not_paired();

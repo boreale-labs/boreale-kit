@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- The Lantern servers: a card each, then the ways to add one. Filled by
+     activity/servers_activity.cpp. -->
+
+<aurore:AppletFrame
+    iconInterpolation="linear">
+
+    <ScrollView
+        title="@i18n/kit/servers/title"
+        icon="@res/img/app_icon.png"
+        width="auto"
+        height="auto"
+        axis="column"
+        alignItems="stretch"
+        grow="1.0">
+
+        <aurore:Box
+            id="sl_root"
+            width="auto"
+            height="auto"
+            axis="column"
+            alignItems="stretch"
+            paddingTop="20"
+            paddingRight="72"
+            paddingBottom="28"
+            paddingLeft="72"/>
+
+    </ScrollView>
+
+</aurore:AppletFrame>

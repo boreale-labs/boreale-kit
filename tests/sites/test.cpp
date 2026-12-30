@@ -20,8 +20,8 @@ const std::string FILE_TEXT = R"({
     {"title": "sites_empty", "sites": []}
   ],
   "texts": {
-    "en-US": {"sites_open": "Open data", "sites_preview": "Preview", "sites_atlas": "The map", "sites_boreale": "Homebrew"},
-    "fr": {"sites_open": "Données ouvertes", "sites_preview": "Préversion", "sites_atlas": "La carte"}
+    "en-US": {"sites_open": "Open data", "sites_preview": "Preview", "sites_atlas": "The map", "sites_boreale": "Homebrew", "sites_label": "Projects"},
+    "fr": {"sites_label": "Les projets", "sites_open": "Données ouvertes", "sites_preview": "Préversion", "sites_atlas": "La carte"}
   }
 })";
 }   // namespace
@@ -30,7 +30,7 @@ int main()
 {
     const auto fr = sites::read(FILE_TEXT, "fr");
     if (!CHECK(fr.size() == 2)) return CHECK_DONE("sites");
-    CHECK(fr[0].title.empty());
+    CHECK(fr[0].title == "Les projets");
     CHECK(fr[0].sites[0].about == "Homebrew");   // not translated: English
     CHECK(fr[0].sites[0].state.empty());
     CHECK(fr[1].title == "Données ouvertes");

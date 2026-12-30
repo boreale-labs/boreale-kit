@@ -45,7 +45,9 @@ std::vector<Group> read(const std::string& text, const std::string& lang)
         const auto* list = json_util::array_at(g, "sites");
         if (!list) continue;
         const std::string title = json_util::string_at(g, "title");
-        Group             group{ title.empty() ? std::string() : word(title), {} };
+        // Boréale itself comes under no group: it takes the sites' own heading,
+        // or it would read as one more homebrew of the console.
+        Group group{ word(title.empty() ? "sites_label" : title), {} };
         for (const nlohmann::json& s : *list) {
             if (!s.is_object()) continue;
             Site site;

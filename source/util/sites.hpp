@@ -23,7 +23,7 @@ struct Site
 
 struct Group
 {
-    std::string       title;   // "" for Boréale itself
+    std::string       title;   // for Boréale itself, the sites' heading ("sites_label")
     std::vector<Site> sites;
 };
 

@@ -84,6 +84,8 @@ std::string reason_of(server_space::Got got, const std::string& server, const st
 std::string ago(int64_t posix);
 // The same for a message: its time of day rather than how long ago.
 std::string clock(int64_t posix);
+// Its day alone, as every date on a screen is written; "" for 0.
+std::string date(int64_t posix);
 // "October 2026", worded by "account/since".
 std::string since(int64_t posix);
 

@@ -12,6 +12,7 @@
 
 #include "util/json_util.hpp"
 #include "lantern_kit/maintenance.hpp"
+#include "lantern_kit/telemetry_words.hpp"
 #include "util/klog.hpp"
 #include "util/paths.hpp"
 #include "util/sha256.hpp"
@@ -34,48 +35,6 @@ constexpr const char* SEEN = "seen";
 std::mutex calls;
 // And the files, also read and written by what does not wait for a call.
 std::mutex files;
-
-// ------------------------------------------------------ the words of the SDK
-constexpr std::pair<Item, lantern::TelemetrySection> SECTION_OF[] = {
-    { Item::SYSTEM, lantern::TelemetrySection::system },
-    { Item::GAMES, lantern::TelemetrySection::apps },
-    { Item::HOMEBREW, lantern::TelemetrySection::homebrew },
-    { Item::PLAY, lantern::TelemetrySection::play },
-    { Item::TRANSFERS, lantern::TelemetrySection::transfers },
-};
-constexpr std::pair<Item, lantern::TelemetryUse> USE_OF[] = {
-    { Item::VIEW, lantern::TelemetryUse::view },           { Item::STATISTICS, lantern::TelemetryUse::statistics },
-    { Item::MESSAGES, lantern::TelemetryUse::messages },   { Item::RANKINGS, lantern::TelemetryUse::rankings },
-    { Item::DOWNLOADS, lantern::TelemetryUse::downloads }, { Item::HISTORY, lantern::TelemetryUse::history },
-};
-
-Items items_of(const lantern::TelemetrySections& sections, const lantern::TelemetryUses& uses)
-{
-    Items out;
-    for (const auto& [item, s] : SECTION_OF) out.set(item, sections.contains(s));
-    for (const auto& [item, u] : USE_OF) out.set(item, uses.contains(u));
-    return out;
-}
-
-lantern::TelemetrySections sections_of(Items items)
-{
-    lantern::TelemetrySections out;
-    for (const auto& [item, s] : SECTION_OF)
-        if (items.has(item)) out.insert(s);
-    return out;
-}
-
-lantern::TelemetryUses uses_of(Items items)
-{
-    lantern::TelemetryUses out;
-    for (const auto& [item, u] : USE_OF)
-        if (items.has(item)) out.insert(u);
-    return out;
-}
-
-int64_t days_of(const lantern::HistoryDays& days) { return days ? (int64_t)std::min<uint64_t>(*days, INT64_MAX) : sharing::NO_LIMIT; }
-
-lantern::HistoryDays days_of(int64_t days) { return days < 0 ? lantern::HistoryDays() : lantern::HistoryDays((uint64_t)days); }
 
 // ------------------------------------------------------------- the downloads
 using Download = lantern::MeasuredDownload;
@@ -207,6 +166,7 @@ struct Record
     std::string                print{};         // the question last shown by itself, and how many times
     int64_t                    times = 0;
     std::vector<Download>      downloads{};     // what TRANSFERS is made of, while it is on
+    bool                       away = false;    // the person refused what the server requires: this app calls it no more
 
     std::string consent() const { return std::string(agreement.consent_view()); }
     Items       on() const { return items_of(agreement.accepted.sections, agreement.accepted.uses); }
@@ -233,6 +193,7 @@ Record record_in(const json& root, const std::string& uid)
     r.seen_told = json_util::flag_at(*e, "seen_told");
     r.print     = json_util::string_at(*e, "print");
     r.times     = json_util::integer_or(*e, "times");
+    r.away      = json_util::flag_at(*e, "away");
     if (const json* tell = json_util::array_at(*e, "tell"))
         for (const json& t : *tell)
             if (const std::string stop = json_util::string_at(t, "stop"); !stop.empty()) r.tell.push_back({ json_util::string_at(t, "console"), stop });
@@ -264,6 +225,8 @@ void put_record(json* root, const std::string& uid, const Record& r)
     e["seen_told"] = r.seen_told;
     e["print"]     = r.print;
     e["times"]     = r.times;
+    e.erase("away");
+    if (r.away) e["away"] = true;
     e["tell"]      = json::array();
     for (const Owed& o : r.tell) e["tell"].push_back({ { "console", o.console }, { "stop", o.stop } });
     // They go with the yes, however it was taken back.
@@ -379,6 +342,9 @@ Got got_of(const Connected& c)
 
 struct Line
 {
+    // What shows and changes the agreement reaches a server this app stays away from.
+    AgreementCalls agreement;
+
     Line(const Server& server, const std::function<SignInWorld()>& make_world)
         : world(make_world()), to(world.problem.empty() && world.env ? connect(server, *world.env, *world.store) : Connected{})
     {
@@ -442,13 +408,15 @@ struct NoRandom final : lantern::RandomSource
 std::vector<std::string> stop(lantern::TelemetryAgreement* agreed, Items stopped)
 {
     std::vector<std::string> words;
-    for (const auto& [item, s] : SECTION_OF)
-        if (stopped.has(item)) {
+    const lantern::TelemetrySections sections = sections_of(stopped);
+    const lantern::TelemetryUses     uses = uses_of(stopped);
+    for (const lantern::TelemetrySection s : lantern::telemetry_sections)
+        if (sections.contains(s)) {
             agreed->stop(s);
             words.emplace_back(lantern::telemetry_word(s));
         }
-    for (const auto& [item, u] : USE_OF)
-        if (stopped.has(item)) {
+    for (const lantern::TelemetryUse u : lantern::telemetry_uses)
+        if (uses.contains(u)) {
             agreed->stop(u);
             words.emplace_back(lantern::telemetry_word(u));
         }
@@ -504,11 +472,13 @@ sharing::State Sharing::load()
     if (std::string why; settle(client, uid, homebrew_, &why) == Got::OK) state.untold = false;
 
     const lantern::Handshake& hs = *client.server();
+    Items                     stopped;   // from elsewhere, seen now
     // Stopped from another device, or on the server's page: their choice here too.
     if (client.offers(lantern::Family::telemetry) > 0 && !r.out.empty() && r.out == r.consent())
         if (const auto entry = client.telemetry_entry(r.console, homebrew_); entry && *entry && !(*entry)->stopped.empty()) {
             std::string why;
             (void)update(uid, [&](Record& now) { return now.agreement.take(**entry), true; }, &why);
+            stopped = r.on() - read_record(uid).on();
         }
     r = read_record(uid);
     speeds();
@@ -537,6 +507,32 @@ sharing::State Sharing::load()
         const auto& had = r.agreement.accepted;
         if (state.ask.has(Item::RANKINGS) && had.uses.contains(lantern::TelemetryUse::rankings)) state.accounts_before = (int64_t)had.rankings_accounts.value_or(1);
         if (state.ask.has(Item::HISTORY) && had.uses.contains(lantern::TelemetryUse::history)) state.days_before = days_of(had.history_days);
+
+        // What the server's owner requires and proposes (L-5.10-65 on). A required
+        // section this app does not read is no refusal: it is said, not asked.
+        const lantern::AsksRead asked = lantern::read_asks(client.asks());
+        state.unread   = items_of(asked.required.sections, {}) - readable;
+        state.required = items_of(asked.required) - state.unread;
+        state.proposed = items_of(asked.proposed) & state.offered;
+        if (const lantern::ServerAsks* asks = client.asks(); asks && asks->telemetry)
+            state.held_from = lantern::parse_sync_time(asks->telemetry->held_from).value_or(0) / 1000;   // in seconds
+        // Required and not on, even refused before: asked again, it is what keeps the server open.
+        state.offered = state.offered | state.required;
+        state.ask     = state.ask | sharing::owed(state);
+        state.held    = client.held() || sharing::held_at(state, line.world.env->clock.unix_seconds());
+        // Their own stop, made elsewhere, of what the server requires: taken as
+        // made here (L-5.10-32). This app calls the server no more, and does not ask by itself.
+        if (!(stopped & state.required).empty()) {
+            std::string why;
+            if (update(uid, [](Record& now) { return now.away = true; }, &why)) stay_away(uid, true);
+            state.stopped_elsewhere = true;
+            klog::info("sharing", "what the server requires was stopped elsewhere: [{}]", sharing::names(stopped & state.required));
+        }
+        state.away = stays_away(uid);
+        if (asked.older) klog::warn("sharing", "the server requires a choice this app does not know: it is to be updated");
+        if (!state.required.empty() || !state.proposed.empty())
+            klog::info("sharing", "the server requires [{}], proposes [{}], owed [{}], held {}", sharing::names(state.required),
+                       sharing::names(state.proposed), sharing::names(sharing::owed(state)), state.held);
     }
 
     // The messages seen: a setting of the account, whatever its consoles.
@@ -588,7 +584,7 @@ sharing::Reply Sharing::apply(const sharing::State& shown, Items told, Items sta
         }
     }
 
-    bool        owed = false;
+    bool        owed = false, away = false;
     std::string problem;
     reply.kept = update(uid, [&](Record& r) {
         const Items raw = r.on();
@@ -636,10 +632,14 @@ sharing::Reply Sharing::apply(const sharing::State& shown, Items told, Items sta
         if (start.has(Item::SEEN)) std::erase(r.tell, Owed{ "", SEEN });
         if (cut.has(Item::SEEN) && shown.on.has(Item::SEEN)) r.owe({ "", SEEN });
         owed = !r.tell.empty();
+        // Without what the server requires, their choice is not to use it from this app.
+        r.away = !(shown.required - want).empty();
+        away   = r.away;
         klog::info("sharing", "choices kept: on [{}], started [{}], stopped [{}]", sharing::names(want), sharing::names(starts), sharing::names(stops));
         return true;
     }, &reply.detail);
     const bool see = start.has(Item::SEEN);
+    if (reply.kept) stay_away(uid, away);
     if (!reply.kept) {
         if (!problem.empty()) reply.detail = problem;
         klog::error("sharing", "choices not kept: {}", reply.detail);
@@ -766,6 +766,22 @@ bool Sharing::measured(lantern::MeasuredDownload download)
     return ok;
 }
 
+size_t Sharing::restore_away()
+{
+    const std::lock_guard hold(files);
+    bool                  newer = false;
+    const json            root = read_object(sharing_file(), SHARING_SCHEMA, &newer);
+    size_t                count = 0;
+    if (const json* servers = json_util::object_at(root, "servers"))
+        for (const auto& [uid, entry] : servers->items())
+            if (json_util::flag_at(entry, "away")) {
+                stay_away(uid, true);
+                count++;
+            }
+    klog::debug("sharing", "{} server(s) this app stays away from", count);
+    return count;
+}
+
 bool Sharing::may_show(const std::string& print) const
 {
     const Record r = read_record(server_.uid);
@@ -797,6 +813,7 @@ bool Sharing::forget(const std::string& uid)
     left.tell = r.tell;
     std::erase(left.tell, Owed{ "", SEEN });   // the account's, which may be another next time
     if (!r.out.empty()) left.owe({ r.console, ALL });
+    stay_away(uid, false);
     if (left.tell.empty()) root["servers"].erase(uid);
     else put_record(&root, uid, left);
     if (write_object(sharing_file(), std::move(root), SHARING_SCHEMA, &why)) klog::info("sharing", "the choices for a server are forgotten");

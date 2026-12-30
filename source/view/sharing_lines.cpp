@@ -147,6 +147,41 @@ aurore::Box* told(const char* icon, const std::string& title, const std::string&
     return row;
 }
 
+aurore::Box* locked(const char* icon, const std::string& title, const std::string& text, const std::string& why,
+                    std::function<void()> act, const std::shared_ptr<bool>& alive)
+{
+    aurore::Box* row = cadran::kit::card(true, false);
+    row->setAxis(aurore::Axis::ROW);
+    row->setAlignItems(aurore::AlignItems::CENTER);
+    row->setPadding(10, 16, 10, 16);
+    row->setMarginBottom(6);
+    row->addView(cadran::kit::icon(icon, 22, "cadran/teal"));
+    aurore::Box* box = words();
+    box->setMarginLeft(14);
+    box->setMarginRight(14);
+    server_card::add_label(box, title, cadran::kit::TEXT_BODY, "cadran/text");
+    server_card::add_label(box, text, cadran::kit::TEXT_META, "cadran/text2", 2);
+    server_card::add_label(box, why, cadran::kit::TEXT_META, "cadran/amber", 2);
+    row->addView(box);
+    row->addView(cadran::kit::icon("lock", 20, "cadran/amber"));
+    row->registerClickAction([alive = std::weak_ptr<bool>(alive), act = std::move(act)](aurore::View*) {
+        aurore::sync(ui::guarded(alive, act));
+        return true;
+    });
+    row->addGestureRecognizer(new aurore::TapGestureRecognizer(row));
+    return row;
+}
+
+std::string wish(sharing::Wish wish)
+{
+    switch (wish) {
+        case sharing::Wish::REQUIRED: return kit_text::str("terms/required_tag");
+        case sharing::Wish::PROPOSED: return kit_text::str("terms/proposed_tag");
+        case sharing::Wish::OPTIONAL: break;
+    }
+    return "";
+}
+
 aurore::BooleanCell* choice(const char* icon, const std::string& title, const std::string& text, bool on, std::function<void(bool)> set)
 {
     auto* cell = new aurore::BooleanCell();

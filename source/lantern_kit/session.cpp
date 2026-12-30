@@ -3,6 +3,8 @@
 
 #include "lantern_kit/session.hpp"
 
+#include <mutex>
+#include <set>
 #include <lantern/companions.hpp>
 
 #include "lantern_kit/line.hpp"
@@ -243,8 +245,38 @@ Connected reach(const Server& server, Env& env, lantern::CredentialStore& store)
     return c;
 }
 
+namespace
+{
+std::mutex            away_lock;
+std::set<std::string> away_uids;
+thread_local int      agreement_calls = 0;
+}   // namespace
+
+void stay_away(const std::string& uid, bool away)
+{
+    const std::lock_guard hold(away_lock);
+    const bool            changed = away ? away_uids.insert(uid).second : away_uids.erase(uid) > 0;
+    if (changed) klog::info("lantern", "{}", away ? "a server is called no more: what it requires was refused" : "a server is called again: what it requires is agreed to");
+}
+
+bool stays_away(const std::string& uid)
+{
+    const std::lock_guard hold(away_lock);
+    return !uid.empty() && away_uids.contains(uid);
+}
+
+AgreementCalls::AgreementCalls() { agreement_calls++; }
+AgreementCalls::~AgreementCalls() { agreement_calls--; }
+
 Connected connect(const Server& server, Env& env, lantern::CredentialStore& store)
 {
+    if (!agreement_calls && stays_away(server.uid)) {
+        klog::debug("lantern", "connect: not called, what this server requires was refused");
+        Connected c;
+        c.away = true;
+        c.why  = "what this server requires was refused";
+        return c;
+    }
     const auto t0 = std::chrono::steady_clock::now();
     Connected  c = reach(server, env, store);
     if (c.status != Status::Ok) return c;
@@ -341,6 +373,25 @@ lantern::Result<Pairing> begin_pairing(const std::string& endpoint, bool on_lan,
         return lantern::fail(lantern::Category::refused, "another server answers at this address");
     }
 
+    // What the server requires is answered before any code (L-5.10-69): without
+    // the person's answer nothing is sent, not even that they were asked.
+    const auto plan = p.client->plan_pairing(ask.reads, ask.answer);
+    if (!plan) {
+        klog::warn("lantern", "pairing: what the server asks for is not understood: {}", plain(plan.error()));
+        return std::unexpected(plan.error());
+    }
+    if (plan->why == lantern::PairingRefusal::older) {
+        klog::warn("lantern", "pairing: the server requires a choice this app does not know: no code asked for");
+        p.older = true;
+        return p;
+    }
+    if (plan->screen && (!ask.answer || !plan->pair)) {
+        klog::info("lantern", "pairing: the server requires choices: {}", ask.answer ? "refused, no code asked for" : "to be answered first");
+        p.ask_first = plan->screen;
+        return p;
+    }
+    klog::debug("lantern", "pairing: {}", plan->agreed ? "what is required was agreed to" : "nothing is required");
+
     const std::vector<std::string_view> scopes(env.scopes.begin(), env.scopes.end());
     // "<app>/<version>": the app beside the console's name in the server's lists.
     lantern::ClientApp app;
@@ -352,7 +403,20 @@ lantern::Result<Pairing> begin_pairing(const std::string& endpoint, bool on_lan,
     opt.invitation = ask.invitation;
     opt.scopes = scopes;
     opt.app    = &app;
+    opt.agreed = plan->agreed;
     auto started = p.client->start_pairing(opt);
+    if (!started && agreement_required(started.error())) {
+        // What it requires changed since its handshake: its problem says what now.
+        klog::info("lantern", "pairing: the server requires more than was agreed to: asked again");
+        if (const auto again = p.client->plan_pairing(ask.reads); again && again->screen) {
+            p.ask_first = again->screen;
+            return p;
+        }
+        if (const auto again = p.client->plan_pairing(ask.reads); again && again->why == lantern::PairingRefusal::older) {
+            p.older = true;
+            return p;
+        }
+    }
     if (!started) {
         klog::warn("lantern", "pairing: start refused: {}", plain(started.error()));
         return std::unexpected(started.error());
@@ -366,6 +430,8 @@ lantern::Result<Pairing> begin_pairing(const std::string& endpoint, bool on_lan,
     return p;
 }
 
+bool agreement_required(const lantern::Error& e) { return e.effective_code() == lantern::Code::agreement_required; }
+
 lantern::Result<bool> poll_pairing(Pairing& p, lantern::CredentialStore& store)
 {
     const auto state = p.client->poll_pairing(p.pairing, &store);
@@ -373,7 +439,8 @@ lantern::Result<bool> poll_pairing(Pairing& p, lantern::CredentialStore& store)
         klog::warn("lantern", "pairing: poll failed: {}", plain(state.error()));
         return std::unexpected(state.error());
     }
-    klog::verbose("lantern", "pairing: poll state {}", (int)*state);
+    klog::verbose("lantern", "pairing: poll state {}, standing {}, {} s left", (int)*state, (int)p.pairing.standing.state,
+                  (int)p.pairing.left().value_or(0));
     if (*state == lantern::PollState::paired) klog::info("lantern", "pairing: paired");
     return *state == lantern::PollState::paired;
 }

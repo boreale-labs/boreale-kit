@@ -50,6 +50,25 @@ struct App
     std::function<void(lantern::Telemetry*)> fill;
 };
 
+// The app, said once at start-up, before any server is called: what signing in
+// needs to ask before a code what a server requires (lantern_sign_in_flow), and
+// the servers this app stays away from are read again. app(): null before.
+void set_app(App app);
+const App* app();
+
+// What the person accepted before a code (lantern_sign_in_flow, on the UI
+// thread): agreed to with the server by the next ask() for it, without asking
+// the same again.
+void agreed_before(const std::string& uid, const sharing::State& shown, sharing::Items yes);
+
+// "This server now asks…": for a server that requires more than the person
+// agreed to, what it requires on the shared screen, with the day it starts to
+// count or that this app is held already. Agreeing brings the access back;
+// refusing, the app no longer calls this server. ask() and ask_at_start() show
+// it by themselves; an app calls it when a server answers that it holds it
+// (lantern_kit::agreement_required). `done` in any case, on the UI thread.
+void held(const lantern_kit::Server& server, App app, std::function<void()> done = nullptr);
+
 // The question, when there is something new to ask: nothing otherwise, nor
 // once it was shown twice without an answer. `done` in any case, on the UI
 // thread. To call after a sign-in.

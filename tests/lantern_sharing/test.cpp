@@ -34,6 +34,7 @@ struct Shelf final : lantern::Transport
     std::string sections = R"("system","apps","homebrew","play","transfers")", uses = EVERYTHING;
     std::string days = R"(,"telemetry_history_days":365)", accounts = R"(,"rankings_accounts":5)";
     int         refuse = 0;   // the status a document gets, 0: taken
+    std::string asks;         // the handshake's `asks`, as JSON; "" for none
 
     nlohmann::json        document;   // the one kept, null without one
     std::string           at;         // "<console>/<homebrew>" of it
@@ -61,7 +62,8 @@ struct Shelf final : lantern::Transport
             return { 200, R"({"schema":1,"uid":")" + uid + R"(","name":"Living room shelf","base":"/api/lantern","versions":[1],"platforms":["switch"],
                 "account":{"state":"active","scopes":[)" + scopes + R"(],"bound":false},"features":{"library":1,"account":1,"messages":1,"telemetry":)" + (telemetry ? "1" : "0") + "}" +
                 (telemetry ? R"(,"telemetry":{"sections":[)" + sections + R"(],"uses":[)" + uses + "]}" : "") +
-                R"(,"limits":{"page_size":500,"message_size":2048,"telemetry_size":1048576,"telemetry_days":180)" + days + accounts + (views_known ? R"(,"message_views":true)" : "") + "}}" };
+                R"(,"limits":{"page_size":500,"message_size":2048,"telemetry_size":1048576,"telemetry_days":180)" + days + accounts + (views_known ? R"(,"message_views":true)" : "") + "}" +
+                (asks.empty() ? "" : ",\"asks\":" + asks) + "}" };
         if (has("/v1/account")) {
             if (method != lantern::Method::get) {
                 views = body.find("true") != std::string::npos;
@@ -328,6 +330,67 @@ void test_stopped_elsewhere()
     CHECK(s.on.empty() && s.ask.empty() && !s.offered.empty());
     w.clock.now += 86400;
     CHECK(w.send() == SharingSent::NOTHING);
+}
+
+// What the server's owner requires and proposes (SPEC.md § 5.10): read, owed
+// until agreed to, and this app calls the server no more once it is refused.
+void test_required()
+{
+    World w;
+    w.shelf.asks = R"({"telemetry":{"sections":["system","apps","homebrew","play","transfers"],"uses":["view","statistics","history"],
+        "required":["system","view"],"proposed":["play","statistics"],"held_from":"2027-02-01T00:00:00Z"}})";
+    auto s = w.sharing.load();
+    REQUIRE(s.got == Got::OK);
+    CHECK(s.required == Items({ Item::SYSTEM, Item::VIEW }) && s.proposed == Items({ Item::PLAY, Item::STATISTICS }) && s.unread.empty());
+    CHECK(sharing::owed(s) == s.required && s.ask.has(Item::SYSTEM) && s.ask.has(Item::VIEW));
+    // Not held before the day the server gives (the test's clock is in January 2027).
+    CHECK(s.held_from == 1'801'440'000);   // in seconds, as the clock
+    CHECK(s.held_from > w.clock.now && !s.held && !s.away && !stays_away("u-1"));
+    w.clock.now = s.held_from;
+    CHECK(w.sharing.load().held);
+
+    // Agreed to: nothing is owed, the server is used as before.
+    CHECK(w.sharing.answer(s, { Item::SYSTEM, Item::VIEW, Item::PLAY }).kept);
+    s = w.sharing.load();
+    CHECK(sharing::owed(s).empty() && !s.held && !s.away && s.on.has(Item::PLAY) && !stays_away("u-1"));
+    CHECK(w.send() == SharingSent::OK);
+
+    // A required choice turned off in the setting: stopped and erased as always, then the server is called no more.
+    CHECK(w.sharing.change(s, { Item::SYSTEM, Item::PLAY, Item::STATISTICS }).kept);
+    CHECK(stays_away("u-1") && w.asked("DELETE view"));
+    Server shelf;
+    shelf.id      = "0123456789abcdef";
+    shelf.wan_url = "https://shelf.example.org";
+    shelf.uid     = "u-1";
+    Connected c = connect(shelf, w.env, w.store);
+    CHECK(c.status == Status::Failed && c.away && !c.client);
+    // The setting still reaches it, to agree again; refused again, it is not asked by itself.
+    s = w.sharing.load();
+    CHECK(s.got == Got::OK && s.away && s.held && sharing::owed(s) == Items{ Item::VIEW } && s.ask.has(Item::VIEW));
+    // Kept in the file: read again at the next start.
+    stay_away("u-1", false);
+    CHECK(Sharing::restore_away() == 1 && stays_away("u-1"));
+
+    // Agreed to again: called again.
+    CHECK(w.sharing.answer(s, { Item::VIEW }).kept);
+    s = w.sharing.load();
+    CHECK(!stays_away("u-1") && !s.away && sharing::owed(s).empty() && Sharing::restore_away() == 0);
+
+    // A required section this app does not read is no refusal.
+    Sharing other = w.app("dev.boreale.other", { Item::GAMES });
+    const auto o = other.load();
+    CHECK(o.unread == Items{ Item::SYSTEM } && o.required == Items{ Item::VIEW });
+
+    // Stopped from elsewhere: their choice here too, not asked by itself, said once.
+    w.clock.now += 86400;
+    REQUIRE(w.send() == SharingSent::OK);
+    w.shelf.stopped = { "view" };
+    s = w.sharing.load();
+    CHECK(s.stopped_elsewhere && s.away && stays_away("u-1"));
+    CHECK(!w.sharing.load().stopped_elsewhere);
+    // Signing out forgets it all.
+    Sharing::forget("u-1");
+    CHECK(!stays_away("u-1"));
 }
 
 void test_changed_server()
@@ -666,6 +729,7 @@ int main()
     test_stop();
     test_stop_offline();
     test_stopped_elsewhere();
+    test_required();
     test_changed_server();
     test_old_server();
     test_seen();

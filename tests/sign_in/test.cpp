@@ -162,8 +162,68 @@ int main()
     // The console's name, the time left.
     CHECK(device_name("  Salon \n") == "Salon" && device_name(" \t ").empty());
     CHECK(device_name(std::string(31, 'a') + "é") == std::string(31, 'a'));
-    CHECK(minutes_left(1600, 1000) == 10 && minutes_left(1599, 1000) == 10 && minutes_left(1060, 1000) == 1);
-    CHECK(minutes_left(1059, 1000) == 0 && minutes_left(900, 1000) == 0);
+    CHECK(clock_left(1545, 1000) == "9:05" && clock_left(1059, 1000) == "0:59" && clock_left(1000, 1000) == "0:00");
+    CHECK(clock_left(900, 1000) == "0:00" && clock_left(4600, 1000) == "60:00");
+    CHECK(share_left(1600, 1000, 600) == 1.0f && share_left(1300, 1000, 600) == 0.5f);
+    CHECK(share_left(900, 1000, 600) == 0.0f && share_left(1600, 1000, 0) == 0.0f && share_left(2000, 1000, 600) == 1.0f);
+
+    // Where a pairing stands by the server's word: the code was given on its
+    // side, published once, and the time it leaves replaces the console's count.
+    {
+        Run seen = play({ { .outcome = Outcome::PENDING, .left = 590 }, { .outcome = Outcome::PENDING, .seen = true, .left = 300 },
+                          { .outcome = Outcome::PENDING, .seen = true, .left = 295 }, { .outcome = Outcome::APPROVED } });
+        CHECK((seen.phases == std::vector<Phase>{ Phase::CONNECTING, Phase::WAITING, Phase::WAITING, Phase::WAITING, Phase::APPROVED }));
+        CHECK(seen.end.seen && seen.end.counted);
+        // Told 300 s at the second question, 10 s in: the code ends then, not at 600 s.
+        CHECK(seen.end.deadline == 1010 + 300);
+        CHECK(g_log.contains("to be approved there"));
+    }
+    // A server of before says nothing: the console counts alone, nothing is "seen".
+    {
+        Run old = play({ { .outcome = Outcome::PENDING }, { .outcome = Outcome::APPROVED } });
+        CHECK(!old.end.seen && !old.end.counted && old.end.deadline == 1600);
+    }
+    // The server's count ends before the console's own: expired at its word.
+    {
+        Run r2 = play({ { .outcome = Outcome::PENDING, .left = 4 } });
+        CHECK(r2.end.phase == Phase::EXPIRED && r2.waits.back() == 4);
+    }
+    // Refused and expired, said by the server rather than guessed from the time.
+    CHECK(after(Outcome::DENIED) == Phase::DENIED && after(Outcome::EXPIRED) == Phase::EXPIRED);
+
+    // A server that requires choices: its terms come first, no code is shown,
+    // nothing is asked about; without a line there is nothing to show.
+    {
+        sharing::State terms;
+        terms.required = { sharing::Item::SYSTEM, sharing::Item::VIEW };
+        terms.proposed = { sharing::Item::PLAY };
+        terms.ask      = terms.required | terms.proposed | sharing::Items{ sharing::Item::GAMES };
+        int   asked = 0;
+        State last;
+        Clock clock{ []() { return (int64_t)1000; }, [](int) { return true; } };
+        const auto begin = [&](std::optional<sharing::State> with) {
+            return run(
+                [&](const Request& request) {
+                    CHECK(!request.agreed);
+                    Started s;
+                    s.reply.outcome = Outcome::AGREEMENT;
+                    s.terms         = with;
+                    s.ask           = [&]() { return asked++, Reply{}; };
+                    return s;
+                },
+                { "Salon", "" }, clock, [&](const State& s) { last = s; });
+        };
+        State end = begin(terms);
+        CHECK(end.phase == Phase::AGREEMENT && settled(end.phase) && asked == 0 && last.phase == Phase::AGREEMENT);
+        CHECK(end.terms && end.terms->required == terms.required && end.offer.code.empty());
+        CHECK(sharing::first_choices(*end.terms) == (terms.required | terms.proposed));
+        end = begin(std::nullopt);
+        CHECK(end.phase == Phase::FAILED && !end.terms);
+        end = begin(sharing::State{});
+        CHECK(end.phase == Phase::FAILED);
+        CHECK(after(Outcome::OUTDATED) == Phase::OUTDATED && settled(Phase::NOT_AGREED));
+        CHECK(std::string(name(Phase::AGREEMENT)) != name(Phase::NOT_AGREED) && std::string(name(Phase::OUTDATED)) != "failed");
+    }
 
     // Nothing to redeem or to type in the journal; every level used.
     CHECK(!g_log.contains("KQ4M") && !g_log.contains("MZ7Q") && !g_log.contains("example.org"));

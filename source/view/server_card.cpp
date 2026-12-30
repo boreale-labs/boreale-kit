@@ -262,6 +262,11 @@ std::string clock(int64_t posix)
     return hour(s);
 }
 
+std::string date(int64_t posix)
+{
+    return posix > 0 ? day(stamp(posix)) : "";
+}
+
 std::string since(int64_t posix)
 {
     if (posix <= 0) return "";

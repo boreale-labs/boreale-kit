@@ -12,7 +12,10 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
+
+#include "util/sharing.hpp"
 
 namespace sign_in
 {
@@ -32,6 +35,8 @@ enum class Outcome
     INSECURE,      // no TLS (http://), or a connection that cannot be trusted at all
     INSECURE_PAGE, // the server answers over https, but the page it gives to approve on is not https
     KEY_CHANGED,   // the server's key is not the one kept for it
+    AGREEMENT,     // the server requires choices before any code: Started::terms, nothing was sent
+    OUTDATED,      // it requires one this app does not know: no code, the app is to be updated
     FAILED,        // anything else (Reply::detail says what)
 };
 
@@ -42,6 +47,10 @@ struct Reply
     int         wait = 0;       // seconds before the next question, 0: as before
     std::string known_key{};      // KEY_CHANGED: the short fingerprint kept…
     std::string seen_key{};       // …and the one seen now
+    // PENDING: someone gave the code on the server's side, it is to be approved there.
+    bool        seen = false;
+    // PENDING: the seconds the server leaves the code; -1 when it does not say.
+    int         left = -1;
 };
 
 // What to show while the person approves elsewhere.
@@ -68,12 +77,18 @@ struct Started
     std::function<Reply()> ask;     // blocking
     Keep                   keep;    // once approved, on the UI thread, and only if the
                                     // screen is still there: `ask` itself keeps nothing
+    // AGREEMENT: what the server asks for, to be shown before a code. Its `ask`
+    // holds the lines, `required`, `proposed` and `unread` how each starts.
+    std::optional<sharing::State> terms{};
 };
 
 struct Request
 {
     std::string device{};       // what the server's list calls this console
     std::string invitation{};   // "MZ7Q-4KHP-XW2N-8TRD", or empty. A secret: never logged
+    // What the person accepted on the screen of Started::terms; nothing before
+    // they answered. Only what the server requires is sent with the request.
+    std::optional<sharing::Items> agreed{};
 };
 
 enum class Phase
@@ -90,6 +105,9 @@ enum class Phase
     INSECURE,
     INSECURE_PAGE,
     KEY_CHANGED,
+    AGREEMENT,    // the server's terms are to be answered first (State::terms)
+    NOT_AGREED,   // the person refused them: nothing was sent (set by the screen)
+    OUTDATED,
     FAILED,
 };
 const char* name(Phase phase);   // for the journal
@@ -102,6 +120,9 @@ struct State
     Offer       offer;             // from WAITING on
     int64_t     deadline = 0;      // WAITING: when the code ends, by Clock::now
     bool        retrying = false;  // WAITING: the last question got no answer
+    bool        seen = false;      // WAITING: the code was given on the server's side
+    bool        counted = false;   // WAITING: the server itself says the time left
+    std::optional<sharing::State> terms{};   // AGREEMENT
     std::string detail{}, known_key{}, seen_key{};
     Keep        keep{};            // APPROVED: the attempt's
 };
@@ -139,7 +160,9 @@ constexpr int INVITATION_MAX_TYPED = 39;
 constexpr int DEVICE_MAX = 32;
 std::string device_name(const std::string& typed);
 
-// Whole minutes left to say, rounded up; 0 for less than one.
-int minutes_left(int64_t deadline, int64_t now);
+// The time left as a clock shows it, "9:05"; "0:00" once past.
+std::string clock_left(int64_t deadline, int64_t now);
+// The part of the code's life that is left, 1 to 0, for a ring that empties.
+float share_left(int64_t deadline, int64_t now, int expires_in);
 
 }   // namespace sign_in

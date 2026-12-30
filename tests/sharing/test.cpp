@@ -102,10 +102,44 @@ void test_span()
     CHECK(is(365, Span::Unit::MONTHS, 12) && is(730, Span::Unit::MONTHS, 24) && is(90, Span::Unit::MONTHS, 3));
     CHECK(is(30, Span::Unit::DAYS, 30) && is(1, Span::Unit::DAYS, 1) && is(100, Span::Unit::DAYS, 100) && is(366, Span::Unit::DAYS, 366));
 }
+// What a server's owner requires and proposes (SPEC.md § 5.10).
+void test_wishes()
+{
+    State s;
+    s.required = { Item::SYSTEM, Item::VIEW };
+    s.proposed = { Item::PLAY };
+    s.ask      = { Item::SYSTEM, Item::VIEW, Item::PLAY, Item::GAMES };
+    CHECK(wish_of(s, Item::SYSTEM) == Wish::REQUIRED && wish_of(s, Item::PLAY) == Wish::PROPOSED && wish_of(s, Item::GAMES) == Wish::OPTIONAL);
+    // The switches start on what is required and proposed, never on the rest.
+    CHECK(first_choices(s) == Items({ Item::SYSTEM, Item::VIEW, Item::PLAY }));
+    // Leaving one required choice out refuses; the proposed and the optional do not count.
+    CHECK(!refuses(s, { Item::SYSTEM, Item::VIEW }) && refuses(s, { Item::SYSTEM, Item::PLAY, Item::GAMES }) && refuses(s, {}));
+    State none;
+    CHECK(!refuses(none, {}) && first_choices(none).empty() && owed(none).empty());
+
+    // Owed: what is required and not on. Held from the day the server says, at once without one.
+    CHECK(owed(s) == s.required);
+    s.on = { Item::SYSTEM };
+    CHECK(owed(s) == Items{ Item::VIEW });
+    CHECK(held_at(s, 0) && held_at(s, 1'800'000'000));
+    s.held_from = 1'800'000'000;
+    CHECK(!held_at(s, 1'799'999'999) && held_at(s, 1'800'000'000));
+    s.on = s.required;
+    CHECK(owed(s).empty() && !held_at(s, 1'900'000'000));
+
+    // What became required is another question than the one left for later.
+    State before, after;
+    before.ask = after.ask = { Item::SYSTEM, Item::VIEW };
+    after.required         = { Item::VIEW };
+    CHECK(print_of(before) != print_of(after) && print_of(after).contains("required view"));
+    after.on = { Item::VIEW };
+    CHECK(print_of(before) == print_of(after));
+}
 }   // namespace
 
 int main()
 {
+    test_wishes();
     test_items();
     test_working();
     test_reading();

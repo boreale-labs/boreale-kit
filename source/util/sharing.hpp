@@ -137,7 +137,40 @@ struct State
     int64_t days_on = 0;       // what the history that is on was agreed for, or NO_LIMIT
     std::vector<Speeds> speeds{};   // what would leave now for TRANSFERS, when it is on
     bool    untold = false;    // the server does not know yet of a choice made here
+    // What the server's owner set for each choice (SPEC.md § 5.10, "What a server
+    // asks for"): without `required` no app uses the server, `proposed` starts
+    // at yes and says who proposes it. None is in both; the rest starts at no.
+    Items   required{};
+    Items   proposed{};
+    Items   unread{};          // required sections this app cannot read: said, never asked nor refused
+    int64_t held_from = 0;     // POSIX: until then what was required since is not yet; 0: now
+    bool    held = false;      // the server answers this app nothing until `owed()` is agreed to
+    // What it requires was stopped from elsewhere (the server's page, another
+    // console), seen just now: their choice here too, not asked again by itself.
+    bool    stopped_elsewhere = false;
+    bool    away = false;      // this app calls the server no more: what it requires was refused or stopped
 };
+
+// How a line starts, and what it says of the server's wish.
+enum class Wish
+{
+    OPTIONAL,   // starts at no, as all did before
+    PROPOSED,   // starts at yes: "Proposed by this server"
+    REQUIRED,   // "Required by this server": refusing it is not using the server
+};
+constexpr Wish wish_of(const State& state, Item item)
+{
+    return state.required.has(item) ? Wish::REQUIRED : state.proposed.has(item) ? Wish::PROPOSED : Wish::OPTIONAL;
+}
+// What is required and not agreed to: with any of it, the server holds the app.
+constexpr Items owed(const State& state) { return state.required - state.on; }
+// The switches of a screen that asks before a code: what is required, and what
+// is proposed. A switch on is no yes: the person's act on the screen is.
+constexpr Items first_choices(const State& state) { return (state.required | state.proposed) & state.ask; }
+// Whether an answer leaves a required choice out: no code is asked for then.
+constexpr bool refuses(const State& state, Items yes) { return !(state.required - yes).empty(); }
+// The server holds this app from `held_from` on; before, it only warns.
+constexpr bool held_at(const State& state, int64_t now) { return !owed(state).empty() && now >= state.held_from; }
 
 // How a choice ended.
 struct Reply

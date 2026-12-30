@@ -4,6 +4,7 @@
 #include "lantern_kit/sign_in_attempt.hpp"
 #include "lantern_kit/maintenance.hpp"
 #include "lantern_kit/memory_store.hpp"
+#include "lantern_kit/telemetry_words.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -28,6 +29,7 @@ struct Attempt
     MemoryStore got;   // the credentials, until they are kept
     Server      server;
     bool        companion = false;   // to be entered in servers.json
+    std::optional<SignIn::Agreed> agreed;   // what was answered before the code
 };
 
 // The addresses to try, the first that answers wins: this network's before
@@ -88,21 +90,37 @@ sign_in::Reply ask(Attempt& a)
     a.pairing.pairing.wait = a.interval;
     const auto     paired = poll_pairing(a.pairing, a.got);
     sign_in::Reply r;
-    if (!paired) return reply_of(paired.error(), a.world.env->trust);
+    // Where it stands by the server's word, when it gives one (SPEC.md § 5.2).
+    const lantern::PairingStanding& standing = a.pairing.pairing.standing;
+    if (!paired) {
+        r = reply_of(paired.error(), a.world.env->trust);
+        if (r.outcome == Outcome::GONE && standing.state == lantern::PairingStage::refused) r.outcome = Outcome::DENIED;
+        else if (r.outcome == Outcome::GONE && standing.state == lantern::PairingStage::expired) r.outcome = Outcome::EXPIRED;
+        return r;
+    }
     if (*paired) {
         r.outcome = Outcome::APPROVED;
+    } else if (standing.state == lantern::PairingStage::expired) {
+        r.outcome = Outcome::EXPIRED;   // by this console's own count: the server is not asked again
+    } else if (standing.state == lantern::PairingStage::refused) {
+        r.outcome = Outcome::DENIED;
     } else if (a.pairing.pairing.wait > a.interval) {
         r.outcome = Outcome::SLOW_DOWN;
         r.wait    = (int)a.pairing.pairing.wait;
     } else {
         r.outcome = Outcome::PENDING;
     }
+    if (r.outcome == Outcome::PENDING || r.outcome == Outcome::SLOW_DOWN) {
+        r.seen = standing.state == lantern::PairingStage::seen;
+        // Only a server that says the time left is believed over this console's count.
+        if (standing.left) r.left = (int)a.pairing.pairing.left().value_or(*standing.left);
+    }
     return r;
 }
 
 // Both files or none: the credentials, then the uid (and the name, when none
 // was given) of the server's entry.
-bool keep(Attempt& a, std::optional<SignIn::Replaced>* replaced, std::string* why)
+bool keep(Attempt& a, std::optional<SignIn::Replaced>* replaced, std::optional<SignIn::Agreed>* agreed, std::string* why)
 {
     if (!a.got.held) {
         *why = "no token to keep";
@@ -132,12 +150,14 @@ bool keep(Attempt& a, std::optional<SignIn::Replaced>* replaced, std::string* wh
         return false;
     }
     if (before && *before && (*before)->token != a.got.held->token) replaced->emplace(uid, **before);
+    *agreed = std::move(a.agreed);
     klog::info("pairing", "signed in, uid kept in servers.json, an access replaced: {}", replaced->has_value());
     return true;
 }
 }   // namespace
 
 std::optional<SignIn::Replaced> SignIn::take_replaced() { return std::exchange(*replaced_, std::nullopt); }
+std::optional<SignIn::Agreed> SignIn::take_agreed() { return std::exchange(*agreed_, std::nullopt); }
 
 sign_in::Started SignIn::start(const sign_in::Request& request)
 {
@@ -164,6 +184,8 @@ sign_in::Started SignIn::start(const sign_in::Request& request)
             return out;
         }
         PairingAsk ask_for{ request.device, request.invitation, std::nullopt, companion_ };
+        ask_for.reads = sections_of(reads_);
+        if (request.agreed) ask_for.answer = choices_of(*request.agreed);
         if (companion_) ask_for.key = companion_->spki;
         if (!server_.uid.empty())
             if (const auto kept = a->world.store->load(server_.uid, {}); kept && *kept) ask_for.key = (*kept)->spki;
@@ -173,8 +195,24 @@ sign_in::Started SignIn::start(const sign_in::Request& request)
         }
         const char* way = on_lan ? "LAN" : "Internet";
         auto        p = begin_pairing(url, on_lan, ask_for, *a->world.env);
+        if (p && p->older) {
+            out.reply = {};
+            out.reply.outcome = Outcome::OUTDATED;
+            return out;
+        }
+        if (p && p->ask_first) {
+            // Nothing was sent: the screen asks, and the next attempt carries the answer.
+            klog::info("pairing", "sign-in: the server at the {} address asks for an agreement before a code", way);
+            out.reply = {};
+            out.reply.outcome = Outcome::AGREEMENT;
+            out.terms = terms_of(*p->ask_first);
+            return out;
+        }
         if (p) {
             klog::debug("pairing", "sign-in: code given by the {} address", way);
+            if (request.agreed)
+                if (const auto plan = p->client->plan_pairing(ask_for.reads); plan && plan->screen)
+                    a->agreed = Agreed{ terms_of(*plan->screen), *request.agreed };
             a->pairing = std::move(*p);
             a->interval = a->pairing.pairing.wait;
             if (a->pairing.pairing.spki) {
@@ -187,7 +225,7 @@ sign_in::Started SignIn::start(const sign_in::Request& request)
                           .fingerprint = a->pairing.fingerprint, .interval = (int)a->interval,
                           .expires_in = (int)std::min<uint64_t>(a->pairing.pairing.code.expires, 3600) };
             out.ask  = [a]() { return ask(*a); };
-            out.keep = [a, replaced = replaced_](std::string* why) { return keep(*a, replaced.get(), why); };
+            out.keep = [a, replaced = replaced_, agreed = agreed_](std::string* why) { return keep(*a, replaced.get(), agreed.get(), why); };
             return out;
         }
         sign_in::Reply reply = reply_of(p.error(), a->world.env->trust);

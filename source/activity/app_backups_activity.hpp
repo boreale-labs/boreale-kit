@@ -50,6 +50,10 @@ class AppBackupsActivity : public aurore::Activity
 
         // Opens the sign-in screen, once this one has closed. Unset: not offered.
         std::function<void()> sign_in_again;
+        // Shows what the server requires, when a call says it waits for the
+        // agreement (server_space::owes, Sent::TERMS, Opened::TERMS): then what
+        // was asked is done again. Unset: said, without a way from here.
+        server_space::Agreement agreement;
         // A backup was put back: the app reads its files again.
         std::function<void()> restored;
     };
@@ -75,11 +79,20 @@ class AppBackupsActivity : public aurore::Activity
     void ask_restore(const app_backup::Entry& entry);
     void erase(const app_backup::Entry& entry);
     void show_phrase();
+    // The screen of what the server requires, `then` once answered.
+    void agree(std::function<void()> then);
+    // What was asked failed for the agreement: its screen, then `retry`, and
+    // true; else false, the caller says the error. One screen until a read
+    // that waits for none.
+    bool led_to_agree(bool owed, std::function<void()> retry);
+    void restore_id(const std::string& id);
+    void erase_id(const std::string& id);
     void ask_stop();
     void ask_erase_all();
     void stop(bool erase);
 
-    Service           service;
+    Service            service;
+    server_space::Lead lead;
     app_backup::State state;
     bool              loaded = false;
     std::string       working;   // what is under way, "" when nothing is

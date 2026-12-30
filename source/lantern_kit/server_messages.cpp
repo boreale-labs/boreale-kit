@@ -32,7 +32,8 @@ Got got_of(const Connected& c)
         case Status::Ok: return Got::OK;
         case Status::NotPaired:
         case Status::Closed: return Got::SIGNED_OUT;
-        default: return c.closed ? Got::MAINTENANCE : c.silent ? Got::UNREACHABLE : Got::FAILED;
+        default: if (c.away) return Got::TERMS_REFUSED;
+            return c.closed ? Got::MAINTENANCE : c.silent ? Got::UNREACHABLE : Got::FAILED;
     }
 }
 
@@ -41,6 +42,7 @@ Got got_of(const lantern::Error& e)
     if (session_closed(e)) return Got::SIGNED_OUT;
     if (lantern_kit::maintenance::in_maintenance(e)) return Got::MAINTENANCE;
     if (no_answer(e)) return Got::UNREACHABLE;
+    if (lantern_kit::agreement_required(e)) return Got::TERMS_HELD;
     if (e.status() == 403) return Got::NOT_ALLOWED;
     return e.status() == 404 ? Got::NOT_OFFERED : Got::FAILED;
 }
@@ -53,6 +55,8 @@ Sent sent_of(Got got)
         case Got::SIGNED_OUT: return Sent::SIGNED_OUT;
         case Got::NOT_ALLOWED: return Sent::NOT_ALLOWED;
         case Got::NOT_OFFERED: return Sent::NOT_OFFERED;
+        case Got::TERMS_HELD:
+        case Got::TERMS_REFUSED: return Sent::TERMS;
         default: return Sent::FAILED;
     }
 }
@@ -91,7 +95,7 @@ Connected open(const With& with, Got* got, std::string* why)
 {
     Connected c = connect(with.server, with.env, with.store);
     *got = got_of(c);
-    *why = c.closed ? lantern_kit::maintenance::words(with.server.uid) : c.why;
+    *why = server_space::owes(*got) ? server_space::WHY_TERMS : c.closed ? lantern_kit::maintenance::words(with.server.uid) : c.why;
     if (*got == Got::OK && c.client->offers(lantern::Family::messages) == 0) {
         *got = Got::NOT_OFFERED;
         *why = "this server has no messages";
@@ -182,7 +186,9 @@ bool done(const With& with, const char* what, std::string* why, Call call)
     Connected c = open(with, &got, why);
     if (got != Got::OK) return false;
     if (const auto answer = call(*c.client); !answer) {
-        *why = lantern_kit::maintenance::in_maintenance(answer.error()) ? lantern_kit::maintenance::words(with.server.uid) : describe(answer.error());
+        *why = lantern_kit::agreement_required(answer.error())               ? server_space::WHY_TERMS
+               : lantern_kit::maintenance::in_maintenance(answer.error()) ? lantern_kit::maintenance::words(with.server.uid)
+                                                                          : describe(answer.error());
         klog::warn("messages", "{}: refused: {}", what, plain(answer.error()));
         return false;
     }

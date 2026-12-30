@@ -100,6 +100,7 @@ enum class Sent
     CLOSED,
     SIGNED_OUT,
     NOT_ALLOWED,
+    TERMS,       // the server waits for the person's agreement
     FAILED,
 };
 const char* name(Sent sent);
@@ -113,6 +114,7 @@ enum class Opened
     DAMAGED,     // it does not open whole: nothing of it is used
     GONE,        // erased meanwhile
     SIGNED_OUT,
+    TERMS,       // the server waits for the person's agreement
     FAILED,
 };
 const char* name(Opened opened);

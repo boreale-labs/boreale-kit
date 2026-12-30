@@ -13,12 +13,14 @@
 
 #include "action/lantern_sign_in_flow.hpp"
 #include "action/notices.hpp"
+#include "action/sharing_flow.hpp"
 #include "activity/app_backups_activity.hpp"
 #include "kit_app.hpp"
 #include "kit_text.hpp"
 #include "lantern_kit/app_backups.hpp"
 #include "lantern_kit/backup_choice.hpp"
 #include "lantern_kit/platform.hpp"
+#include "lantern_kit/session.hpp"
 #include "ui/ui.hpp"
 #include "util/klog.hpp"
 
@@ -66,6 +68,7 @@ std::string problem_of(Sent how)
         case Sent::CLOSED:      return kit_text::str("backup/closed");
         case Sent::SIGNED_OUT:  return kit_text::str("account/closed");
         case Sent::NOT_ALLOWED: return kit_text::str("account/not_allowed");
+        case Sent::TERMS:       return kit_text::str("terms/held");
         default:                return "";
     }
 }
@@ -126,7 +129,8 @@ void open(const lantern_kit::Server& server, App app)
             if (signed_in) done();
         });
     };
-    s.restored = desk->app.restored;
+    s.restored  = desk->app.restored;
+    s.agreement = sharing_flow::agreement_of(server);
     aurore::Application::pushActivity(new AppBackupsActivity(std::move(s)));
 }
 
@@ -179,6 +183,8 @@ void start_daily(const lantern_kit::Server& server, App app, Bell bell, std::fun
     ui::in_background("Backup of the day", [server, app = std::move(app), bell = std::move(bell), sent = std::move(sent)]() {
         const std::optional<Sent> how = send_if_due(server, app);
         s_sending = false;
+        // Refused is the person's choice, not a problem to put on the bell every day.
+        if (how == Sent::TERMS && lantern_kit::stays_away(server.uid)) return klog::debug("backup", "of the day: the server's terms were refused");
         if (!how) return;
         klog::info("backup", "of the day: {}", app_backup::name(*how));
         if (ui::quitting()) return;

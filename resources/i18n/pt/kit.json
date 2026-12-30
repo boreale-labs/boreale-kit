@@ -1466,6 +1466,8 @@
         "refused": "O que este servidor exige foi recusado",
         "refused_text": "Nada foi enviado, nem mesmo a recusa. Sem este acordo, {0} não pode usar {2}.",
         "required_tag": "Exigido por este servidor.",
+        "held": "A aguardar o seu acordo",
+        "use_refused": "Já não é usado: o que exige não foi aceite",
         "see": "Ver o que ele pede",
         "see_again": "Ver de novo o que ele pede",
         "stop_disconnects": "{2} exige parte disto: {0} deixará de usar este servidor.",

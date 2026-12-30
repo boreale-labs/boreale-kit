@@ -187,6 +187,14 @@ void held(const lantern_kit::Server& server, App app, std::function<void()> done
     ask_when(server, std::move(app), []() { return true; }, std::move(done), true);
 }
 
+server_space::Agreement agreement_of(const lantern_kit::Server& server)
+{
+    if (!s_app) return {};
+    return [server](std::function<void()> done) {
+        if (s_app) held(server, *s_app, std::move(done));
+    };
+}
+
 void ask(const lantern_kit::Server& server, App app, std::function<void()> done)
 {
     ask_when(server, std::move(app), []() { return true; }, std::move(done));

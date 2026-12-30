@@ -12,6 +12,7 @@
 #include <string>
 
 #include "lantern_kit/servers.hpp"
+#include "util/server_space.hpp"
 #include "util/sharing.hpp"
 
 namespace aurore
@@ -68,6 +69,10 @@ void agreed_before(const std::string& uid, const sharing::State& shown, sharing:
 // it by themselves; an app calls it when a server answers that it holds it
 // (lantern_kit::agreement_required). `done` in any case, on the UI thread.
 void held(const lantern_kit::Server& server, App app, std::function<void()> done = nullptr);
+
+// held() as the shared screens take it (their Service's `agreement`), for a
+// server that answers server_space::owes(); unset before set_app().
+server_space::Agreement agreement_of(const lantern_kit::Server& server);
 
 // The question, when there is something new to ask: nothing otherwise, nor
 // once it was shown twice without an answer. `done` in any case, on the UI

@@ -296,27 +296,41 @@ void show_link(const Button& b)
     dialog->open();
 }
 
+// The answer off the UI thread; for a server that waits for the agreement, its screen, then once again.
+void send_answer(const Host& host, const std::string& message, const std::string& id, std::weak_ptr<bool> weak,
+                 std::function<void(const std::string&)> answered, bool again = false)
+{
+    klog::info("messages", "answering a message");
+    ui::in_background("Answer a message", [host, message, id, weak, answered, again]() {
+        std::string why;
+        const bool  ok = host.answer(message, id, &why);
+        aurore::sync(ui::guarded(weak, [host, ok, why, message, id, weak, answered, again]() {
+            if (!ok) {
+                klog::warn("messages", "answer not taken: {}", why);
+                const bool owed = why == server_space::WHY_TERMS;
+                if (owed && !again && host.agreement) {
+                    klog::info("messages", "the server waits for an agreement: what it requires is shown");
+                    return host.agreement(ui::guarded(weak, [host, message, id, weak, answered]() {
+                        send_answer(host, message, id, weak, answered, true);
+                    }));
+                }
+                ui::haptic(haptics::Event::ERROR);
+                return ui::error(kit_text::str("messages/answer_failed"), owed ? kit_text::str("terms/held") : why);
+            }
+            klog::info("messages", "answer taken");
+            ui::notify(kit_text::str("messages/answer_sent"), ui::Toast::Done);
+            if (answered) answered(id);
+        }));
+    });
+}
+
 void ask_answer(const Host& host, const std::string& server_name, const std::string& message, const rich_message::Choice& choice,
                 const std::shared_ptr<bool>& alive, std::function<void(const std::string&)> answered)
 {
     ui::confirm(kit_text::str("messages/answer_ask", choice.label) + "\n\n" + kit_text::str("messages/answer_text", server_name),
                 kit_text::str("messages/answer_send"),
-                ui::guarded(alive, [answer = host.answer, message, id = choice.id, weak = std::weak_ptr<bool>(alive), answered]() {
-                    klog::info("messages", "answering a message");
-                    ui::in_background("Answer a message", [answer, message, id, weak, answered]() {
-                        std::string why;
-                        const bool  ok = answer(message, id, &why);
-                        aurore::sync(ui::guarded(weak, [ok, why, id, answered]() {
-                            if (!ok) {
-                                klog::warn("messages", "answer not taken: {}", why);
-                                ui::haptic(haptics::Event::ERROR);
-                                return ui::error(kit_text::str("messages/answer_failed"), why);
-                            }
-                            klog::info("messages", "answer taken");
-                            ui::notify(kit_text::str("messages/answer_sent"), ui::Toast::Done);
-                            if (answered) answered(id);
-                        }));
-                    });
+                ui::guarded(alive, [host, message, id = choice.id, weak = std::weak_ptr<bool>(alive), answered]() {
+                    send_answer(host, message, id, weak, answered);
                 }));
 }
 

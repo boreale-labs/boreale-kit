@@ -105,8 +105,19 @@ void ServerAccountActivity::load()
             this->reply  = answer;
             this->loaded = true;
             this->fill();
+            if (this->lead.open(server_space::owes(answer.got) && service.agreement)) this->agree();
         }));
     });
+}
+
+void ServerAccountActivity::agree()
+{
+    if (!service.agreement) return;
+    klog::info("account", "the server waits for an agreement: what it requires is shown");
+    service.agreement(ui::guarded(this->alive, [this]() {
+        klog::debug("account", "back from what the server requires: read again");
+        this->load();
+    }));
 }
 
 void ServerAccountActivity::fill()
@@ -197,6 +208,8 @@ void ServerAccountActivity::fill_side()
         const bool again = closed || (this->loaded && this->reply.got == Got::NOT_ALLOWED) || (ok && a.limited);
         if (this->loaded && server_space::may_pass(this->reply.got))
             this->add_action("refresh", kit_text::str("signin/retry"), "", [this]() { this->load(); });
+        if (this->loaded && server_space::owes(this->reply.got) && service.agreement)
+            this->add_action("shield", kit_text::str("terms/see"), "", [this]() { this->agree(); });
         if (ok && service.open_messages)
             this->add_action("bell", kit_text::str("messages/title"),
                              a.unread > 0 ? kit_text::str("messages/unread", a.unread) : kit_text::str("messages/none_new"), [this]() {

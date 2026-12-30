@@ -13,6 +13,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -61,11 +62,33 @@ enum class Got
     SIGNED_OUT,    // the server no longer knows this console's access (a 401)
     NOT_ALLOWED,   // the access lacks this right: signing in again asks for it
     NOT_OFFERED,   // the server has no such thing, or no more (a 404): nothing to ask for
+    TERMS_HELD,    // it waits for the person's agreement to what it requires (SPEC.md § 5.10): the screen of it, not an error
+    TERMS_REFUSED, // that was refused, or taken back: the server is not called until the person agrees
     FAILED,        // anything else (`detail` says what)
 };
 const char* name(Got got);   // for the journal
 // Whether the same thing asked again later may be answered: what is known stays meanwhile.
 constexpr bool may_pass(Got got) { return got == Got::UNREACHABLE || got == Got::MAINTENANCE || got == Got::FAILED; }
+// Whether it is the agreement that is missing: the screen of what the server requires leads out of it.
+constexpr bool owes(Got got) { return got == Got::TERMS_HELD || got == Got::TERMS_REFUSED; }
+// Shows what the server requires (sharing_flow::agreement_of); `done` on the UI
+// thread once the person answered, or at once when there is nothing to ask.
+using Agreement = std::function<void(std::function<void()> done)>;
+// What a call that answers only yes or no, with why, says in `why` for a server that waits for the agreement.
+inline constexpr const char* WHY_TERMS = "agreement: the server requires more than was agreed to";
+// Whether a screen leads to the agreement by itself: once, then only after an
+// answer that waited for none, so that going back never brings it up again.
+struct Lead
+{
+    bool led = false;
+    bool open(bool owed)
+    {
+        if (!owed) return led = false;
+        const bool first = !led;
+        led = true;
+        return first;
+    }
+};
 
 // ------------------------------------------------------------ the account
 struct Device
@@ -180,6 +203,7 @@ enum class Sent
     SIGNED_OUT,
     NOT_ALLOWED,
     NOT_OFFERED,   // the server takes no message any more
+    TERMS,         // not sent: it waits for the person's agreement
     FAILED,
 };
 const char* name(Sent sent);

@@ -1466,6 +1466,8 @@
         "refused": "Je hebt geweigerd wat deze server eist",
         "refused_text": "Er is niets verzonden, zelfs je weigering niet. Zonder dit akkoord kan {0} {2} niet gebruiken.",
         "required_tag": "Vereist door deze server.",
+        "held": "Wacht op je toestemming",
+        "use_refused": "Niet meer gebruikt: je hebt niet ingestemd met wat hij vereist",
         "see": "Bekijken wat hij vraagt",
         "see_again": "Opnieuw bekijken wat hij vraagt",
         "stop_disconnects": "{2} eist een deel hiervan: {0} gebruikt deze server dan niet meer.",

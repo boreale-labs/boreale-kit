@@ -287,8 +287,21 @@ void test_parts()
     CHECK(!c.messages[3].important);
 }
 
+// What waits for an agreement leads to it by itself once, until an answer that waits for none.
+void test_agreement()
+{
+    using server_space::Got;
+    CHECK(server_space::owes(Got::TERMS_HELD) && server_space::owes(Got::TERMS_REFUSED));
+    CHECK(!server_space::owes(Got::NOT_ALLOWED) && !server_space::owes(Got::OK));
+    CHECK(!server_space::may_pass(Got::TERMS_HELD) && !server_space::may_pass(Got::TERMS_REFUSED));
+    server_space::Lead lead;
+    CHECK(!lead.open(false) && lead.open(true) && !lead.open(true));
+    CHECK(!lead.open(false) && lead.open(true));
+}
+
 int main()
 {
+    test_agreement();
     test_logos();
     test_images();
     test_parts();

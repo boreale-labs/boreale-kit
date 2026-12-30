@@ -173,6 +173,8 @@ void ServerMessagesActivity::load(bool quiet)
                 }
             }
             if (std::exchange(this->again, false)) this->load();
+            // Never by itself over someone who only reads: a look nobody asked for says it on its card.
+            if (!quiet && this->lead.open(server_space::owes(answer.got) && service.agreement)) this->agree([this]() { this->load(); });
         }));
     });
 }
@@ -409,6 +411,10 @@ void ServerMessagesActivity::fill_foot()
     if (this->reply.got != Got::OK) {
         const bool access = this->reply.got == Got::SIGNED_OUT || this->reply.got == Got::NOT_ALLOWED;
         if (this->reply.got == Got::NOT_OFFERED) return back();
+        if (server_space::owes(this->reply.got)) {
+            if (!service.agreement) return back();
+            return add({ "shield", kit_text::str("terms/see"), "", [this]() { this->agree([this]() { this->load(); }); } });
+        }
         if (!access) return add({ "refresh", kit_text::str("signin/retry"), "", [this]() { this->load(); } });
         if (service.sign_in_again) return add({ "key", kit_text::str("account/again"), "", [this]() { this->sign_in_again(); } });
         return back();
@@ -494,6 +500,7 @@ void ServerMessagesActivity::sent(const server_space::SendReply& answer)
         case Sent::SIGNED_OUT:  this->not_sent = kit_text::str("messages/not_sent_closed"); break;
         case Sent::NOT_ALLOWED: this->not_sent = kit_text::str("messages/not_sent_right"); break;
         case Sent::NOT_OFFERED: this->not_sent = kit_text::str("messages/not_sent_off"); break;
+        case Sent::TERMS:       this->not_sent = kit_text::str("terms/held"); break;
         default:                this->not_sent = kit_text::str("messages/not_sent"); break;
     }
     this->fill_foot();
@@ -513,6 +520,13 @@ void ServerMessagesActivity::not_sent_menu()
                        }), "trash", "", "", ui::Choice::Tone::DANGER) });
 }
 
+void ServerMessagesActivity::agree(std::function<void()> then)
+{
+    if (!service.agreement) return;
+    klog::info("messages", "the server waits for an agreement: what it requires is shown");
+    service.agreement(ui::guarded(this->alive, std::move(then)));
+}
+
 void ServerMessagesActivity::ask_remove(const std::string& id)
 {
     ui::confirm_danger(
@@ -524,6 +538,10 @@ void ServerMessagesActivity::ask_remove(const std::string& id)
                 aurore::sync(ui::guarded(weak, [this, ok, why, id]() {
                     if (!ok) {
                         klog::warn("messages", "message not removed: {}", why);
+                        if (why == server_space::WHY_TERMS) {
+                            if (!service.agreement) return ui::error(kit_text::str("messages/remove_failed"), kit_text::str("terms/held"));
+                            return this->agree([this, id]() { this->ask_remove(id); });
+                        }
                         return ui::error(kit_text::str("messages/remove_failed"), why);
                     }
                     klog::debug("messages", "message removed");

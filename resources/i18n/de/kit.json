@@ -1466,6 +1466,8 @@
         "refused": "Du hast abgelehnt, was dieser Server verlangt",
         "refused_text": "Es wurde nichts gesendet, nicht einmal deine Ablehnung. Ohne diese Zustimmung kann {0} {2} nicht nutzen.",
         "required_tag": "Von diesem Server verlangt.",
+        "held": "Wartet auf deine Zustimmung",
+        "use_refused": "Nicht mehr genutzt: Seinen Anforderungen wurde nicht zugestimmt",
         "see": "Ansehen, was er verlangt",
         "see_again": "Noch einmal ansehen, was er verlangt",
         "stop_disconnects": "{2} verlangt einen Teil davon: {0} wird diesen Server nicht mehr nutzen.",

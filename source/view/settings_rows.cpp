@@ -95,8 +95,14 @@ void Rows::refresh()
             ui::show_writable(r.cell, !(r.line.greyed && r.line.greyed()), "cadran/text", r.line.todo && r.line.todo() ? "cadran/amber" : "cadran/text2");
     }
     if (!focus_lost) return;
+    if (aurore::DetailCell* first = this->first_shown()) aurore::Application::giveFocus(first);
+}
+
+aurore::DetailCell* Rows::first_shown() const
+{
     for (const Row& r : this->rows)
-        if (r.cell->getVisibility() == aurore::Visibility::VISIBLE) return aurore::Application::giveFocus(r.cell);
+        if (r.cell->getVisibility() == aurore::Visibility::VISIBLE) return r.cell;
+    return nullptr;
 }
 
 }   // namespace settings_rows

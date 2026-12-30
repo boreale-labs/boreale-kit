@@ -389,6 +389,7 @@ echo "$*" >> "$FAKE/calls"
 case "$1 $2" in
   "release view")
     case "$*" in
+      *"--json isDraft,isImmutable"*) echo "${DRAFT:-false} ${LOCKED:-false}" ;;
       *"--json body"*) cat "$FAKE/notes.md" ;;
       *"--json assets --jq"*) [ -z "${FAIL_LIST:-}" ] && ls "$FAKE/$3" ;;
       *) exit 1 ;;
@@ -443,7 +444,9 @@ class ReleasePage(ToolCase):
             "OPENROUTER_API_KEY": "", **env})
         # Whatever happens to the image, the page is laid out.
         self.assertEqual(rc, 0, log)
-        self.assertIn("release edit v2.0.0 --title KitTest 2.0.0", self.read("fake/calls"))
+        titled = "release edit v2.0.0 --title KitTest 2.0.0" in self.read("fake/calls")
+        held = env.get("DRAFT") == "true" and "screens=missing" in self.read("output")
+        self.assertEqual(titled, not held, log)
         return self.read("fake/page.md"), self.read("output").strip(), log
 
     def attached(self):
@@ -508,6 +511,26 @@ class ReleasePage(ToolCase):
         _, screens, log = self.lay_out(FAIL_UPLOAD="1")
         self.assertEqual(screens, "screens=missing", log)
         self.assertIn("::error", log)
+
+    @unittest.skipUnless(MAGICK, "needs ImageMagick")
+    def test_draft(self):
+        self.releases(20, 220)
+        _, screens, _ = self.lay_out(DRAFT="true", RELEASE_DISCUSSION_CATEGORY="Announcements")
+        self.assertEqual((screens, self.attached()), ("screens=ok", True))
+        self.assertNotIn("--discussion-category", self.read("fake/calls"))
+
+    def test_draft_without_its_image_keeps_its_title(self):
+        self.releases(20, 220)
+        self.assertEqual(self.lay_out(DRAFT="true", FAIL_LIST="1")[1], "screens=missing")
+
+    @unittest.skipUnless(MAGICK, "needs ImageMagick")
+    def test_locked_release_keeps_its_image(self):
+        self.releases(20, 220)
+        self.write("fake/v2.0.0/kittest-screens-changed.png", "sent before")
+        page, screens, _ = self.lay_out(LOCKED="true")
+        self.assertEqual(screens, "screens=ok")
+        self.assertIn("kittest-screens-changed.png", page)
+        self.assertNotIn("release upload", self.read("fake/calls"))
 
     def test_without_imagemagick(self):
         # Same names on both sides: it must not read as "0 changed".

@@ -806,10 +806,8 @@
         "website": "網站",
         "website_scan": "伺服器的網站，請在手機上開啟。該位址由伺服器提供，繼續之前請先核對。",
         "website_text": "在手機上開啟",
-        "order": "伺服器順序",
         "place": "在清單中的位置",
         "elsewhere": "也從其他伺服器下載",
-        "apart": "單獨使用",
         "not_saved": "無法儲存伺服器"
     },
     "servers": {

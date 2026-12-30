@@ -806,10 +806,8 @@
         "website": "Web site",
         "website_scan": "The server's web site, to open on your phone. The address was given by the server: check it before you go on.",
         "website_text": "Open it on your phone",
-        "order": "Order of the servers",
         "place": "Place in the list",
         "elsewhere": "Also download elsewhere",
-        "apart": "Kept apart",
         "not_saved": "The servers could not be saved"
     },
     "servers": {

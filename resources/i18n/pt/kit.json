@@ -806,10 +806,8 @@
         "website": "Site",
         "website_scan": "O site do servidor, para abrir no telemóvel. O endereço é indicado pelo servidor: verifique-o antes de continuar.",
         "website_text": "Abrir no telemóvel",
-        "order": "Ordem dos servidores",
         "place": "Lugar na lista",
         "elsewhere": "Transferir também de outros",
-        "apart": "À parte",
         "not_saved": "Não foi possível guardar os servidores"
     },
     "servers": {

@@ -29,6 +29,8 @@
 # error: it is said as one, and in Actions the step's `screens` output is
 # "missing", which the workflows turn into a failed job once all the rest is
 # done ("ok": attached; "none": nothing to show). Needs ImageMagick for it.
+# A draft gets no discussion and, while that image is missing, no title; a
+# locked release (immutable) is not sent the image again.
 set -euo pipefail
 tag=${1:?usage: release_page.sh vX.Y.Z [--apply]}
 apply=${2:-}
@@ -42,6 +44,10 @@ identity=$(python3 "$here/app_identity.py")
 words="$root/.github/release-notes"
 screens_zip="$app_id-screens.zip" sheet="$app_id-screens-changed.png"
 
+# A draft is a release still being filled (published later by the app, which
+# locks it on a repository with immutable releases); a locked one takes no
+# new file and keeps the ones it has.
+read -r draft locked <<< "$(gh release view "$tag" --json isDraft,isImmutable --jq '"\(.isDraft) \(.isImmutable)"')"
 gh release view "$tag" --json body --jq .body > "$work/notes.md"
 # release-please's notes, also out of a page laid out before (a re-run).
 python3 "$here/release_notes.py" --version "$version" --repo-url "$repo_url" --raw < "$work/notes.md" > "$work/raw.md"
@@ -110,6 +116,13 @@ if [ "$(grep -cxF "$screens_zip" <<< "$assets")" = 2 ]; then
     no_sheet "the screens could not be compared with $prev's (see the log above)"
   elif [ ! -s "$work/$sheet" ]; then
     args+=(--screens "$work/screens.json")   # not a screen differs: no section
+  elif [ "$apply" = --apply ] && [ "$locked" = true ]; then
+    if gh release view "$tag" --json assets --jq '.assets[].name' | grep -qxF "$sheet"; then
+      screens=ok   # sent before the release was locked
+      args+=(--screens "$work/screens.json")
+    else
+      no_sheet "the release is locked and was published without it: no file can be added"
+    fi
   elif [ "$apply" = --apply ] && ! gh release upload "$tag" --clobber "$work/$sheet"; then
     no_sheet "it could not be attached (see the log above)"
   else
@@ -134,11 +147,16 @@ if [ "$apply" != --apply ]; then
   exit 0
 fi
 
-if cmp -s "$work/notes.md" "$work/new.md"; then
+# The title is what tells the app's publishing step that the page is laid out:
+# a draft missing its image keeps its own, so it is not published, and locked,
+# without it.
+title=(--title "$app_name $version")
+if [ "$draft" = true ] && [ "$screens" = missing ]; then title=(); fi
+if [ "$draft" != true ] && cmp -s "$work/notes.md" "$work/new.md"; then
   echo "$tag already has this page: nothing to edit."
   echo "ℹ️ **Release page** — $tag already has this page" >> "$summary_out"
 else
-  gh release edit "$tag" --title "$app_name $version" --notes-file "$work/new.md"
+  gh release edit "$tag" ${title[@]+"${title[@]}"} --notes-file "$work/new.md"
   echo "✅ **Release page** — $tag laid out, with $how" >> "$summary_out"
 fi
 
@@ -149,7 +167,9 @@ fi
 # DISCUSSION_TOKEN (GITHUB_TOKEN when unset).
 discussion=$(gh api "repos/$GH_REPO/releases/tags/$tag" --jq '.discussion_url // empty' 2>/dev/null || true)
 category=${RELEASE_DISCUSSION_CATEGORY:-Announcements}
-if [ -z "$discussion" ] && [ "$category" != none ]; then
+if [ "$draft" = true ]; then
+  echo "ℹ️ **Release page** — a draft has no discussion: it is opened when the release is published" >> "$summary_out"
+elif [ -z "$discussion" ] && [ "$category" != none ]; then
   if gh release edit "$tag" --discussion-category "$category" > /dev/null; then
     echo "✅ **Release page** — a discussion in $category" >> "$summary_out"
   else

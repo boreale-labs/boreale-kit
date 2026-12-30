@@ -325,10 +325,31 @@ void ServerPageActivity::onResume()
     aurore::Activity::onResume();
     if (!this->set) return;
     // Back from the sharing or an app's screen: what it did is read.
-    servers_flow::forget_seen(this->id);
+    // What was read stays up while it is asked again: a line that went for the
+    // time of the answer would take the focus with it.
+    servers_flow::ask_again(this->id);
     servers_flow::look();
-    this->refresh();
-    ui::keep_focus(this);
+    // Next frame, once the screen that was on top has given the focus back.
+    aurore::sync(ui::guarded(this->alive, [this]() {
+        this->refresh();
+        this->hold_focus();
+    }));
+}
+
+// A line can go while the focus is on it, or while a screen above is up: the
+// first line left takes it. settings_rows only looks in its own column.
+void ServerPageActivity::hold_focus()
+{
+    if (this->closing || !this->set) return;
+    aurore::View* focus = aurore::Application::getCurrentFocus();
+    bool          shown = focus && focus->getParentActivity() == this;
+    for (aurore::View* v = focus; v && shown; v = v->getParent()) shown = v->getVisibility() == aurore::Visibility::VISIBLE;
+    if (shown) return;
+    for (const auto* rows : { this->own.get(), this->set.get() })
+        if (aurore::DetailCell* cell = rows->first_shown()) {
+            klog::debug("servers", "the line under the focus is gone: moved");
+            return aurore::Application::giveFocus(cell);
+        }
 }
 
 void ServerPageActivity::fill_state(const Server& s)
@@ -375,6 +396,7 @@ void ServerPageActivity::refresh()
     this->fill_state(*s);
     this->own->refresh();
     this->set->refresh();
+    if (ui::on_top(this)) this->hold_focus();
 }
 
 #endif   // the Lantern SDK

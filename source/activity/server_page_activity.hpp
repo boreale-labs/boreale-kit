@@ -29,6 +29,7 @@ class ServerPageActivity : public aurore::Activity
   private:
     std::optional<lantern_kit::Server> server() const;
     void                               refresh();
+    void                               hold_focus();
     void                               fill_state(const lantern_kit::Server& s);
     settings_lines::Lines              offers(const lantern_kit::Server& s);
     settings_lines::Lines              settings();

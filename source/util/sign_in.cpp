@@ -31,6 +31,8 @@ Phase phase_of(Outcome outcome, bool invited, bool early)
         case Outcome::INSECURE:    return Phase::INSECURE;
         case Outcome::INSECURE_PAGE: return Phase::INSECURE_PAGE;
         case Outcome::KEY_CHANGED: return Phase::KEY_CHANGED;
+        case Outcome::AGREEMENT:   return Phase::AGREEMENT;
+        case Outcome::OUTDATED:    return Phase::OUTDATED;
         case Outcome::FAILED:      break;
     }
     return Phase::FAILED;
@@ -52,6 +54,9 @@ const char* name(Phase phase)
         case Phase::INSECURE:            return "insecure";
         case Phase::INSECURE_PAGE:       return "approval page not https";
         case Phase::KEY_CHANGED:         return "key changed";
+        case Phase::AGREEMENT:           return "terms to answer";
+        case Phase::NOT_AGREED:          return "terms refused";
+        case Phase::OUTDATED:            return "app too old for the terms";
         case Phase::FAILED:              break;
     }
     return "failed";
@@ -81,6 +86,7 @@ State run(const std::function<Started(const Request&)>& start, const Request& re
         state.seen_key  = safe_text::clean(reply.seen_key, 40, false);
         const Phase phase = phase_of(reply.outcome, invited, early);
         if (phase == Phase::APPROVED) klog::info("sign-in", "approved");
+        else if (phase == Phase::AGREEMENT) klog::info("sign-in", "the server asks for an agreement first: no code yet");
         else if (phase == Phase::KEY_CHANGED) klog::error("sign-in", "the server's key is not the one kept");
         else klog::warn("sign-in", "ended: {}{}{}", name(phase), state.detail.empty() ? "" : ": ", state.detail);
         if (phase == Phase::APPROVED) state.keep = started.keep;
@@ -91,6 +97,16 @@ State run(const std::function<Started(const Request&)>& start, const Request& re
     klog::info("sign-in", "attempt started{}", invited ? " with an invitation" : "");
     say(invited ? Phase::CHECKING_INVITATION : Phase::CONNECTING);
     started = start(request);
+    if (started.reply.outcome == Outcome::AGREEMENT) {
+        if (!started.terms || started.terms->ask.empty()) {
+            Reply bad;
+            bad.detail = "terms without a line";
+            return settle(bad);
+        }
+        state.terms = std::move(started.terms);
+        klog::debug("sign-in", "terms: required [{}], proposed [{}], not read [{}]", sharing::names(state.terms->required),
+                    sharing::names(state.terms->proposed), sharing::names(state.terms->unread));
+    }
     if (started.reply.outcome != Outcome::PENDING) return settle(started.reply);
     if (!started.ask || !started.keep || !sanitize(&started.offer)) {
         Reply bad;
@@ -132,9 +148,24 @@ State run(const std::function<Started(const Request&)>& start, const Request& re
         if (reply.outcome == Outcome::SLOW_DOWN && reply.wait <= 0) interval = std::min(interval + 5, 60);
         wait = reply.wait > 0 ? std::min(reply.wait, 60) : interval;
         // Still open with an invitation: this server wants an approval all the same.
-        const bool back = state.retrying;
-        state.retrying  = false;
-        if (reply.outcome == Outcome::PENDING) invited = false;
+        bool back      = state.retrying;
+        state.retrying = false;
+        if (reply.outcome == Outcome::PENDING) {
+            invited = false;
+            // The server's own word on its code: the count starts again from it.
+            if (reply.left >= 0) {
+                const int64_t deadline = clock.now() + std::min(reply.left, 3600);
+                if (!state.counted || deadline != state.deadline) klog::verbose("sign-in", "the server leaves the code {} s", reply.left);
+                back           = back || !state.counted || deadline + 2 < state.deadline || deadline > state.deadline + 2;
+                state.counted  = true;
+                state.deadline = deadline;
+            }
+            if (reply.seen != state.seen) {
+                klog::info("sign-in", "{}", reply.seen ? "the code was given on the server's side: to be approved there" : "the code is waited for again");
+                state.seen = reply.seen;
+                back       = true;
+            }
+        }
         const Phase phase = invited ? Phase::CHECKING_INVITATION : Phase::WAITING;
         if (back || phase != state.phase) say(phase);
     }
@@ -174,10 +205,17 @@ std::string device_name(const std::string& typed)
     return text::trim_space(safe_text::clean(text::trim_space(typed), DEVICE_MAX, false));
 }
 
-int minutes_left(int64_t deadline, int64_t now)
+std::string clock_left(int64_t deadline, int64_t now)
 {
-    const int64_t left = deadline - now;
-    return left < 60 ? 0 : (int)((left + 59) / 60);
+    const int64_t left = std::max<int64_t>(deadline - now, 0);
+    const int64_t s = left % 60;
+    return std::to_string(left / 60) + (s < 10 ? ":0" : ":") + std::to_string(s);
+}
+
+float share_left(int64_t deadline, int64_t now, int expires_in)
+{
+    if (expires_in <= 0) return 0;
+    return std::clamp((float)(deadline - now) / (float)expires_in, 0.0f, 1.0f);
 }
 
 }   // namespace sign_in

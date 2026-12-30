@@ -9,6 +9,7 @@
 #include <aurore/cadran/util/safe_text.hpp>
 #include <aurore/cadran/util/text.hpp>
 
+#include "activity/sharing_choices_activity.hpp"
 #include "kit_text.hpp"
 #include "ui/haptics.hpp"
 #include "ui/ui.hpp"
@@ -48,6 +49,9 @@ Look look_of(Phase phase)
         case Phase::INSECURE_PAGE:
         case Phase::INSECURE:    return { "unlock", "cadran/coral", "cadran/coral_soft" };
         case Phase::KEY_CHANGED: return { "key", "cadran/coral", "cadran/coral_soft" };
+        case Phase::AGREEMENT:   return { "shield", "cadran/teal", "cadran/teal_soft" };
+        case Phase::NOT_AGREED:  return { "shield", "cadran/amber", "cadran/amber_surf" };
+        case Phase::OUTDATED:    return { "download", "cadran/amber", "cadran/amber_surf" };
         case Phase::DENIED:
         case Phase::INVITATION_REFUSED:
         case Phase::FAILED:      return { "alert", "cadran/coral", "cadran/coral_soft" };
@@ -94,24 +98,27 @@ void SignInActivity::onContentAvailable()
     this->tick();
 }
 
-// A new attempt; the one under way, if any, is given up.
-void SignInActivity::begin(const std::string& invitation)
+// A new attempt; the one under way, if any, is given up. A new code keeps what
+// was agreed to for the one before: the person is not asked twice.
+void SignInActivity::begin(const std::string& code, std::optional<sharing::Items> yes)
 {
     if (given_up) *given_up = true;
     given_up = std::make_shared<std::atomic<bool>>(false);
+    this->invitation = code;
+    this->agreed     = yes;
 
     sign_in::State first;
-    first.phase = invitation.empty() ? Phase::CONNECTING : Phase::CHECKING_INVITATION;
+    first.phase = code.empty() ? Phase::CONNECTING : Phase::CHECKING_INVITATION;
     this->update(first);
 
     ui::in_background("Sign-in", [this, weak = ui::Weak(alive), stop = given_up, start = service.start,
-                                  request = sign_in::Request{ service.device, invitation }]() {
-        const sign_in::Clock clock{ now, [stop](int seconds) {
+                                  request = sign_in::Request{ service.device, code, yes }]() {
+        const sign_in::Clock ticks{ now, [stop](int seconds) {
                                        for (int i = 0; i < seconds * 10 && !*stop && !ui::quitting(); i++)
                                            std::this_thread::sleep_for(std::chrono::milliseconds(100));
                                        return !*stop && !ui::quitting();
                                    } };
-        sign_in::run(start, request, clock, [this, weak, stop](const sign_in::State& s) {
+        sign_in::run(start, request, ticks, [this, weak, stop](const sign_in::State& s) {
             aurore::sync(ui::guarded(weak, [this, stop, s]() {
                 if (!*stop) this->update(s);   // else of an attempt given up
             }));
@@ -137,11 +144,16 @@ void SignInActivity::update(sign_in::State next)
         }
     }
     const bool same = this->progress && next.phase == Phase::WAITING && this->state.phase == Phase::WAITING;
+    const bool seen = next.seen && !this->state.seen;
     this->state     = std::move(next);
+    if (seen) ui::haptic(haptics::Event::DONE);   // something happened on the other side: look at the server's page
     if (same) return this->tick_text();
-    if (sign_in::settled(this->state.phase) && this->state.phase != Phase::APPROVED) ui::haptic(haptics::Event::ERROR);
+    const Phase at = this->state.phase;
+    if (sign_in::settled(at) && at != Phase::APPROVED && at != Phase::AGREEMENT) ui::haptic(haptics::Event::ERROR);
 
     this->progress = nullptr;
+    this->left     = nullptr;
+    this->clock    = nullptr;
     body->clearViews(true);
     if (this->state.phase == Phase::WAITING) this->build_offer();
     else this->build_outcome();
@@ -188,14 +200,65 @@ void SignInActivity::build_offer()
         add_label(steps, kit_text::str("signin/key"), cadran::kit::TEXT_BODY, "cadran/text2", 20);
         add_label(steps, offer.fingerprint, cadran::kit::TEXT_LEAD, "cadran/text", 6);
     }
-    this->progress = add_label(steps, "", cadran::kit::TEXT_NOTE, "cadran/text3", 22);
     // The larger texts stop where the steps still fit beside the QR code: the
     // focus is on the other side, nothing here could be scrolled to.
     for (aurore::View* v : steps->getChildren())
         if (auto* l = dynamic_cast<aurore::Label*>(v)) l->setFontScaleMax(MAX_SCALE);
     card->addView(steps);
     body->addView(card);
+    this->build_status(body);
     this->tick_text();
+}
+
+// Where the pairing stands, under the code: the ring, the words, the time left.
+void SignInActivity::build_status(aurore::Box* into)
+{
+    aurore::Box* strip = cadran::kit::top_card(false);
+    strip->setAxis(aurore::Axis::ROW);
+    strip->setAlignItems(aurore::AlignItems::CENTER);
+    strip->setMarginTop(14);
+    this->clock = new PairingClock(52);
+    strip->addView(this->clock);
+    auto* words = new aurore::Box(aurore::Axis::COLUMN);
+    words->setAlignItems(aurore::AlignItems::STRETCH);
+    words->setWidth(0);
+    words->setGrow(1);
+    words->setMarginLeft(18);
+    words->setMarginRight(18);
+    this->progress = add_label(words, "", cadran::kit::TEXT_BODY, "cadran/text");
+    add_label(words, kit_text::str("signin/left_note"), cadran::kit::TEXT_META, "cadran/text3", 4);
+    strip->addView(words);
+    this->left = cadran::kit::display("", 30, "cadran/teal");
+    this->left->setSingleLine(true);
+    this->left->setShrink(0);
+    strip->addView(this->left);
+    into->addView(strip);
+}
+
+// What the server requires before a code, on the sharing screen: every line
+// named, the required ones locked. Nothing was sent, and a refusal sends nothing.
+void SignInActivity::show_terms()
+{
+    if (!this->state.terms) return;
+    klog::info("sign-in", "the server's terms shown");
+    SharingChoicesActivity::Service s;
+    s.server.name    = service.server;
+    s.server.address = service.address;
+    s.server.logo    = service.logo;
+    s.asked          = *this->state.terms;
+    s.terms          = SharingChoicesActivity::Service::Asks::BEFORE_CODE;
+    s.allowed        = service.allowed;
+    s.picked         = ui::guarded(this->alive, [this](sharing::Items yes) {
+        klog::info("sign-in", "terms agreed to: [{}], a code is asked for", sharing::names(yes));
+        this->begin(this->invitation, yes);
+    });
+    s.refused = ui::guarded(this->alive, [this]() {
+        klog::info("sign-in", "terms refused: no code asked for, nothing sent");
+        sign_in::State next = this->state;
+        next.phase          = Phase::NOT_AGREED;
+        this->update(std::move(next));
+    });
+    aurore::Application::pushActivity(new SharingChoicesActivity(std::move(s)));
 }
 
 void SignInActivity::build_outcome()
@@ -241,6 +304,18 @@ void SignInActivity::build_outcome()
             title = kit_text::str("signin/key_changed");
             text  = kit_text::str("signin/key_changed_text");
             break;
+        case Phase::AGREEMENT:
+            title = kit_text::str("terms/first", service.server);
+            text  = kit_text::str("terms/first_text");
+            break;
+        case Phase::NOT_AGREED:
+            title = kit_text::str("terms/refused");
+            text  = kit_text::str("terms/refused_text", service.server);
+            break;
+        case Phase::OUTDATED:
+            title = kit_text::str("terms/older");
+            text  = kit_text::str("terms/older_text", service.server);
+            break;
         default: title = kit_text::str("signin/failed"); break;
     }
 
@@ -266,13 +341,18 @@ void SignInActivity::build_side()
 
     if (phase == Phase::APPROVED) {
         this->add_row("check", kit_text::str("signin/continue"), "", [this]() { this->close(true); });
+    } else if (phase == Phase::AGREEMENT || phase == Phase::NOT_AGREED) {
+        this->add_row("list", kit_text::str(phase == Phase::AGREEMENT ? "terms/see" : "terms/see_again"), "", [this]() { this->show_terms(); });
+        this->add_row(nullptr, kit_text::str("signin/back"), "", [this]() { this->close(false); });
+    } else if (phase == Phase::OUTDATED) {
+        this->add_row(nullptr, kit_text::str("signin/back"), "", [this]() { this->close(false); });
     } else {
         if (phase == Phase::INVITATION_REFUSED) {
             this->add_row("key", kit_text::str("signin/invitation_again"), "", [this]() { this->ask_invitation(); });
-            this->add_row("phone", kit_text::str("signin/use_code"), "", [this]() { this->begin(); });
+            this->add_row("phone", kit_text::str("signin/use_code"), "", [this]() { this->begin({}, this->agreed); });
         } else if (over && phase != Phase::INSECURE) {
             const bool fresh = phase == Phase::DENIED || phase == Phase::EXPIRED;
-            this->add_row("refresh", kit_text::str(fresh ? "signin/new_code" : "signin/retry"), "", [this]() { this->begin(); });
+            this->add_row("refresh", kit_text::str(fresh ? "signin/new_code" : "signin/retry"), "", [this]() { this->begin({}, this->agreed); });
         }
         const bool reachable = phase == Phase::WAITING || phase == Phase::DENIED || phase == Phase::EXPIRED;
         if (service.invitation && reachable)
@@ -306,7 +386,7 @@ void SignInActivity::ask_invitation()
                         const std::string code = sign_in::invitation_code(typed);
                         klog::debug("sign-in", "invitation typed: {} character(s), {}", typed.size(), code.empty() ? "no code" : "a code");
                         if (code.empty()) return ui::error(kit_text::str("signin/invitation_bad"));
-                        this->begin(code);
+                        this->begin(code, this->agreed);
                     }));
 }
 
@@ -319,7 +399,7 @@ void SignInActivity::ask_device()
                         klog::info("sign-in", "console renamed, asking for a new code");
                         service.device = name;
                         service.rename(name);
-                        this->begin();   // the server was told the old one
+                        this->begin({}, this->agreed);   // the server was told the old one
                     }));
 }
 
@@ -332,12 +412,21 @@ void SignInActivity::tick()
 void SignInActivity::tick_text()
 {
     if (!this->progress) return;
-    const int   minutes = sign_in::minutes_left(this->state.deadline, now());
-    std::string text = kit_text::str(this->state.retrying ? "signin/retrying" : "signin/waiting_last");
-    if (!this->state.retrying && minutes > 0) text = kit_text::str("signin/waiting", minutes);
+    const sign_in::State& s = this->state;
+    const int64_t         at = now();
+    const float           share = sign_in::share_left(s.deadline, at, s.offer.expires_in);
+    const bool            low = s.retrying || share <= 0.1f;
+    if (this->clock)
+        this->clock->set(share, s.retrying ? PairingClock::Mood::TROUBLE : s.seen ? PairingClock::Mood::SEEN : PairingClock::Mood::WAITING);
+    if (this->left) {
+        const std::string time = sign_in::clock_left(s.deadline, at);
+        if (time != this->left->getFullText()) this->left->setText(time);
+        this->left->setThemeColor("textColor", low ? "cadran/amber" : "cadran/teal");
+    }
+    const std::string text = kit_text::str(s.retrying ? "signin/retrying" : s.seen ? "signin/seen" : "signin/waiting_code");
     if (text == this->progress->getFullText()) return;
     this->progress->setText(text);
-    this->progress->setThemeColor("textColor", this->state.retrying ? "cadran/amber" : "cadran/text3");
+    this->progress->setThemeColor("textColor", s.retrying ? "cadran/amber" : "cadran/text");
 }
 
 // Signed in: on with it after a moment, unless something is over this screen.

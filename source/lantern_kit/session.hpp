@@ -82,6 +82,9 @@ struct Connected
     bool                         on_lan = false;
     std::string                  name, uid;
     std::string                  grant_key;   // the handshake's `peers.key` as 64 hex digits, "" when it gives none
+    // Failed, and the server was not called: the person refused what it requires
+    // of this app (stay_away()). Nothing is wrong; the sharing setting brings it back.
+    bool                         away = false;
 };
 Connected connect(const Server& server, Env& env, lantern::CredentialStore& store);
 // The same without signing in: Ok once the paired server answered. What
@@ -110,6 +113,11 @@ struct Pairing
     std::string                      code, verify, verify_complete, fingerprint;
     std::string                      uid, name, endpoint;
     bool                             on_lan = false;
+    // No code was asked for, and nothing was sent (SPEC.md § 5.10): the server
+    // requires choices, to be shown first and answered (PairingAsk::answer)…
+    std::optional<lantern::PairingScreen> ask_first = {};
+    // …or it requires one this app does not know: it is to be updated.
+    bool                             older = false;
 };
 
 struct PairingAsk
@@ -120,12 +128,35 @@ struct PairingAsk
     std::optional<lantern::Digest> key = {};   // the only key accepted: the one kept, or shown before
     // The one another server named (§ 26): the invitation goes to it alone.
     std::optional<lantern::Companion> companion = {};
+    // The sections of telemetry this app can read, and what the person accepted
+    // on the screen of Pairing::ask_first; nothing before they answered.
+    lantern::TelemetrySections              reads = {};
+    std::optional<lantern::TelemetryChoices> answer = {};
 };
 
 // Opens a pairing with the server at `endpoint`. Without `key`, a self-signed
 // LAN server's key is taken and shown, pinned once paired; not for an
 // invitation, which would go to whoever answers.
 lantern::Result<Pairing> begin_pairing(const std::string& endpoint, bool on_lan, const PairingAsk& ask, Env& env);
+// The person refused what the server of this uid requires of this app, or took
+// it back: this app calls it no more (connect() fails with Connected::away),
+// until they agree again. Kept by lantern_kit/sharing, in memory here. Any thread.
+void stay_away(const std::string& uid, bool away);
+bool stays_away(const std::string& uid);
+// While one lives on this thread, connect() goes to such a server all the same:
+// for what shows and changes the agreement, which a server answers even then.
+struct AgreementCalls
+{
+    AgreementCalls();
+    ~AgreementCalls();
+    AgreementCalls(const AgreementCalls&) = delete;
+    AgreementCalls& operator=(const AgreementCalls&) = delete;
+};
+
+// Whether an answer is the server holding this app to what it requires (a 403
+// `agreement_required`): it answers nothing but the handshake, the account and
+// the telemetry until the person agrees (sharing_flow::held shows what).
+bool agreement_required(const lantern::Error& e);
 // One poll: true once paired (the credentials are in `store`).
 lantern::Result<bool> poll_pairing(Pairing& p, lantern::CredentialStore& store);
 

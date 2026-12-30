@@ -25,7 +25,7 @@ void SharingAskActivity::onContentAvailable()
     const sharing::State& state = service.state;
     klog::info("sharing", "asked: [{}]", sharing::names(state.ask));
     server_card::fill_head(head, server_card::logo(service.server.logo, service.server.name, 52), kit_text::str("sharing/ask_title", service.server.name),
-                           kit_text::str(state.on.empty() ? "sharing/ask_line" : "sharing/again_line"));
+                           kit_text::str(service.follows ? "terms/one_more" : state.on.empty() ? "sharing/ask_line" : "sharing/again_line"));
     this->registerAction("hints/back"_i18n, aurore::BUTTON_B, [this](aurore::View*) {
         klog::info("sharing", "left for later");
         this->close(false);
@@ -105,6 +105,7 @@ void SharingAskActivity::choose()
     SharingChoicesActivity::Service s;
     s.server  = service.server;
     s.asked   = service.state;
+    s.follows = service.follows;
     s.allowed = service.allowed;
     s.picked  = ui::guarded(this->alive, [this](Items yes) { this->answer(yes); });
     aurore::Application::pushActivity(new SharingChoicesActivity(std::move(s)));
@@ -125,7 +126,7 @@ void SharingAskActivity::answer(Items yes)
                 ui::error(kit_text::str("sharing/not_saved"), server_card::reason_of(reply.told, server, reply.detail));
             } else {
                 ui::haptic(haptics::Event::DONE);
-                ui::notify(kit_text::str(yes.empty() ? "sharing/refused" : "sharing/saved"), ui::Toast::Done);
+                ui::notify(kit_text::str(yes.empty() && service.state.on.empty() ? "sharing/refused" : "sharing/saved"), ui::Toast::Done);
             }
             if (weak.expired()) return;
             working = false;

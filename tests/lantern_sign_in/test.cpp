@@ -70,6 +70,9 @@ struct Script
     size_t                             asked = 0;
     std::string                        page = "https://shelf.example.org/pair";   // where to approve
     std::vector<std::string>           bodies, hosts;     // the pairing requests that arrived
+    std::string                        asks;              // the handshake's `asks`, as JSON; "" for none
+    std::vector<std::string>           standing;          // the body of each question; "" past the end
+    bool                               wants_agreed = false;   // 403 `agreement_required` to a request without `agreed`
 };
 
 struct Net final : lantern::Transport
@@ -95,16 +98,21 @@ struct Net final : lantern::Transport
             return lantern::fail(lantern::Category::refused, "not that key");
         if (url.ends_with("/.well-known/lantern"))
             return say(h, 200, R"({"schema":1,"uid":"u-1","name":"Living room shelf","base":"/api/lantern","versions":[1],"platforms":["switch"],
-              "account":{"state":"active","scopes":[]},"features":{"library":0,"pairing":1,"signatures":1}})");
+              "account":{"state":"active","scopes":[]},"features":{"library":0,"pairing":1,"signatures":1,"telemetry":1})"
+                                   + (s.asks.empty() ? "" : ",\"asks\":" + s.asks) + "}");
         if (url.ends_with("/v1/pairing")) {
             s.hosts.push_back(host);
             s.bodies.emplace_back(reinterpret_cast<const char*>(r.body.data()), r.body.size());
             if (s.refuse_start) return say(h, s.refuse_start, "{\"status\":" + std::to_string(s.refuse_start) + "}");
+            if (s.wants_agreed && !s.bodies.back().contains("\"agreed\""))
+                return say(h, 403, R"({"schema":1,"status":403,"code":"agreement_required","asks":)" + s.asks + "}");
             return say(h, 200, R"({"schema":1,"code":"KQ4M-7TXD","verify":")" + s.page + R"(",
               "verify_complete":")" + s.page + R"(?code=KQ4M-7TXD","poll":"/api/lantern/v1/pairing/p_1","interval":5,"expires":600})");
         }
-        const uint16_t status = s.asked < s.polls.size() ? s.polls[s.asked] : 202;
+        const uint16_t    status = s.asked < s.polls.size() ? s.polls[s.asked] : 202;
+        const std::string standing = s.asked < s.standing.size() ? s.standing[s.asked] : "";
         s.asked++;
+        if (!standing.empty()) return say(h, status, standing);
         if (status == 200) return say(h, 200, R"({"schema":1,"token":"et_fictional_token_0001","scopes":["library"],"bound":true})");
         return say(h, status, status == 202 ? "" : "{\"status\":" + std::to_string(status) + "}");
     }
@@ -319,6 +327,125 @@ void test_failures()
         CHECK(s.reply.outcome == Outcome::FAILED && s.reply.detail == "no transport");
     }
 }
+// A server that requires choices (SPEC.md § 5.10): asked before any code, and
+// nothing is sent, not even a refusal; the answer goes with the request.
+constexpr const char* ASKS = R"({"telemetry":{"sections":["system","apps","play"],"uses":["view","statistics","history"],
+    "required":["system","view"],"proposed":["play","statistics"],"history_days":365}})";
+
+SignIn asking(Case& c, const Server& server, sharing::Items reads)
+{
+    return SignIn(server, [&c] {
+        auto w = std::make_shared<World>(c.script);
+        return SignInWorld{ w, &w->env, &c.card, "" };
+    }, std::nullopt, reads);
+}
+
+void test_terms()
+{
+    using sharing::Item;
+    using sharing::Items;
+    const Server server = saved("", WAN);
+    Case         c(server);
+    c.script.asks = ASKS;
+    SignIn sign_in = asking(c, server, { Item::SYSTEM, Item::GAMES, Item::PLAY });
+
+    // Before any answer: the terms, no code, and no pairing request at all.
+    auto s = sign_in.start({ "Den", "" });
+    if (!CHECK(s.reply.outcome == Outcome::AGREEMENT && s.terms && !s.ask)) return;
+    CHECK(c.script.bodies.empty());
+    CHECK(s.terms->required == Items({ Item::SYSTEM, Item::VIEW }) && s.terms->proposed == Items({ Item::PLAY, Item::STATISTICS }));
+    CHECK(s.terms->ask == Items({ Item::SYSTEM, Item::VIEW, Item::PLAY, Item::STATISTICS, Item::GAMES, Item::HISTORY }));
+    CHECK(s.terms->unread.empty() && s.terms->days == 365 && s.terms->on.empty());
+
+    // Refused (a required choice left out): the same terms again, and still nothing sent.
+    s = sign_in.start({ "Den", "", Items{ Item::SYSTEM, Item::PLAY } });
+    CHECK(s.reply.outcome == Outcome::AGREEMENT && c.script.bodies.empty());
+    s = sign_in.start({ "Den", "", Items{} });
+    CHECK(s.reply.outcome == Outcome::AGREEMENT && c.script.bodies.empty());
+
+    // Agreed: a code, and `agreed` holds what is required alone, not what was only proposed.
+    const Items yes{ Item::SYSTEM, Item::VIEW, Item::PLAY };
+    c.script.polls = { 200 };
+    s = sign_in.start({ "Den", "", yes });
+    if (!CHECK(s.reply.outcome == Outcome::PENDING && c.script.bodies.size() == 1)) return;
+    const std::string& sent = c.script.bodies[0];
+    CHECK(sent.contains("\"agreed\"") && sent.contains("\"system\"") && sent.contains("\"view\""));
+    CHECK(!sent.contains("\"play\"") && !sent.contains("\"statistics\""));
+    // What they accepted is handed over once the access is kept, and only then.
+    CHECK(!sign_in.take_agreed());
+    CHECK(s.ask().outcome == Outcome::APPROVED);
+    std::string why;
+    CHECK(s.keep(&why));
+    const auto agreed = sign_in.take_agreed();
+    CHECK(agreed && agreed->yes == yes && agreed->shown.required == Items({ Item::SYSTEM, Item::VIEW }) && !sign_in.take_agreed());
+
+    // A required section this app does not read is no refusal: said, and not sent as agreed.
+    {
+        Case   d(server);
+        d.script.asks = ASKS;
+        SignIn other = asking(d, server, { Item::GAMES });
+        auto   t = other.start({ "Den", "" });
+        if (!CHECK(t.reply.outcome == Outcome::AGREEMENT && t.terms)) return;
+        CHECK(t.terms->unread == Items{ Item::SYSTEM } && t.terms->required == Items{ Item::VIEW });
+        t = other.start({ "Den", "", Items{ Item::VIEW } });
+        CHECK(t.reply.outcome == Outcome::PENDING && d.script.bodies.size() == 1 && !d.script.bodies[0].contains("\"system\""));
+    }
+    // A requirement this app does not know: it is to be updated, nothing is sent.
+    {
+        Case e(server);
+        e.script.asks = R"({"telemetry":{"sections":["system"],"uses":["view"],"required":[],"proposed":[]},"sync":{"required":["wishes"],"proposed":[]}})";
+        SignIn other = asking(e, server, { Item::SYSTEM });
+        CHECK(other.start({ "Den", "" }).reply.outcome == Outcome::OUTDATED && e.script.bodies.empty());
+    }
+    // It proposes without requiring: a code at once, asked after signing in as before.
+    {
+        Case f(server);
+        f.script.asks = R"({"telemetry":{"sections":["system","play"],"uses":["view"],"required":[],"proposed":["play"]}})";
+        SignIn other = asking(f, server, { Item::SYSTEM, Item::PLAY });
+        const auto t = other.start({ "Den", "" });
+        CHECK(t.reply.outcome == Outcome::PENDING && !t.terms && !f.script.bodies[0].contains("\"agreed\""));
+    }
+    // What it requires changed between its handshake and the request: asked again.
+    {
+        Case g(server);
+        g.script.wants_agreed = true;
+        g.script.asks         = R"({"telemetry":{"sections":["system"],"uses":["view"],"required":[],"proposed":[]}})";
+        SignIn other = asking(g, server, { Item::SYSTEM });
+        // The handshake says nothing is required, the answer to the request that something is.
+        const auto first = other.start({ "Den", "" });
+        CHECK(first.reply.outcome != Outcome::PENDING && g.script.bodies.size() == 1);
+    }
+}
+
+// Where a pairing stands, read from each answer (SPEC.md § 5.2).
+void test_standing()
+{
+    Case c(saved("", WAN));
+    c.script.polls    = { 202, 202, 202, 410 };
+    c.script.standing = { R"({"schema":1,"state":"waiting","expires":412})", R"({"schema":1,"state":"seen","expires":300})", "",
+                          R"({"schema":1,"status":410,"code":"gone","pairing":"refused"})" };
+    auto s = c.sign_in.start({ "Den", "" });
+    if (!CHECK(s.reply.outcome == Outcome::PENDING)) return;
+    auto r = s.ask();
+    CHECK(r.outcome == Outcome::PENDING && !r.seen && r.left > 400 && r.left <= 412);
+    r = s.ask();
+    CHECK(r.outcome == Outcome::PENDING && r.seen && r.left > 290 && r.left <= 300);
+    r = s.ask();   // a 202 without a body: still open
+    CHECK(r.outcome == Outcome::PENDING);
+    CHECK(s.ask().outcome == Outcome::DENIED);   // refused on the server's side, said so
+
+    Case d(saved("", WAN));
+    d.script.polls    = { 410 };
+    d.script.standing = { R"({"schema":1,"status":410,"code":"gone","pairing":"expired"})" };
+    s = d.sign_in.start({ "Den", "" });
+    CHECK(s.ask().outcome == Outcome::EXPIRED);
+
+    // An older server: gone without a word.
+    Case e(saved("", WAN));
+    e.script.polls = { 410 };
+    s = e.sign_in.start({ "Den", "" });
+    CHECK(s.ask().outcome == Outcome::GONE);
+}
 }   // namespace
 
 int main()
@@ -330,5 +457,7 @@ int main()
     test_known_server();
     test_replaced();
     test_failures();
+    test_terms();
+    test_standing();
     CHECK_DONE("lantern sign-in: code, invitation, key kept or changed, failures, both files or none passed");
 }

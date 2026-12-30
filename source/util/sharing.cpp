@@ -81,6 +81,8 @@ std::string print_of(const State& state)
     std::string out = names(state.ask);
     if (state.ask.has(Item::RANKINGS)) out += " " + std::to_string(state.accounts) + " accounts";
     if (state.ask.has(Item::HISTORY)) out += " " + std::to_string(state.days) + " days";
+    // What became required is another question than the one left for later.
+    if (const Items due = owed(state); !due.empty()) out += " required " + names(due);
     return out;
 }
 

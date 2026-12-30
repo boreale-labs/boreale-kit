@@ -5,6 +5,12 @@
 // How it ends is said in place (approved, refused, expired, no answer, not
 // secure, the server's key changed), with what to do next.
 //
+// While the code waits, a strip under it says where the pairing stands (the
+// code is waited for, it was given and is to be approved, no answer) and counts
+// the time left, on a ring that empties (view/pairing_clock). A server that
+// requires choices before any code (Started::terms) has them answered first,
+// on the sharing screen: nothing is sent before, and a refusal sends nothing.
+//
 // The app gives a Service and nothing of its protocol is known here
 // (util/sign_in.hpp has the states and the waits; Service::start runs off the
 // UI thread). The layout is the kit's (resources/xml/activity/sign_in.xml).
@@ -16,12 +22,14 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
 #include <aurore/cadran/ui/guarded.hpp>
 
 #include "util/sign_in.hpp"
+#include "view/pairing_clock.hpp"
 
 class SignInActivity : public aurore::Activity
 {
@@ -47,6 +55,9 @@ class SignInActivity : public aurore::Activity
         // Asks the server for a code, or redeems an invitation. Blocking, off
         // the UI thread; it may run again while an older attempt still asks.
         std::function<sign_in::Started(const sign_in::Request&)> start;
+        // Whether the person may agree to what a server requires before its code
+        // (a parent's code); on the UI thread. Unset: yes. Refusing never asks.
+        std::function<bool()> allowed;
         // Once the screen has closed: signed in (the access is kept) or not.
         std::function<void(bool signed_in)> done;
     };
@@ -61,7 +72,9 @@ class SignInActivity : public aurore::Activity
   private:
     explicit SignInActivity(Service s);
 
-    void begin(const std::string& invitation = "");
+    void begin(const std::string& invitation = "", std::optional<sharing::Items> agreed = {});
+    void show_terms();
+    void build_status(aurore::Box* into);
     void update(sign_in::State next);
     void build_head();
     void build_offer();
@@ -78,7 +91,11 @@ class SignInActivity : public aurore::Activity
     Service                            service;
     sign_in::State                     state;
     std::shared_ptr<std::atomic<bool>> given_up;   // the attempt under way's
-    aurore::Label*                     progress = nullptr;   // the line that counts down
+    aurore::Label*                     progress = nullptr;   // where it stands, in words
+    aurore::Label*                     left = nullptr;       // the time left, "4:32"
+    PairingClock*                      clock = nullptr;
+    std::string                        invitation;           // the attempt under way's
+    std::optional<sharing::Items>      agreed;               // what was accepted of the server's terms
     bool                               closing = false;
     ui::Alive                          alive = ui::make_alive();
 

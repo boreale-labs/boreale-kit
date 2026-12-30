@@ -39,8 +39,11 @@ class SignIn
     // `server` is in servers.json, but for a companion another one named
     // (lantern_kit/companions): it enters it with its credentials, and only that
     // server gets the invitation, at its addresses in the order given.
-    SignIn(Server server, std::function<SignInWorld()> make_world, std::optional<lantern::Companion> companion = {})
-        : server_(std::move(server)), make_world_(std::move(make_world)), companion_(std::move(companion))
+    // `reads`: the sections of telemetry this app can read, for a server that
+    // requires some before it gives a code (SPEC.md § 5.10).
+    SignIn(Server server, std::function<SignInWorld()> make_world, std::optional<lantern::Companion> companion = {},
+           sharing::Items reads = {})
+        : server_(std::move(server)), make_world_(std::move(make_world)), companion_(std::move(companion)), reads_(reads)
     {
     }
 
@@ -56,10 +59,22 @@ class SignIn
     };
     std::optional<Replaced> take_replaced();
 
+    // What the person accepted before the code of the access just kept, with
+    // the screen they answered, once: the app agrees to it with the server
+    // (lantern_kit::Sharing::answer) before anything else. On the UI thread.
+    struct Agreed
+    {
+        sharing::State shown;
+        sharing::Items yes;
+    };
+    std::optional<Agreed> take_agreed();
+
   private:
     Server                        server_;
     std::function<SignInWorld()>           make_world_;
     std::optional<lantern::Companion>      companion_;
+    sharing::Items                         reads_;
+    std::shared_ptr<std::optional<Agreed>> agreed_ = std::make_shared<std::optional<Agreed>>();   // the UI thread's
     std::mutex                             lock_;
     std::map<std::string, lantern::Digest> shown_;   // by address: the key shown with a code
     std::shared_ptr<std::optional<Replaced>> replaced_ = std::make_shared<std::optional<Replaced>>();   // the UI thread's

@@ -5,7 +5,9 @@
 
 #include <chrono>
 #include <ctime>
+#include <map>
 #include <memory>
+#include <optional>
 #include <utility>
 
 #include <aurore.hpp>
@@ -18,7 +20,11 @@
 #include "core/local_time.h"
 #include "kit_app.hpp"
 #include "lantern_kit/platform.hpp"
+#include "kit_text.hpp"
+#include "lantern_kit/session.hpp"
 #include "lantern_kit/sharing.hpp"
+#include "ui/haptics.hpp"
+#include "view/server_card.hpp"
 #include "ui/ui.hpp"
 #include "util/klog.hpp"
 
@@ -60,38 +66,126 @@ void send_soon(const lantern_kit::Server& server, const App& app)
     ui::in_background("Sharing", [server, app]() { (void)send_if_due(server, app); });
 }
 
-// `free`: whether the question may come up now.
-void ask_when(const lantern_kit::Server& server, App app, std::function<bool()> free, std::function<void()> done)
+std::optional<App> s_app;   // set_app()'s (UI thread)
+
+// What was accepted before a code, by the server's uid, until it is agreed to with it (UI thread).
+struct Before
+{
+    State shown;
+    Items yes;
+};
+std::map<std::string, Before> s_before;
+
+// "This server now asks…": the shared screen over what it requires.
+void show_now(const lantern_kit::Server& server, const App& app, std::shared_ptr<Sharing> sharing, const State& state, std::function<void()> over)
+{
+    klog::info("sharing", "the server asks for more than was agreed to: owed [{}], held {}", sharing::names(sharing::owed(state)), state.held);
+    const auto settle = [server, app, sharing, state, over](Items yes, bool refused) {
+        ui::in_background("Sharing", [server, app, sharing, state, over, yes, refused]() {
+            const sharing::Reply reply = sharing->answer(state, yes);
+            aurore::sync([server, app, state, over, reply, refused]() {
+                const std::string name = shown_as(server).name;
+                if (!reply.kept) {
+                    ui::haptic(haptics::Event::ERROR);
+                    ui::error(kit_text::str("sharing/not_saved"), server_card::reason_of(reply.told, name, reply.detail));
+                } else if (refused) {
+                    ui::notice("shield", ui::Check::Warn, kit_text::str("terms/refused"), kit_text::str("terms/away", name));
+                } else {
+                    ui::haptic(haptics::Event::DONE);
+                    ui::notify(kit_text::str(state.held ? "terms/back" : "sharing/saved", name), ui::Toast::Done);
+                    send_soon(server, app);   // the first document that holds what is required opens the server again
+                }
+                over();
+            });
+        });
+    };
+    SharingChoicesActivity::Service s;
+    s.server  = shown_as(server);
+    s.asked   = state;
+    s.terms   = SharingChoicesActivity::Service::Asks::NOW;
+    s.allowed = app.allowed;
+    s.picked  = [settle](Items yes) { settle(yes, false); };
+    s.refused = [settle]() { settle({}, true); };
+    aurore::Application::pushActivity(new SharingChoicesActivity(std::move(s)));
+}
+
+// `free`: whether the question may come up now. `always`: what the server
+// requires is shown even when it was already, or refused (held()).
+void ask_when(const lantern_kit::Server& server, App app, std::function<bool()> free, std::function<void()> done, bool always = false)
 {
     const auto over = [done = std::move(done)]() {
         if (done) done();
     };
     if (app::read_only() || server.uid.empty()) return over();
     auto sharing = desk(server, app);
-    ui::in_background("Sharing", [server, app = std::move(app), free = std::move(free), over, sharing]() {
-        const State state = sharing->load();
-        const bool  asks = state.got == server_space::Got::OK && !state.ask.empty() && sharing->may_show(sharing::print_of(state));
+    std::optional<Before> before;
+    if (const auto it = s_before.find(server.uid); it != s_before.end()) {
+        before = std::move(it->second);
+        s_before.erase(it);
+    }
+    ui::in_background("Sharing", [server, app = std::move(app), free = std::move(free), over, sharing, before, always]() {
+        State state = sharing->load();
+        // Answered before the code: agreed to with the server now, and not asked twice.
+        if (before && state.got == server_space::Got::OK) {
+            State answered = state;
+            answered.ask   = state.ask & before->shown.ask;
+            if (!answered.ask.empty()) {
+                const sharing::Reply reply = sharing->answer(answered, before->yes);
+                klog::info("sharing", "what was accepted before the code is {}: [{}]", reply.kept ? "agreed to" : "not kept", sharing::names(before->yes & answered.ask));
+                if (!reply.kept) klog::error("sharing", "the agreement made before the code is not kept: {}", reply.detail);
+                state = sharing->load();
+            }
+        }
+        const bool ok = state.got == server_space::Got::OK;
+        const bool owes = ok && !sharing::owed(state).empty() && (always || (!state.away && sharing->may_show(sharing::print_of(state))));
+        const bool asks = ok && !state.ask.empty() && !owes && sharing::owed(state).empty() && sharing->may_show(sharing::print_of(state));
         if (ui::quitting()) return;
-        aurore::sync([server, app, free, over, sharing, state, asks]() {
-            if (!asks || !free()) {
-                klog::debug("sharing", "no question: {}", asks ? "not the time" : "nothing new to ask");
+        aurore::sync([server, app, free, over, sharing, state, asks, owes, before]() {
+            if (before && state.got == server_space::Got::OK && !(before->yes & state.on).empty()) send_soon(server, app);
+            if (state.stopped_elsewhere)
+                ui::notice("shield", ui::Check::Warn, kit_text::str("terms/stopped_elsewhere"), kit_text::str("terms/stopped_elsewhere_text", shown_as(server).name));
+            if ((!asks && !owes) || !free()) {
+                klog::debug("sharing", "no question: {}", asks || owes ? "not the time" : "nothing new to ask");
                 return over();
             }
+            sharing->shown(sharing::print_of(state));
+            if (owes) return show_now(server, app, sharing, state, over);
             SharingAskActivity::Service s;
             s.server  = shown_as(server);
             s.state   = state;
+            s.follows = before.has_value();
             s.allowed = app.allowed;
             s.answer  = [sharing](const State& shown, Items yes) { return sharing->answer(shown, yes); };
             s.done    = [server, app, over](bool answered) {
                 if (answered) send_soon(server, app);
                 over();
             };
-            sharing->shown(sharing::print_of(state));
             aurore::Application::pushActivity(new SharingAskActivity(std::move(s)));
         });
     });
 }
 }   // namespace
+
+void set_app(App app)
+{
+    s_app = std::move(app);
+    const size_t away = Sharing::restore_away();
+    klog::info("sharing", "app set: reads [{}], {} server(s) not called until their terms are agreed to", sharing::names(s_app->reads), away);
+}
+
+const App* app() { return s_app ? &*s_app : nullptr; }
+
+void agreed_before(const std::string& uid, const State& shown, Items yes)
+{
+    klog::debug("sharing", "accepted before the code: [{}] of [{}]", sharing::names(yes), sharing::names(shown.ask));
+    s_before.insert_or_assign(uid, Before{ shown, yes });
+}
+
+void held(const lantern_kit::Server& server, App app, std::function<void()> done)
+{
+    klog::info("sharing", "a server holds this app: what it requires is shown");
+    ask_when(server, std::move(app), []() { return true; }, std::move(done), true);
+}
 
 void ask(const lantern_kit::Server& server, App app, std::function<void()> done)
 {

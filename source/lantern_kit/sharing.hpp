@@ -86,6 +86,10 @@ class Sharing
     // agreed to Item::TRANSFERS. Its week is set here. Whether it was kept.
     bool measured(lantern::MeasuredDownload download);
 
+    // Tells lantern_kit::stay_away() of the servers whose requirements the
+    // person refused, as kept in sharing.json: once at start-up. How many.
+    static size_t restore_away();
+
     // Whether this question may still be shown by itself, and that it was.
     bool may_show(const std::string& print) const;
     void shown(const std::string& print);

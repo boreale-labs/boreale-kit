@@ -13,6 +13,7 @@
 #include <aurore/cadran/util/text.hpp>
 
 #include "action/companion_flow.hpp"
+#include "action/sharing_flow.hpp"
 #include "activity/sign_in_activity.hpp"
 #include "kit_text.hpp"
 #include "lantern_kit/backup_choice.hpp"
@@ -103,7 +104,10 @@ void start(const lantern_kit::Server& server, std::function<void(bool)> done, st
     }
     klog::info("pairing", "sign-in asked (connection mode {}, lan={}, wan={})", (int)server.connection,
                !server.lan_url.empty(), !server.wan_url.empty());
-    auto attempts = std::make_shared<lantern_kit::SignIn>(server, lantern_kit::make_world);
+    // What a server may require before its code is asked on this app's behalf.
+    const sharing_flow::App* app = sharing_flow::app();
+    if (!app) klog::debug("pairing", "no sharing_flow::set_app(): a server that requires a section finds none read here");
+    auto attempts = std::make_shared<lantern_kit::SignIn>(server, lantern_kit::make_world, std::nullopt, app ? app->reads : sharing::Items{});
 
     SignInActivity::Service service;
     service.server     = server.name;
@@ -112,6 +116,7 @@ void start(const lantern_kit::Server& server, std::function<void(bool)> done, st
                                              : server.lan_url);
     service.device     = lantern_kit::load_device_name();
     service.invitation = true;   // every server that pairs takes one (SPEC.md § 5.5)
+    if (app) service.allowed = app->allowed;
     service.rename     = [](const std::string& name) {
         std::string why;
         if (!lantern_kit::save_device_name(name, &why)) ui::error(kit_text::str("signin/name_not_kept"), why);
@@ -130,7 +135,20 @@ void start(const lantern_kit::Server& server, std::function<void(bool)> done, st
             (void)lantern_kit::stale_accesses();   // what is agreed from now on is for this access
             withdraw_replaced(*attempts, server, in_use);
             const auto all = lantern_kit::load_servers();
-            if (const auto* now = lantern_kit::find_server(all, server.id)) companion_flow::signed_in(*now);
+            const auto* now = lantern_kit::find_server(all, server.id);
+            if (now) companion_flow::signed_in(*now);
+            // What the server required before its code: agreed to with it at once, and
+            // the first document sent, before the app goes on (it would be held otherwise).
+            const sharing_flow::App* mine = sharing_flow::app();
+            if (auto agreed = attempts->take_agreed(); agreed && now && mine) {
+                klog::info("pairing", "agreeing with the server to what was accepted before its code");
+                lantern_kit::Sharing::forget(now->uid);
+                sharing_flow::agreed_before(now->uid, agreed->shown, agreed->yes);
+                sharing_flow::ask(*now, *mine, [done]() {
+                    if (done) done(true);
+                });
+                return;
+            }
         }
         if (done) done(signed_in);
     };

@@ -27,6 +27,9 @@ class SharingAskActivity : public aurore::Activity
     {
         server_space::Server server;
         sharing::State       state;   // its `ask`, not empty
+        // Asked right after what the server required was agreed to before its code:
+        // what it could only ask of a signed-in account, not a change of its mind.
+        bool follows = false;
         // What was accepted of it, the rest being refused. Blocking, off the UI thread.
         std::function<sharing::Reply(const sharing::State& shown, sharing::Items yes)> answer;
         // Whether the person may accept (a parent's code); on the UI thread.

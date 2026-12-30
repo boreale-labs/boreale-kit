@@ -30,21 +30,36 @@ SharingChoicesActivity::SharingChoicesActivity(Service s) : service(std::move(s)
 void SharingChoicesActivity::onContentAvailable()
 {
     klog::info("sharing", "choices opened ({})", this->asking() ? "a question's" : "the setting");
-    server_card::fill_head(head, server_card::logo(service.server.logo, service.server.name, 52), service.server.name,
-                           kit_text::str(!this->asking()               ? "sharing/settings_line"
-                                         : service.asked.on.empty() ? "sharing/choices_line"
-                                                                    : "sharing/again_line"));
+    klog::debug("sharing", "required [{}], proposed [{}], not read [{}]", sharing::names(service.asked.required),
+                sharing::names(service.asked.proposed), sharing::names(service.asked.unread));
+    server_card::fill_head(head, server_card::logo(service.server.logo, service.server.name, 52), service.server.name, this->head_line());
     this->registerAction("hints/back"_i18n, aurore::BUTTON_B, [this](aurore::View*) {
         this->leave();
         return true;
     });
     if (this->asking()) {
         state  = service.asked;
-        shown  = state.ask;   // and none is on: a choice is theirs to make (L-5.10-7)
+        // None is on but what the server proposes or requires, which each line
+        // says: the choice is still theirs to make (L-5.10-7), by closing the screen.
+        shown  = state.ask;
+        chosen = sharing::first_choices(state);
         loaded = true;
     }
     this->fill();
     if (!this->asking()) this->load();
+}
+
+std::string SharingChoicesActivity::head_line() const
+{
+    using Asks = Service::Asks;
+    if (service.terms == Asks::BEFORE_CODE) return kit_text::str("terms/line_before");
+    if (service.terms == Asks::NOW) {
+        if (service.asked.held || service.asked.held_from <= 0) return kit_text::str("terms/line_held");
+        return kit_text::str("terms/line_from", server_card::date(service.asked.held_from));
+    }
+    if (!this->asking()) return kit_text::str("sharing/settings_line");
+    if (service.follows) return kit_text::str("terms/one_more");
+    return kit_text::str(service.asked.on.empty() ? "sharing/choices_line" : "sharing/again_line");
 }
 
 void SharingChoicesActivity::load()
@@ -98,6 +113,18 @@ void SharingChoicesActivity::fill_main()
     this->add_section(kit_text::str("sharing/sends"), shown & sharing::SECTIONS);
     this->add_section(kit_text::str("sharing/does"), shown & sharing::USES);
     this->add_section(kit_text::str("sharing/your_messages"), shown & MESSAGES_SEEN);
+    // Required, and nothing this app reads: said, never asked nor refused.
+    if (!state.unread.empty() && (this->terms() || !this->asking())) {
+        auto* label = new aurore::Label();
+        cadran::kit::set_kicker(label, kit_text::str("terms/unread"));
+        label->setMarginTop(20);
+        label->setMarginBottom(14);
+        label->setMarginLeft(4);
+        main->addView(label);
+        for (const Item i : sharing::ITEMS)
+            if (state.unread.has(i))
+                main->addView(sharing_lines::told(sharing_lines::icon(i), sharing_lines::title(i), kit_text::str("terms/unread_text"), "", []() {}, this->alive));
+    }
 }
 
 void SharingChoicesActivity::add_section(const std::string& title, Items items)
@@ -117,15 +144,43 @@ void SharingChoicesActivity::add_section(const std::string& title, Items items)
         std::string       text = sharing_lines::text(i, state, agreed);
         const std::string before = agreed ? "" : sharing_lines::before(i, state);
         if (!before.empty()) text += " " + before;
+        const sharing::Wish wish = sharing::wish_of(state, i);
+        if (const std::string tag = sharing_lines::wish(wish); !tag.empty() && !(wish == sharing::Wish::REQUIRED && this->terms())) text += " " + tag;
+        if (this->terms() && wish == sharing::Wish::REQUIRED) {
+            // Not theirs to turn off here: refusing it is refusing the server, which the side says.
+            if (!card->getChildren().empty()) {
+                main->addView(card);
+                card = new cadran::Card();
+            }
+            main->addView(sharing_lines::locked(sharing_lines::icon(i), sharing_lines::title(i), text, sharing_lines::wish(wish),
+                                                []() { ui::notify(kit_text::str("terms/locked")); }, this->alive));
+            continue;
+        }
         aurore::BooleanCell* cell = sharing_lines::choice(sharing_lines::icon(i), sharing_lines::title(i), text, chosen.has(i), [this, i](bool on) {
             klog::debug("sharing", "{}: {}", sharing::name(i), on);
+            // What the server requires can be stopped like the rest, once it is said what that does.
+            if (!on && !this->asking() && state.required.has(i) && state.on.has(i)) {
+                const auto at = std::ranges::find_if(cells, [i](const auto& c) { return c.first == i; });
+                if (at != cells.end()) at->second->setOn(true);
+                klog::info("sharing", "{} is required by the server: warned before it is turned off", sharing::name(i));
+                ui::confirm_danger(kit_text::str("terms/stop_required", sharing_lines::title(i), service.server.name), kit_text::str("terms/stop_required_yes"),
+                                   ui::guarded(this->alive, [this, i]() {
+                                       klog::info("sharing", "{}: turned off all the same", sharing::name(i));
+                                       chosen.remove(i);
+                                       const auto cell_at = std::ranges::find_if(cells, [i](const auto& c) { return c.first == i; });
+                                       if (cell_at != cells.end()) cell_at->second->setOn(false);
+                                       this->fill_note();
+                                   }));
+                return;
+            }
             chosen.set(i, on);
             this->fill_note();
         });
         cells.emplace_back(i, cell);
         card->addView(cell);
     }
-    main->addView(card);
+    if (card->getChildren().empty()) delete card;
+    else main->addView(card);
 }
 
 void SharingChoicesActivity::fill_side()
@@ -135,7 +190,11 @@ void SharingChoicesActivity::fill_side()
     const auto add = [this](const char* icon, const std::string& title, std::function<void()> run, bool danger = false) {
         side->addView(server_card::action({ icon, title, "", std::move(run), danger }, this->alive));
     };
-    if (working.empty() && loaded) {
+    if (this->terms()) {
+        // Two answers of the same look: none stands out (L-5.10-8).
+        add(nullptr, kit_text::str(service.terms == Service::Asks::BEFORE_CODE ? "terms/accept" : "terms/accept_now"), [this]() { this->validate(); });
+        add(nullptr, kit_text::str("terms/refuse"), [this]() { this->refuse(); });
+    } else if (working.empty() && loaded) {
         if (!shown.empty()) {
             add("check", kit_text::str("sharing/save"), [this]() { this->validate(); });
             if (state.got == Got::OK && cells.size() > 1) add("list", kit_text::str("sharing/check_all"), [this]() { this->check_all(); });
@@ -166,7 +225,12 @@ void SharingChoicesActivity::fill_note()
     bool        warn = true;
     const sharing::Missing missing = sharing::missing(chosen);
     const Items            idle = chosen - sharing::working(chosen);
+    const Items            owed = this->asking() ? Items{} : state.required - chosen;
     if (!loaded || !working.empty() || shown.empty()) text = "";
+    else if (this->terms()) {
+        warn = false;
+        text = kit_text::str(service.terms == Service::Asks::BEFORE_CODE ? "terms/note_before" : "terms/note_now", service.server.name);
+    } else if (!owed.empty() && state.got == Got::OK) text = kit_text::str("terms/owed", sharing_lines::titles(owed), service.server.name);
     else if (missing == sharing::Missing::USE) text = kit_text::str("sharing/need_use");
     else if (missing == sharing::Missing::SECTION) text = kit_text::str("sharing/need_section");
     else if (!idle.empty()) text = kit_text::str("sharing/idle", sharing_lines::titles(idle));
@@ -193,6 +257,14 @@ void SharingChoicesActivity::validate()
 {
     // Said beside the switches already: here to whom did not read it.
     const sharing::Missing missing = sharing::missing(chosen);
+    if (this->terms()) {
+        // What is required is part of the yes, whatever the switches.
+        const Items yes = (chosen | state.required) & shown;
+        if (service.allowed && !service.allowed()) return;
+        klog::info("sharing", "the server's terms agreed to: [{}]", sharing::names(yes));
+        aurore::Application::popActivity(aurore::TransitionAnimation::FADE, [picked = service.picked, yes]() { picked(yes); });
+        return;
+    }
     if (missing != sharing::Missing::NOTHING)
         return ui::refuse(kit_text::str(missing == sharing::Missing::USE ? "sharing/need_use" : "sharing/need_section"));
     if (!this->asking()) return this->save(chosen);
@@ -218,7 +290,7 @@ void SharingChoicesActivity::save(Items to)
         ui::in_background("Sharing", [this, to, cut, weak = ui::Weak(alive), change = service.change, changed = service.changed, shown_ = state,
                                       server = service.server.name]() {
             const sharing::Reply reply = change(shown_, to);
-            aurore::sync([this, weak, cut, reply, changed, server]() {
+            aurore::sync([this, weak, cut, reply, changed, server, shown_required = shown_.required]() {
                 if (!reply.kept) {
                     ui::haptic(haptics::Event::ERROR);
                     ui::error(kit_text::str("sharing/not_saved"), server_card::reason_of(reply.told, server, reply.detail));
@@ -226,6 +298,8 @@ void SharingChoicesActivity::save(Items to)
                     ui::notice("info", ui::Check::Warn, kit_text::str("sharing/saved"), kit_text::str("sharing/untold", server));
                 } else if (reply.told != Got::OK) {
                     ui::error(kit_text::str("sharing/not_saved"), server_card::reason_of(reply.told, server, reply.detail));
+                } else if (!(cut & shown_required).empty()) {
+                    ui::notice("shield", ui::Check::Warn, kit_text::str("sharing/stopped"), kit_text::str("terms/away", server));
                 } else {
                     ui::haptic(haptics::Event::DONE);
                     ui::notify(kit_text::str(cut.empty() ? "sharing/saved" : "sharing/stopped"), ui::Toast::Done);
@@ -238,8 +312,18 @@ void SharingChoicesActivity::save(Items to)
         });
     });
     if (cut.empty()) return run();
-    ui::confirm_danger(kit_text::str("sharing/stop_ask") + "\n\n" + sharing_lines::titles(cut) + "\n\n" + kit_text::str("sharing/stop_text", service.server.name),
-                       kit_text::str("sharing/stop_yes"), run);
+    std::string body = kit_text::str("sharing/stop_ask") + "\n\n" + sharing_lines::titles(cut) + "\n\n" + kit_text::str("sharing/stop_text", service.server.name);
+    // Said once more where it is done: without it, this app does not use the server.
+    if (!(cut & state.required).empty()) body += "\n\n" + kit_text::str("terms/stop_disconnects", service.server.name);
+    ui::confirm_danger(body, kit_text::str("sharing/stop_yes"), run);
+}
+
+void SharingChoicesActivity::refuse()
+{
+    klog::info("sharing", "the server's terms refused: nothing is sent");
+    aurore::Application::popActivity(aurore::TransitionAnimation::FADE, [refused = service.refused]() {
+        if (refused) refused();
+    });
 }
 
 void SharingChoicesActivity::leave()

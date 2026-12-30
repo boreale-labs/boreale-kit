@@ -4,6 +4,12 @@
 // "Choose", where nothing is on beforehand, and for the setting, where what is
 // on is turned off as easily as on, and says that it is erased.
 //
+// A third use: what a server requires, before it gives a code or later on. The
+// required lines are locked and marked, the proposed ones start at yes and are
+// marked, and the answers are to agree or to refuse. In the setting, a required
+// line can still be turned off, after a warning: stopping is always possible,
+// and the app then no longer uses that server.
+//
 // The app gives a Service (action/sharing_flow does it over Lantern); nothing
 // of the protocol is known here. What may block runs off the UI thread.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
@@ -34,6 +40,17 @@ class SharingChoicesActivity : public aurore::Activity
         std::function<void(sharing::Items yes)> picked;
         sharing::State                          asked;
 
+        // A question about what the server requires (SPEC.md § 5.10): the
+        // required lines are locked and say so, the proposed ones start at yes
+        // and say so, and the two answers are to agree or to refuse, which
+        // calls `refused` once the screen has closed. Before a code, nothing
+        // was sent and a refusal sends nothing; NOW is for a server that asks
+        // for more than the person agreed to (`asked.held`, `asked.held_from`).
+        enum class Asks { CHOICES, BEFORE_CODE, NOW } terms = Asks::CHOICES;
+        std::function<void()> refused;
+        // Asking right after an agreement given before the code (SharingAskActivity).
+        bool follows = false;
+
         // The setting's. Blocking, off the UI thread.
         std::function<sharing::State()>                                               load;
         std::function<sharing::Reply(const sharing::State& shown, sharing::Items yes)> change;
@@ -63,6 +80,9 @@ class SharingChoicesActivity : public aurore::Activity
     void validate();
     void save(sharing::Items to);
     void leave();
+    void refuse();
+    bool terms() const { return service.terms != Service::Asks::CHOICES; }
+    std::string head_line() const;
 
     Service        service;
     sharing::State state;

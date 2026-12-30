@@ -6,6 +6,8 @@ The kit is a submodule of each app (all in the `boreale-labs` organisation), `li
 
 The kit's own texts are in `resources/i18n/<lang>/kit.json`, which the app copies into its resources before its own; the code reads them with `kit_text::str("section/key", args…)`, where `{0}` is the app's name, `{1}` its id and the arguments start at `{2}`. An app that must word one differently gives the key `<app id>/kit/<section>/<key>` in its own catalog.
 
+For the screen of the Boréale universe (`UniverseActivity`), the app copies `library/boreale-site/simulator/sites.json` to `resources/boreale/sites.json` and pushes the activity from a line titled `kit/universe/title`.
+
 ## The developer mode
 
 It is saved once for every Boréale app (`util/developer_mode`), no longer in the app's own settings:

@@ -182,6 +182,7 @@ kit_settings_SRC := tests/kit_settings/test.cpp
 shared_look_SRC   := source/action/shared_look.cpp tests/shared_look/test.cpp
 shared_look_CSRC  := library/boreale-link/source/bl_kv.c library/boreale-link/source/bl_prefs.c
 shared_look_CFLAGS := -std=gnu11 -Ilibrary/boreale-link/source
+sites_SRC := source/util/sites.cpp tests/sites/test.cpp
 boreale_apps_logic_SRC   := source/action/boreale_apps_logic.cpp source/action/shared_bell_logic.cpp source/util/date.cpp source/util/update.cpp tests/boreale_apps_logic/test.cpp
 boreale_apps_logic_CSRC  := library/boreale-link/source/bl_kv.c library/boreale-link/source/bl_json.c library/boreale-link/source/bl_jread.c library/boreale-link/source/bl_app.c library/boreale-link/source/bl_notices.c library/boreale-link/source/bl_updates.c $(CALENDAR_C)
 boreale_apps_logic_CFLAGS := -std=gnu11 -Ilibrary/boreale-link/source -Isource/core

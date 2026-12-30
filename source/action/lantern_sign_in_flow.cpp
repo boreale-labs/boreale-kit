@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <chrono>
 #include <ctime>
+#include <map>
 #include <memory>
 #include <utility>
 
@@ -35,6 +36,20 @@ bool s_leaving = false;   // a server is being told of a sign-out (UI thread)
 bool s_telling = false;   // tell_due() is at work (UI thread)
 std::chrono::steady_clock::time_point s_told;   // and when it last was
 constexpr auto TELL_EVERY = std::chrono::minutes(10);
+// Kept with its code (sign_in::resumable): what the screen reads once signed in is the attempt's.
+std::map<std::string, std::shared_ptr<lantern_kit::SignIn>> s_attempts;   // by server id (UI thread)
+
+int64_t seconds()
+{
+    return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+std::string code_key(const lantern_kit::Server& server) { return "lantern:" + server.id; }
+
+std::string code_mark(const lantern_kit::Server& server)
+{
+    return server.uid + " " + server.lan_url + " " + server.wan_url + " " + std::to_string((int)server.connection);
+}
 
 void withdraw_replaced(lantern_kit::SignIn& attempts, lantern_kit::Server server, const std::function<bool()>& in_use)
 {
@@ -107,7 +122,11 @@ void start(const lantern_kit::Server& server, std::function<void(bool)> done, st
     // What a server may require before its code is asked on this app's behalf.
     const sharing_flow::App* app = sharing_flow::app();
     if (!app) klog::debug("pairing", "no sharing_flow::set_app(): a server that requires a section finds none read here");
-    auto attempts = std::make_shared<lantern_kit::SignIn>(server, lantern_kit::make_world, std::nullopt, app ? app->reads : sharing::Items{});
+    const std::string key = code_key(server), mark = code_mark(server);
+    auto&             slot = s_attempts[server.id];
+    if (!slot || !sign_in::keeps_code(key, mark, seconds()))
+        slot = std::make_shared<lantern_kit::SignIn>(server, lantern_kit::make_world, std::nullopt, app ? app->reads : sharing::Items{});
+    const std::shared_ptr<lantern_kit::SignIn> attempts = slot;
 
     SignInActivity::Service service;
     service.server     = server.name;
@@ -121,8 +140,9 @@ void start(const lantern_kit::Server& server, std::function<void(bool)> done, st
         std::string why;
         if (!lantern_kit::save_device_name(name, &why)) ui::error(kit_text::str("signin/name_not_kept"), why);
     };
-    service.start = [attempts](const sign_in::Request& request) {
-        sign_in::Started started = attempts->start(request);
+    service.start = [start = sign_in::resumable(key, mark, [attempts](const sign_in::Request& r) { return attempts->start(r); }, seconds)](
+                        const sign_in::Request& request) {
+        sign_in::Started started = start(request);
         if (started.reply.outcome == sign_in::Outcome::FAILED && started.reply.wait > 0)
             started.reply.detail = kit_text::str("signin/too_many", started.reply.wait);
         return started;
@@ -162,6 +182,8 @@ void forget(const lantern_kit::Server& server)
         return;
     }
     klog::info("pairing", "forgetting a server");
+    sign_in::forget_code(code_key(server));
+    s_attempts.erase(server.id);
     std::string why;
     forget_backups(server);
     lantern_kit::FileCredentialStore store;

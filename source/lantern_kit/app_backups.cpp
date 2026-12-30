@@ -87,6 +87,7 @@ class Collect final : public lantern::DownloadSink
 
 Got got_of(const lantern::Error& e)
 {
+    if (suspended(e)) return Got::SUSPENDED;
     if (session_closed(e)) return Got::SIGNED_OUT;
     if (maintenance::in_maintenance(e)) return Got::MAINTENANCE;
     if (no_answer(e)) return Got::UNREACHABLE;
@@ -96,6 +97,7 @@ Got got_of(const lantern::Error& e)
 
 Got got_of(const Connected& c)
 {
+    if (c.suspended) return Got::SUSPENDED;
     switch (c.status) {
         case Status::Ok:        return Got::OK;
         case Status::NotPaired:
@@ -116,6 +118,7 @@ Sent sent_of(Got got)
         case Got::NOT_ALLOWED: return Sent::NOT_ALLOWED;
         case Got::TERMS_HELD:
         case Got::TERMS_REFUSED: return Sent::TERMS;
+        case Got::SUSPENDED:   return Sent::SUSPENDED;
         case Got::NOT_OFFERED:
         case Got::FAILED:      break;
     }
@@ -124,7 +127,7 @@ Sent sent_of(Got got)
 
 Opened opened_of(Got got)
 {
-    return got == Got::MAINTENANCE ? Opened::MAINTENANCE : got == Got::UNREACHABLE ? Opened::UNREACHABLE : got == Got::SIGNED_OUT ? Opened::SIGNED_OUT
+    return got == Got::SUSPENDED ? Opened::SUSPENDED : got == Got::MAINTENANCE ? Opened::MAINTENANCE : got == Got::UNREACHABLE ? Opened::UNREACHABLE : got == Got::SIGNED_OUT ? Opened::SIGNED_OUT
            : server_space::owes(got) ? Opened::TERMS : Opened::FAILED;
 }
 

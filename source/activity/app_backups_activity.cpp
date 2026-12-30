@@ -39,6 +39,7 @@ std::string words_of(Sent how, const std::string& server, const std::string& why
         case Sent::SIGNED_OUT:  return kit_text::str("account/closed");
         case Sent::NOT_ALLOWED: return kit_text::str("account/not_allowed");
         case Sent::TERMS:       return kit_text::str("terms/held");
+        case Sent::SUSPENDED:   return kit_text::str("account/suspended_text", server);
         default:                return why;
     }
 }
@@ -52,6 +53,7 @@ std::string words_of(Got got, const std::string& server, const std::string& why)
         case Got::NOT_ALLOWED: return kit_text::str("account/not_allowed");
         case Got::TERMS_HELD: return kit_text::str("terms/held");
         case Got::TERMS_REFUSED: return kit_text::str("terms/use_refused");
+        case Got::SUSPENDED:   return kit_text::str("account/suspended");
         default:               return why;
     }
 }
@@ -66,6 +68,7 @@ std::string words_of(Opened how, const std::string& server, const std::string& w
         case Opened::GONE:        return kit_text::str("backup/gone");
         case Opened::SIGNED_OUT:  return kit_text::str("account/closed");
         case Opened::TERMS:       return kit_text::str("terms/held");
+        case Opened::SUSPENDED:   return kit_text::str("account/suspended");
         default:                  return why;
     }
 }
@@ -85,6 +88,7 @@ void AppBackupsActivity::onContentAvailable()
     server_card::fill_head(head, service.server);
     this->fill();
     this->load();
+    this->look_again();
     timer.setCallback([this]() { this->watch(); });
     timer.start(150);
 }
@@ -114,11 +118,20 @@ void AppBackupsActivity::watch()
     this->show_bytes(*progress);
 }
 
-void AppBackupsActivity::load()
+// A suspension is lifted on the server's side: seen without the person asking.
+void AppBackupsActivity::look_again()
+{
+    aurore::delay(server_card::SUSPENDED_LOOK_MS, ui::guarded(this->alive, [this]() {
+        if (this->loaded && this->state.got == Got::SUSPENDED && ui::has_focus(this)) this->load(true);
+        this->look_again();
+    }));
+}
+
+void AppBackupsActivity::load(bool quiet)
 {
     if (!working.empty()) return;
     klog::debug("backup", "asking for the backups");
-    this->busy("backup/loading");
+    if (!quiet) this->busy("backup/loading");
     ui::in_background("Backups", [this, weak = ui::Weak(alive), load = service.load]() {
         app_backup::State answer = load();
         app_backup::sanitize(&answer);
@@ -364,7 +377,7 @@ void AppBackupsActivity::fill_side()
     if (working.empty() && loaded && !this->on_its_way()) {
         const bool ok = state.got == Got::OK;
         const bool on = ok && (state.offer == Offer::OPEN || state.offer == Offer::CLOSED);
-        if (server_space::may_pass(state.got))
+        if (server_space::may_pass(state.got) || state.got == Got::SUSPENDED)
             this->add_action("refresh", kit_text::str("signin/retry"), "", [this]() { this->load(); });
         if (ok && state.offer == Offer::OPEN && state.key != Key::NEWER)
             this->add_action("upload", kit_text::str("backup/now"), "", [this]() { this->back_up(); });

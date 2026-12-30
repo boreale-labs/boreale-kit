@@ -1,6 +1,7 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "action/github_login_flow.hpp"
 
+#include <chrono>
 #include <memory>
 #include <utility>
 
@@ -57,7 +58,9 @@ void sign_in(std::function<void()> done)
     service.icon       = "code";
     service.note       = kit_text::str("github/code_note");
     service.code_typed = true;
-    service.start      = start;
+    service.start      = sign_in::resumable("github", "", start, []() {
+        return (int64_t)std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    });
     service.done       = [done = std::move(done)](bool signed_in) {
         if (signed_in && done) done();
     };

@@ -210,6 +210,9 @@ void test_private_server()
         const Connected f = connect(server("", "https://wan.example.org", "u-1"), w.env, w.store);
         CHECK(f.status == (how == "taken" ? Status::Ok : how == "revoked" ? Status::Closed : Status::Failed));
         CHECK(how != "frozen" || f.why.find("suspended") != std::string::npos);
+        CHECK(f.suspended == (how == "frozen"));
+        CHECK(probe(server("", "https://wan.example.org", "u-1"), w.env, w.store).reach
+              == (how == "taken" ? server_list::Reach::ONLINE : how == "revoked" ? server_list::Reach::SIGNED_OUT : server_list::Reach::SUSPENDED));
     }
 }
 

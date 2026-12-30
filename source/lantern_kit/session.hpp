@@ -47,6 +47,8 @@ enum class Status { Ok, Failed, NotPaired, Closed };
 // Whether this answer says that the token sent is no good any more (§ 5.1), as
 // opposed to a request to sign again (a clock or a nonce, § 5.4).
 bool session_closed(const lantern::Error& e);
+// Whether it is the access that is suspended (a 403 `account_frozen`).
+bool suspended(const lantern::Error& e);
 
 // An SDK error, for a person: that the session was closed, else plain().
 std::string describe(const lantern::Error& e);
@@ -66,7 +68,7 @@ std::string choose(const Server& server, Env& env, lantern::CredentialStore& sto
 // The credentials kept for the server `client` shook hands with, given to it,
 // then its handshake read again: what it offers this console. `why` says why
 // not: NotPaired when none are kept, Closed when it no longer takes them.
-Status sign_in(lantern::Client& client, lantern::CredentialStore& store, std::string* why);
+Status sign_in(lantern::Client& client, lantern::CredentialStore& store, std::string* why, bool* frozen = nullptr);
 
 // A client for `server`, signed in: its address chosen, the key pinned at
 // pairing trusted, its handshake read (the uid must be the paired one) and
@@ -85,6 +87,9 @@ struct Connected
     // Failed, and the server was not called: the person refused what it requires
     // of this app (stay_away()). Nothing is wrong; the sharing setting brings it back.
     bool                         away = false;
+    // Failed: the server suspended this console's access (its account is frozen, SPEC.md § 4.2).
+    // Signing in again changes nothing; it is lifted on the server's side.
+    bool                         suspended = false;
 };
 Connected connect(const Server& server, Env& env, lantern::CredentialStore& store);
 // The same without signing in: Ok once the paired server answered. What

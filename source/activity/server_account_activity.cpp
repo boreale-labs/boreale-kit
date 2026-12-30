@@ -68,6 +68,16 @@ void ServerAccountActivity::onContentAvailable()
     klog::info("account", "account screen opened: messages {}, sign-out {}", (bool)service.open_messages, (bool)service.sign_out);
     this->fill();
     this->load();
+    this->watch();
+}
+
+// A suspension is lifted on the server's side: seen without the person asking.
+void ServerAccountActivity::watch()
+{
+    aurore::delay(server_card::SUSPENDED_LOOK_MS, ui::guarded(this->alive, [this]() {
+        if (this->loaded && this->reply.got == Got::SUSPENDED && ui::has_focus(this)) this->load(true);
+        this->watch();
+    }));
 }
 
 void ServerAccountActivity::onResume()
@@ -78,19 +88,19 @@ void ServerAccountActivity::onResume()
     this->load();
 }
 
-void ServerAccountActivity::load()
+void ServerAccountActivity::load(bool quiet)
 {
     if (this->loading || this->leaving || !service.load) return;
     this->loading = true;
     klog::debug("account", "asking for the account");
-    if (this->loaded && this->reply.got != Got::OK) {   // a new try: said
+    if (!quiet && this->loaded && this->reply.got != Got::OK) {   // a new try: said
         this->loaded = false;
         this->fill();
     }
-    ui::in_background("Account", [this, weak = ui::Weak(alive), load = service.load]() {
+    ui::in_background("Account", [this, weak = ui::Weak(alive), load = service.load, quiet]() {
         server_space::AccountReply answer = load();
         server_space::sanitize(&answer.account);
-        aurore::sync(ui::guarded(weak, [this, answer = std::move(answer)]() {
+        aurore::sync(ui::guarded(weak, [this, answer = std::move(answer), quiet]() {
             this->loading = false;
             if (this->leaving) return;
             const bool had = this->loaded && this->reply.got == Got::OK;
@@ -101,7 +111,8 @@ void ServerAccountActivity::load()
             else klog::warn("account", "account not read: {}", server_space::name(answer.got));
             // Refreshed behind the person's back: an answer that failed for a
             // moment takes nothing away; a closed session does.
-            if (had && server_space::may_pass(answer.got)) return;
+            const bool held = quiet && this->loaded && this->reply.got == Got::SUSPENDED;
+            if ((had || held) && server_space::may_pass(answer.got)) return;
             this->reply  = answer;
             this->loaded = true;
             this->fill();
@@ -206,7 +217,7 @@ void ServerAccountActivity::fill_side()
     const bool                   closed = this->loaded && this->reply.got == Got::SIGNED_OUT;
     if (!this->leaving) {
         const bool again = closed || (this->loaded && this->reply.got == Got::NOT_ALLOWED) || (ok && a.limited);
-        if (this->loaded && server_space::may_pass(this->reply.got))
+        if (this->loaded && (server_space::may_pass(this->reply.got) || this->reply.got == Got::SUSPENDED))
             this->add_action("refresh", kit_text::str("signin/retry"), "", [this]() { this->load(); });
         if (this->loaded && server_space::owes(this->reply.got) && service.agreement)
             this->add_action("shield", kit_text::str("terms/see"), "", [this]() { this->agree(); });

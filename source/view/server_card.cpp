@@ -225,6 +225,9 @@ Outcome outcome_of(Got got, const std::string& server, const std::string& detail
                      kit_text::str("account/not_offered_text"), "" };
         case Got::TERMS_HELD:   // not an error: what is asked of the person, and the screen of it leads out
             return { "shield", "cadran/teal", "cadran/teal_soft", kit_text::str("terms/held"), kit_text::str("terms/line_held", server), "" };
+        case Got::SUSPENDED:   // someone's decision, not a fault: who, what is closed, what to do
+            return { "pause", "cadran/amber", "cadran/amber_surf", kit_text::str("account/suspended"),
+                     kit_text::str("account/suspended_text", server), "" };
         case Got::TERMS_REFUSED:
             return { "shield", "cadran/amber", "cadran/amber_surf", kit_text::str("terms/use_refused"), kit_text::str("terms/away", server), "" };
         default: break;
@@ -243,6 +246,7 @@ std::string reason_of(Got got, const std::string& server, const std::string& det
     if (got == Got::UNREACHABLE) return kit_text::str("signin/unreachable", server);
     if (got == Got::TERMS_HELD) return kit_text::str("terms/held");
     if (got == Got::TERMS_REFUSED) return kit_text::str("terms/use_refused");
+    if (got == Got::SUSPENDED) return kit_text::str("account/suspended");
     return got == Got::MAINTENANCE ? in_maintenance(server, detail) : detail;
 }
 

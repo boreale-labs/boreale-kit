@@ -79,6 +79,10 @@ void ask_at_start(const lantern_kit::Server& server, App app, aurore::Activity* 
 
 // The setting. `server` is in servers.json, signed in to.
 void open(const lantern_kit::Server& server, App app);
+// What is on and what the server asks, requires and holds this app to
+// (lantern_kit::Sharing::load), as the screens read it. Blocking, off the UI thread.
+sharing::State read(const lantern_kit::Server& server, const App& app);
+
 // Whether to name it in a menu: the server asks for something, or an access too
 // old to tell. Blocking, off the UI thread; NONE without an answer.
 sharing::Offer offer(const lantern_kit::Server& server, const App& app);

@@ -218,6 +218,11 @@ void open(const lantern_kit::Server& server, App app)
     aurore::Application::pushActivity(new SharingChoicesActivity(std::move(s)));
 }
 
+sharing::State read(const lantern_kit::Server& server, const App& app)
+{
+    return desk(server, app)->load();
+}
+
 sharing::Offer offer(const lantern_kit::Server& server, const App& app)
 {
     if (server.uid.empty()) return sharing::Offer::NONE;

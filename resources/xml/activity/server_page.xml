@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- One Lantern server: its state, what this app has of it, then what is set
+     of it. Filled by activity/server_page_activity.cpp. -->
+
+<aurore:AppletFrame
+    iconInterpolation="linear">
+
+    <ScrollView
+        title=" "
+        icon="@res/img/app_icon.png"
+        width="auto"
+        height="auto"
+        axis="column"
+        alignItems="stretch"
+        grow="1.0">
+
+        <aurore:Box
+            id="pg_root"
+            width="auto"
+            height="auto"
+            axis="column"
+            alignItems="stretch"
+            paddingTop="20"
+            paddingRight="72"
+            paddingBottom="28"
+            paddingLeft="72">
+
+            <aurore:Box id="pg_state" width="auto" height="auto" axis="column" alignItems="stretch"/>
+            <aurore:Box id="pg_offers" width="auto" height="auto" axis="column" alignItems="stretch"/>
+            <aurore:Label id="pg_kicker" width="auto" height="auto" marginTop="18" marginBottom="8"/>
+            <aurore:Box id="pg_settings" width="auto" height="auto" axis="column" alignItems="stretch"/>
+
+        </aurore:Box>
+
+    </ScrollView>
+
+</aurore:AppletFrame>

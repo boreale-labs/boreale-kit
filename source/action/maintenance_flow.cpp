@@ -118,7 +118,7 @@ void ask(const Server& server)
         bool                           silent = true;
         if (world.problem.empty()) {
             const auto to = lantern_kit::connect(server, *world.env, *world.store);
-            silent = to.status == lantern_kit::Status::Failed;
+            silent = to.status == lantern_kit::Status::Failed && !to.suspended;
         } else klog::warn("lantern", "maintenance: no transport: {}", world.problem);
         if (ui::quitting()) return;
         aurore::sync([server, silent]() {

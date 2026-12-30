@@ -18,6 +18,9 @@
 
 namespace server_card
 {
+// How often a screen that says the access is suspended asks again.
+constexpr long SUSPENDED_LOOK_MS = 60000;
+
 
 aurore::Label* add_label(aurore::Box* box, const std::string& text, float size, const char* color, float top = 0);
 

@@ -2,6 +2,9 @@
 #include "util/sign_in.hpp"
 
 #include <algorithm>
+#include <map>
+#include <memory>
+#include <mutex>
 
 #include <aurore/cadran/util/safe_text.hpp>
 #include <aurore/cadran/util/text.hpp>
@@ -37,7 +40,115 @@ Phase phase_of(Outcome outcome, bool invited, bool early)
     }
     return Phase::FAILED;
 }
+// What is kept of a code: its attempt, and until when it is worth taking up.
+struct Held
+{
+    std::mutex            asking;   // one question at a time: an older screen may still be asking
+    std::mutex            lock;     // the three below `started`: never held over the network (the UI thread reads them)
+    Started               started;  // not changed once kept
+    int64_t               deadline = 0;
+    bool                  over = false;       // settled without an access: a new code next time
+    std::optional<Reply>  approved;           // the server gives the token once: said again until kept
+};
+
+struct Slot
+{
+    std::string           mark, device;
+    std::shared_ptr<Held> held;
+};
+
+std::mutex                  s_codes_lock;
+std::map<std::string, Slot> s_codes;
+
+bool worth(Held& held, int64_t now)
+{
+    const std::lock_guard hold(held.lock);
+    return !held.over && (held.approved || now < held.deadline);
+}
+
+std::shared_ptr<Held> held_under(const std::string& key, const std::string& mark, const std::string* device)
+{
+    const std::lock_guard hold(s_codes_lock);
+    const auto            it = s_codes.find(key);
+    if (it == s_codes.end() || it->second.mark != mark || (device && it->second.device != *device)) return nullptr;
+    return it->second.held;
+}
+
+Keep forgetting(std::string key, Keep keep)
+{
+    return [key = std::move(key), keep = std::move(keep)](std::string* why) {
+        if (!keep(why)) return false;
+        forget_code(key);
+        return true;
+    };
+}
 }   // namespace
+
+bool keeps_code(const std::string& key, const std::string& mark, int64_t now)
+{
+    const auto held = held_under(key, mark, nullptr);
+    return held && worth(*held, now);
+}
+
+void forget_code(const std::string& key)
+{
+    const std::lock_guard hold(s_codes_lock);
+    s_codes.erase(key);
+}
+
+std::function<Started(const Request&)> resumable(std::string key, std::string mark, std::function<Started(const Request&)> start,
+                                                 std::function<int64_t()> now)
+{
+    return [key = std::move(key), mark = std::move(mark), start = std::move(start), now = std::move(now)](const Request& request) {
+        std::shared_ptr<Held> held;
+        if (request.invitation.empty()) held = held_under(key, mark, &request.device);
+        const bool taken_up = held && worth(*held, now());
+        if (!taken_up) {
+            Started fresh = start(request);
+            if (fresh.reply.outcome != Outcome::PENDING || !fresh.ask || !fresh.keep) return fresh;
+            if (!request.invitation.empty()) {
+                fresh.keep = forgetting(key, std::move(fresh.keep));
+                return fresh;
+            }
+            held           = std::make_shared<Held>();
+            held->deadline = now() + std::clamp(fresh.offer.expires_in, 1, 3600);
+            held->started  = std::move(fresh);
+            const std::lock_guard hold(s_codes_lock);
+            s_codes[key] = { mark, request.device, held };
+        }
+        Started out;
+        {
+            const std::lock_guard hold(held->lock);
+            out = held->started;
+            if (taken_up) {
+                out.offer.left = (int)std::max<int64_t>(1, held->deadline - now());
+                klog::info("sign-in", "the code already asked for is shown again, {} s left", out.offer.left);
+            }
+        }
+        out.ask = [held, now]() {
+            const std::lock_guard one(held->asking);
+            {
+                const std::lock_guard hold(held->lock);
+                if (held->approved) return *held->approved;
+            }
+            const Reply           reply = held->started.ask();
+            const std::lock_guard hold(held->lock);
+            switch (reply.outcome) {
+                case Outcome::PENDING:
+                    if (reply.left >= 0) held->deadline = now() + std::min(reply.left, 3600);
+                    break;
+                case Outcome::APPROVED: held->approved = reply; break;
+                case Outcome::SLOW_DOWN:
+                case Outcome::UNREACHABLE:
+                case Outcome::MAINTENANCE: break;
+                default: held->over = true; break;
+            }
+            return reply;
+        };
+        out.keep = forgetting(key, std::move(out.keep));
+        return out;
+    };
+}
 
 const char* name(Phase phase)
 {
@@ -114,7 +225,7 @@ State run(const std::function<Started(const Request&)>& start, const Request& re
         return settle(bad);
     }
     state.offer    = started.offer;
-    state.deadline = clock.now() + state.offer.expires_in;
+    state.deadline = clock.now() + (state.offer.left > 0 ? state.offer.left : state.offer.expires_in);
     int interval   = state.offer.interval;
     klog::debug("sign-in", "code obtained: asked about every {} s for {} s, key to compare {}", interval,
                 state.offer.expires_in, !state.offer.fingerprint.empty());
@@ -177,6 +288,7 @@ bool sanitize(Offer* offer)
     offer->fingerprint = safe_text::clean(offer->fingerprint, 40, false);
     offer->interval    = std::clamp(offer->interval, 1, 60);
     offer->expires_in  = std::clamp(offer->expires_in, 1, 3600);
+    offer->left        = std::clamp(offer->left, 0, offer->expires_in);
     if (offer->code.empty() || !https_url::is(offer->address)) return false;
     if (!https_url::is(offer->qr)) offer->qr = offer->address;
     return true;

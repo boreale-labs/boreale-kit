@@ -64,6 +64,7 @@ enum class Got
     NOT_OFFERED,   // the server has no such thing, or no more (a 404): nothing to ask for
     TERMS_HELD,    // it waits for the person's agreement to what it requires (SPEC.md § 5.10): the screen of it, not an error
     TERMS_REFUSED, // that was refused, or taken back: the server is not called until the person agrees
+    SUSPENDED,     // the person who runs the server suspended this console's access: signing in again changes nothing
     FAILED,        // anything else (`detail` says what)
 };
 const char* name(Got got);   // for the journal
@@ -210,6 +211,7 @@ enum class Sent
     NOT_ALLOWED,
     NOT_OFFERED,   // the server takes no message any more
     TERMS,         // not sent: it waits for the person's agreement
+    SUSPENDED,     // not sent: the access is suspended
     FAILED,
 };
 const char* name(Sent sent);

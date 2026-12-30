@@ -323,6 +323,7 @@ void release_console_id(const std::string& key, const std::string& app)
 // ------------------------------------------------------------------ the calls
 Got got_of(const lantern::Error& e)
 {
+    if (suspended(e)) return Got::SUSPENDED;
     if (session_closed(e)) return Got::SIGNED_OUT;
     if (maintenance::in_maintenance(e)) return Got::MAINTENANCE;
     if (no_answer(e)) return Got::UNREACHABLE;
@@ -331,6 +332,7 @@ Got got_of(const lantern::Error& e)
 
 Got got_of(const Connected& c)
 {
+    if (c.suspended) return Got::SUSPENDED;
     switch (c.status) {
         case Status::Ok:        return Got::OK;
         case Status::NotPaired:

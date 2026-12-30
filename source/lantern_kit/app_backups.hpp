@@ -72,7 +72,8 @@ class AppBackups
     app_backup::State load();
     // The person said yes to this server, as load() last found it.
     bool        agree(std::string* why);
-    SentReply   send(Parcel& parcel);
+    // `watch`: told, on this thread, how far it is (ENCRYPT, SEND, CONFIRM).
+    SentReply   send(Parcel& parcel, const std::function<void(const app_backup::Progress&)>& watch = {});
     OpenedReply open(const std::string& backup_id);   // one load() listed
     ErasedReply erase(const std::string& backup_id);
     // No more backups from this app to this server, said or not; then, when

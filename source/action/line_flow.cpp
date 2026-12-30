@@ -43,13 +43,16 @@ void with(const Server& server, const char* what, std::function<Asked(lantern::C
         const lantern_kit::SignInWorld world = lantern_kit::make_world();
         Asked                          how = Asked::FAILED;
         Place                          at;
+        bool                           frozen = false;
         if (world.problem.empty()) {
             auto to = lantern_kit::connect(server, *world.env, *world.store);
             if (to.status == lantern_kit::Status::Ok) how = call(*to.client, &at);
             else klog::debug("lantern", "line: {}: not connected", what);
+            frozen = to.suspended;
         } else klog::warn("lantern", "line: no transport: {}", world.problem);
         if (ui::quitting()) return;
-        aurore::sync([how, at, done]() {
+        aurore::sync([server, frozen, how, at, done]() {
+            if (frozen) let_go(server);   // no place to keep while the access is suspended
             done(how, at);
             s_listeners.notify();
         });

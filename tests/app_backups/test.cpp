@@ -248,7 +248,14 @@ void test_round_trip()
     World w;
     w.ready();
     auto p = w.parcel();
-    CHECK(w.backups.send(p).how == Sent::OK && w.shelf.kept.size() == 1);
+    std::vector<app_backup::Progress> seen;
+    CHECK(w.backups.send(p, [&](const app_backup::Progress& at) { seen.push_back(at); }).how == Sent::OK && w.shelf.kept.size() == 1);
+    // Read for its digest, then sent: all of it, and the screen is told.
+    REQUIRE(!seen.empty());
+    CHECK(seen.front().step == app_backup::Step::ENCRYPT && seen.back().step == app_backup::Step::CONFIRM);
+    CHECK(seen.back().done == w.shelf.sent.size() && seen.back().total == w.shelf.sent.size());
+    const app_backup::State listed = w.backups.load();
+    CHECK(listed.max_size == w.shelf.size && listed.kept == 10);
     // Neither the content, the phrase nor the token is in what the server keeps.
     CHECK(w.shelf.sent.size() > p.content.size() && w.shelf.sent.find("play history") == std::string::npos);
     CHECK(w.shelf.sent.find(w.backups.phrase()) == std::string::npos);

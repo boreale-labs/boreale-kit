@@ -112,5 +112,6 @@
   "tools/update_via_values/appstore": "*",
   "tools/update_via_values/sphaira": "*",
   "update/appstore": "*",
-  "update/later_week": ["nl"]
+  "update/later_week": ["nl"],
+  "universe/version": ["de", "fr", "fr-CA"]
 }

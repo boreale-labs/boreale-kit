@@ -23,6 +23,7 @@
 #include "lantern_kit/platform.hpp"
 #include "lantern_kit/session.hpp"
 #include "ui/ui.hpp"
+#include "util/keep_awake.hpp"
 #include "util/klog.hpp"
 
 namespace app_backup_flow
@@ -59,6 +60,15 @@ std::unique_ptr<Parcel> make(const App& app, std::string* why)
     return parcel;
 }
 
+// One server, one app: what a backup on its way is known by.
+std::string key_of(const lantern_kit::Server& server, const App& app) { return server.id + "\n" + app.homebrew; }
+
+lantern_kit::SentReply send_watched(AppBackups& backups, const App& app, Parcel& parcel, app_backup::Underway& run)
+{
+    if (app.contents) run.content(app.contents(parcel.content));
+    return backups.send(parcel, [&run](const app_backup::Progress& progress) { run.set(progress); });
+}
+
 // What to tell of a backup of the day that did not go: "" for what the next
 // start may mend by itself.
 std::string problem_of(Sent how)
@@ -85,10 +95,24 @@ void open(const lantern_kit::Server& server, App app)
     s.server.name    = server.name.empty() ? s.server.address : server.name;
     s.what           = desk->app.what;
     s.load           = [desk]() { return desk->backups.load(); };
-    s.send           = [desk](std::string* why) {
+    s.underway       = [key = key_of(server, desk->app)]() { return app_backup::underway(key); };
+    if (desk->app.contents)
+        s.contents = [desk](const std::string& id, std::vector<app_backup::Item>* items, std::string* why) {
+            const lantern_kit::OpenedReply reply = desk->backups.open(id);
+            *why = reply.detail;
+            if (reply.how == Opened::OK) *items = desk->app.contents(reply.content);
+            return reply.how;
+        };
+    s.send = [desk, key = key_of(server, desk->app)](std::string* why) {
+        auto run = app_backup::Underway::begin(key);
+        if (!run) {
+            *why = "one is being sent already";
+            return Sent::FAILED;
+        }
+        keep_awake::Guard awake("backup");
         if (!desk->waiting) desk->waiting = make(desk->app, why);
         if (!desk->waiting) return Sent::FAILED;
-        const lantern_kit::SentReply reply = desk->backups.send(*desk->waiting);
+        const lantern_kit::SentReply reply = send_watched(desk->backups, desk->app, *desk->waiting, *run);
         *why = reply.detail;
         if (reply.how != Sent::UNREACHABLE && reply.how != Sent::MAINTENANCE) desk->waiting.reset();
         return reply.how;
@@ -168,6 +192,9 @@ std::optional<Sent> send_if_due(const lantern_kit::Server& server, const App& ap
         klog::verbose("backup", "of the day: sent less than a day ago");
         return std::nullopt;
     }
+    auto run = app_backup::Underway::begin(key_of(server, app));
+    if (!run) return std::nullopt;   // one is being sent from the screen
+    keep_awake::Guard awake("backup of the day");
     std::string why;
     const auto  parcel = make(app, &why);
     if (!parcel) return Sent::FAILED;
@@ -176,8 +203,8 @@ std::optional<Sent> send_if_due(const lantern_kit::Server& server, const App& ap
         return std::nullopt;
     }
     AppBackups backups(server, app.homebrew, lantern_kit::make_world);
-    auto       reply = backups.send(*parcel);
-    if (reply.how == Sent::UNREACHABLE) reply = backups.send(*parcel);   // once more, the same bytes
+    auto       reply = send_watched(backups, app, *parcel, *run);
+    if (reply.how == Sent::UNREACHABLE) reply = send_watched(backups, app, *parcel, *run);   // once more, the same bytes
     return reply.how;
 }
 

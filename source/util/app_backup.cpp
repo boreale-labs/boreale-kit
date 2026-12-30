@@ -3,6 +3,9 @@
 
 #include <algorithm>
 #include <map>
+#include <mutex>
+#include <utility>
+#include <map>
 
 #include <aurore/cadran/util/safe_text.hpp>
 
@@ -90,6 +93,7 @@ const char* name(Sent sent)
         case Sent::SIGNED_OUT:  return "signed out";
         case Sent::NOT_ALLOWED: return "not allowed";
         case Sent::TERMS:       return "waiting for agreement";
+        case Sent::SUSPENDED:   return "access suspended";
         case Sent::FAILED:      return "failed";
     }
     return "?";
@@ -106,6 +110,7 @@ const char* name(Opened opened)
         case Opened::GONE:        return "erased meanwhile";
         case Opened::SIGNED_OUT:  return "signed out";
         case Opened::TERMS:       return "waiting for agreement";
+        case Opened::SUSPENDED:   return "access suspended";
         case Opened::FAILED:      return "failed";
     }
     return "?";
@@ -117,6 +122,60 @@ bool due(int64_t last, const std::string& last_print, int64_t now, const std::st
     if (!print.empty() && print == last_print) return false;
     // A clock set back does not hold it for ever.
     return now >= last + 24 * 3600 || now < last;
+}
+
+void Meter::read(Progress* progress, uint64_t offset, uint64_t size, uint64_t total)
+{
+    const uint64_t end = offset + size;
+    progress->total = total;
+    progress->done  = digested_ ? end : 0;
+    progress->step  = !digested_ ? Step::ENCRYPT : end >= total ? Step::CONFIRM : Step::SEND;
+    if (end >= total) digested_ = true;
+}
+
+namespace
+{
+std::mutex                      s_lock;
+std::map<std::string, Progress> s_underway;
+}   // namespace
+
+std::optional<Underway> Underway::begin(const std::string& key)
+{
+    const std::lock_guard hold(s_lock);
+    if (key.empty() || !s_underway.try_emplace(key).second) return std::nullopt;
+    return Underway(key);
+}
+
+Underway::Underway(Underway&& other) noexcept : key_(std::exchange(other.key_, {})) {}
+
+Underway::~Underway()
+{
+    if (key_.empty()) return;
+    const std::lock_guard hold(s_lock);
+    s_underway.erase(key_);
+}
+
+void Underway::content(std::vector<Item> items)
+{
+    const std::lock_guard hold(s_lock);
+    s_underway[key_].items = std::move(items);
+}
+
+void Underway::set(const Progress& progress)
+{
+    const std::lock_guard hold(s_lock);
+    Progress& p = s_underway[key_];
+    p.step  = progress.step;
+    p.done  = progress.done;
+    p.total = progress.total;
+}
+
+std::optional<Progress> underway(const std::string& key)
+{
+    const std::lock_guard hold(s_lock);
+    const auto it = s_underway.find(key);
+    if (it == s_underway.end()) return std::nullopt;
+    return it->second;
 }
 
 }   // namespace app_backup

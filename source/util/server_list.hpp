@@ -24,6 +24,7 @@ enum class Reach : uint8_t
     MAINTENANCE,   // it says it is in one: nothing is wrong
     SIGNED_OUT,    // it no longer takes this console's access
     AWAY,          // not called: what it requires was refused or stopped
+    SUSPENDED,     // this console's access is suspended on the server
     FAILED,        // it answered, and not as expected
 };
 
@@ -53,6 +54,7 @@ enum class State : uint8_t
     SIGNED_OUT,
     WAITING,       // "waiting for your agreement"
     AWAY,          // "not used any more", after a refusal
+    SUSPENDED,     // "access suspended", by who runs the server
     FAILED,
 };
 const char* name(State state);   // for the journal

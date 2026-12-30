@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Boréale's homebrews on this console and its sites: the list, and beside it
+     what the focused one is with the code of its address. Filled by
+     activity/universe_activity.cpp. -->
+
+<aurore:AppletFrame
+    iconInterpolation="linear">
+
+    <aurore:Box
+        title="@i18n/kit/universe/title"
+        icon="@res/img/app_icon.png"
+        width="auto"
+        height="auto"
+        axis="row"
+        alignItems="stretch"
+        grow="1.0"
+        paddingLeft="72"
+        paddingRight="72">
+
+        <aurore:ScrollingFrame width="0" height="auto" grow="1.0">
+            <aurore:Box id="un_list" width="auto" height="auto" axis="column" alignItems="stretch"
+                paddingTop="16" paddingRight="24" paddingBottom="24" paddingLeft="4"/>
+        </aurore:ScrollingFrame>
+
+        <aurore:Box id="un_side" width="380" height="auto" axis="column" alignItems="stretch" paddingTop="16"/>
+
+    </aurore:Box>
+
+</aurore:AppletFrame>

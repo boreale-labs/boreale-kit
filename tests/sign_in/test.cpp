@@ -225,6 +225,60 @@ int main()
         CHECK(std::string(name(Phase::AGREEMENT)) != name(Phase::NOT_AGREED) && std::string(name(Phase::OUTDATED)) != "failed");
     }
 
+    // The code is kept while it lives: the screen opened again shows the same one.
+    {
+        int64_t now = 1000;
+        int     asked_for = 0, kept = 0;
+        Reply   next{ .outcome = Outcome::PENDING };
+        const auto time = [&]() { return now; };
+        const std::function<Started(const Request&)> server = [&](const Request&) {
+            const int n = ++asked_for;
+            Offer     offer = OFFER;
+            offer.code      = "CODE-000" + std::to_string(n);
+            return Started{ { .outcome = Outcome::PENDING }, offer, [&]() { return next; }, [&](std::string*) { return ++kept, true; } };
+        };
+        const auto open = [&](const std::string& device = "Salon", const std::string& invitation = "", const std::string& mark = "a") {
+            return resumable("k", mark, server, time)({ device, invitation });
+        };
+        CHECK(open().offer.code == "CODE-0001" && keeps_code("k", "a", now));
+        now += 100;
+        Started again = open();
+        CHECK(again.offer.code == "CODE-0001" && again.offer.left == 500 && asked_for == 1);
+        // An invitation asks the server, and leaves the code as it was.
+        CHECK(open("Salon", "MZ7Q-4KHP-XW2N-8TRD").offer.code == "CODE-0002" && open().offer.code == "CODE-0001");
+        // Another name, another address, a code that ran out: another one.
+        CHECK(open("Chambre").offer.code == "CODE-0003");
+        CHECK(open("Chambre", "", "b").offer.code == "CODE-0004");
+        now += 600;
+        CHECK(!keeps_code("k", "b", now) && open("Chambre", "", "b").offer.code == "CODE-0005");
+        // Refused: not shown again.
+        again = open("Chambre", "", "b");
+        next  = { .outcome = Outcome::DENIED };
+        CHECK(again.ask().outcome == Outcome::DENIED && !keeps_code("k", "b", now));
+        CHECK(open("Chambre", "", "b").offer.code == "CODE-0006");
+        // Approved while nobody looked: the token, given once, is not lost.
+        again = open("Chambre", "", "b");
+        next  = { .outcome = Outcome::APPROVED };
+        CHECK(again.ask().outcome == Outcome::APPROVED);
+        next  = { .outcome = Outcome::GONE };
+        now += 700;
+        again = open("Chambre", "", "b");
+        CHECK(again.offer.code == "CODE-0006" && again.ask().outcome == Outcome::APPROVED);
+        std::string why;
+        CHECK(again.keep(&why) && kept == 1 && !keeps_code("k", "b", now));
+        // No answer is no end.
+        next  = { .outcome = Outcome::UNREACHABLE };
+        again = open();
+        CHECK(again.ask().outcome == Outcome::UNREACHABLE && keeps_code("k", "a", now));
+        forget_code("k");
+        CHECK(!keeps_code("k", "a", now));
+        // A resumed code counts from what it has left.
+        Offer resumed = OFFER;
+        resumed.left  = 40;
+        const Run counted = play({}, "", { .outcome = Outcome::PENDING }, resumed);
+        CHECK(counted.end.phase == Phase::EXPIRED && counted.end.deadline == 1040);
+    }
+
     // Nothing to redeem or to type in the journal; every level used.
     CHECK(!g_log.contains("KQ4M") && !g_log.contains("MZ7Q") && !g_log.contains("example.org"));
     for (char level : { 'V', 'D', 'I', 'W', 'E' })

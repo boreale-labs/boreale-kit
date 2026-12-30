@@ -2,6 +2,8 @@
 #include "activity/app_backups_activity.hpp"
 
 #include <algorithm>
+#include <format>
+#include <memory>
 #include <utility>
 
 #include <aurore/cadran/ui/cadran_kit.hpp>
@@ -11,11 +13,15 @@
 #include "ui/ui.hpp"
 #include "util/diagnostics_logic.hpp"
 #include "util/klog.hpp"
+#include "view/fact_rows.hpp"
 #include "view/server_card.hpp"
+
+using namespace aurore::literals;
 
 using app_backup::First;
 using app_backup::Key;
 using app_backup::Offer;
+using app_backup::Step;
 using app_backup::Opened;
 using app_backup::Sent;
 using server_space::Got;
@@ -33,6 +39,7 @@ std::string words_of(Sent how, const std::string& server, const std::string& why
         case Sent::SIGNED_OUT:  return kit_text::str("account/closed");
         case Sent::NOT_ALLOWED: return kit_text::str("account/not_allowed");
         case Sent::TERMS:       return kit_text::str("terms/held");
+        case Sent::SUSPENDED:   return kit_text::str("account/suspended_text", server);
         default:                return why;
     }
 }
@@ -46,6 +53,7 @@ std::string words_of(Got got, const std::string& server, const std::string& why)
         case Got::NOT_ALLOWED: return kit_text::str("account/not_allowed");
         case Got::TERMS_HELD: return kit_text::str("terms/held");
         case Got::TERMS_REFUSED: return kit_text::str("terms/use_refused");
+        case Got::SUSPENDED:   return kit_text::str("account/suspended");
         default:               return why;
     }
 }
@@ -60,6 +68,7 @@ std::string words_of(Opened how, const std::string& server, const std::string& w
         case Opened::GONE:        return kit_text::str("backup/gone");
         case Opened::SIGNED_OUT:  return kit_text::str("account/closed");
         case Opened::TERMS:       return kit_text::str("terms/held");
+        case Opened::SUSPENDED:   return kit_text::str("account/suspended");
         default:                  return why;
     }
 }
@@ -79,13 +88,50 @@ void AppBackupsActivity::onContentAvailable()
     server_card::fill_head(head, service.server);
     this->fill();
     this->load();
+    this->look_again();
+    timer.setCallback([this]() { this->watch(); });
+    timer.start(150);
 }
 
-void AppBackupsActivity::load()
+std::optional<app_backup::Progress> AppBackupsActivity::on_its_way() const
+{
+    std::optional<app_backup::Progress> progress;
+    if (service.underway) progress = service.underway();
+    // Asked for here, its thread not begun yet.
+    if (!progress && send_asked) progress.emplace();
+    return progress;
+}
+
+void AppBackupsActivity::watch()
+{
+    const auto progress = this->on_its_way();
+    if (!progress) {
+        // One this screen only watched is over: what is listed changed.
+        if (watching) {
+            watching = false;
+            this->load();
+            this->fill();
+        }
+        return;
+    }
+    if (!watching || progress->step != step_shown || progress->items.size() != items_shown) return this->fill();
+    this->show_bytes(*progress);
+}
+
+// A suspension is lifted on the server's side: seen without the person asking.
+void AppBackupsActivity::look_again()
+{
+    aurore::delay(server_card::SUSPENDED_LOOK_MS, ui::guarded(this->alive, [this]() {
+        if (this->loaded && this->state.got == Got::SUSPENDED && ui::has_focus(this)) this->load(true);
+        this->look_again();
+    }));
+}
+
+void AppBackupsActivity::load(bool quiet)
 {
     if (!working.empty()) return;
     klog::debug("backup", "asking for the backups");
-    this->busy("backup/loading");
+    if (!quiet) this->busy("backup/loading");
     ui::in_background("Backups", [this, weak = ui::Weak(alive), load = service.load]() {
         app_backup::State answer = load();
         app_backup::sanitize(&answer);
@@ -140,6 +186,9 @@ void AppBackupsActivity::fill()
 void AppBackupsActivity::fill_main()
 {
     const std::string& name = service.server.name;
+    bar     = nullptr;
+    percent = amount = nullptr;
+    if (const auto progress = this->on_its_way()) return this->fill_progress(*progress);
     if (!working.empty() || !loaded)
         return main->addView(server_card::outcome({ .title = working.empty() ? kit_text::str("backup/loading") : working, .text = "", .detail = "" }));
     if (state.got != Got::OK) return main->addView(server_card::outcome(server_card::outcome_of(state.got, name, state.detail)));
@@ -165,6 +214,10 @@ void AppBackupsActivity::fill_main()
     server_card::add_label(card, last > 0 ? kit_text::str("backup/last", server_card::ago(last)) : kit_text::str("backup/never"),
                            cadran::kit::TEXT_TITLE, "cadran/text");
     server_card::add_label(card, kit_text::str("backup/about", service.what, name), cadran::kit::TEXT_BODY, "cadran/text2", 10);
+    std::string limits;
+    if (state.max_size) limits = kit_text::str("backup/limit_size", diagnostic::bytes(state.max_size));
+    if (state.kept) limits += (limits.empty() ? "" : " · ") + kit_text::str("backup/limit_kept", std::to_string(state.kept));
+    if (!limits.empty()) server_card::add_label(card, limits, cadran::kit::TEXT_META, "cadran/text3", 12);
     if (state.offer == Offer::CLOSED) server_card::add_label(card, kit_text::str("backup/closed"), cadran::kit::TEXT_NOTE, "cadran/amber", 12);
     if (state.key == Key::NEWER) server_card::add_label(card, kit_text::str("backup/newer"), cadran::kit::TEXT_NOTE, "cadran/amber", 12);
     // A console that holds nothing yet: restoring comes before its first backup.
@@ -172,6 +225,122 @@ void AppBackupsActivity::fill_main()
         server_card::add_label(card, kit_text::str("backup/restore_first"), cadran::kit::TEXT_NOTE, "cadran/amber", 12);
     main->addView(card);
     this->add_entries();
+}
+
+// The backup on its way: how much is sent, the step it is at, and what it holds.
+void AppBackupsActivity::fill_progress(const app_backup::Progress& progress)
+{
+    watching    = true;
+    step_shown  = progress.step;
+    items_shown = progress.items.size();
+
+    aurore::Box* card = cadran::kit::top_card(false);
+    card->setAlignItems(aurore::AlignItems::STRETCH);
+    auto* kicker = new aurore::Label();
+    cadran::kit::set_kicker(kicker, kit_text::str("backup/underway"));
+    card->addView(kicker);
+
+    auto* row = new aurore::Box(aurore::Axis::ROW);
+    row->setAlignItems(aurore::AlignItems::FLEX_END);
+    row->setJustifyContent(aurore::JustifyContent::SPACE_BETWEEN);
+    row->setMarginTop(14);
+    percent = cadran::kit::label("", cadran::kit::TEXT_TITLE, "cadran/text");
+    amount  = cadran::kit::label("", cadran::kit::TEXT_NOTE, "cadran/text2");
+    row->addView(percent);
+    row->addView(amount);
+    card->addView(row);
+    bar = new cadran::kit::Bar();
+    bar->setMarginTop(10);
+    card->addView(bar);
+
+    auto* steps = new aurore::Box(aurore::Axis::ROW);
+    steps->setMarginTop(18);
+    const std::pair<Step, const char*> all[] = { { Step::PREPARE, "backup/step_prepare" },
+                                                 { Step::ENCRYPT, "backup/step_encrypt" },
+                                                 { Step::SEND, "backup/step_send" },
+                                                 { Step::CONFIRM, "backup/step_confirm" } };
+    for (const auto& [step, key] : all) {
+        const bool done = step < progress.step, now = step == progress.step;
+        auto* one = new aurore::Box(aurore::Axis::ROW);
+        one->setAlignItems(aurore::AlignItems::CENTER);
+        one->setGrow(1.0f);
+        one->setShrink(1.0f);
+        if (done || now) {
+            auto* icon = cadran::kit::icon(done ? "check" : "upload", 16, "cadran/teal");
+            icon->setMarginRight(6);
+            one->addView(icon);
+        }
+        one->addView(cadran::kit::label(kit_text::str(key), cadran::kit::TEXT_META, now ? "cadran/text" : done ? "cadran/text2" : "cadran/text3"));
+        steps->addView(one);
+    }
+    card->addView(steps);
+    server_card::add_label(card, kit_text::str("backup/stay"), cadran::kit::TEXT_NOTE, "cadran/text2", 18);
+    if (state.max_size)
+        server_card::add_label(card, kit_text::str("backup/limit_size", diagnostic::bytes(state.max_size)), cadran::kit::TEXT_META, "cadran/text3", 6);
+    main->addView(card);
+    this->show_bytes(progress);
+}
+
+void AppBackupsActivity::show_bytes(const app_backup::Progress& progress)
+{
+    if (!bar) return;
+    // What has left this console: nothing while it is prepared and encrypted.
+    const uint64_t sent = progress.step >= Step::SEND ? std::min(progress.done, progress.total) : 0;
+    const float    part = progress.total ? (float)sent / (float)progress.total : 0.0f;
+    bar->set(part);
+    percent->setText(std::format("{} %", (int)(part * 100)));
+    amount->setText(progress.total ? kit_text::str("backup/sent_of", diagnostic::bytes(sent), diagnostic::bytes(progress.total)) : "");
+}
+
+void AppBackupsActivity::add_contents(aurore::Box* card, const std::vector<app_backup::Item>& items)
+{
+    auto* kicker = new aurore::Label();
+    cadran::kit::set_kicker(kicker, kit_text::str("backup/contents"));
+    kicker->setMarginBottom(8);
+    card->addView(kicker);
+    // Compact: the whole of it stays on screen, nothing here takes the focus to scroll to it.
+    for (const app_backup::Item& item : items) {
+        auto* row = new aurore::Box(aurore::Axis::ROW);
+        row->setAlignItems(aurore::AlignItems::FLEX_START);
+        row->setPadding(7, 0, 7, 0);
+        row->setLineTop(1);
+        row->setThemeColor("lineColor", "cadran/line");
+        aurore::Label* name = cadran::kit::label(item.name, cadran::kit::TEXT_NOTE, "cadran/text");
+        name->setGrow(1.0f);
+        name->setShrink(1.0f);
+        name->setMarginRight(12);
+        aurore::Label* size = cadran::kit::label(diagnostic::bytes(item.size), cadran::kit::TEXT_NOTE, "cadran/text2");
+        size->setShrink(0.0f);
+        row->addView(name);
+        row->addView(size);
+        card->addView(row);
+    }
+}
+
+void AppBackupsActivity::see_contents(const app_backup::Entry& e)
+{
+    if (!working.empty() || !service.contents) return;
+    this->busy("backup/reading");
+    ui::in_background("Backup contents", [this, id = e.id, when = date_of(e), weak = ui::Weak(alive), read = service.contents, server = service.server.name]() {
+        auto         items = std::make_shared<std::vector<app_backup::Item>>();
+        std::string  why;
+        const Opened how = read(id, items.get(), &why);
+        aurore::sync(ui::guarded(weak, [this, items, how, why, when, server]() {
+            this->busy("");
+            if (how != Opened::OK) return ui::error(kit_text::str("backup/read_failed"), words_of(how, server, why));
+            auto* box = new aurore::Box(aurore::Axis::COLUMN);
+            box->setPadding(28, 36, 20, 36);
+            box->addView(cadran::kit::label(when, cadran::kit::TEXT_TITLE, "cadran/text"));
+            auto* rows = new aurore::Box(aurore::Axis::COLUMN);
+            rows->setAlignItems(aurore::AlignItems::STRETCH);
+            rows->setMarginTop(18);
+            this->add_contents(rows, *items);
+            box->addView(rows);
+            auto* dialog = new aurore::Dialog(box);
+            dialog->addButton("hints/ok"_i18n, []() {});
+            dialog->open();
+        }));
+    });
 }
 
 void AppBackupsActivity::add_entries()
@@ -204,10 +373,11 @@ void AppBackupsActivity::add_action(const char* icon, const std::string& title, 
 void AppBackupsActivity::fill_side()
 {
     side->clearViews(true);
-    if (working.empty() && loaded) {
+    // While one is on its way, nothing here would not disturb it: Back only.
+    if (working.empty() && loaded && !this->on_its_way()) {
         const bool ok = state.got == Got::OK;
         const bool on = ok && (state.offer == Offer::OPEN || state.offer == Offer::CLOSED);
-        if (server_space::may_pass(state.got))
+        if (server_space::may_pass(state.got) || state.got == Got::SUSPENDED)
             this->add_action("refresh", kit_text::str("signin/retry"), "", [this]() { this->load(); });
         if (ok && state.offer == Offer::OPEN && state.key != Key::NEWER)
             this->add_action("upload", kit_text::str("backup/now"), "", [this]() { this->back_up(); });
@@ -230,6 +400,14 @@ void AppBackupsActivity::fill_side()
     }
     if (side->getChildren().empty())   // the focus needs one
         this->add_action(nullptr, kit_text::str("signin/back"), "", []() { aurore::Application::popActivity(); });
+    // Beside the backup on its way, what it holds.
+    if (const auto progress = this->on_its_way(); progress && !progress->items.empty()) {
+        aurore::Box* holds = cadran::kit::top_card(false);
+        holds->setAlignItems(aurore::AlignItems::STRETCH);
+        holds->setMarginTop(16);
+        this->add_contents(holds, progress->items);
+        side->addView(holds);
+    }
 }
 
 // ------------------------------------------------------------ the first backup
@@ -293,13 +471,15 @@ void AppBackupsActivity::enter(const std::string& key_id, std::function<void()> 
 
 void AppBackupsActivity::send()
 {
-    if (!working.empty()) return;
+    if (!working.empty() || this->on_its_way()) return;
     klog::info("backup", "backing up");
+    send_asked = true;
     this->busy("backup/sending");
     ui::in_background("Backup", [this, weak = ui::Weak(alive), send = service.send, server = service.server.name]() {
         std::string why;
         const Sent  how = send(&why);
         aurore::sync([this, weak, how, why, server]() {
+            if (!weak.expired()) send_asked = false;
             if (how == Sent::TERMS && !weak.expired() && this->led_to_agree(true, [this]() { this->send(); })) return;
             if (how == Sent::OK) {
                 ui::haptic(haptics::Event::DONE);
@@ -320,10 +500,12 @@ void AppBackupsActivity::send()
 void AppBackupsActivity::open_entry(const app_backup::Entry& e)
 {
     using Tone = ui::Choice::Tone;
-    ui::pick_actions(date_of(e),
-                     { ui::Choice(kit_text::str("backup/restore"), ui::guarded(this->alive, [this, e]() { this->restore(e); }), "restore"),
-                       ui::Choice(kit_text::str("backup/erase"), ui::guarded(this->alive, [this, e]() { this->erase(e); }), "trash", "", "", Tone::DANGER) },
-                     e.device);
+    std::vector<ui::Choice> choices;
+    choices.emplace_back(kit_text::str("backup/restore"), ui::guarded(this->alive, [this, e]() { this->restore(e); }), "restore");
+    if (service.contents && e.readable)
+        choices.emplace_back(kit_text::str("backup/see_contents"), ui::guarded(this->alive, [this, e]() { this->see_contents(e); }), "eye");
+    choices.emplace_back(kit_text::str("backup/erase"), ui::guarded(this->alive, [this, e]() { this->erase(e); }), "trash", "", "", Tone::DANGER);
+    ui::pick_actions(date_of(e), choices, e.device);
 }
 
 void AppBackupsActivity::restore(const app_backup::Entry& e)

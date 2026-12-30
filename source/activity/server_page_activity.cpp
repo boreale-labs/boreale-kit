@@ -73,6 +73,7 @@ std::string sentence(const Server& s, State state, const Seen& seen)
             if (seen.held || seen.held_from <= 0) return kit_text::str("terms/line_held", name_of(s));
             return kit_text::str("terms/line_from", server_card::date(seen.held_from));
         case State::AWAY:          return kit_text::str("terms/away", name_of(s));
+        case State::SUSPENDED:     return kit_text::str("account/suspended_text", name_of(s));
         case State::FAILED:        return kit_text::str("servers/text_failed");
     }
     return "";

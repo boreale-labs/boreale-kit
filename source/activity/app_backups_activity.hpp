@@ -62,7 +62,8 @@ class AppBackupsActivity : public aurore::Activity
     void onContentAvailable() override;
 
   private:
-    void load();
+    void load(bool quiet = false);
+    void watch();
     void fill();
     void fill_main();
     void fill_side();

@@ -64,7 +64,8 @@ class ServerAccountActivity : public aurore::Activity
     void onResume() override;
 
   private:
-    void load();
+    void load(bool quiet = false);
+    void watch();
     void fill();
     void fill_account();
     void fill_side();

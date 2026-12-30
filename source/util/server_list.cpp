@@ -15,6 +15,7 @@ const char* name(State state)
         case State::SIGNED_OUT:    return "signed out";
         case State::WAITING:       return "waiting for agreement";
         case State::AWAY:          return "not used";
+        case State::SUSPENDED:     return "access suspended";
         case State::FAILED:        return "failed";
     }
     return "?";
@@ -30,6 +31,7 @@ State state_of(bool signed_in, const Seen& seen, bool in_maintenance)
         case Reach::MAINTENANCE: return State::MAINTENANCE;
         case Reach::SIGNED_OUT:  return State::SIGNED_OUT;
         case Reach::FAILED:      return State::FAILED;
+        case Reach::SUSPENDED:   return State::SUSPENDED;
         case Reach::ONLINE:      break;
     }
     if (in_maintenance) return State::MAINTENANCE;
@@ -47,6 +49,7 @@ const char* text_key(State state)
         case State::SIGNED_OUT:    return "servers/state_signed_out";
         case State::WAITING:       return "servers/state_waiting";
         case State::AWAY:          return "servers/state_away";
+        case State::SUSPENDED:     return "servers/state_suspended";
         case State::FAILED:        return "servers/state_failed";
     }
     return "servers/state_failed";
@@ -58,6 +61,7 @@ const char* color_key(State state)
         case State::ONLINE:     return "cadran/teal";
         case State::WAITING:
         case State::SIGNED_OUT:
+        case State::SUSPENDED:
         case State::UNREACHABLE:
         case State::FAILED:     return "cadran/amber";
         default:                return "cadran/text2";
@@ -75,6 +79,7 @@ const char* icon(State state)
         case State::SIGNED_OUT:    return "key";
         case State::WAITING:       return "shield";
         case State::AWAY:          return "pause";
+        case State::SUSPENDED:     return "pause";
         case State::FAILED:        return "alert";
     }
     return "server";
@@ -91,6 +96,7 @@ bool stale(const Seen& seen, int64_t age)
         case Reach::ASKING:      return false;
         case Reach::SILENT:
         case Reach::MAINTENANCE:
+        case Reach::SUSPENDED:
         case Reach::FAILED:      return age >= RETRY_SECONDS;
         case Reach::ONLINE:      return age >= (seen.held ? RETRY_SECONDS : KEEP_SECONDS);
         // Only the person changes these: the screen asks again after what they did.

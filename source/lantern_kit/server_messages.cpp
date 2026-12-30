@@ -28,6 +28,7 @@ std::string text(const lantern::String& s) { return std::string(std::string_view
 
 Got got_of(const Connected& c)
 {
+    if (c.suspended) return Got::SUSPENDED;
     switch (c.status) {
         case Status::Ok: return Got::OK;
         case Status::NotPaired:
@@ -39,6 +40,7 @@ Got got_of(const Connected& c)
 
 Got got_of(const lantern::Error& e)
 {
+    if (suspended(e)) return Got::SUSPENDED;
     if (session_closed(e)) return Got::SIGNED_OUT;
     if (lantern_kit::maintenance::in_maintenance(e)) return Got::MAINTENANCE;
     if (no_answer(e)) return Got::UNREACHABLE;
@@ -57,6 +59,7 @@ Sent sent_of(Got got)
         case Got::NOT_OFFERED: return Sent::NOT_OFFERED;
         case Got::TERMS_HELD:
         case Got::TERMS_REFUSED: return Sent::TERMS;
+        case Got::SUSPENDED: return Sent::SUSPENDED;
         default: return Sent::FAILED;
     }
 }

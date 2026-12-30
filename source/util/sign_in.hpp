@@ -62,6 +62,7 @@ struct Offer
     std::string fingerprint{};   // "3F9A 1C07 B2E4 55D0", to compare; empty: nothing to compare
     int         interval = 5;  // seconds between two questions
     int         expires_in = 600;
+    int         left = 0;      // of a code resumed: the seconds it still has; 0: all of expires_in
 };
 
 // Writes the access an attempt was given to the SD card; false, with why.
@@ -138,6 +139,19 @@ struct Clock
 // at.
 State run(const std::function<Started(const Request&)>& start, const Request& request, const Clock& clock,
           const std::function<void(const State&)>& publish);
+
+// The attempt under way of each server is kept while its code lives: a screen
+// closed and opened again shows the same code, and no other request waits on the
+// server's side (the protocol has no way to withdraw one). `start` is called
+// when there is nothing to take up: no code kept under `key`, one that ran out or
+// was settled, another `mark` (the server's addresses, its identity) or another
+// console's name. An invitation always goes through `start`, and leaves the code
+// kept as it was. Thread safe; `now` as Clock::now.
+std::function<Started(const Request&)> resumable(std::string key, std::string mark, std::function<Started(const Request&)> start,
+                                                 std::function<int64_t()> now);
+// Whether a code is kept under `key` that resumable() may still take up.
+bool keeps_code(const std::string& key, const std::string& mark, int64_t now);
+void forget_code(const std::string& key);
 
 // Seconds between two questions while the server is in maintenance.
 constexpr int MAINTENANCE_EVERY = 30;

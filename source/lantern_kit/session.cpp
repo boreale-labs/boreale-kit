@@ -88,6 +88,8 @@ bool session_closed(const lantern::Error& e)
     return e.status() == 401 && code != lantern::Code::signature_expired && code != lantern::Code::signature_replayed;
 }
 
+bool suspended(const lantern::Error& e) { return e.effective_code() == lantern::Code::account_frozen; }
+
 bool no_answer(const lantern::Error& e)
 {
     if (maintenance::in_maintenance(e)) return false;
@@ -138,7 +140,7 @@ std::string choose(const Server& server, Env& env, lantern::CredentialStore& sto
     return chosen;
 }
 
-Status sign_in(lantern::Client& client, lantern::CredentialStore& store, std::string* why)
+Status sign_in(lantern::Client& client, lantern::CredentialStore& store, std::string* why, bool* frozen)
 {
     const auto signed_in = client.sign_in(store);
     if (!signed_in) {
@@ -154,6 +156,7 @@ Status sign_in(lantern::Client& client, lantern::CredentialStore& store, std::st
     const auto mine = client.handshake();
     if (!mine) {
         *why = describe(mine.error());
+        if (frozen && suspended(mine.error())) *frozen = true;
         return session_closed(mine.error()) ? Status::Closed : Status::Failed;
     }
     maintenance::note(client);
@@ -163,6 +166,7 @@ Status sign_in(lantern::Client& client, lantern::CredentialStore& store, std::st
     }
     if ((**mine).account.state == "frozen") {
         *why = "the server suspended this console's access";
+        if (frozen) *frozen = true;
         return Status::Failed;
     }
     return Status::Ok;
@@ -280,7 +284,7 @@ Connected connect(const Server& server, Env& env, lantern::CredentialStore& stor
     const auto t0 = std::chrono::steady_clock::now();
     Connected  c = reach(server, env, store);
     if (c.status != Status::Ok) return c;
-    c.status = sign_in(*c.client, store, &c.why);
+    c.status = sign_in(*c.client, store, &c.why, &c.suspended);
     if (c.status != Status::Ok) {
         klog::warn("lantern", "connect: not signed in: {}", c.why);
         c.client.reset();

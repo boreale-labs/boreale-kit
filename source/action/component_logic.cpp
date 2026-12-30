@@ -27,9 +27,9 @@ json manifest_json(const component::Component& c, const component::Manifest& m)
 }
 
 // The same file as the manifest says: not a release published in between.
-bool about(const dev_builds::Build& b, const component::Manifest& m)
+bool about(const component::Component& c, const dev_builds::Build& b, const component::Manifest& m)
 {
-    return b.kind == dev_builds::Kind::Release && b.version == m.version && b.sha256 == m.sha256;
+    return b.kind == dev_builds::Kind::Release && (!c.takes_over.empty() || b.version == m.version) && b.sha256 == m.sha256;
 }
 
 compat::Answer say(const Facts& f, const component::Manifest& m)
@@ -85,7 +85,7 @@ Cache decode(const std::string& text, const std::vector<component::Component>& c
                 k.read = !k.none && component::parse_manifest(m->dump(), c, &k.release);
             if (const json* list = k.read ? json_util::object_at(*one, "release") : nullptr) {
                 dev_builds::Cache kept;
-                if (dev_builds::decode_cache(list->dump(), &kept) && !kept.builds.empty() && about(kept.builds[0], k.release)) {
+                if (dev_builds::decode_cache(list->dump(), &kept) && !kept.builds.empty() && about(c, kept.builds[0], k.release)) {
                     k.build = kept.builds[0];
                     k.detailed = true;
                 }
@@ -205,6 +205,11 @@ bool installed_answer(const Facts& f, compat::Answer* out)
         *out = compat::say(f.component, f.known.compat, a->relay, a->ipc, a->version, f.app_version);
         return true;
     }
+    // A module numbered on its own notes its contract beside itself.
+    if (!f.component.takes_over.empty() && s.protocol > 0) {
+        *out = compat::say(f.component, f.known.compat, s.protocol, f.component.ipc, "", f.app_version);
+        return true;
+    }
     // The copy the app carries was made for it.
     if (!f.carried.present || f.carried.sha256 != s.sha256) return false;
     *out = {};
@@ -246,6 +251,20 @@ std::string version_label(const std::string& version, const std::string& channel
     if (channel == component::channel_name(component::Channel::Main)) return "main " + short_commit;
     if (channel == component::channel_name(component::Channel::PullRequest)) return "PR " + short_commit;
     return short_commit;
+}
+
+std::vector<std::string> tell_apart(const std::vector<Shown>& shown)
+{
+    std::vector<std::string> labels;
+    for (const Shown& one : shown) {
+        const bool clash = std::any_of(shown.begin(), shown.end(), [&one](const Shown& other) {
+            return !one.label.empty() && other.label == one.label && !one.sha256.empty() && !other.sha256.empty() && other.sha256 != one.sha256;
+        });
+        // A label of another channel names its commit already.
+        const std::string commit = one.commit.substr(0, 7);
+        labels.push_back(clash && !commit.empty() && one.label.find(commit) == std::string::npos ? one.label + " (" + commit + ")" : one.label);
+    }
+    return labels;
 }
 
 bool is_installed(const sysmodule::State& s, const dev_builds::Build& b)

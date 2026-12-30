@@ -210,7 +210,7 @@ bool details(const component::Component& c, const Manifest& release, dev_builds:
         klog::debug("component", "{}: nothing more is known of {}: {}", c.id, release.version, got.error());
         return false;
     }
-    if (got->version != release.version || got->sha256 != release.sha256) {
+    if ((c.takes_over.empty() && got->version != release.version) || got->sha256 != release.sha256) {
         klog::debug("component", "{}: GitHub lists {} as the latest, the manifest says {}: not told apart yet", c.id, got->version, release.version);
         return false;
     }

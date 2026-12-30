@@ -36,9 +36,9 @@ bool resident(const Facts& f)
     return f.component.place == component::Place::Module && f.component.module.resident;
 }
 
-std::string previous_text(const Facts& f)
+std::string previous_text(const Entry& e, const Facts& f)
 {
-    const std::string label = component_logic::version_label(f.previous.version, f.previous.channel, f.previous.commit);
+    const std::string label = component_flow::told_apart(e, f)[2];
     return label.empty() ? kit_text::str("component/unknown_version") : label;
 }
 }   // namespace
@@ -165,14 +165,15 @@ void ComponentActivity::fill_facts(const Entry& e, const Facts& f, const View& v
     const auto fact = [this](const char* key, const std::string& value, const char* color = "cadran/text") {
         fact_rows::add(card, kit_text::str(key), value, color);
     };
-    const sysmodule::State& s = f.installed;
+    const sysmodule::State&        s = f.installed;
+    const std::vector<std::string> told = component_flow::told_apart(e, f);
     if (s.installed) {
-        std::string text = component_flow::version_text(s);
+        std::string text = told[0].empty() ? component_flow::version_text(s) : told[0];
         if (sysmodule::is_release(s.channel) && !s.version.empty()) text += " · " + kit_text::str("component/release");
         fact(v.status == Status::Restart ? "component/fact_on_card" : "component/fact_installed", text);
     }
     if (v.status == Status::Restart) {
-        const std::string active = component_flow::active_version(e);
+        const std::string active = told[1];
         fact("component/fact_active", active.empty() ? kit_text::str("component/active_before") : kit_text::str("component/active_until", active),
              "cadran/amber");
     }
@@ -206,7 +207,7 @@ void ComponentActivity::fill_facts(const Entry& e, const Facts& f, const View& v
         const std::string text = component_flow::answer_text(v.held.why, &color);
         fact("component/fact_latest", v.held.version + " · " + text, color);
     }
-    if (f.previous.present) fact("component/fact_kept", previous_text(f));
+    if (f.previous.present) fact("component/fact_kept", previous_text(e, f));
     if (!e.variants.empty()) {
         for (const component_flow::Variant& one : e.variants)
             if (one.component.platform == f.component.platform)
@@ -301,7 +302,7 @@ void ComponentActivity::fill_rows(const Entry& e, const Facts& f, const View& v)
         });
     }
     if (installed && f.previous.present)
-        row("cp_back", "history", kit_text::str("component/back"), previous_text(f), false, [which = id]() { component_flow::go_back(which); });
+        row("cp_back", "history", kit_text::str("component/back"), previous_text(e, f), false, [which = id]() { component_flow::go_back(which); });
     // Another is offered meanwhile: the way to the latest is a line of its own.
     if (v.main != Main::UpdateApp && !v.held_installed && compat::app_first(v.held.why.word) && !v.held.version.empty())
         row("cp_app", "refresh", kit_text::str("component/update_app"), v.held.why.app, false, []() { update_flow::check_now(); });

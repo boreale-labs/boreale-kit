@@ -66,6 +66,9 @@ struct Component
     std::string compat;
     // Whose numbers its versions follow (version.txt's source=).
     std::string source;
+    // Not "": its versions are its own, not its repository's release tags, and
+    // go up only when it changes; they followed this source's numbers before.
+    std::string takes_over;
 
     Place             place = Place::Self;
     sysmodule::Module module{ "", 0, false, "" };   // Place::Module

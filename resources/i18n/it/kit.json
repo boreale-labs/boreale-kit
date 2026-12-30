@@ -114,6 +114,7 @@
         "choose_title": "{2}: scegli una versione",
         "choose_note": "La versione scelta sostituisce quella sulla scheda SD, che viene conservata. Fuori dalle release, {0} non propone nulla di più recente della versione inclusa finché non torni alle release.",
         "choose_note_file": "La versione scelta sostituisce quella sulla scheda SD.",
+        "choose_note_own": "Queste sono le release di {0}. Ognuna contiene questo modulo, che ha una versione propria: cambia solo quando cambia il modulo.",
         "not_installed": "Non installato",
         "unknown_version": "versione sconosciuta",
         "short_running": "{2} in esecuzione",

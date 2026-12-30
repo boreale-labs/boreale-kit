@@ -40,6 +40,8 @@ std::string manifest_url(const component::Component& c, const std::string& versi
 
 std::string file_url(const component::Component& c, const std::string& version)
 {
+    // Its own number is no tag: it is in the latest release, and its checksum says whether it is still that one.
+    if (!c.takes_over.empty()) return "https://github.com/" + c.repo + "/releases/latest/download/" + c.file;
     return "https://github.com/" + c.repo + "/releases/download/v" + version + "/" + c.file;
 }
 

@@ -114,6 +114,7 @@
         "choose_title": "{2}：选择版本",
         "choose_note": "所选版本会替换 SD 卡上的版本，原版本会保留。使用非正式版本时，在回到正式版本之前，{0} 不会提供比自带版本更新的版本。",
         "choose_note_file": "所选版本会替换 SD 卡上的版本。",
+        "choose_note_own": "这些是 {0} 的发布版本。每个版本都带有此模块，模块有自己的版本号，仅在模块变化时更新。",
         "not_installed": "未安装",
         "unknown_version": "未知版本",
         "short_running": "{2} 运行中",

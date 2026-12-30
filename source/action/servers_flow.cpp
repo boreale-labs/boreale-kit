@@ -10,6 +10,7 @@
 
 #include <aurore.hpp>
 
+#include "action/companion_flow.hpp"
 #include "action/lantern_find_flow.hpp"
 #include "action/lantern_sign_in_flow.hpp"
 #include "action/maintenance_flow.hpp"
@@ -42,6 +43,7 @@ struct Kept
     std::string       uid;          // the access it was asked with
     Clock::time_point at{};
     bool              asking = false;
+    bool              old = false;  // asked again at the next look(), shown meanwhile
     unsigned          turn = 0;     // an answer asked for before a change is dropped
 };
 
@@ -102,6 +104,7 @@ void ask(const Server& server)
 {
     Kept& kept  = s_kept[server.id];
     kept.asking = true;
+    kept.old    = false;
     kept.uid    = server.uid;
     const unsigned turn = ++kept.turn;
     klog::verbose("servers", "a server asked");
@@ -156,6 +159,12 @@ void add(const std::string& name, const server_address::Address& address, std::f
     sign_in(s, [id = s.id, done = std::move(done)](bool) {
         if (done) done(id);
     });
+}
+
+// The other servers that this one's host names: asked here, not only on the bell.
+void ask_companions(const Server& server)
+{
+    companion_flow::ask(server, []() { told(); });   // one may have been added
 }
 
 bool may_add()
@@ -226,7 +235,14 @@ void sign_in(const Server& server, std::function<void(bool)> done)
         const std::optional<Server> fresh = find(id);
         if (signed_in && fresh) {
             if (s_app.signed_in) s_app.signed_in(*fresh);
-            if (const sharing_flow::App* mine = sharing_flow::app()) sharing_flow::ask(*fresh, *mine, []() { forget_seen(); });
+            // What to share with it first, then the servers it names.
+            if (const sharing_flow::App* mine = sharing_flow::app())
+                sharing_flow::ask(*fresh, *mine, [server = *fresh]() {
+                    forget_seen();
+                    ask_companions(server);
+                });
+            else
+                ask_companions(*fresh);
         }
         told();
         if (done) done(signed_in);
@@ -275,7 +291,7 @@ void look()
             const auto  age = std::chrono::duration_cast<std::chrono::seconds>(now - k.at).count();
             // Agreed to, or refused, since the answer: asked again at once.
             const bool moved = !k.asking && lantern_kit::stays_away(s.uid) != (k.seen.reach == Reach::AWAY);
-            if (k.asking || (!moved && !server_list::stale(k.seen, age))) continue;
+            if (k.asking || (!k.old && !moved && !server_list::stale(k.seen, age))) continue;
         }
         ask(s);
     }
@@ -290,6 +306,15 @@ void forget_seen(const std::string& id)
             kept.asking = false;
             kept.turn++;
         }
+}
+
+void ask_again(const std::string& id)
+{
+    const auto it = s_kept.find(id);
+    if (it == s_kept.end()) return;
+    it->second.old    = true;
+    it->second.asking = false;
+    it->second.turn++;   // an answer on its way may be of before
 }
 
 int  listen(std::function<void()> changed) { return s_listeners.listen(std::move(changed)); }

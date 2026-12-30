@@ -806,10 +806,8 @@
         "website": "Website",
         "website_scan": "Die Website des Servers, zum Öffnen auf dem Telefon. Die Adresse stammt vom Server: Prüfen Sie sie, bevor Sie fortfahren.",
         "website_text": "Auf dem Telefon öffnen",
-        "order": "Reihenfolge der Server",
         "place": "Platz in der Liste",
         "elsewhere": "Auch anderswo herunterladen",
-        "apart": "Für sich",
         "not_saved": "Die Server konnten nicht gespeichert werden"
     },
     "servers": {

@@ -31,6 +31,8 @@ class Rows
     // Every line read again: its value, and shown only while it applies. The
     // focus on a line that goes moves to the first one left.
     void refresh();
+    // The first line that applies; nullptr when none does.
+    aurore::DetailCell* first_shown() const;
     // The cell of a line; nullptr when it is not one of these.
     aurore::DetailCell* cell(const std::string& id) const;
     // After a picker changed something, once the lines are read again (a

@@ -14,7 +14,9 @@
 #include <aurore.hpp>
 #include <functional>
 #include <string>
+#include <vector>
 
+#include <aurore/cadran/ui/cadran_kit.hpp>
 #include <aurore/cadran/ui/guarded.hpp>
 
 #include "activity/recovery_phrase_activity.hpp"
@@ -41,6 +43,12 @@ class AppBackupsActivity : public aurore::Activity
         std::function<server_space::Got(const std::string& id, std::string* why)>  erase;
         std::function<server_space::Got(bool erase, std::string* why)>             stop;
 
+        // The backup on its way to this server, sent from here, from a screen
+        // since left or by the day's; nothing when none is. Any thread.
+        std::function<std::optional<app_backup::Progress>()> underway;
+        // Blocking: what a listed backup holds. Unset: not offered.
+        std::function<app_backup::Opened(const std::string& id, std::vector<app_backup::Item>* items, std::string* why)> contents;
+
         // On the UI thread: a small file each.
         std::function<bool(std::string* why)> agree;
         std::function<bool(std::string* why)> make_key;
@@ -65,6 +73,12 @@ class AppBackupsActivity : public aurore::Activity
     void load();
     void fill();
     void fill_main();
+    void fill_progress(const app_backup::Progress& progress);
+    void show_bytes(const app_backup::Progress& progress);
+    void add_contents(aurore::Box* card, const std::vector<app_backup::Item>& items);
+    void watch();   // a tick: how far the backup on its way is
+    std::optional<app_backup::Progress> on_its_way() const;
+    void see_contents(const app_backup::Entry& entry);
     void fill_side();
     void add_entries();
     void add_action(const char* icon, const std::string& title, const std::string& text, std::function<void()> run, bool danger = false);
@@ -97,6 +111,16 @@ class AppBackupsActivity : public aurore::Activity
     bool              loaded = false;
     std::string       working;   // what is under way, "" when nothing is
     ui::Alive         alive = ui::make_alive();
+    bool              sending = false;   // this screen's own
+    // The progress card as it is shown: its step and what it names, then what
+    // moves within a step (null without a card).
+    bool                   watching = false;
+    app_backup::Step       step_shown = app_backup::Step::PREPARE;
+    size_t                 items_shown = 0;
+    cadran::kit::Bar*      bar = nullptr;
+    aurore::Label*         percent = nullptr;
+    aurore::Label*         amount = nullptr;
+    aurore::RepeatingTimer timer;
 
     AURORE_BIND(aurore::Box, head, "ab_head");
     AURORE_BIND(aurore::Box, main, "ab_main");

@@ -80,6 +80,42 @@ void test_due()
     CHECK(due(NOW - DAY, "", NOW, ""));   // an app that cannot tell
     CHECK(due(NOW + 1, "x", NOW, "y"));   // a clock set back
 }
+
+// A backup is read once for its digest, then as it is sent.
+void test_meter()
+{
+    Meter m;
+    Progress p;
+    m.read(&p, 0, 40, 1000);
+    CHECK(p.step == Step::ENCRYPT && p.done == 0 && p.total == 1000);
+    m.read(&p, 0, 600, 1000);
+    m.read(&p, 600, 400, 1000);
+    CHECK(p.step == Step::ENCRYPT);
+    m.read(&p, 0, 600, 1000);
+    CHECK(p.step == Step::SEND && p.done == 600);
+    m.read(&p, 600, 400, 1000);
+    CHECK(p.step == Step::CONFIRM && p.done == 1000);
+    m.read(&p, 0, 600, 1000);   // sent again from the start
+    CHECK(p.step == Step::SEND && p.done == 600);
+}
+
+void test_underway()
+{
+    CHECK(!underway("den"));
+    {
+        std::optional<Underway> one = Underway::begin("den");
+        CHECK(one && underway("den") && underway("den")->step == Step::PREPARE);
+        CHECK(!Underway::begin("den"));   // one at a time for a server
+        CHECK(Underway::begin("attic").has_value());
+        one->content({ { "Play history", 12 } });
+        one->set({ Step::SEND, 5, 10, {} });
+        CHECK(underway("den")->done == 5 && underway("den")->items.size() == 1);   // the content stays
+        Underway moved = std::move(*one);
+        one.reset();
+        CHECK(underway("den").has_value());
+    }
+    CHECK(!underway("den"));
+}
 }   // namespace
 
 int main()
@@ -89,5 +125,7 @@ int main()
     test_first_step();
     test_end();
     test_due();
+    test_meter();
+    test_underway();
     return CHECK_DONE("app backup: what is shown, the list's order and bounds, the first step, what is left to end, when one is due passed");
 }

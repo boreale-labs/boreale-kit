@@ -11,6 +11,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "lantern_kit/servers.hpp"
 #include "util/app_backup.hpp"
@@ -37,6 +38,9 @@ struct App
     // Checks all of `content` before it changes anything.
     std::function<bool(const std::string& content, std::string* why)> restore;
     std::function<void()>                                             restored;   // on the UI thread, after
+    // What `content` (make's) holds, named in the person's language, for the
+    // screen. Any thread. Unset: the screen does not say.
+    std::function<std::vector<app_backup::Item>(const std::string& content)> contents;
     // How the app signs in to `server` again, for a console signed in before
     // the backups were asked for; `done` once it did. Unset:
     // lantern_sign_in_flow::start, which knows nothing of what the app is

@@ -8,6 +8,7 @@
 
 #include "app_id.h"
 #include "core/device_key.h"
+#include "core/sealed_box.h"
 #include "util/aes.hpp"
 #include "util/sha256.hpp"
 
@@ -58,42 +59,19 @@ std::string b64(const std::vector<uint8_t>& d)
     return out;
 }
 
-std::optional<std::vector<uint8_t>> unb64(const std::string& s)
+// sealed_box's primitives: util/sha256 and util/aes.
+void box_hmac(const u8* key, size_t key_len, const void* msg, size_t len, u8 out[32])
 {
-    std::vector<uint8_t> out;
-    uint32_t             acc = 0;
-    int                  bits = 0;
-    size_t               pad = 0;
-    for (char c : s) {
-        int v;
-        if (c >= 'A' && c <= 'Z')
-            v = c - 'A';
-        else if (c >= 'a' && c <= 'z')
-            v = c - 'a' + 26;
-        else if (c >= '0' && c <= '9')
-            v = c - '0' + 52;
-        else if (c == '+')
-            v = 62;
-        else if (c == '/')
-            v = 63;
-        else if (c == '=') {
-            pad++;
-            continue;
-        } else
-            return std::nullopt;
-        if (pad) return std::nullopt;
-        acc = acc << 6 | (uint32_t)v;
-        bits += 6;
-        if (bits >= 8) {
-            bits -= 8;
-            out.push_back((uint8_t)(acc >> bits));
-        }
-    }
-    // The bits left over pad the last byte: zeros, so that one box has one
-    // spelling and a changed character never opens as the same bytes.
-    if (acc & ((1u << bits) - 1)) return std::nullopt;
-    return out;
+    const auto mac = hmac_sha256(std::span(key, key_len), std::span((const uint8_t*)msg, len));
+    std::memcpy(out, mac.data(), mac.size());
 }
+
+void box_ctr(const u8 key[16], const u8 iv[16], u8* data, size_t len)
+{
+    aes::Aes128Ctr(key, iv).crypt({ data, len }, 0);
+}
+
+const SealedCrypto BOX_CRYPTO = { box_hmac, box_ctr };
 
 std::array<uint8_t, 32> tag_of(const std::array<uint8_t, 32>& mac, const uint8_t* nonce, const uint8_t* data, size_t size)
 {
@@ -152,21 +130,11 @@ std::optional<std::string> open(const std::string& box, const Key& key) { return
 
 std::optional<std::string> open_as(const std::string& id, const std::string& box, const Key& key)
 {
-    if (!is_sealed(box)) return std::nullopt;
-    const auto body = unb64(box.substr(3));
-    if (!body || body->size() < 16 + 32) return std::nullopt;
-    Key                     enc;
-    std::array<uint8_t, 32> mac;
-    derive(id, key, &enc, &mac);
-    const size_t n = body->size() - 48;
-    const auto   tag = tag_of(mac, body->data(), body->data() + 16, n);
-    // Compared in constant time: how much of the tag matched says nothing.
-    uint8_t diff = 0;
-    for (size_t i = 0; i < 32; i++)
-        diff |= (uint8_t)(tag[i] ^ (*body)[16 + n + i]);
-    if (diff) return std::nullopt;
-    std::string out(body->begin() + 16, body->begin() + 16 + (long)n);
-    aes::Aes128Ctr(enc.data(), body->data()).crypt({(uint8_t*)out.data(), out.size()}, 0);
+    std::vector<uint8_t> room(SEALED_BOX_ROOM(box.size()));
+    const long n = sealed_box_open(&BOX_CRYPTO, id.c_str(), key.data(), box.data(), box.size(), room.data(), room.size());
+    if (n < 0) return std::nullopt;
+    std::string out(room.begin(), room.begin() + n);
+    std::fill(room.begin(), room.end(), 0);
     return out;
 }
 

@@ -9,6 +9,7 @@
 
 #include <aurore/cadran/ui/cadran_kit.hpp>
 #include <aurore/cadran/ui/mosaic.hpp>
+#include <aurore/cadran/view/tab_badge.hpp>
 #include <aurore/core/touch/tap_gesture.hpp>
 
 #include "action/message_flow.hpp"
@@ -232,12 +233,9 @@ class TabList : public aurore::Box
                 open();
                 return true;
             });
-            aurore::Label* count = cadran::kit::label("", 18, "cadran/amber");
-            count->setSingleLine(true);
-            count->setShrink(0);
-            count->setMarginLeft(aurore::dp(12));
-            row->addView(count);
-            this->counts.push_back(count);
+            // The disc of the sidebar and of the rows that hold what is to do
+            TabBadge* badge = TabBadge::on_row(row);
+            this->lines.push_back({ row, badge, tab.note.empty() ? tab.name : tab.name + ", " + tab.note });
             this->addView(row);
         }
         this->show_counts();
@@ -254,15 +252,24 @@ class TabList : public aurore::Box
     void show_counts()
     {
         for (size_t i = 0; i < this->tabs.size(); i++) {
-            const Tab& tab   = this->tabs[i];
-            const int  count = tab.recount ? tab.recount() : tab.count;
-            ui::set_text(this->counts[i], count > 0 ? std::to_string(count) : "");
-            ui::set_visible(this->counts[i], count > 0);
+            const Tab&  tab   = this->tabs[i];
+            const int   count = tab.recount ? tab.recount() : tab.count;
+            const Line& line  = this->lines[i];
+            line.badge->set_count(count);
+            // The disc is drawn, not written: the row says the number itself
+            line.row->setAccessibilityLabel(count > 0 ? line.words + ", " + std::to_string(count) : line.words);
         }
     }
 
-    std::vector<Tab>            tabs;
-    std::vector<aurore::Label*> counts;
+    struct Line
+    {
+        aurore::Box* row;
+        TabBadge*    badge;
+        std::string  words;   // what the row says of its tab, without the number
+    };
+
+    std::vector<Tab>  tabs;
+    std::vector<Line> lines;
 };
 }   // namespace
 

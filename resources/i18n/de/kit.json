@@ -1476,5 +1476,12 @@
         "stopped_elsewhere_text": "Was {2} verlangt, wurde auf seiner Seite oder von einer anderen Konsole aus beendet. {0} betrachtet das als deine Entscheidung und nutzt diesen Server nicht mehr. Um ihn wieder zu nutzen, stimme in den Freigabe-Einstellungen zu.",
         "unread": "Erforderlich, aber von {0} nicht gelesen",
         "unread_text": "{0} liest das nicht, also wird davon nichts gesendet. Die Verbindung wird dadurch nicht verhindert."
+    },
+    "universe": {
+        "here": "Auf dieser Konsole",
+        "open_manual": "Öffne {2} über das Homebrew-Menü.",
+        "scan": "Mit dem Smartphone scannen",
+        "title": "Die Welt von Boréale",
+        "version": "Version {2}"
     }
 }

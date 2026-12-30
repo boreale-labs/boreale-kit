@@ -1476,5 +1476,12 @@
         "stopped_elsewhere_text": "O que {2} exige foi interrompido na página dele ou a partir de outro console. {0} trata isso como uma escolha sua e não usa mais este servidor. Para voltar a usá-lo, aceite nos ajustes de compartilhamento.",
         "unread": "Exigido, mas não lido por {0}",
         "unread_text": "{0} não lê isto, portanto nada disso é enviado. Isso não impede a conexão."
+    },
+    "universe": {
+        "here": "Neste console",
+        "open_manual": "Abra {2} pelo menu de homebrew.",
+        "scan": "Escaneie com o celular",
+        "title": "O universo Boréale",
+        "version": "Versão {2}"
     }
 }

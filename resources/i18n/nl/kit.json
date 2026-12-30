@@ -1476,5 +1476,12 @@
         "stopped_elsewhere_text": "Wat {2} eist is op zijn pagina of vanaf een andere console gestopt. {0} ziet dat als jouw keuze en gebruikt deze server niet meer. Ga in de instellingen voor delen akkoord om hem weer te gebruiken.",
         "unread": "Vereist, maar niet gelezen door {0}",
         "unread_text": "{0} leest dit niet, dus er wordt niets van verzonden. Het staat de verbinding niet in de weg."
+    },
+    "universe": {
+        "here": "Op deze console",
+        "open_manual": "Open {2} vanuit het homebrewmenu.",
+        "scan": "Scan met je telefoon",
+        "title": "Het Boréale-universum",
+        "version": "Versie {2}"
     }
 }

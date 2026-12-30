@@ -55,13 +55,6 @@ constexpr size_t NAMED = 2;   // the names the line that opens the list has room
 
 std::string name_of(const Server& s) { return server_list::name_of(s.name, s.lan_url, s.wan_url); }
 
-bool allowed()
-{
-    if (!s_app.allowed || s_app.allowed()) return true;
-    klog::info("servers", "refused by the app");
-    return false;
-}
-
 std::optional<Server> find(const std::string& id)
 {
     const auto all = lantern_kit::load_servers();
@@ -184,6 +177,15 @@ void set_app(App app)
 }
 
 const App& app() { return s_app; }
+
+bool allowed()
+{
+    if (!s_app.allowed) return true;
+    klog::debug("servers", "asking the app before a server is added or changed");
+    if (s_app.allowed()) return true;
+    klog::info("servers", "refused by the app");
+    return false;
+}
 
 void open() { aurore::Application::pushActivity(new ServersActivity()); }
 

@@ -20,7 +20,7 @@ const char* name(State state)
     return "?";
 }
 
-State state_of(bool signed_in, const Seen& seen)
+State state_of(bool signed_in, const Seen& seen, bool in_maintenance)
 {
     if (!signed_in) return State::NOT_SIGNED_IN;
     switch (seen.reach) {
@@ -32,6 +32,7 @@ State state_of(bool signed_in, const Seen& seen)
         case Reach::FAILED:      return State::FAILED;
         case Reach::ONLINE:      break;
     }
+    if (in_maintenance) return State::MAINTENANCE;
     return seen.owes ? State::WAITING : State::ONLINE;
 }
 

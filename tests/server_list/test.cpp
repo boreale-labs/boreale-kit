@@ -35,6 +35,12 @@ void test_states()
     // Refused since: said as such, whatever it still asks.
     owes.reach = Reach::AWAY;
     CHECK(state_of(true, owes) == State::AWAY);
+
+    // A maintenance learned by another call since the last read: said at once,
+    // over an answer that was good then.
+    CHECK(state_of(true, read(Reach::ONLINE), true) == State::MAINTENANCE);
+    CHECK(state_of(false, read(Reach::ONLINE), true) == State::NOT_SIGNED_IN);
+    CHECK(state_of(true, read(Reach::SIGNED_OUT), true) == State::SIGNED_OUT);
 }
 
 void test_marks()

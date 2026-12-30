@@ -291,5 +291,5 @@ int main()
     test_look();
     test_calls();
     test_seen();
-    CHECK_DONE("server_messages");
+    return CHECK_DONE("server_messages");
 }

@@ -209,5 +209,5 @@ int main()
     test_order();
     test_endpoint();
     test_same_origin();
-    CHECK_DONE("lantern servers: file written and read back, another schema untouched, their order and those kept apart, the address used, one origin passed");
+    return CHECK_DONE("lantern servers: file written and read back, another schema untouched, their order and those kept apart, the address used, one origin passed");
 }

@@ -297,5 +297,5 @@ int main(void)
     test_slow_loop_still_shows_the_flashes();
     test_throttle();
     test_refused_once();
-    CHECK_DONE("led");
+    return CHECK_DONE("led");
 }

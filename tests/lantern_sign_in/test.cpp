@@ -459,5 +459,5 @@ int main()
     test_failures();
     test_terms();
     test_standing();
-    CHECK_DONE("lantern sign-in: code, invitation, key kept or changed, failures, both files or none passed");
+    return CHECK_DONE("lantern sign-in: code, invitation, key kept or changed, failures, both files or none passed");
 }

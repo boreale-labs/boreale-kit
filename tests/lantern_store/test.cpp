@@ -132,5 +132,5 @@ int main()
     test_without_key_or_pin();
     test_newer_schema();
     test_unknown_keys_and_unreadable();
-    CHECK_DONE("lantern store: sealed round trip, newer schema untouched, unknown keys kept passed");
+    return CHECK_DONE("lantern store: sealed round trip, newer schema untouched, unknown keys kept passed");
 }

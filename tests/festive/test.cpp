@@ -331,5 +331,5 @@ int main()
     test_seasons();
     test_lanterns_and_bats();
     test_fade();
-    CHECK_DONE("festive days, lights, firs, snow, stars, sleigh, gifts, seasons, lanterns, bats, fade, village, night, smoke and car assertions passed");
+    return CHECK_DONE("festive days, lights, firs, snow, stars, sleigh, gifts, seasons, lanterns, bats, fade, village, night, smoke and car assertions passed");
 }

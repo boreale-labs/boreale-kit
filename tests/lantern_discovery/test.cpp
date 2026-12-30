@@ -79,5 +79,5 @@ int main()
         CHECK(lantern_kit::discover(same, "255.255.255.255").empty());
         CHECK(std::count(same.sent.begin(), same.sent.end(), "255.255.255.255:47115") == (long)same.sent.size());
     }
-    CHECK_DONE("lantern discovery: servers found once by uid, junk ignored, the network's own broadcast asked after the general one passed");
+    return CHECK_DONE("lantern discovery: servers found once by uid, junk ignored, the network's own broadcast asked after the general one passed");
 }

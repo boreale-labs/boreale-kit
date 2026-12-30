@@ -95,5 +95,5 @@ int main()
     TempDir dir("seen_messages", TempDir::Enter);
     test_rules();
     test_file();
-    CHECK_DONE("seen_messages");
+    return CHECK_DONE("seen_messages");
 }

@@ -13,6 +13,7 @@ Errors:
 - a C file of source/core that needs no console service (every one but the
   CONSOLE_ONLY ones below) that no host test builds (Makefile); a name below
   that is no file any more;
+- a suite of tests/ that does not return what CHECK_DONE says: it cannot fail;
 - library/aurore, library/boreale-link or library/lantern-sdk pointing at a
   commit that is no `vX.Y.Z` tag of its repository (a release of the kit
   follows releases of all three; main may follow a commit). Skipped, with a
@@ -135,6 +136,16 @@ for name in sorted(set(CONSOLE_ONLY)):
 for name in sorted(core - set(CONSOLE_ONLY)):
     if name not in make:
         errors.append(f"source/core/{name} needs no console service but no host test builds it (Makefile)")
+
+# ------------------------------------------------------------- the host tests
+# CHECK_DONE (tests/check.h) hands main() the exit status: not returned, the
+# suite says how many checks failed and still passes.
+UNRETURNED = re.compile(r"^(?![ \t]*(?://|\*|#))(?![^\n]*\breturn[ \t]+CHECK_DONE\b)[^\n]*\bCHECK_DONE[ \t]*\(", re.M)
+for rel, text in sources("tests"):
+    for match in UNRETURNED.finditer(text):
+        line = text.count("\n", 0, match.start()) + 1
+        errors.append(f"{rel}:{line}: CHECK_DONE without `return`: the suite passes whatever its checks say")
+
 
 # ------------------------------------------------------------ the libraries' tags
 def git(*args):

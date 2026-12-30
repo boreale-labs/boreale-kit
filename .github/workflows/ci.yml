@@ -64,7 +64,7 @@ jobs:
               - 'source/**'
               - 'resources/**'
               - 'tools/**'
-              - 'tests/stub/**'
+              - 'tests/**'
               - 'library/**'
             tools:
               - '.github/workflows/ci.yml'

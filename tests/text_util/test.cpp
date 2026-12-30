@@ -182,5 +182,5 @@ int main()
     test_text();
     test_console_comments();
     test_json();
-    CHECK_DONE("utf8, emoji, text and json_util assertions passed");
+    return CHECK_DONE("utf8, emoji, text and json_util assertions passed");
 }

@@ -199,5 +199,5 @@ int main()
     test_left_alone();
     test_stale_accesses();
     test_companions();
-    CHECK_DONE("shared_servers");
+    return CHECK_DONE("shared_servers");
 }

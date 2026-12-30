@@ -120,5 +120,5 @@ int main(void)
     test_unknown_format();
     test_compressed();
     test_ratings();
-    CHECK_DONE("nacp: ok");
+    return CHECK_DONE("nacp: ok");
 }

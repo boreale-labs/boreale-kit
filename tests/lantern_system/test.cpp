@@ -63,5 +63,5 @@ int main()
     // A PC may have no network up: either way it is an address or nothing, never a half answer.
     if (const auto here = directed_broadcast()) CHECK(here->size() >= 7 && here->find('.') != std::string::npos);
 
-    CHECK_DONE("lantern system: random, clock, broadcast addresses and the discovery socket passed");
+    return CHECK_DONE("lantern system: random, clock, broadcast addresses and the discovery socket passed");
 }

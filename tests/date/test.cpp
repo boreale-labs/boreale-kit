@@ -122,5 +122,5 @@ int main()
     test_iso();
     test_seconds();
     test_hh_mm();
-    CHECK_DONE("date parsing, day number, add, between, weekday, ISO stamp, local time and HH:MM assertions passed");
+    return CHECK_DONE("date parsing, day number, add, between, weekday, ISO stamp, local time and HH:MM assertions passed");
 }

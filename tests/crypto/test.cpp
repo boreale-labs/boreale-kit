@@ -246,5 +246,5 @@ int main()
         CHECK(!crypto::offer_engine(crypto::hardware_engine()));
     }
     reset();
-    CHECK_DONE("crypto");
+    return CHECK_DONE("crypto");
 }

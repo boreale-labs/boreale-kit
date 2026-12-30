@@ -236,5 +236,5 @@ int main()
     d = pack_keep::sync(false, "playguard", guard, &err);
     CHECK(list() == "/switch/mine\n/config/boreale\n/config/playguard\n" + AGENT + "\n" + RESCUE + "\n");
 
-    CHECK_DONE("pack_keep: all checks passed");
+    return CHECK_DONE("pack_keep: all checks passed");
 }

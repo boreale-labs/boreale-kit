@@ -139,6 +139,15 @@ bool check_due(const Cache& cache, const std::string& today, bool daily);
 // of another channel; "" when nothing says which version it is.
 std::string version_label(const std::string& version, const std::string& channel, const std::string& commit);
 
+// The versions a page shows side by side (on the card, running, kept, offered):
+// two of the same label that are not the same file get their commit, short, so
+// that they can be told apart. In the order given.
+struct Shown
+{
+    std::string label, sha256, commit;
+};
+std::vector<std::string> tell_apart(const std::vector<Shown>& shown);
+
 // Whether `b` is the build on the SD card: a release by the checksum of its
 // file, another by its commit (a release of the same commit is another build).
 bool is_installed(const sysmodule::State& s, const dev_builds::Build& b);

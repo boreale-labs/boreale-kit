@@ -656,7 +656,8 @@ Done verify_format(const std::string& path, component::Format format)
 Done verify_manifest(const component::Component& c, const component::Manifest& m, const Build& b)
 {
     if (b.kind == Kind::Release) {
-        if (m.version != b.version) return std::unexpected(c.manifest + " is about " + m.version + ", not " + b.version);
+        // A component numbered on its own is in a release of any number.
+        if (c.takes_over.empty() && m.version != b.version) return std::unexpected(c.manifest + " is about " + m.version + ", not " + b.version);
         // GitHub's own digest and the manifest's are of the same file.
         if (m.sha256 != b.sha256 || (m.size && m.size != b.size)) return std::unexpected(c.manifest + " is about another file");
     } else if (b.commit.empty() || !text::starts_with(m.commit, b.commit)) {

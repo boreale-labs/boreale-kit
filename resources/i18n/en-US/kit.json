@@ -114,6 +114,7 @@
         "choose_title": "{2}: choose a version",
         "choose_note": "The one picked replaces the one on the SD card, which is kept. Outside the releases, {0} offers nothing newer than the version it comes with until you go back to them.",
         "choose_note_file": "The one picked replaces the one on the SD card.",
+        "choose_note_own": "These are {0}'s releases. Each carries this module, which has a version of its own: it changes only when the module does.",
         "not_installed": "Not installed",
         "unknown_version": "unknown version",
         "short_running": "{2} running",

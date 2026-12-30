@@ -460,8 +460,44 @@ static void test_update_plan()
     CHECK(std::string(step_name(S::RolledBack)) == "rolled_back" && step_final(S::Failed) && !step_final(S::Check));
 }
 
+// A module numbered on its own: its number names it, whatever its bytes, and it
+// takes over from the app's numbers it followed before.
+static void test_own_number()
+{
+    sysmodule::Bundle carried;
+    carried.present = true;
+    carried.version = "2.0.0";
+    carried.sha256 = std::string(64, 'b');
+    carried.source = "app-rescue";
+    carried.channel = sysmodule::CHANNEL_RELEASE;
+    carried.takes_over = "app";
+    carried.protocol = 2;
+    sysmodule::State there;
+    there.installed = true;
+    there.sha256 = std::string(64, 'a');
+    there.source = "app";
+    there.version = "9.0.0";   // the app's number: not compared with the module's
+    CHECK(sysmodule::offer(there, carried) == sysmodule::Offer::Update);
+    there.source = "app-rescue";
+    there.version = "2.0.0";   // rebuilt since, same module
+    CHECK(sysmodule::offer(there, carried) == sysmodule::Offer::None);
+    there.version = "1.9.0";
+    CHECK(sysmodule::offer(there, carried) == sysmodule::Offer::Update);
+    there.version = "2.1.0";
+    CHECK(sysmodule::offer(there, carried) == sysmodule::Offer::None);
+    // An app that only knows its own numbers leaves the module's alone.
+    sysmodule::Bundle old = carried;
+    old.source = "app";
+    old.takes_over.clear();
+    CHECK(sysmodule::offer(there, old) == sysmodule::Offer::None);
+    const std::string text = sysmodule::version_txt(carried);
+    CHECK(text.find("protocol=2\n") != std::string::npos);
+    CHECK(text.find("takes_over=app\n") != std::string::npos);
+}
+
 int main()
 {
+    test_own_number();
     char base[] = "/tmp/kit_sysmodule_XXXXXX";
     REQUIRE(mkdtemp(base) != nullptr);
     g_base = base;

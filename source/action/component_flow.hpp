@@ -66,6 +66,9 @@ struct Entry
     // in `active` ("" when not known). Unset: until the app is closed, for a
     // module that runs at boot and was changed.
     std::function<bool(std::string* active)> restart_pending;
+    // The file and the commit of that one, to tell it from another of the same
+    // number (unset, or "": not known).
+    std::function<component_logic::Shown()> active_build;
     // Whether a change may go on now (a PIN to enter…), asked once, before the
     // download: false stops it, the app having said why. Unset: allowed.
     std::function<bool()> allowed;
@@ -102,6 +105,9 @@ void choose_variant(const std::string& id, size_t index);
 // What is known of it now: the SD card read again (a file read before is not
 // hashed twice), the last check's answer. UI thread.
 component_logic::Facts facts(const Entry& e);
+// The versions on the card, running and kept, in this order, two of the same
+// number told apart by their commit ("" where there is none).
+std::vector<std::string> told_apart(const Entry& e, const component_logic::Facts& f);
 // The version its console runs until it restarts ("" when not known).
 std::string active_version(const Entry& e);
 

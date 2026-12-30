@@ -49,6 +49,9 @@ struct App
     // could not read absent. Blocking, off the UI thread. What the person did
     // not agree to is left out after it. TRANSFERS is written by the kit.
     std::function<void(lantern::Telemetry*)> fill;
+    // The person agreed to or refused what `server` requires, from whichever
+    // screen led there: what waited for it may go on. UI thread.
+    std::function<void(const lantern_kit::Server& server)> answered;
 };
 
 // The app, said once at start-up, before any server is called: what signing in

@@ -31,7 +31,9 @@ constexpr const char* NOTICE_AGAIN = "messages_again.";
 
 struct App
 {
-    // Those of servers.json as they are now, signed in to. Any thread.
+    // Those of servers.json as they are now, signed in to, one that waits for an
+    // agreement or whose terms were refused included: the screens read them here,
+    // say so and lead to the agreement. Any thread.
     std::function<std::vector<lantern_kit::Server>()> servers;
     // What the app read of one (its logo). Unset: its name and address.
     std::function<server_space::Server(const lantern_kit::Server& server)> known;

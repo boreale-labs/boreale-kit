@@ -83,6 +83,9 @@ void show_now(const lantern_kit::Server& server, const App& app, std::shared_ptr
     const auto settle = [server, app, sharing, state, over](Items yes, bool refused) {
         ui::in_background("Sharing", [server, app, sharing, state, over, yes, refused]() {
             const sharing::Reply reply = sharing->answer(state, yes);
+            // The first document that holds what is required opens the server again:
+            // sent before `over`, which asks again what was waiting.
+            if (reply.kept && !refused) (void)send_if_due(server, app);
             aurore::sync([server, app, state, over, reply, refused]() {
                 const std::string name = shown_as(server).name;
                 if (!reply.kept) {
@@ -93,8 +96,8 @@ void show_now(const lantern_kit::Server& server, const App& app, std::shared_ptr
                 } else {
                     ui::haptic(haptics::Event::DONE);
                     ui::notify(kit_text::str(state.held ? "terms/back" : "sharing/saved", name), ui::Toast::Done);
-                    send_soon(server, app);   // the first document that holds what is required opens the server again
                 }
+                if (reply.kept && app.answered) app.answered(server);
                 over();
             });
         });

@@ -111,7 +111,7 @@ class AppBackupsActivity : public aurore::Activity
     bool              loaded = false;
     std::string       working;   // what is under way, "" when nothing is
     ui::Alive         alive = ui::make_alive();
-    bool              sending = false;   // this screen's own
+    bool              send_asked = false;   // this screen's own, until its answer is back
     // The progress card as it is shown: its step and what it names, then what
     // moves within a step (null without a card).
     bool                   watching = false;

@@ -94,7 +94,7 @@ std::optional<app_backup::Progress> AppBackupsActivity::on_its_way() const
     std::optional<app_backup::Progress> progress;
     if (service.underway) progress = service.underway();
     // Asked for here, its thread not begun yet.
-    if (!progress && sending) progress.emplace();
+    if (!progress && send_asked) progress.emplace();
     return progress;
 }
 
@@ -460,13 +460,13 @@ void AppBackupsActivity::send()
 {
     if (!working.empty() || this->on_its_way()) return;
     klog::info("backup", "backing up");
-    sending = true;
+    send_asked = true;
     this->busy("backup/sending");
     ui::in_background("Backup", [this, weak = ui::Weak(alive), send = service.send, server = service.server.name]() {
         std::string why;
         const Sent  how = send(&why);
         aurore::sync([this, weak, how, why, server]() {
-            if (!weak.expired()) sending = false;
+            if (!weak.expired()) send_asked = false;
             if (how == Sent::TERMS && !weak.expired() && this->led_to_agree(true, [this]() { this->send(); })) return;
             if (how == Sent::OK) {
                 ui::haptic(haptics::Event::DONE);

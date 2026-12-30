@@ -51,6 +51,10 @@ class ServerAccountActivity : public aurore::Activity
         std::function<void()> open_messages;
         // Opens the sign-in screen, once this one has closed. Unset: not offered.
         std::function<void()> sign_in_again;
+        // Shows what the server requires, when load() says it waits for the
+        // agreement (server_space::owes): sharing_flow::agreement_of. Unset:
+        // the card says it, without a way from here.
+        server_space::Agreement agreement;
         // Once the screen has closed after a sign-out.
         std::function<void()> signed_out;
     };
@@ -70,9 +74,11 @@ class ServerAccountActivity : public aurore::Activity
     void sign_out();
     void ask_clear();
     void sign_in_again();
+    void agree();   // the screen of what the server requires, then read again
     void add_action(const char* icon, const std::string& title, const std::string& text, std::function<void()> run, bool danger = false);
 
     Service                    service;
+    server_space::Lead         lead;
     server_space::AccountReply reply;
     bool                       loaded = false;    // `reply` is an answer
     bool                       loading = false;

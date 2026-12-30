@@ -39,6 +39,9 @@ struct Host
     std::function<void(const rich_message::Button& button)> press;
     // Sends an answer, once its user confirmed it; false, with why. Off the UI thread. Unset: questions are not shown.
     std::function<bool(const std::string& message, const std::string& choice, std::string* why)> answer;
+    // Shows what the server requires, when an answer says it waits for the
+    // agreement: it is then sent again. Unset: said.
+    server_space::Agreement agreement;
     // Runs `then` once the PIN that protects the app was given. Unset: no PIN.
     std::function<void(std::function<void()> then)> guard;
     // The whole text of a message was on the screen. Said once for each by a

@@ -12,6 +12,7 @@
 #include <string>
 
 #include "lantern_kit/servers.hpp"
+#include "util/server_space.hpp"
 #include "util/sharing.hpp"
 
 namespace aurore
@@ -48,6 +49,9 @@ struct App
     // could not read absent. Blocking, off the UI thread. What the person did
     // not agree to is left out after it. TRANSFERS is written by the kit.
     std::function<void(lantern::Telemetry*)> fill;
+    // The person agreed to or refused what `server` requires, from whichever
+    // screen led there: what waited for it may go on. UI thread.
+    std::function<void(const lantern_kit::Server& server)> answered;
 };
 
 // The app, said once at start-up, before any server is called: what signing in
@@ -68,6 +72,10 @@ void agreed_before(const std::string& uid, const sharing::State& shown, sharing:
 // it by themselves; an app calls it when a server answers that it holds it
 // (lantern_kit::agreement_required). `done` in any case, on the UI thread.
 void held(const lantern_kit::Server& server, App app, std::function<void()> done = nullptr);
+
+// held() as the shared screens take it (their Service's `agreement`), for a
+// server that answers server_space::owes(); unset before set_app().
+server_space::Agreement agreement_of(const lantern_kit::Server& server);
 
 // The question, when there is something new to ask: nothing otherwise, nor
 // once it was shown twice without an answer. `done` in any case, on the UI

@@ -32,6 +32,7 @@ std::string words_of(Sent how, const std::string& server, const std::string& why
         case Sent::CLOSED:      return kit_text::str("backup/closed");
         case Sent::SIGNED_OUT:  return kit_text::str("account/closed");
         case Sent::NOT_ALLOWED: return kit_text::str("account/not_allowed");
+        case Sent::TERMS:       return kit_text::str("terms/held");
         default:                return why;
     }
 }
@@ -43,6 +44,8 @@ std::string words_of(Got got, const std::string& server, const std::string& why)
         case Got::MAINTENANCE: return server_card::in_maintenance(server, why);
         case Got::SIGNED_OUT:  return kit_text::str("account/closed");
         case Got::NOT_ALLOWED: return kit_text::str("account/not_allowed");
+        case Got::TERMS_HELD: return kit_text::str("terms/held");
+        case Got::TERMS_REFUSED: return kit_text::str("terms/use_refused");
         default:               return why;
     }
 }
@@ -56,6 +59,7 @@ std::string words_of(Opened how, const std::string& server, const std::string& w
         case Opened::DAMAGED:     return kit_text::str("backup/damaged");
         case Opened::GONE:        return kit_text::str("backup/gone");
         case Opened::SIGNED_OUT:  return kit_text::str("account/closed");
+        case Opened::TERMS:       return kit_text::str("terms/held");
         default:                  return why;
     }
 }
@@ -91,8 +95,26 @@ void AppBackupsActivity::load()
             this->state  = answer;
             this->loaded = true;
             this->busy("");
+            // A read that waits for nothing lets the next action lead again.
+            if (this->lead.open(server_space::owes(answer.got) && service.agreement)) this->agree([this]() { this->load(); });
         }));
     });
+}
+
+void AppBackupsActivity::agree(std::function<void()> then)
+{
+    if (!service.agreement) return;
+    klog::info("backup", "the server waits for an agreement: what it requires is shown");
+    service.agreement(ui::guarded(this->alive, std::move(then)));
+}
+
+bool AppBackupsActivity::led_to_agree(bool owed, std::function<void()> retry)
+{
+    if (!owed || !this->lead.open(service.agreement != nullptr)) return false;
+    this->busy("");
+    this->load();   // says it behind the screen, and stays said when B leaves it
+    this->agree(std::move(retry));
+    return true;
 }
 
 void AppBackupsActivity::busy(const char* text)
@@ -193,6 +215,8 @@ void AppBackupsActivity::fill_side()
         if (again && service.sign_in_again)
             this->add_action("key", kit_text::str("account/again"), "",
                              [this]() { aurore::Application::popActivity(aurore::TransitionAnimation::FADE, service.sign_in_again); });
+        if (server_space::owes(state.got) && service.agreement)
+            this->add_action("shield", kit_text::str("terms/see"), "", [this]() { this->agree([this]() { this->load(); }); });
         if (on && (state.key == Key::READY || state.key == Key::UNCHECKED))
             this->add_action("eye", kit_text::str("backup/show_phrase"), "", [this]() { this->show_phrase(); });
         const bool closed_ones = std::ranges::any_of(state.entries, [](const app_backup::Entry& e) { return !e.readable; });
@@ -276,6 +300,7 @@ void AppBackupsActivity::send()
         std::string why;
         const Sent  how = send(&why);
         aurore::sync([this, weak, how, why, server]() {
+            if (how == Sent::TERMS && !weak.expired() && this->led_to_agree(true, [this]() { this->send(); })) return;
             if (how == Sent::OK) {
                 ui::haptic(haptics::Event::DONE);
                 ui::notify(kit_text::str("backup/sent"), ui::Toast::Done);
@@ -317,13 +342,18 @@ void AppBackupsActivity::ask_restore(const app_backup::Entry& e)
 {
     ui::confirm_danger(
         kit_text::str("backup/restore_ask", date_of(e)) + "\n\n" + kit_text::str("backup/restore_text", service.what), kit_text::str("backup/restore_yes"),
-        ui::guarded(this->alive, [this, id = e.id]() {
+        ui::guarded(this->alive, [this, id = e.id]() { this->restore_id(id); }));
+}
+
+void AppBackupsActivity::restore_id(const std::string& id)
+{
             if (!working.empty()) return;
             this->busy("backup/restoring");
             ui::in_background("Restore", [this, id, weak = ui::Weak(alive), restore = service.restore, after = service.restored, server = service.server.name]() {
                 std::string  why;
                 const Opened how = restore(id, &why);
-                aurore::sync([this, weak, how, why, after, server]() {
+                aurore::sync([this, id, weak, how, why, after, server]() {
+                    if (how == Opened::TERMS && !weak.expired() && this->led_to_agree(true, [this, id]() { this->restore_id(id); })) return;
                     if (how == Opened::OK) {
                         klog::info("backup", "restored");
                         ui::haptic(haptics::Event::DONE);
@@ -340,20 +370,24 @@ void AppBackupsActivity::ask_restore(const app_backup::Entry& e)
                     if (how == Opened::OK && after) after();
                 });
             });
-        }));
 }
 
 void AppBackupsActivity::erase(const app_backup::Entry& e)
 {
     if (ui::refuse_read_only()) return;
     ui::confirm_danger(kit_text::str("backup/erase_ask", date_of(e)) + "\n\n" + kit_text::str("backup/erase_text"), kit_text::str("backup/erase_yes"),
-                       ui::guarded(this->alive, [this, id = e.id]() {
+                       ui::guarded(this->alive, [this, id = e.id]() { this->erase_id(id); }));
+}
+
+void AppBackupsActivity::erase_id(const std::string& id)
+{
                            if (!working.empty()) return;
                            this->busy("backup/erasing");
                            ui::in_background("Erase a backup", [this, id, weak = ui::Weak(alive), erase = service.erase, server = service.server.name]() {
                                std::string why;
                                const Got   got = erase(id, &why);
-                               aurore::sync([this, weak, got, why, server]() {
+                               aurore::sync([this, id, weak, got, why, server]() {
+                                   if (server_space::owes(got) && !weak.expired() && this->led_to_agree(true, [this, id]() { this->erase_id(id); })) return;
                                    if (got == Got::OK) ui::notify(kit_text::str("backup/erased"), ui::Toast::Done);
                                    else ui::error(kit_text::str("backup/erase_failed"), words_of(got, server, why));
                                    if (weak.expired()) return;
@@ -361,7 +395,6 @@ void AppBackupsActivity::erase(const app_backup::Entry& e)
                                    this->load();
                                });
                            });
-                       }));
 }
 
 // ---------------------------------------------------------- the phrase, the end
@@ -408,6 +441,7 @@ void AppBackupsActivity::stop(bool erase)
         std::string why;
         const Got   got = stop(erase, &why);
         aurore::sync([this, weak, erase, sending, got, why, server]() {
+            if (server_space::owes(got) && !weak.expired() && this->led_to_agree(true, [this, erase]() { this->stop(erase); })) return;
             const char* failed = !sending ? "backup/erase_all_failed" : erase ? "backup/stop_not_erased" : "backup/stop_failed";
             if (got == Got::OK) ui::notify(kit_text::str(sending ? "backup/stopped" : "backup/erased_all"), ui::Toast::Done);
             else ui::error(kit_text::str(failed), words_of(got, server, why));

@@ -1464,6 +1464,8 @@
         "refused": "You refused what this server requires",
         "refused_text": "Nothing was sent, not even your refusal. Without this agreement, {0} cannot use {2}.",
         "required_tag": "Required by this server.",
+        "held": "Waiting for your agreement",
+        "use_refused": "No longer used: what it requires is not agreed to",
         "see": "See what it asks for",
         "see_again": "See what it asks for again",
         "stop_disconnects": "{2} requires some of this: {0} will no longer use this server.",

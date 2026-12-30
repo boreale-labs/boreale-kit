@@ -63,6 +63,7 @@ Got got_of(const lantern::Error& e)
     if (session_closed(e)) return Got::SIGNED_OUT;
     if (maintenance::in_maintenance(e)) return Got::MAINTENANCE;
     if (no_answer(e)) return Got::UNREACHABLE;
+    if (agreement_required(e)) return Got::TERMS_HELD;
     return e.status() == 403 ? Got::NOT_ALLOWED : Got::FAILED;
 }
 
@@ -74,6 +75,7 @@ Got got_of(const Connected& c)
         case Status::Closed:    return Got::SIGNED_OUT;
         case Status::Failed:    break;
     }
+    if (c.away) return Got::TERMS_REFUSED;
     return c.closed ? Got::MAINTENANCE : c.silent ? Got::UNREACHABLE : Got::FAILED;
 }
 
@@ -85,6 +87,8 @@ Sent sent_of(Got got)
         case Got::MAINTENANCE: return Sent::MAINTENANCE;
         case Got::SIGNED_OUT:  return Sent::SIGNED_OUT;
         case Got::NOT_ALLOWED: return Sent::NOT_ALLOWED;
+        case Got::TERMS_HELD:
+        case Got::TERMS_REFUSED: return Sent::TERMS;
         case Got::NOT_OFFERED:
         case Got::FAILED:      break;
     }
@@ -93,7 +97,8 @@ Sent sent_of(Got got)
 
 Opened opened_of(Got got)
 {
-    return got == Got::MAINTENANCE ? Opened::MAINTENANCE : got == Got::UNREACHABLE ? Opened::UNREACHABLE : got == Got::SIGNED_OUT ? Opened::SIGNED_OUT : Opened::FAILED;
+    return got == Got::MAINTENANCE ? Opened::MAINTENANCE : got == Got::UNREACHABLE ? Opened::UNREACHABLE : got == Got::SIGNED_OUT ? Opened::SIGNED_OUT
+           : server_space::owes(got) ? Opened::TERMS : Opened::FAILED;
 }
 
 // A connection of its own for one call.

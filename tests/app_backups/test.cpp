@@ -115,11 +115,12 @@ struct Shelf final : lantern::Transport
     }
 
     bool closed = false;   // its 503 are those of a maintenance
+    bool terms  = false;   // its 403 say it waits for an agreement
 
     std::string problem(int status) const
     {
         return R"({"schema":1,"type":"about:blank","title":"Refused","status":)" + std::to_string(status) + R"(,"code":")" +
-               (status == 401 ? "unauthorized" : status == 403 ? "forbidden" : closed ? "maintenance" : "refused") + "\"}";
+               (status == 401 ? "unauthorized" : status == 403 ? (terms ? "agreement_required" : "forbidden") : closed ? "maintenance" : "refused") + "\"}";
     }
 
     [[nodiscard]] bool streams_bodies() const noexcept override { return true; }   // as the console's and the desktop's
@@ -348,6 +349,12 @@ void test_failures()
         if (!CHECK(sent == c.sent && opened == c.opened && erased == c.got && listed == c.got))
             std::fprintf(stderr, "  %d: %s, %s, %s, %s\n", c.status, name(sent), name(opened), server_space::name(erased), server_space::name(listed));
     }
+    // Held until an agreement: not a missing right.
+    status         = 403;
+    w.shelf.terms  = true;
+    CHECK(w.backups.send(p).how == Sent::TERMS && w.backups.open(id).how == Opened::TERMS);
+    CHECK(w.backups.erase(id).got == Got::TERMS_HELD && w.backups.load().got == Got::TERMS_HELD);
+    w.shelf.terms = false;
     // In maintenance: what was to be sent stays to be, and nothing is said to have failed.
     status         = 503;
     w.shelf.closed = true;

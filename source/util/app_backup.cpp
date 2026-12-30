@@ -89,6 +89,7 @@ const char* name(Sent sent)
         case Sent::CLOSED:      return "closed to new ones";
         case Sent::SIGNED_OUT:  return "signed out";
         case Sent::NOT_ALLOWED: return "not allowed";
+        case Sent::TERMS:       return "waiting for agreement";
         case Sent::FAILED:      return "failed";
     }
     return "?";
@@ -104,6 +105,7 @@ const char* name(Opened opened)
         case Opened::DAMAGED:     return "does not open";
         case Opened::GONE:        return "erased meanwhile";
         case Opened::SIGNED_OUT:  return "signed out";
+        case Opened::TERMS:       return "waiting for agreement";
         case Opened::FAILED:      return "failed";
     }
     return "?";

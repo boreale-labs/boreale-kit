@@ -18,6 +18,7 @@
 
 #include "action/message_flow.hpp"
 #include "action/notices.hpp"
+#include "action/sharing_flow.hpp"
 #include "activity/message_settings_activity.hpp"
 #include "activity/server_messages_activity.hpp"
 #include "core/platform.h"
@@ -297,7 +298,12 @@ void answered(const Server& server, unsigned turn, const server_messages::Look& 
     State* s = still(server.id, turn);
     if (!s) return;
     s->asking   = false;
-    s->answered = !server_space::may_pass(got.reply.got);
+    // Waiting for an agreement is not an answer about messages: asked again, and
+    // the way to them stays, which leads to the agreement.
+    const bool owed = server_space::owes(got.reply.got);
+    if (got.reply.got == Got::TERMS_HELD) s->offered = true;
+    s->answered = !owed && !server_space::may_pass(got.reply.got);
+    if (owed) klog::debug("messages", "not read: {}", server_space::name(got.reply.got));
     s->asked    = false;
     const auto told = std::exchange(s->changed, {});
     if (got.reply.got == Got::OK) {
@@ -415,6 +421,8 @@ void open_conversation(const Server& server, const std::function<void()>& change
         return done;
     };
     if (s_app.sign_in_again) service.sign_in_again = [server, changed]() { s_app.sign_in_again(server, changed); };
+    service.agreement      = sharing_flow::agreement_of(server);
+    service.host.agreement = service.agreement;
     aurore::Application::pushActivity(new ServerMessagesActivity(std::move(service)));
 }
 }   // namespace

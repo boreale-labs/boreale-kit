@@ -44,6 +44,10 @@ class ServerMessagesActivity : public aurore::Activity
         int every = 0;
         // Opens the sign-in screen, once this one has closed. Unset: not offered.
         std::function<void()> sign_in_again;
+        // Shows what the server requires, when a call says it waits for the
+        // agreement (server_space::owes, Sent::TERMS, WHY_TERMS): then what was
+        // asked is done again. Unset: said, without a way from here.
+        server_space::Agreement agreement;
         // What the server's rich messages may do. Unset: their text, in its blocks.
         message_view::Host host{};
     };
@@ -82,9 +86,12 @@ class ServerMessagesActivity : public aurore::Activity
     void ask_remove(const std::string& id);
     void leave();
     void sign_in_again();
+    // The screen of what the server requires, `then` once answered.
+    void agree(std::function<void()> then);
     void scroll_to_bottom();
 
     Service                         service;
+    server_space::Lead              lead;
     server_space::ConversationReply reply;
     bool                            loaded = false;
     bool                            loading = false;

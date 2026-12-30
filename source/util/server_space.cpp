@@ -180,6 +180,8 @@ const char* name(Got got)
         case Got::SIGNED_OUT:  return "signed out";
         case Got::NOT_ALLOWED: return "not allowed";
         case Got::NOT_OFFERED: return "not offered";
+        case Got::TERMS_HELD: return "waiting for agreement";
+        case Got::TERMS_REFUSED: return "terms refused";
         case Got::FAILED:      break;
     }
     return "failed";
@@ -196,6 +198,7 @@ const char* name(Sent sent)
         case Sent::SIGNED_OUT:  return "signed out";
         case Sent::NOT_ALLOWED: return "not allowed";
         case Sent::NOT_OFFERED: return "not offered";
+        case Sent::TERMS:       return "waiting for agreement";
         case Sent::FAILED:      break;
     }
     return "failed";

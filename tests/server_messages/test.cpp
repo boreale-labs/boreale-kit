@@ -34,6 +34,7 @@ struct Script
     bool        down = false;
     uint16_t    lost = 0;       // the server does not know its cursors of before any more: how it says so
     bool        moved = false;  // and a message came meanwhile
+    bool        terms = false;  // its 403 say it waits for an agreement
     std::map<std::string, uint16_t> fails;   // the status of a route
 };
 
@@ -65,7 +66,8 @@ struct Net final : lantern::Transport
         bodies.emplace_back(reinterpret_cast<const char*>(r.body.data()), r.body.size());
         const std::string route = path.substr(0, path.find('?'));
         if (const auto it = s.fails.find(route); it != s.fails.end())
-            return say(h, it->second, "{\"status\":" + std::to_string(it->second) + (it->second == 401 ? R"(,"code":"unauthorized"})" : "}"));
+            return say(h, it->second, "{\"status\":" + std::to_string(it->second) +
+                                          (it->second == 401 ? R"(,"code":"unauthorized"})" : it->second == 403 && s.terms ? R"(,"schema":1,"type":"about:blank","title":"Refused","code":"agreement_required"})" : "}"));
         if (route == "/account") {
             if (method == "PATCH ") s.views = bodies.back().find("true") != std::string::npos ? "true" : "false";
             return say(h, 200, R"({"schema":1,"name":"alex","state":"active","created":"2026-10-30T18:00:00Z","scopes":[)" + s.account_scopes + "],"
@@ -261,6 +263,29 @@ void test_calls()
     CHECK(!answer(w.with(), "m_3", "yes", &why) && !why.empty());
 }
 
+// A server that waits for an agreement, or whose terms were refused: said as such, not as a missing right.
+void test_agreement()
+{
+    World w;
+    w.net.s.terms = true;
+    w.net.s.fails["/messages"] = 403;
+    CHECK(read(w.with(), w.shelf).got == Got::TERMS_HELD);
+    CHECK(look(w.with(), w.shelf).reply.got == Got::TERMS_HELD);
+    CHECK(send(w.with(), { "Hello", "00112233445566778899aabbccddeeff" }).sent == Sent::TERMS);
+    std::string why;
+    w.net.s.fails["/messages/m_3"] = 403;
+    CHECK(!remove(w.with(), "m_3", &why) && why == server_space::WHY_TERMS);
+
+    lantern_kit::stay_away("u-1", true);
+    const size_t asked = w.net.asked.size();
+    CHECK(read(w.with(), w.shelf).got == Got::TERMS_REFUSED);
+    CHECK(send(w.with(), { "Hello", "00112233445566778899aabbccddeeff" }).sent == Sent::TERMS);
+    why.clear();
+    CHECK(!answer(w.with(), "m_3", "yes", &why) && why == server_space::WHY_TERMS);
+    CHECK(w.net.asked.size() == asked);   // a refused server is not called
+    lantern_kit::stay_away("u-1", false);
+}
+
 void test_seen()
 {
     World w;
@@ -290,6 +315,7 @@ int main()
     test_refused();
     test_look();
     test_calls();
+    test_agreement();
     test_seen();
     return CHECK_DONE("server_messages");
 }

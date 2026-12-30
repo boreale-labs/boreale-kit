@@ -18,7 +18,7 @@ The others are the apps', shared here: an app runs them from its own folder, out
 
 ## The release page
 
-`release_page.sh vX.Y.Z` prints the page of an app's release; with `--apply`, it publishes it and keeps the release's discussion the same. It calls `release_notes.py` (the layout, from release-please's notes), `summarize_release.py` (a summary by a language model, only without a hand-written one) and `visual_refs.py` (the screens that changed). An app's words are in its `.github/release-notes/`, all optional:
+`release_page.sh vX.Y.Z` prints the page of an app's release; with `--apply`, it publishes it and keeps the release's discussion the same. On a draft it opens no discussion (the app does when it publishes) and, while the image of the screens is missing, leaves the title, which holds the publication; on a locked (immutable) release it keeps the image already there. It calls `release_notes.py` (the layout, from release-please's notes), `summarize_release.py` (a summary by a language model, only without a hand-written one) and `visual_refs.py` (the screens that changed). An app's words are in its `.github/release-notes/`, all optional:
 
 - `<version>.md`: the summary of that release, written by hand;
 - `install.md`: the *Install* section, heading included. `{dl}` is the address of the release's assets, `{repo}` the repository's, `{tag}` `vX.Y.Z`, `{utm}` the parameters of a link to the app's site, `{size:<asset>}` its size in brackets and `{firmware}` a sentence on the firmware checked (from the release's `compat.json`), both empty when not known. Without the file, no such section;

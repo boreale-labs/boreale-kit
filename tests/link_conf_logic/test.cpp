@@ -125,5 +125,5 @@ int main()
     test_checks();
     test_apply_port();
     test_summary();
-    CHECK_DONE("link_conf_logic: link.conf kept, a newer one left alone, the checks, the summary");
+    return CHECK_DONE("link_conf_logic: link.conf kept, a newer one left alone, the checks, the summary");
 }

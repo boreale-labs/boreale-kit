@@ -420,5 +420,5 @@ int main()
     test_compat();
     test_cache();
     test_names();
-    CHECK_DONE("component_logic: what is said and offered, the last check's cache, the names");
+    return CHECK_DONE("component_logic: what is said and offered, the last check's cache, the names");
 }

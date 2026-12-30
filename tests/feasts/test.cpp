@@ -83,5 +83,5 @@ int main(int argc, char** argv)
     test_calendar(argc > 1 ? argv[1] : "tests/feasts/days.txt");
     test_easter();
     test_outside();
-    CHECK_DONE("the feasts of every day, language by language, Easter and the years out of the table");
+    return CHECK_DONE("the feasts of every day, language by language, Easter and the years out of the table");
 }

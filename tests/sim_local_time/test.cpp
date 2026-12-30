@@ -27,6 +27,6 @@ int main()
 
     sim_local_time_set_now(nullptr);   // the default back
     CHECK(time_local_now(&posix, nullptr) && posix != 1700000000ULL);
-    CHECK_DONE("simulated clock assertions passed");
+    return CHECK_DONE("simulated clock assertions passed");
     return 0;
 }

@@ -41,5 +41,5 @@ int main()
     CHECK(sysmodule_launch(AGENT) == 0 && sysmodule_running(AGENT, nullptr));
     CHECK(sysmodule_terminate(AGENT) == 0 && !sysmodule_running(AGENT, nullptr));
 
-    CHECK_DONE("sysmodule_nx simulator: listed, launched only when installed, stopped");
+    return CHECK_DONE("sysmodule_nx simulator: listed, launched only when installed, stopped");
 }

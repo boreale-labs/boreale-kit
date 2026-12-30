@@ -337,5 +337,5 @@ int main()
     test_down_and_no_address();
     test_relocated();
     test_sign_out();
-    CHECK_DONE("lantern session: the language told, address choice, not paired, a session closed, another server refused, a server found again by uid, signing out passed");
+    return CHECK_DONE("lantern session: the language told, address choice, not paired, a session closed, another server refused, a server found again by uid, signing out passed");
 }

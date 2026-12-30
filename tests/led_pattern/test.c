@@ -148,5 +148,5 @@ int main(void)
     test_track_done();
     test_track_setting_off();
     test_track_clock_wrap();
-    CHECK_DONE("led_pattern");
+    return CHECK_DONE("led_pattern");
 }

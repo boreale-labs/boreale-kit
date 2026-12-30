@@ -125,5 +125,5 @@ int main()
     test_file();
     test_compare();
     test_running();
-    CHECK_DONE("package3");
+    return CHECK_DONE("package3");
 }

@@ -192,5 +192,5 @@ int main()
     test_unasked();
     test_other_components();
     test_files();
-    CHECK_DONE("agent_release: the manifest read, the decision, the files of a copy from a release");
+    return CHECK_DONE("agent_release: the manifest read, the decision, the files of a copy from a release");
 }

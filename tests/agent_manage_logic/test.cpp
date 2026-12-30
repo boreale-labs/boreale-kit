@@ -50,5 +50,5 @@ int main()
     CHECK(agent_manage_logic::short_sha("0123456789abcdef") == "01234567");
     CHECK(agent_manage_logic::short_sha("").empty());
 
-    CHECK_DONE("agent_manage_logic: four states, their keys, the short hash");
+    return CHECK_DONE("agent_manage_logic: four states, their keys, the short hash");
 }

@@ -397,5 +397,5 @@ int main()
     test_file();
     test_join();
     test_moved();
-    CHECK_DONE("lantern companions: read, offered, added, moved, the file passed");
+    return CHECK_DONE("lantern companions: read, offered, added, moved, the file passed");
 }

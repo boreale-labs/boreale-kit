@@ -8,8 +8,10 @@
  * next line can stop the test: `if (!CHECK(f)) return;`.
  * REQUIRE(expr) is for the few that must stop at once (a mock fed a bad
  * pointer, a setup step everything else needs).
- * CHECK_DONE("...") ends main(): prints the success line when nothing failed,
- * the failure count otherwise, and returns the exit status. */
+ * CHECK_DONE("...") ends main(), as `return CHECK_DONE("...");`: prints the
+ * success line when nothing failed, the failure count otherwise, and gives the
+ * exit status. Not returned, the suite would pass whatever its checks say, so
+ * the compiler warns (an error under -Werror). */
 #ifndef BOREALE_KIT_TESTS_CHECK_H
 #define BOREALE_KIT_TESTS_CHECK_H
 
@@ -40,6 +42,7 @@ static inline void check_require_(int ok, const char *file, int line, const char
     }
 }
 
+__attribute__((warn_unused_result))
 static inline int check_done_(const char *success)
 {
     const int failures = *check_failures_();

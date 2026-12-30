@@ -806,10 +806,8 @@
         "website": "Sito web",
         "website_scan": "Il sito del server, da aprire sul telefono. L'indirizzo è fornito dal server: controllalo prima di continuare.",
         "website_text": "Aprilo sul telefono",
-        "order": "Ordine dei server",
         "place": "Posto nell'elenco",
         "elsewhere": "Scarica anche altrove",
-        "apart": "A parte",
         "not_saved": "Impossibile salvare i server"
     },
     "servers": {

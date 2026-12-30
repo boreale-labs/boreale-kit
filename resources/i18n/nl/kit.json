@@ -806,10 +806,8 @@
         "website": "Website",
         "website_scan": "De website van de server, om op je telefoon te openen. Het adres komt van de server: controleer het voordat je verdergaat.",
         "website_text": "Open hem op je telefoon",
-        "order": "Volgorde van de servers",
         "place": "Plaats in de lijst",
         "elsewhere": "Ook elders downloaden",
-        "apart": "Apart",
         "not_saved": "De servers konden niet worden opgeslagen"
     },
     "servers": {

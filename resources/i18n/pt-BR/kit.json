@@ -806,10 +806,8 @@
         "website": "Site",
         "website_scan": "O site do servidor, para abrir no celular. O endereço é informado pelo servidor: confira antes de continuar.",
         "website_text": "Abra no celular",
-        "order": "Ordem dos servidores",
         "place": "Lugar na lista",
         "elsewhere": "Baixar também de outros",
-        "apart": "À parte",
         "not_saved": "Não foi possível salvar os servidores"
     },
     "servers": {

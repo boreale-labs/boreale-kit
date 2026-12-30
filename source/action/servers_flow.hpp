@@ -71,6 +71,7 @@ settings_lines::Line line();
 void add_found(std::function<void(const std::string& id)> done = nullptr);
 void add_typed(std::function<void(const std::string& id)> done = nullptr);
 
+// Then what to share with it and the servers it names are asked.
 void sign_in(const lantern_kit::Server& server, std::function<void(bool signed_in)> done = nullptr);
 // Confirmed first; signed out, then off the list of every app.
 void remove(const lantern_kit::Server& server, std::function<void()> confirmed = nullptr);
@@ -83,6 +84,8 @@ server_list::State state(const lantern_kit::Server& server);
 void look();
 // Asked again at the next look(): "" for all of them.
 void forget_seen(const std::string& id = "");
+// Asked again at the next look(), what was last read being shown meanwhile.
+void ask_again(const std::string& id);
 int  listen(std::function<void()> changed);
 void unlisten(int id);
 

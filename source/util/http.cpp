@@ -193,6 +193,9 @@ size_t on_data(char* data, size_t size, size_t count, void* user)
     }
     if (!sink->file) {
         sink->body->append(data, n);
+        // An answer in memory is handed over uncompressed, so the size the server announces (the compressed
+        // bytes on the wire) would not match what is counted: no total is told.
+        if (sink->progress) sink->progress(sink->body->size(), 0);
         return n;
     }
     if (std::fwrite(data, 1, n, sink->file) != n) {
@@ -264,7 +267,10 @@ bool perform(const std::string& url, const Extra& x, std::string* body, std::str
     if (x.call) {
         sink.cookies = x.cookies;
         sink.cancel = x.call->cancel;
+        // A file sent tells its bytes going out; an answer kept in memory, its bytes coming in (one into a
+        // file has its own sink, set up by call()).
         if (!x.call->file_path.empty()) sink.sent = x.call->progress;
+        else if (!to_file) sink.progress = x.call->progress;
     }
     const std::string agent = APP_NAME "/" + app::version();
     char message[CURL_ERROR_SIZE] = "";

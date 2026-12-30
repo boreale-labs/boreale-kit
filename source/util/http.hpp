@@ -118,7 +118,9 @@ struct Call
     bool        follow = true;           // redirects followed: a GET's only, never a POST's
     const std::atomic<bool>* cancel = nullptr;                   // set by another thread: stops within a second
     // The bytes sent so far and their total (a file sent), else received and
-    // the total announced (0 when unknown); from the request's thread.
+    // the total announced (0 when unknown); from the request's thread. For an
+    // answer kept in memory the bytes are counted as handed over (uncompressed)
+    // and the total is always 0: the caller brings its own, if it has one.
     std::function<void(uint64_t done, uint64_t total)> progress = nullptr;
 };
 // False as request() is (a status >= 400 included, the status told); a file

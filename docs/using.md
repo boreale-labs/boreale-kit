@@ -36,6 +36,16 @@ The password of `sd:/config/boreale/link.conf` is sealed for the console once ev
 3. Calls `link_seal_flow::settle()` at start, once that file is written. It seals, or writes the password back in clear when a homebrew or the agent on the console cannot open a box.
 4. Calls `link_seal_flow::before_agent()` before an agent install of its own; the kit's installs, build swaps and roll backs already do.
 
+## A server or a broker without encryption
+
+A person may use a Lantern server in plain HTTP, on a local network only, and a broker without TLS, on the Internet too. The kit asks, remembers the answer and shows it; nothing is ever downgraded by itself.
+
+1. Compile `util/clear_link.cpp` and `action/clear_warning.cpp` with the rest of `source/`, and boreale-link's `bl_address.c` and `bl_net.c` (a public address is told from a local one on what its name resolves to).
+2. A server: `clear_link` keeps the `host:port` pairs accepted. `lantern_kit` fills it from `servers.json` (`clear_ok`), the sign-in, the server's page and the list ask through `clear_warning::server()` and show the *Not encrypted* pill. `util/http` follows no redirect, uses no proxy and refuses an address outside the local network for such a request. An app calling a plain server with its own client takes `config.plain_http = clear_link::allowed(origin)`, and an app's own transport must answer `checks_addresses()` (the SDK's curl and mbedTLS adapters do), or the client is not created.
+3. An app that links boreale-link's relay or agent session confirms on screen what comes from a public broker without TLS (boreale-link's `docs/`), and shows `clear/sync_stopped` where its linked consoles are listed.
+4. The console's agent does not finish a backup to a plain server: the app sends it itself. `clear/agent_old` is the sentence for an agent too old to take the link's new settings.
+5. A plain server has one address; the dialog's *This time* lasts until the app closes.
+
 ## The developer mode
 
 It is saved once for every Boréale app (`util/developer_mode`), no longer in the app's own settings:

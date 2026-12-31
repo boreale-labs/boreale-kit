@@ -67,8 +67,10 @@ void type(const std::string& url, std::function<void(const server_address::Addre
 {
     ui::prompt_text(kit_text::str("server/address_header"), url.empty() ? "https://" : url, 1024, [typed = std::move(typed)](const std::string& text) {
         const server_address::Address address = server_address::read(text);
-        klog::debug("lantern", "address typed: {}", address.url.empty() ? "refused" : address.lan ? "home network" : "Internet");
+        klog::debug("lantern", "address typed: {}{}", address.url.empty() ? "refused" : address.lan ? "home network" : "Internet",
+                    address.plain ? ", without encryption" : "");
         if (address.url.empty()) return ui::error(kit_text::str("server/https_only"));
+        if (address.public_plain) return ui::info(kit_text::str("clear/server_public"));
         typed(address);
     });
 }

@@ -13,6 +13,7 @@
 #include <aurore/cadran/util/safe_text.hpp>
 
 #include "util/date.hpp"
+#include "util/clear_link.hpp"
 #include "util/klog.hpp"
 
 #include <algorithm>
@@ -41,6 +42,8 @@ lantern::ClientConfig config_of(const Env& env, const std::string& origin, const
 {
     lantern::ClientConfig c;
     c.origin          = origin;
+    // Plain HTTP only where the person accepted it (§ 2.6); the SDK then checks every address connected to.
+    c.plain_http      = clear_link::allowed(origin);
     c.user_agent      = env.user_agent;
     c.platform        = env.platform;
     c.accept_language = env.language;
@@ -206,8 +209,9 @@ Connected reach(const Server& server, Env& env, lantern::CredentialStore& store)
     const auto t0 = std::chrono::steady_clock::now();
     klog::debug("lantern", "connect: uid {}", server.uid.empty() ? "unknown" : "known");
     c.endpoint = choose(server, env, store);
-    if (!c.endpoint.starts_with("https://")) {
-        c.why = "the server has no https:// address";
+    const bool plain_endpoint = clear_link::is_plain(c.endpoint);
+    if (!c.endpoint.starts_with("https://") && !clear_link::allowed(c.endpoint)) {
+        c.why = plain_endpoint ? "no agreement to reach this server without encryption" : "the server has no https:// address";
         klog::warn("lantern", "connect: {}", c.why);
         return c;
     }
@@ -224,7 +228,8 @@ Connected reach(const Server& server, Env& env, lantern::CredentialStore& store)
     auto shake = c.client->handshake();
     // A saved address that does not answer: the server of this uid asked for on the network, before
     // anything secret is sent (the handshake and its key come first, as ever).
-    if (!shake && !server.uid.empty() && env.relocate) {
+    // Never for a server without encryption: the network answers for no address the person did not type.
+    if (!shake && !server.uid.empty() && !plain_endpoint && env.relocate) {
         const std::string moved = without_slash(env.relocate(server.uid));
         klog::debug("lantern", "connect: saved address silent, relocated on the network: {}",
                     moved.empty() ? "not found" : "found");

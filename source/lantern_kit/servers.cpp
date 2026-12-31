@@ -1,6 +1,8 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "lantern_kit/servers.hpp"
 
+#include "util/clear_link.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -46,11 +48,12 @@ std::string str(const json& j, const char* key, size_t max = 2048)
 }
 
 bool https_or_empty(const std::string& u) { return u.empty() || (u.size() > 8 && u.starts_with("https://")); }
+bool usable(const std::string& u) { return https_or_empty(u) || clear_link::is_plain(u); }
 
 constexpr size_t MAX_ASKED = 32;   // rights, of a file edited by hand
 
 // The keys of a server servers_to_json writes.
-constexpr const char* KNOWN[] = { "id", "name", "lan_url", "wan_url", "connection", "uid", "asked", "elsewhere", "named_by" };
+constexpr const char* KNOWN[] = { "id", "name", "lan_url", "wan_url", "connection", "uid", "asked", "elsewhere", "named_by", "clear_ok" };
 
 // The schema of servers.json's text: 1 when it has none (files from before
 // it was read), 0 when it is not a whole number.
@@ -84,6 +87,7 @@ std::string servers_to_json(const std::vector<Server>& servers, const std::strin
         if (!s.asked.empty()) j["asked"] = s.asked;
         if (!s.elsewhere) j["elsewhere"] = false;
         if (!s.named_by.empty()) j["named_by"] = s.named_by;
+        if (!s.clear_ok.empty()) j["clear_ok"] = s.clear_ok;
         list.push_back(j);
     }
     json root = previous.empty() ? json::object() : json::parse(previous, nullptr, false);
@@ -126,18 +130,25 @@ std::vector<Server> servers_from_json(const std::string& text)
         s.connection = c == "lan" ? Connection::Lan : c == "wan" ? Connection::Wan : Connection::Auto;
         s.uid = str(j, "uid", 64);
         s.named_by = str(j, "named_by", 64);
+        s.clear_ok = str(j, "clear_ok", 300);
         if (const auto asked = j.find("asked"); asked != j.end() && asked->is_array())
             for (const json& scope : *asked)
                 if (scope.is_string() && s.asked.size() < MAX_ASKED) s.asked.push_back(scope.get<std::string>());
         if (const auto elsewhere = j.find("elsewhere"); elsewhere != j.end() && elsewhere->is_boolean()) s.elsewhere = elsewhere->get<bool>();
-        // An address that is not https (a file edited by hand) is dropped.
-        if (!https_or_empty(s.lan_url)) {
-            klog::warn("lantern", "servers.json: server #{} has a lan address that is not https, dropped", out.size() + 1);
+        // An address that is neither https nor http (a file edited by hand) is dropped.
+        if (!usable(s.lan_url)) {
+            klog::warn("lantern", "servers.json: server #{} has a lan address that cannot be used, dropped", out.size() + 1);
             s.lan_url.clear();
         }
-        if (!https_or_empty(s.wan_url)) {
-            klog::warn("lantern", "servers.json: server #{} has a wan address that is not https, dropped", out.size() + 1);
+        if (!usable(s.wan_url)) {
+            klog::warn("lantern", "servers.json: server #{} has a wan address that cannot be used, dropped", out.size() + 1);
             s.wan_url.clear();
+        }
+        // Without encryption a server has that one address: never a way between the two. Beside an
+        // https one, the plain one goes.
+        if (!plain_url(s).empty() && !s.lan_url.empty() && !s.wan_url.empty()) {
+            klog::warn("lantern", "servers.json: server #{} has a plain address beside another, dropped", out.size() + 1);
+            (clear_link::is_plain(s.wan_url) ? s.wan_url : s.lan_url).clear();
         }
         json kept = json::object();
         for (const auto& [key, value] : j.items()) {
@@ -158,6 +169,25 @@ std::vector<Server> servers_from_json(const std::string& text)
 }
 
 std::string servers_file() { return shared_json::path("servers"); }
+
+const std::string& plain_url(const Server& s)
+{
+    static const std::string none;
+    if (clear_link::is_plain(s.lan_url)) return s.lan_url;
+    return clear_link::is_plain(s.wan_url) ? s.wan_url : none;
+}
+
+namespace
+{
+// What the person accepted to reach without encryption, told to util/clear_link.
+void register_clear(const std::vector<Server>& servers)
+{
+    std::vector<std::string> kept;
+    for (const Server& s : servers)
+        if (!s.clear_ok.empty() && s.clear_ok == clear_link::endpoint(plain_url(s))) kept.push_back(s.clear_ok);
+    clear_link::set_kept(std::move(kept));
+}
+}   // namespace
 
 std::vector<Server> load_servers()
 {
@@ -181,6 +211,7 @@ std::vector<Server> load_servers()
         return {};
     }
     std::vector<Server> servers = servers_from_json(text);
+    register_clear(servers);
     std::lock_guard lock(s_cache_lock);
     s_cache = { file, st.st_size, st.st_mtime, servers };
     return servers;
@@ -262,7 +293,37 @@ bool write(const std::vector<Server>* servers, const std::string* device, std::s
 }
 }   // namespace
 
-bool save_servers(const std::vector<Server>& servers, std::string* why) { return write(&servers, nullptr, why); }
+bool save_servers(const std::vector<Server>& servers, std::string* why)
+{
+    if (!write(&servers, nullptr, why)) return false;
+    register_clear(servers);
+    return true;
+}
+
+namespace
+{
+bool set_clear(const std::string& id, bool kept)
+{
+    std::vector<Server> all = load_servers();
+    for (Server& s : all) {
+        if (s.id != id || plain_url(s).empty()) continue;
+        const std::string url = plain_url(s);
+        if (!kept) clear_link::withdraw(url);
+        s.clear_ok = kept ? clear_link::endpoint(url) : "";
+        std::string why;
+        const bool  saved = save_servers(all, &why);
+        if (saved)
+            klog::info("lantern", "a server without encryption: {}", kept ? "accepted for good" : "acceptance withdrawn");
+        else
+            klog::error("lantern", "a server without encryption: {} could not be saved: {}", kept ? "the acceptance" : "the withdrawal", why);
+        return saved;
+    }
+    return false;
+}
+}   // namespace
+
+bool keep_clear(const std::string& id) { return set_clear(id, true); }
+bool withdraw_clear(const std::string& id) { return set_clear(id, false); }
 
 bool save_device_name(const std::string& name, std::string* why) { return write(nullptr, &name, why); }
 
@@ -326,6 +387,17 @@ std::string check_server(const Server& s)
     if (s.lan_url.empty() && s.wan_url.empty()) {
         klog::debug("lantern", "server check: no address");
         return "an address at least";
+    }
+    if (const std::string& plain = plain_url(s); !plain.empty()) {
+        if (!s.lan_url.empty() && !s.wan_url.empty()) {
+            klog::debug("lantern", "server check: a plain address beside another");
+            return "an http:// address goes alone";
+        }
+        if (clear_link::endpoint(plain).empty() || clear_link::public_number(plain)) {
+            klog::debug("lantern", "server check: a plain address that is not of a local network");
+            return "http:// on the local network only";
+        }
+        return "";
     }
     for (const std::string* u : {&s.lan_url, &s.wan_url})
         if (!u->empty() && (u->size() <= 8 || u->compare(0, 8, "https://") != 0)) {

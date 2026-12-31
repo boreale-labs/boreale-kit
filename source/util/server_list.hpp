@@ -59,12 +59,14 @@ enum class State : uint8_t
     AWAY,          // "not used any more", after a refusal
     SUSPENDED,     // "access suspended", by who runs the server
     FAILED,
+    CLEAR,         // reached without encryption, which is not accepted (any more)
 };
 const char* name(State state);   // for the journal
 
 // `signed_in`: the server has a uid in servers.json.
 // `in_maintenance`: what another call to it has learned since it was read.
-State state_of(bool signed_in, const Seen& seen, bool in_maintenance = false);
+// `clear`: its address is http:// and util/clear_link does not allow it.
+State state_of(bool signed_in, const Seen& seen, bool in_maintenance = false, bool clear = false);
 
 // The kit's text of a state ("servers/state_..."), without the "kit/".
 const char* text_key(State state);

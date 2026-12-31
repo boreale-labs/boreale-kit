@@ -79,6 +79,31 @@
             "up_to_date": "L'agente è aggiornato"
         }
     },
+    "clear": {
+        "accepted": "Accettato",
+        "accepted_once": "Accettato stavolta",
+        "agent_old": "L'agente della console è troppo vecchio per proteggere un collegamento non cifrato. Aggiornalo.",
+        "always": "Sempre",
+        "always_server": "Sempre per questo server",
+        "broker_ask": "Senza TLS, la password del broker viaggia in chiaro a ogni connessione. Chi la legge può inviare comandi a questa console.",
+        "broker_public": "Questo broker è su Internet e il collegamento non è cifrato: tutto ciò che sta tra lui e questa console può leggere la password e modificare i dati. I comandi ricevuti vanno confermati sulla console e le console collegate non si sincronizzano più.",
+        "broker_sentence": "Il collegamento con il broker non è cifrato.",
+        "broker_withdraw_ask": "Spegnere il collegamento? Nulla viene inviato senza TLS finché non lo riaccendi e accetti di nuovo.",
+        "https_required": "Questo server non accetta connessioni senza HTTPS da qui. Attivalo nelle impostazioni del server o usa un indirizzo https://.",
+        "line": "Senza cifratura",
+        "needs_agreement": "Accetta di usare questo server senza cifratura, o toglilo dall'elenco.",
+        "not_accepted": "Non accettato",
+        "once": "Stavolta",
+        "own_key": "Confronta con la chiave che il server mostra per questa console",
+        "pill": "Non cifrato",
+        "refuse": "Rifiuta",
+        "server_ask": "{2} usa HTTP: nulla è cifrato.\nChiunque sia su questa rete può leggere ciò che passa, codice di abbinamento compreso, e modificare ciò che la console scarica e installa.\nAccetta solo per un server della tua rete.",
+        "server_public": "HTTP è accettato solo sulla rete locale. Per un server raggiunto via Internet, usa https://.",
+        "server_sentence": "La connessione a questo server non è cifrata.",
+        "sync_stopped": "Le console collegate non si sincronizzano più: il broker è su Internet senza TLS.",
+        "withdraw": "Ritira",
+        "withdraw_ask": "Ritirare il consenso? Nulla viene più inviato a questo server finché non accetti di nuovo."
+    },
     "clock": {
         "region": "Regione",
         "region_names": {
@@ -798,7 +823,7 @@
         "find_none": "Nessun server Lantern ha risposto su questa rete. È acceso e sulla stessa rete della console? Puoi anche inserire il suo indirizzo.",
         "finding": "Ricerca di server Lantern su questa rete…",
         "found_title": "Server su questa rete",
-        "https_only": "Questo non è un indirizzo https://. {0} parla con un server solo tramite una connessione sicura.",
+        "https_only": "{0} non può usare questo indirizzo. Scrivi https://, oppure http:// per un server della tua rete locale.",
         "key": "Chiave del server",
         "key_checked": "Chiave verificata",
         "messages_text": "Scrivi a chi lo gestisce",
@@ -815,6 +840,7 @@
         "not_saved": "Impossibile salvare i server"
     },
     "servers": {
+        "state_clear": "In attesa del tuo consenso (non cifrato)",
         "title": "Server Lantern",
         "add": "Aggiungi un server",
         "find": "Cerca in questa rete",

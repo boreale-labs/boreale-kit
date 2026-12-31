@@ -27,6 +27,8 @@ void test_states()
     CHECK(state_of(true, read(Reach::MAINTENANCE)) == State::MAINTENANCE);
     CHECK(state_of(true, read(Reach::SIGNED_OUT)) == State::SIGNED_OUT);
     CHECK(state_of(true, read(Reach::AWAY)) == State::AWAY);
+    CHECK(state_of(true, read(Reach::ONLINE), false, true) == State::CLEAR && wants_action(State::CLEAR));
+    CHECK(state_of(false, read(Reach::ONLINE), false, true) == State::NOT_SIGNED_IN);
     CHECK(state_of(true, read(Reach::FAILED)) == State::FAILED);
     CHECK(state_of(true, read(Reach::SUSPENDED)) == State::SUSPENDED && !wants_action(State::SUSPENDED));
 

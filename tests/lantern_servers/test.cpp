@@ -10,6 +10,7 @@
 #include "check.h"
 #include "fs.hpp"
 #include "lantern_kit/servers.hpp"
+#include "util/clear_link.hpp"
 #include "temp_dir.hpp"
 
 using namespace lantern_kit;
@@ -44,7 +45,9 @@ void test_round_trip()
         {"id":"c3","lan_url":"http://plain.example.org","wan_url":"https://ok.example.org"},
         {"id":"d4","lan_url":"http://only-plain.example.org"},
         {"name":"no id","wan_url":"https://x.example.org"}]})");
-    CHECK(edited.size() == 1 && edited[0].lan_url.empty() && edited[0].wan_url == "https://ok.example.org");
+    // A plain address beside another goes; alone it stays, to be accepted before anything is sent.
+    CHECK(edited.size() == 2 && edited[0].lan_url.empty() && edited[0].wan_url == "https://ok.example.org");
+    CHECK(edited.size() == 2 && plain_url(edited[1]) == "http://only-plain.example.org" && edited[1].clear_ok.empty());
     CHECK(servers_from_json("not json").empty());
     CHECK(new_server_id().size() == 16 && new_server_id() != new_server_id());
 }
@@ -101,6 +104,26 @@ void test_device_name()
     CHECK(load_device_name().starts_with("Boréale ") && !save_device_name("x", &why) && fs::read(servers_file()) == newer);
 }
 
+// The acceptance: kept with the server, told to util/clear_link, taken back.
+void test_clear()
+{
+    TempDir tmp("lantern_servers_clear", TempDir::Enter);
+    Server  s;
+    s.id      = "p1";
+    s.lan_url = "http://192.168.1.20:8080";
+    std::string why;
+    CHECK(save_servers({ s }, &why));
+    CHECK(!clear_link::allowed(s.lan_url));
+    CHECK(keep_clear("p1") && clear_link::allowed(s.lan_url));
+    CHECK(load_servers()[0].clear_ok == "192.168.1.20:8080");
+    CHECK(fs::read(servers_file()).find("\"clear_ok\": \"192.168.1.20:8080\"") != std::string::npos);
+    CHECK(withdraw_clear("p1") && !clear_link::allowed(s.lan_url) && load_servers()[0].clear_ok.empty());
+    // Accepted for another address: asked again.
+    s.clear_ok = "192.168.1.21:8080";
+    CHECK(save_servers({ s }, &why) && !clear_link::allowed(s.lan_url));
+    CHECK(!keep_clear("nobody"));
+}
+
 void test_find()
 {
     Server a;
@@ -109,8 +132,15 @@ void test_find()
     CHECK(find_server(all, "a1") == &all[0] && !find_server(all, "zz"));
     Server none;
     CHECK(!check_server(none).empty());
-    none.wan_url = "http://x";
+    none.wan_url = "ftp://x";
     CHECK(check_server(none) == "https:// addresses only");
+    none.wan_url = "http://203.0.113.5";
+    CHECK(check_server(none) == "http:// on the local network only");
+    none.wan_url = "http://192.168.1.20:8080";
+    CHECK(check_server(none).empty());
+    none.lan_url = "https://y";
+    CHECK(check_server(none) == "an http:// address goes alone");
+    none.lan_url.clear();
     none.wan_url = "https://x";
     CHECK(check_server(none).empty());
 }
@@ -205,6 +235,7 @@ int main()
     test_round_trip();
     test_schema();
     test_device_name();
+    test_clear();
     test_find();
     test_order();
     test_endpoint();

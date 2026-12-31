@@ -117,6 +117,13 @@ void fill_head(aurore::Box* box, const server_space::Server& s)
     fill_head(box, logo(s.logo, s.name, 60), s.name, provided_by(s));
 }
 
+aurore::Box* clear_pill()
+{
+    aurore::Box* pill = cadran::kit::pill(kit_text::str("clear/pill"), "cadran/amber");
+    pill->setMarginBottom(0);
+    return pill;
+}
+
 aurore::Box* card(const server_space::Server& s)
 {
     aurore::Box* box = cadran::kit::top_card(false);

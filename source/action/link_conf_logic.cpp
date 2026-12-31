@@ -150,7 +150,7 @@ Summary summarize(const BlLinkConf& conf)
     if (!conf.enabled) return { "link/summary/off", "" };
     if (!conf.host[0]) return { "link/summary/not_set", "" };
     if (bl_link_conf_password(&conf) == BlLinkPassword_Locked) return { "link/summary/password", "" };
-    return { "link/summary/on", std::string(conf.host) + ":" + std::to_string(conf.port) };
+    return { "link/summary/on", std::string(conf.host) + ":" + std::to_string(conf.port), !conf.tls };
 }
 
 }   // namespace link_conf_logic

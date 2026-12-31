@@ -79,6 +79,31 @@
             "up_to_date": "Der Agent ist aktuell"
         }
     },
+    "clear": {
+        "accepted": "Akzeptiert",
+        "accepted_once": "Dieses Mal akzeptiert",
+        "agent_old": "Der Agent der Konsole ist zu alt, um eine unverschlüsselte Verbindung zu schützen. Aktualisiere ihn.",
+        "always": "Immer",
+        "always_server": "Immer für diesen Server",
+        "broker_ask": "Ohne TLS wird das Passwort des Brokers bei jeder Verbindung unverschlüsselt übertragen. Wer es mitliest, kann dieser Konsole Befehle senden.",
+        "broker_public": "Dieser Broker ist im Internet und die Verbindung ist unverschlüsselt: Alles zwischen ihm und dieser Konsole kann das Passwort lesen und Daten ändern. Empfangene Befehle werden auf der Konsole bestätigt, und verknüpfte Konsolen synchronisieren nicht mehr.",
+        "broker_sentence": "Die Verbindung zum Broker ist unverschlüsselt.",
+        "broker_withdraw_ask": "Verbindung ausschalten? Ohne TLS wird nichts mehr gesendet, bis du sie wieder einschaltest und erneut zustimmst.",
+        "https_required": "Dieser Server nimmt von hier keine Verbindung ohne HTTPS an. Aktiviere es in den Servereinstellungen oder verwende eine https://-Adresse.",
+        "line": "Ohne Verschlüsselung",
+        "needs_agreement": "Stimme zu, diesen Server ohne Verschlüsselung zu nutzen, oder entferne ihn aus der Liste.",
+        "not_accepted": "Nicht akzeptiert",
+        "once": "Dieses Mal",
+        "own_key": "Vergleiche mit dem Schlüssel, den der Server für diese Konsole anzeigt",
+        "pill": "Unverschlüsselt",
+        "refuse": "Ablehnen",
+        "server_ask": "{2} verwendet HTTP: Nichts ist verschlüsselt.\nJeder in diesem Netzwerk kann mitlesen, auch den Kopplungscode, und ändern, was diese Konsole herunterlädt und installiert.\nStimme nur bei einem Server in deinem eigenen Netzwerk zu.",
+        "server_public": "HTTP wird nur im lokalen Netzwerk akzeptiert. Für einen Server über das Internet verwende https://.",
+        "server_sentence": "Die Verbindung zu diesem Server ist unverschlüsselt.",
+        "sync_stopped": "Verknüpfte Konsolen synchronisieren nicht mehr: Der Broker ist im Internet ohne TLS.",
+        "withdraw": "Zurücknehmen",
+        "withdraw_ask": "Zustimmung zurücknehmen? An diesen Server wird nichts mehr gesendet, bis du erneut zustimmst."
+    },
     "clock": {
         "region": "Region",
         "region_names": {
@@ -798,7 +823,7 @@
         "find_none": "Kein Lantern-Server hat in diesem Netzwerk geantwortet. Ist er eingeschaltet und im selben Netzwerk wie die Konsole? Sie können auch seine Adresse eingeben.",
         "finding": "Suche nach Lantern-Servern in diesem Netzwerk…",
         "found_title": "Server in diesem Netzwerk",
-        "https_only": "Das ist keine https://-Adresse. {0} spricht nur über eine sichere Verbindung mit einem Server.",
+        "https_only": "Diese Adresse kann {0} nicht verwenden. Schreibe https://, oder http:// für einen Server in deinem lokalen Netzwerk.",
         "key": "Serverschlüssel",
         "key_checked": "Schlüssel geprüft",
         "messages_text": "Den Betreibern schreiben",
@@ -815,6 +840,7 @@
         "not_saved": "Die Server konnten nicht gespeichert werden"
     },
     "servers": {
+        "state_clear": "Wartet auf deine Zustimmung (unverschlüsselt)",
         "title": "Lantern-Server",
         "add": "Server hinzufügen",
         "find": "In diesem Netzwerk suchen",

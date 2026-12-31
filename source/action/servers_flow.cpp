@@ -10,6 +10,7 @@
 
 #include <aurore.hpp>
 
+#include "action/clear_warning.hpp"
 #include "action/companion_flow.hpp"
 #include "action/lantern_find_flow.hpp"
 #include "action/lantern_sign_in_flow.hpp"
@@ -23,6 +24,7 @@
 #include "lantern_kit/server_probe.hpp"
 #include "lantern_kit/sign_in_attempt.hpp"
 #include "ui/ui.hpp"
+#include "util/clear_link.hpp"
 #include "util/klog.hpp"
 #include "util/listeners.hpp"
 
@@ -126,8 +128,19 @@ void ask(const Server& server)
     });
 }
 
-// Keeps a server at `address` and signs in to it; one already there is opened instead.
+void add_accepted(const std::string& name, const server_address::Address& address, bool keep,
+                  std::function<void(const std::string&)> done);
+
+// The warning first for an address without encryption, then the server.
 void add(const std::string& name, const server_address::Address& address, std::function<void(const std::string&)> done)
+{
+    if (!address.plain) return add_accepted(name, address, false, std::move(done));
+    clear_warning::server(address.url, [name, address, done = std::move(done)](bool keep) { add_accepted(name, address, keep, done); });
+}
+
+// Keeps a server at `address` and signs in to it; one already there is opened instead.
+void add_accepted(const std::string& name, const server_address::Address& address, bool keep,
+                  std::function<void(const std::string&)> done)
 {
     std::vector<Server> all = lantern_kit::load_servers();
     for (const Server& s : all)
@@ -141,6 +154,7 @@ void add(const std::string& name, const server_address::Address& address, std::f
     s.id   = lantern_kit::new_server_id();
     s.name = name;   // none: signing in gives it the one the server has
     (address.lan ? s.lan_url : s.wan_url) = address.url;
+    if (keep) s.clear_ok = clear_link::endpoint(address.url);
     if (!change([&](std::vector<Server>& servers) {
             servers.push_back(s);
             return true;
@@ -279,7 +293,9 @@ Seen seen(const Server& server)
 
 State state(const Server& server)
 {
-    return server_list::state_of(!server.uid.empty(), seen(server), maintenance_flow::closed(server));
+    const std::string& plain = lantern_kit::plain_url(server);
+    return server_list::state_of(!server.uid.empty(), seen(server), maintenance_flow::closed(server),
+                                 !plain.empty() && !clear_link::allowed(plain));
 }
 
 void look()
@@ -287,6 +303,8 @@ void look()
     const auto now = Clock::now();
     for (const Server& s : lantern_kit::load_servers()) {
         if (s.uid.empty()) continue;
+        // Nothing is sent to a server without encryption that is not accepted.
+        if (state(s) == State::CLEAR) continue;
         const auto it = s_kept.find(s.id);
         if (it != s_kept.end() && it->second.uid == s.uid) {
             const Kept& k = it->second;

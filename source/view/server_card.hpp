@@ -39,6 +39,9 @@ void fill_head(aurore::Box* box, aurore::View* mark, const std::string& name, co
 void fill_head(aurore::Box* box, const server_space::Server& server);
 std::string provided_by(const server_space::Server& server);   // that line; may be empty
 
+// "Not encrypted", in amber: beside a server reached in plain HTTP, wherever it is shown.
+aurore::Box* clear_pill();
+
 // The server on a card of its own: the logo large, "Provided by", its text,
 // and whether its key was checked.
 aurore::Box* card(const server_space::Server& server);

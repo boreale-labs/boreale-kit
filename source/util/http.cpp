@@ -7,6 +7,8 @@
 #include <cstdio>
 #include <cstring>
 #include <curl/curl.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <mutex>
@@ -14,6 +16,8 @@
 #include "kit_app.hpp"
 #include "app_id.h"
 #include "util/http_logic.hpp"
+#include "bl_address.h"
+#include "util/clear_link.hpp"
 #include "util/klog.hpp"
 
 namespace http
@@ -64,6 +68,26 @@ bool ready()
     if (s_share) curl_share_setopt(s_share, CURLSHOPT_SHARE, CURL_LOCK_DATA_SSL_SESSION);
     s_ready = true;   // last: a request that sees it sees the share too
     return true;
+}
+
+// Plain HTTP goes to an address of a local network alone (Lantern § 2.6): asked of every socket before it
+// connects, so that a name cannot lead anywhere else.
+curl_socket_t open_local(void*, curlsocktype, struct curl_sockaddr* to)
+{
+    const uint8_t* bytes = nullptr;
+    size_t         length = 0;
+    if (to->family == AF_INET) {
+        bytes  = reinterpret_cast<const uint8_t*>(&reinterpret_cast<const struct sockaddr_in*>(&to->addr)->sin_addr);
+        length = 4;
+    } else if (to->family == AF_INET6) {
+        bytes  = reinterpret_cast<const uint8_t*>(&reinterpret_cast<const struct sockaddr_in6*>(&to->addr)->sin6_addr);
+        length = 16;
+    }
+    if (!bytes || !bl_address_bytes_local(bytes, length)) {
+        klog::warn("net", "plain HTTP refused: the address is not of a local network");
+        return CURL_SOCKET_BAD;
+    }
+    return ::socket(to->family, to->socktype, to->protocol);
 }
 
 // Counts a request under way for as long as it lives.
@@ -281,16 +305,24 @@ bool perform(const std::string& url, const Extra& x, std::string* body, std::str
     const std::string method = x.call ? x.call->method : std::string();
     const bool        custom = !method.empty() && method != "GET" && method != "POST";
     const bool        form = x.call && (!x.call->fields.empty() || !x.call->file_path.empty());
-    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, x.follow && !post && !custom && !form ? 1L : 0L);
+    // Plain HTTP only where the person accepted it, for that endpoint: any other http:// address is refused
+    // by the protocols below. No redirect is followed from it, and no proxy carries it.
+    const bool clear = clear_link::allowed(url);
+    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, x.follow && !post && !custom && !form && !clear ? 1L : 0L);
     curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 5L);
-    // HTTPS only, redirects included (no downgrade to http:// or other schemes).
+    // HTTPS only, redirects included (no downgrade to http:// or other schemes), but for an accepted server.
 #if LIBCURL_VERSION_NUM >= 0x075500
-    curl_easy_setopt(curl, CURLOPT_PROTOCOLS_STR, "https");
+    curl_easy_setopt(curl, CURLOPT_PROTOCOLS_STR, clear ? "http" : "https");
     curl_easy_setopt(curl, CURLOPT_REDIR_PROTOCOLS_STR, "https");
 #else
-    curl_easy_setopt(curl, CURLOPT_PROTOCOLS, (long)CURLPROTO_HTTPS);
+    curl_easy_setopt(curl, CURLOPT_PROTOCOLS, (long)(clear ? CURLPROTO_HTTP : CURLPROTO_HTTPS));
     curl_easy_setopt(curl, CURLOPT_REDIR_PROTOCOLS, (long)CURLPROTO_HTTPS);
 #endif
+    if (clear) {
+        klog::debug("net", "{} {}: without encryption, as accepted", verb, label);
+        curl_easy_setopt(curl, CURLOPT_PROXY, "");
+        curl_easy_setopt(curl, CURLOPT_OPENSOCKETFUNCTION, open_local);
+    }
     // The server's certificate and name are checked (libcurl's defaults,
     // written out so that no build or backend change can turn them off),
     // unless a pinned key vouches for it instead (a LAN server's own

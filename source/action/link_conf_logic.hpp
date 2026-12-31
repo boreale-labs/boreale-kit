@@ -94,6 +94,7 @@ struct Summary
 {
     std::string key;   // "link/summary/" + "off", "not_set", "password" (to type again) or "on"
     std::string arg;   // "host:port" for "on"
+    bool        clear = false;   // "on" without TLS: said beside it, in amber
 };
 Summary summarize(const BlLinkConf& conf);
 

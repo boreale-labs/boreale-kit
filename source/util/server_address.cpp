@@ -9,6 +9,7 @@
 
 #include <aurore/extern/nlohmann/json.hpp>
 
+#include "util/clear_link.hpp"
 #include "util/outgoing.hpp"
 #include "util/paths.hpp"
 
@@ -22,8 +23,9 @@ constexpr std::string_view HTTPS = "https://";
 // The host of "https://host:port/path", without the brackets of an IPv6 one.
 std::string host_of(const std::string& url)
 {
-    if (!url.starts_with(HTTPS)) return "";
-    std::string rest = url.substr(HTTPS.size());
+    const size_t skip = url.starts_with(HTTPS) ? HTTPS.size() : clear_link::is_plain(url) ? 7 : 0;
+    if (!skip) return "";
+    std::string rest = url.substr(skip);
     rest = rest.substr(0, rest.find_first_of("/?#"));
     if (rest.starts_with("[")) return rest.substr(1, rest.find(']') - 1);
     return rest.substr(0, rest.find(':'));
@@ -57,7 +59,14 @@ Address read(const std::string& typed)
     // A name and a password in an address would go wherever it is shown.
     const std::string host = host_of(text);
     if (host.empty() || text.substr(start, end - start).find('@') != std::string::npos) return {};
-    return { text, local(host) };
+    Address out{ text, local(host) };
+    out.plain = clear_link::is_plain(text);
+    if (out.plain) {
+        if (clear_link::endpoint(text).empty()) return {};
+        out.public_plain = clear_link::public_number(text);
+        out.lan          = true;   // the one place it may be
+    }
+    return out;
 }
 
 std::vector<privacy::Word> words(const std::string& servers)

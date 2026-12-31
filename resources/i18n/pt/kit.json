@@ -79,6 +79,31 @@
             "up_to_date": "O agente está atualizado"
         }
     },
+    "clear": {
+        "accepted": "Aceite",
+        "accepted_once": "Aceite desta vez",
+        "agent_old": "O agente da consola é demasiado antigo para proteger uma ligação não encriptada. Atualize-o.",
+        "always": "Sempre",
+        "always_server": "Sempre para este servidor",
+        "broker_ask": "Sem TLS, a palavra-passe do broker passa sem encriptação em cada ligação. Quem a ler pode enviar ordens a esta consola.",
+        "broker_public": "Este broker está na Internet e a ligação não está encriptada: tudo o que estiver entre ele e esta consola pode ler a palavra-passe e alterar o que passa. As ordens recebidas são confirmadas na consola e as consolas ligadas deixam de sincronizar.",
+        "broker_sentence": "A ligação ao broker não está encriptada.",
+        "broker_withdraw_ask": "Desligar a ligação? Nada é enviado sem TLS até a ligar e aceitar de novo.",
+        "https_required": "Este servidor não aceita ligações sem HTTPS daqui. Ative-o nas definições do servidor ou use um endereço https://.",
+        "line": "Sem encriptação",
+        "needs_agreement": "Aceite usar este servidor sem encriptação, ou retire-o da lista.",
+        "not_accepted": "Não aceite",
+        "once": "Desta vez",
+        "own_key": "Compare com a chave que o servidor mostra para esta consola",
+        "pill": "Não encriptado",
+        "refuse": "Recusar",
+        "server_ask": "{2} usa HTTP: nada é encriptado.\nQualquer pessoa nesta rede pode ler o que passa, incluindo o código de emparelhamento, e alterar o que esta consola transfere e instala.\nAceite apenas para um servidor da sua própria rede.",
+        "server_public": "O HTTP só é aceite na rede local. Para um servidor acessível pela Internet, use https://.",
+        "server_sentence": "A ligação a este servidor não está encriptada.",
+        "sync_stopped": "As consolas ligadas já não sincronizam: o broker está na Internet sem TLS.",
+        "withdraw": "Retirar",
+        "withdraw_ask": "Retirar o consentimento? Nada mais é enviado a este servidor até aceitar de novo."
+    },
     "clock": {
         "region": "Região",
         "region_names": {
@@ -798,7 +823,7 @@
         "find_none": "Nenhum servidor Lantern respondeu nesta rede. Está ligado e na mesma rede que a consola? Também pode introduzir o endereço.",
         "finding": "A procurar servidores Lantern nesta rede…",
         "found_title": "Servidores nesta rede",
-        "https_only": "Este não é um endereço https://. O {0} só fala com um servidor através de uma ligação segura.",
+        "https_only": "A {0} não pode usar este endereço. Escreva https://, ou http:// para um servidor da sua rede local.",
         "key": "Chave do servidor",
         "key_checked": "Chave verificada",
         "messages_text": "Escrever a quem o gere",
@@ -815,6 +840,7 @@
         "not_saved": "Não foi possível guardar os servidores"
     },
     "servers": {
+        "state_clear": "A aguardar o seu consentimento (não encriptado)",
         "title": "Servidores Lantern",
         "add": "Adicionar um servidor",
         "find": "Procurar nesta rede",

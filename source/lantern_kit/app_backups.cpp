@@ -282,8 +282,11 @@ class FromBox final : public lantern::UploadSource
 };
 
 // Whether the agent could send to this server: it cannot check a pinned key.
-bool agent_can(Line& line)
+bool agent_can(Line& line, const Server& server)
 {
+    // An agent from before C4 sends an http:// address without any of its conditions, and nothing tells the
+    // two apart: the app sends such a backup itself.
+    if (!plain_url(server).empty()) return false;
     if (line.to.uid.empty() || !line.world.store) return false;
     const auto found = line.world.store->load(line.to.uid, {});
     return found && *found && !(*found)->spki;
@@ -482,7 +485,7 @@ SentReply AppBackups::send(Parcel& parcel, const std::function<void(const app_ba
     const std::lock_guard one(outbox_box::lock());
     outbox_box::Hold      hold(courier_, homebrew_);
     // Where it is required, the agent could only send it without: from memory, with what it holds.
-    if (hold.held() == Held::YES && agent_can(line) && asks_of(*line.to.client) != app_backup::Asks::REQUIRED) {
+    if (hold.held() == Held::YES && agent_can(line, server_) && asks_of(*line.to.client) != app_backup::Asks::REQUIRED) {
         Outbox                     box;
         std::string                why;
         app_backup::Progress       progress;

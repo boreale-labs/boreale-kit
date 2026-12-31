@@ -79,6 +79,31 @@
             "up_to_date": "代理已是最新版本"
         }
     },
+    "clear": {
+        "accepted": "已允许",
+        "accepted_once": "仅本次允许",
+        "agent_old": "主机上的代理程序过旧，无法保护未加密的连接。请更新。",
+        "always": "始终允许",
+        "always_server": "始终允许此服务器",
+        "broker_ask": "没有 TLS 时，代理服务器的密码每次连接都以明文发送。读到密码的人可以向本主机发送指令。",
+        "broker_public": "此代理位于互联网上且连接未加密：途中任何环节都能读取密码并篡改内容。收到的指令需在主机上确认，关联的主机将不再同步。",
+        "broker_sentence": "与代理的连接未加密。",
+        "broker_withdraw_ask": "关闭连接？重新开启并再次同意之前，不会在没有 TLS 的情况下发送任何内容。",
+        "https_required": "此服务器不接受来自此处的非 HTTPS 连接。请在服务器设置中开启，或使用 https:// 地址。",
+        "line": "不加密",
+        "needs_agreement": "请同意在不加密的情况下使用此服务器，或将其从列表中移除。",
+        "not_accepted": "未允许",
+        "once": "仅本次",
+        "own_key": "请与服务器为本主机显示的密钥进行比较",
+        "pill": "未加密",
+        "refuse": "拒绝",
+        "server_ask": "{2} 使用 HTTP：没有任何加密。\n此网络中的任何人都可以读取传输内容（包括配对码），并篡改本主机下载和安装的内容。\n仅对你自己网络中的服务器同意。",
+        "server_public": "仅在本地网络接受 HTTP。通过互联网访问的服务器请使用 https://。",
+        "server_sentence": "与此服务器的连接未加密。",
+        "sync_stopped": "关联的主机已停止同步：代理在互联网上且没有 TLS。",
+        "withdraw": "撤销",
+        "withdraw_ask": "撤销许可？在你再次同意之前，不会向此服务器发送任何内容。"
+    },
     "clock": {
         "region": "地区",
         "region_names": {
@@ -798,7 +823,7 @@
         "find_none": "此网络中没有 Lantern 服务器响应。它是否已开启，并与主机处于同一网络？你也可以输入它的地址。",
         "finding": "正在此网络中查找 Lantern 服务器…",
         "found_title": "此网络中的服务器",
-        "https_only": "这不是 https:// 地址。{0} 只通过安全连接与服务器通信。",
+        "https_only": "{0} 无法使用此地址。请输入 https://，本地网络中的服务器可输入 http://。",
         "key": "服务器密钥",
         "key_checked": "密钥已核对",
         "messages_text": "给管理者留言",
@@ -815,6 +840,7 @@
         "not_saved": "无法保存服务器"
     },
     "servers": {
+        "state_clear": "等待你的许可（未加密）",
         "title": "Lantern 服务器",
         "add": "添加服务器",
         "find": "在此网络中查找",

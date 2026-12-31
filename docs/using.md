@@ -15,13 +15,13 @@ For *Apps and companions* (`action/works_with_flow`, what goes with the app, our
 `LinkedAppsActivity` shows the apps of other authors that use the console's link, or ask to (boreale-link's `docs/reference.md`, "Who may relay"). The agent writes the requests; this screen alone writes the decisions (`config/boreale/relay-grants.json`).
 
 1. Compile `action/linked_apps_logic`, `action/linked_apps_flow`, `activity/linked_apps_activity` and boreale-link's `bl_grants.c`, with the journal's `util/log_tail`, `action/log_logic` and `bl_log.c` (already there with the Journal screen); the layout `resources/xml/activity/linked_apps.xml` is the kit's.
-2. Push the activity from a line of the Preferences or the connections titled `kit/linked/title`, with `LinkedAppsActivity::summary()` beside it.
-3. An app with a parental code asks it before pushing the screen, and fills `LinkedAppsActivity::hooks().allowed`, asked before every change.
+2. Put `LinkedAppsActivity::line(id)` in the menu of the Preferences or the connections: titled, summarised, in amber while an app waits, and it opens the screen. Add the app's own `help` or `applies` to the line.
+3. An app with a parental code passes it as the line's `may_open`, and fills `LinkedAppsActivity::hooks().allowed`, asked before every change.
 4. `hooks().open_agent` opens the app's page of the agent: offered when the agent is missing, stopped or too old.
 
 An app's page also says what it did with the agent: its last activity or "No activity", the last refusal (`relay-activity.json`, boreale-link 0a5ea09 or later) and its latest lines in `agent.log`, newest first: what it sent, the commands it got, the rights changed, with their content as the agent wrote it (boreale-link 0a5ea09). Nothing to wire.
 
-On the desktop, `<APP>_SIM_AGENT_OLD=1` stands for an agent from before the agreement. The two files of `<APP>`'s simulated SD card (`config/boreale/relay-requests.json`, `relay-grants.json`, `relay-activity.json`, `agent.log`) fill the screen.
+On the desktop, `<APP>_SIM_AGENT_OLD=1` stands for an agent from before the agreement. Four files of `<APP>`'s simulated SD card (`config/boreale/relay-requests.json`, `relay-grants.json`, `relay-activity.json`, `agent.log`) fill the screen; for a smoke test, `tools/linked_apps_fixture.py` writes them (two made-up apps, one waiting and one allowed).
 
 ## The C files the agent shares
 
@@ -33,7 +33,7 @@ The password of `sd:/config/boreale/link.conf` is sealed for the console once ev
 
 1. Opens it wherever it reads the file itself: `bl_link_conf_unlock(&conf, link_conf_logic::key())`, and writes a typed password with `bl_link_conf_set_password()`. `BlLinkPassword_Locked` is a password to type again, never an empty one. The password is never logged.
 2. Declares it in its registry file: `shared_bell_logic::app_text(…, publish, true)`, or `reads_sealed = true` set on the `BlApp` it writes itself (never left to what the file said: the line is per version).
-3. Calls `link_seal_flow::settle()` at start, once that file is written. It seals, or writes the password back in clear when a homebrew or the agent on the console cannot open a box.
+3. Calls `registry_flow::start(version, publish)` once at start: it writes the registry file of 2 (in `action/registry_flow`, with `shared_bell_logic`), waits for it, then `link_seal_flow::settle()`, which seals, or writes the password back in clear when a homebrew or the agent on the console cannot open a box. `registry_flow::write()` again after a change of `publish`.
 4. Calls `link_seal_flow::before_agent()` before an agent install of its own; the kit's installs, build swaps and roll backs already do.
 
 ## A server or a broker without encryption
@@ -76,6 +76,8 @@ An app that talks to a Lantern server also links the C++ client of [lantern-sdk]
 
    At the start, before any screen: `lantern_kit::set_up({ .scopes = { … } })`, the rights the app asks for when it signs in. One access serves every Boréale app of the console, so the kit adds the rights of all of them (and `account`, `app_backups`); an access given earlier does not gain them, so its owner signs in again. An app that reads a file over several connections at once also sets `kept_connections`, and takes one per lane (`Platform::lane()`).
 4. For its backups, `app_backup_flow::App`: the app's id on every server (never changed afterwards), what a backup holds, how to make one and how to put it back. Show the entry only when `app_backup::shown(app_backup_flow::offer(server))` (or `lantern_kit::offer_of(client)`, for an app already connected), and call `start_daily()` once the first screen is there: a backup that the server refuses goes to the bell, as the entry `server_backup` (`app_backup_flow::NOTICE`) of the app's notice table. `util/backup_pack` makes one file of several.
+
+   A desktop fake of the server answers the `Range` of a restore in part with `sim/sim_range` (`sim_range::of()`, nothing meaning 416, then `sim_range::send()`).
 
    **Parts.** `App::parts` names the kinds of data a backup may hold (id, name in the person's language, icon). The name is written as it reads in the middle of a sentence (« play history »); the screen capitalises it where it stands alone. The ids follow SPEC.md § 9.5 (`[a-z][a-z0-9_]{0,31}`, never the name of a game or a person) and never change. The screen then offers *What my backups hold*: before `make`, `Made::parts` is what the person wants, and `make` takes out those it had nothing to put for. A part that cannot be read makes `make` fail, so that no backup goes short (ten of them would drop the complete ones): the bell says so. `restore` must accept a backup that lacks some parts, and leave the console's own for those. `contents` names what a backup does hold. Where the server asks (`limits.app_backup_parts`), the person says whether it is told the ids and `kit_app`'s version, is asked again once the server asks more, and at `required` nothing goes without. An app without `parts` sends whole backups and says nothing, so a server that requires it takes none. The console's agent does not send what a backup holds: at `required` it is left nothing.
 

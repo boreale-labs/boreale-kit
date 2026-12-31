@@ -237,6 +237,26 @@ std::string LinkedAppsActivity::summary(const char** color)
     return kit_text::str("linked/summary_none");
 }
 
+bool LinkedAppsActivity::waiting()
+{
+    return !linked_apps_logic::load(paths::sd_root()).waiting.empty();
+}
+
+settings_lines::Line LinkedAppsActivity::line(std::string id, std::function<bool()> may_open)
+{
+    settings_lines::Line line = settings_lines::opens(std::move(id), "shield", kit_text::str("linked/title"), []() { return summary(); },
+                                                      [may_open = std::move(may_open)]() {
+        if (may_open && !may_open()) {
+            klog::info("link", "linked apps: not opened, the app said no");
+            return;
+        }
+        klog::debug("link", "linked apps opened");
+        aurore::Application::pushActivity(new LinkedAppsActivity());
+    });
+    line.todo = []() { return waiting(); };
+    return line;
+}
+
 void LinkedAppsActivity::onContentAvailable()
 {
     root->setPadding(10, 72, 32, 72);   // a screen's margins, as the other screens have

@@ -1,8 +1,10 @@
 // agent_plugin_flow — the shared agent on a Switch 2, where it is a kaiHEN
 // plugin rather than a sysmodule: its screen (state, kaiHEN's release,
-// install or update from the copy the app carries, start, stop, remove),
+// install or update from the copy the app carries, start, stop, whether kaiHEN
+// starts it, remove),
 // the same in every app that carries it (util/kaihen_plugin,
-// util/kaihen_session). It never starts with the console: a button starts it.
+// util/kaihen_session). kaiHEN starts it at its launch unless the person turned
+// that off; a button starts it at once.
 // The app's part of agent_manage_flow::hooks() serves here too (bundle_dir,
 // hold, link_back, record, allowed, and leave when it has one); the carried
 // copy is <bundle_dir>/agent-switch2. UI thread only.

@@ -5,6 +5,7 @@
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <memory>
 
 #include <aurore/cadran/util/safe_text.hpp>
@@ -13,6 +14,7 @@
 #include "action/log_logic.hpp"
 #include "bl_agent_conf.h"
 #include "bl_grants.h"
+#include "bl_log.h"
 #include "util/log_tail.hpp"
 #include "util/paths.hpp"
 #include "util/shared_json.hpp"
@@ -121,28 +123,118 @@ void read_activity(const std::string& sd_root, State& state)
     }
 }
 
-// What follows "app=<module> " in a line of the agent's (agent_relay.c).
-bool event_of(const std::string& said, Event& e)
+// The word at the start of `said`, taken off it.
+bool take(std::string& said, const char* lead)
 {
-    char version[32] = "", reason[32] = "";
+    if (!said.starts_with(lead)) return false;
+    said.erase(0, std::strlen(lead));
+    return true;
+}
+
+// The counts a session's last line ends with.
+void left_of(const std::string& said, Event& e)
+{
+    const size_t at = said.find(" not sent");
+    if (at == std::string::npos) return;
+    const size_t from = said.rfind(", ", at);
+    std::sscanf(said.c_str() + (from == std::string::npos ? 0 : from + 2), "%u not sent, %u", &e.unsent, &e.untaken);
+}
+
+// "<sub>[, retained]…, 34 B[, replaces one not sent][, waits: offline]: <content>"
+// after "publish ", and "[<sub> ]<what>, 14 B: <content>" after "order ".
+// The content may hold anything, so the header is read from its start.
+bool split_content(const std::string& said, std::string& head, Event& e)
+{
+    for (size_t at = said.find(" B"); at != std::string::npos; at = said.find(" B", at + 1)) {
+        const size_t comma = said.rfind(", ", at);
+        if (comma == std::string::npos || comma + 2 == at ||
+            said.find_first_not_of("0123456789", comma + 2) != at)
+            continue;
+        std::string rest = said.substr(at + 2);
+        take(rest, ", replaces one not sent");
+        e.waiting = take(rest, ", waits: offline");
+        if (!take(rest, ": ")) continue;
+        head      = said.substr(0, comma);
+        e.content = rest;
+        return true;
+    }
+    return false;
+}
+
+// What follows "app=<module> " in a line of the agent's (agent_relay.c).
+Event event_of(std::string said)
+{
+    Event e;
+    if (const size_t at = said.rfind(" (after "); at != std::string::npos && said.ends_with(" repeat(s))")) {
+        std::sscanf(said.c_str() + at, " (after %u", &e.repeats);
+        said.erase(at);
+    }
+    const std::string whole = said;
+    char              version[32] = "", reason[32] = "", yes[4] = "", also[4] = "";
+    std::string       head;
     if (said.starts_with("opened: ")) {
         e.kind = Event::Kind::Opened;
         if (std::sscanf(said.c_str(), "opened: version %31[^,]", version) == 1 && std::string(version) != "?")
             e.version = version;
-    } else if (std::sscanf(said.c_str(), "refused: %31s", reason) == 1) {
+    } else if (take(said, "refused: ")) {
         e.kind   = Event::Kind::Refused;
-        e.reason = reason;
-    } else if (std::sscanf(said.c_str(), "closed: %u published, %u", &e.published, &e.orders) == 2) {
+        e.reason = said;
+    } else if (take(said, "publish")) {
+        // A refusal says why last; its topic is left out when it is not one.
+        const size_t at = said.find(" refused: ");
+        if (split_content(said, head, e)) {
+            e.kind = Event::Kind::Published;
+            take(head, " ");
+            e.topic = head.substr(0, head.find(", retained"));
+        } else if (at != std::string::npos) {
+            e.kind   = Event::Kind::PublishRefused;
+            e.reason = said.substr(at + 10);
+            if (at > 1) e.topic = said.substr(1, at - 1);
+        }
+    } else if (take(said, "order ")) {
+        const size_t dropped = said.find("dropped: ");
+        if (split_content(said, head, e)) {
+            const size_t received = head.find("received, waiting for the app");
+            if (dropped != std::string::npos && dropped < head.size()) {
+                e.kind   = Event::Kind::OrderDropped;
+                e.reason = head.substr(dropped + 9);
+                e.topic  = head.substr(0, dropped);
+            } else if (received != std::string::npos) {
+                e.kind  = Event::Kind::OrderReceived;
+                e.topic = head.substr(0, received);
+            }
+        } else if (const size_t at = said.find("taken by the app"); at != std::string::npos) {
+            e.kind  = Event::Kind::OrderTaken;
+            e.topic = said.substr(0, at);
+        }
+        while (e.topic.ends_with(' ')) e.topic.pop_back();
+    } else if (std::sscanf(said.c_str(), "rights changed: publish %3[a-z], orders %3[a-z], %u not sent and %u", yes, also,
+                           &e.unsent, &e.untaken) >= 2) {
+        e.kind    = Event::Kind::Rights;
+        e.publish = std::string(yes) == "yes";
+        e.orders  = std::string(also) == "yes";
+    } else if (said.starts_with("backup ")) {
+        e.kind = said.ends_with(", refused") ? Event::Kind::BackupRefused
+                 : said.starts_with("backup held") ? Event::Kind::BackupHeld
+                                                   : Event::Kind::BackupReleased;
+    } else if (said.starts_with("shutdown refused")) {
+        e.kind = Event::Kind::ShutdownRefused;
+    } else if (std::sscanf(said.c_str(), "closed: %u published, %u", &e.published, &e.taken) == 2) {
         e.kind = Event::Kind::Closed;
-    } else if (std::sscanf(said.c_str(), "ended: %31[^,], %u published, %u", reason, &e.published, &e.orders) == 3) {
+        left_of(said, e);
+    } else if (std::sscanf(said.c_str(), "ended: %31[^,], %u published, %u", reason, &e.published, &e.taken) == 3) {
         e.kind   = Event::Kind::Ended;
         e.reason = reason;
-    } else if (said.starts_with("emptied: ")) {
-        e.kind = Event::Kind::Emptied;
-    } else {
-        return false;
+        left_of(said, e);
+    } else if (take(said, "emptied: ")) {
+        e.kind  = Event::Kind::Emptied;
+        e.topic = said.substr(0, said.find(", the app was revoked"));
     }
-    return true;
+    if (e.kind == Event::Kind::Other) e.content = whole;
+    // Another app's words: nothing that draws oddly.
+    e.content = safe_text::clean(e.content, BL_LOG_LINE_MAX - 1, false);
+    e.topic   = safe_text::clean(e.topic, BL_LOG_LINE_MAX - 1, false);
+    return e;
 }
 
 // The file read again, `change` applied to the entry of `module`, written.
@@ -216,11 +308,8 @@ std::vector<Event> journal(const std::string& sd_root, const std::string& module
     const std::string  lead  = "app=" + module + " ";
     for (auto line = lines.rbegin(); line != lines.rend() && out.size() < max; ++line) {
         if (line->module != "relay" || line->level > log_logic::INFO || !line->text.starts_with(lead)) continue;
-        Event e;
-        if (!event_of(line->text.substr(lead.size()), e)) continue;
+        Event e = event_of(line->text.substr(lead.size()));
         if (line->time.size() >= 5 && line->time[0] != '-') e.time = line->time.substr(0, 5);
-        // One line a topic: said once.
-        if (e.kind == Event::Kind::Emptied && !out.empty() && out.back().kind == e.kind) continue;
         out.push_back(std::move(e));
     }
     return out;

@@ -116,41 +116,96 @@ std::string when_text(int64_t at)
     return ui::moment_text(stamp);
 }
 
-// The agent's word for a refusal (agent_relay.c), said to a person.
+// The agent's word for a refusal (agent_relay.c), said to a person; a word
+// this build does not know is shown as it is.
 std::string reason_text(const std::string& reason)
 {
     static const std::pair<const char*, const char*> said[] = {
-        { "app-too-old", "linked/why_app_too_old" },     { "agent-too-old", "linked/why_agent_too_old" },
-        { "name-invalid", "linked/why_name_invalid" },   { "name-reserved", "linked/why_name_reserved" },
-        { "pending", "linked/why_pending" },             { "revoked", "linked/why_revoked" },
-        { "other-program", "linked/why_other_program" }, { "already-open", "linked/why_already_open" },
-        { "no-room", "linked/why_no_room" },             { "off", "linked/why_off" },
+        { "app-too-old", "linked/why_app_too_old" },
+        { "agent-too-old", "linked/why_agent_too_old" },
+        { "name-invalid", "linked/why_name_invalid" },
+        { "name-reserved", "linked/why_name_reserved" },
+        { "pending", "linked/why_pending" },
+        { "revoked", "linked/why_revoked" },
+        { "other-program", "linked/why_other_program" },
+        { "already-open", "linked/why_already_open" },
+        { "no-room", "linked/why_no_room" },
+        { "off", "linked/why_off" },
+        { "bad-topic", "linked/why_bad_topic" },
+        { "no-right", "linked/why_no_right" },
+        { "too-large", "linked/why_too_large" },
+        { "queue-full", "linked/why_queue_full" },
+        { "too-many-retained", "linked/why_too_many_retained" },
+        { "app not open", "linked/why_app_not_open" },
+        { "no right to orders", "linked/why_no_right_orders" },
+        { "queue full", "linked/why_queue_full" },
+        { "too large or bad topic", "linked/why_too_large_or_topic" },
     };
     for (const auto& [word, key] : said)
         if (reason == word) return kit_text::str(key);
-    return kit_text::str("linked/why_other");
+    return reason;
 }
 
-std::string event_text(const Event& e)
+std::string content_text(const std::string& content)
 {
+    if (content == "(empty)") return kit_text::str("linked/content_empty");
+    if (content == "(not text)") return kit_text::str("linked/content_binary");
+    if (content.starts_with("(hidden:")) return kit_text::str("linked/content_hidden");
+    return content;
+}
+
+// What happened, without the topic and the content.
+std::string event_name(const Event& e)
+{
+    const auto yes_no = [](bool on) { return kit_text::str(on ? "linked/log_yes" : "linked/log_no"); };
     switch (e.kind) {
         case Event::Kind::Opened:
             return e.version.empty() ? kit_text::str("linked/log_opened") : kit_text::str("linked/log_opened_version", e.version);
         case Event::Kind::Refused: return kit_text::str("linked/log_refused", reason_text(e.reason));
-        case Event::Kind::Closed:  return kit_text::str("linked/log_closed", e.published, e.orders);
-        case Event::Kind::Ended:   return kit_text::str("linked/log_ended", reason_text(e.reason));
+        case Event::Kind::Published: return kit_text::str(e.waiting ? "linked/log_publish_waiting" : "linked/log_publish");
+        case Event::Kind::PublishRefused: return kit_text::str("linked/log_publish_refused", reason_text(e.reason));
+        case Event::Kind::OrderReceived: return kit_text::str("linked/log_order_received");
+        case Event::Kind::OrderDropped: return kit_text::str("linked/log_order_dropped", reason_text(e.reason));
+        case Event::Kind::OrderTaken: return kit_text::str("linked/log_order_taken");
+        case Event::Kind::Rights: return kit_text::str("linked/log_rights", yes_no(e.publish), yes_no(e.orders));
+        case Event::Kind::BackupHeld: return kit_text::str("linked/log_backup_held");
+        case Event::Kind::BackupReleased: return kit_text::str("linked/log_backup_released");
+        case Event::Kind::BackupRefused: return kit_text::str("linked/log_backup_refused");
+        case Event::Kind::ShutdownRefused: return kit_text::str("linked/log_shutdown");
+        case Event::Kind::Closed: return kit_text::str("linked/log_closed", e.published, e.taken);
+        case Event::Kind::Ended: return kit_text::str("linked/log_ended", reason_text(e.reason));
         case Event::Kind::Emptied: return kit_text::str("linked/log_emptied");
+        case Event::Kind::Other: break;
     }
-    return {};
+    return kit_text::str("linked/log_other");
+}
+
+// The line of the list, or with `whole` the text its dialog shows.
+std::string event_text(const Event& e, bool whole)
+{
+    const char* between = whole ? "\n" : " · ";
+    std::string text    = event_name(e);
+    if (!e.topic.empty()) text += between + e.topic;
+    if (!e.content.empty()) text += between + content_text(e.content);
+    if (whole && (e.unsent || e.untaken)) text += between + kit_text::str("linked/log_left", e.unsent, e.untaken);
+    if (e.repeats) text += between + kit_text::str("linked/log_repeated", e.repeats);
+    return text;
 }
 
 const char* event_icon(Event::Kind kind)
 {
     switch (kind) {
-        case Event::Kind::Opened:  return "wave";
+        case Event::Kind::Opened:
+        case Event::Kind::Published: return "wave";
+        case Event::Kind::OrderReceived:
+        case Event::Kind::OrderTaken: return "bell";
         case Event::Kind::Refused:
-        case Event::Kind::Ended:   return "stop";
-        default:                   return "info";
+        case Event::Kind::PublishRefused:
+        case Event::Kind::OrderDropped:
+        case Event::Kind::BackupRefused:
+        case Event::Kind::ShutdownRefused:
+        case Event::Kind::Ended: return "stop";
+        default: return "info";
     }
 }
 
@@ -386,8 +441,12 @@ void LinkedAppActivity::build(const std::string& focus)
         if (!events.empty()) {
             column.header(kit_text::str("linked/journal"));
             column.note(kit_text::str("linked/journal_note"));
-            for (size_t i = 0; i < events.size(); i++)
-                column.line("la_log_" + std::to_string(i), event_icon(events[i].kind), event_text(events[i]), events[i].time);
+            for (size_t i = 0; i < events.size(); i++) {
+                const Event&      e    = events[i];
+                const std::string full = (e.time.empty() ? std::string() : e.time + " · ") + event_text(e, true);
+                column.line("la_log_" + std::to_string(i), event_icon(e.kind), event_text(e, false), e.time,
+                            [full]() { ui::info(full); });
+            }
         }
     }
     column.put(this, root, focus);

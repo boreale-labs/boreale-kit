@@ -19,7 +19,7 @@ For *Apps and companions* (`action/works_with_flow`, what goes with the app, our
 3. An app with a parental code asks it before pushing the screen, and fills `LinkedAppsActivity::hooks().allowed`, asked before every change.
 4. `hooks().open_agent` opens the app's page of the agent: offered when the agent is missing, stopped or too old.
 
-An app's page also says what it did with the agent: its last activity or "No activity", the last refusal (`relay-activity.json`, boreale-link 721f644 or later) and its latest lines in `agent.log`. Nothing to wire.
+An app's page also says what it did with the agent: its last activity or "No activity", the last refusal (`relay-activity.json`, boreale-link 0a5ea09 or later) and its latest lines in `agent.log`, newest first: what it sent, the commands it got, the rights changed, with their content as the agent wrote it (boreale-link 0a5ea09). Nothing to wire.
 
 On the desktop, `<APP>_SIM_AGENT_OLD=1` stands for an agent from before the agreement. The two files of `<APP>`'s simulated SD card (`config/boreale/relay-requests.json`, `relay-grants.json`, `relay-activity.json`, `agent.log`) fill the screen.
 

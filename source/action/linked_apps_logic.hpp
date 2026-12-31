@@ -51,23 +51,43 @@ struct App
     int64_t     refused     = 0;
 };
 
-// One line of the agent's journal about one app.
+// One line of the agent's journal about one app (boreale-link's
+// docs/reference.md, "Who may relay").
 struct Event
 {
     enum class Kind
     {
-        Opened,    // `version`
-        Refused,   // `reason`
-        Closed,    // `published`, `orders`
-        Ended,     // closed by the agent: `reason`, `published`, `orders`
-        Emptied,   // what it left on the broker was erased
+        Opened,           // `version`
+        Refused,          // `reason`
+        Published,        // `topic`, `content`, `waiting`
+        PublishRefused,   // `reason`, `topic`
+        OrderReceived,    // `topic`, `content`
+        OrderDropped,     // `reason`, `topic`, `content`
+        OrderTaken,       // `topic`
+        Rights,           // `publish`, `orders`, `unsent`, `untaken`
+        BackupHeld,
+        BackupReleased,
+        BackupRefused,    // the request to hold or release it
+        ShutdownRefused,
+        Closed,           // `published`, `taken`, `unsent`, `untaken`
+        Ended,            // closed by the agent: `reason`, and as Closed
+        Emptied,          // what it left on the broker was erased
+        Other,            // a line this build does not know: `content`
     };
-    Kind        kind = Kind::Opened;
+    Kind        kind = Kind::Other;
     std::string time;      // "HH:MM", "" not known: the journal keeps no date
     std::string version;   // "" not said
-    std::string reason;    // the agent's word: "pending", "revoked"...
+    std::string reason;    // the agent's words: "pending", "queue-full"...
+    std::string topic;     // under the app's own
+    std::string content;   // as the agent wrote it: cut, or why it is not there
+    bool        waiting = false;   // published while offline
+    bool        publish = false;
+    bool        orders  = false;
     unsigned    published = 0;
-    unsigned    orders    = 0;
+    unsigned    taken     = 0;
+    unsigned    unsent    = 0;
+    unsigned    untaken   = 0;
+    unsigned    repeats   = 0;   // said this many times more before this line
 };
 
 struct State
@@ -85,7 +105,7 @@ State load(const std::string& sd_root);
 
 // The last `max` things the journal says of `module`, the newest first. Reads
 // no more than the end of agent.log and of the file before it.
-std::vector<Event> journal(const std::string& sd_root, const std::string& module, size_t max = 6);
+std::vector<Event> journal(const std::string& sd_root, const std::string& module, size_t max = 30);
 
 enum class Saved
 {

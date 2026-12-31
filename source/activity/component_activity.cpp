@@ -208,13 +208,6 @@ void ComponentActivity::fill_facts(const Entry& e, const Facts& f, const View& v
         fact("component/fact_latest", v.held.version + " · " + text, color);
     }
     if (f.previous.present) fact("component/fact_kept", previous_text(e, f));
-    if (!e.variants.empty()) {
-        for (const component_flow::Variant& one : e.variants)
-            if (one.component.platform == f.component.platform)
-                fact("component/fact_console",
-                     one.component.platform == e.component.platform ? kit_text::str("component/console_detected", one.name) : one.name,
-                     one.component.platform == e.component.platform ? "cadran/teal" : "cadran/amber");
-    }
     if (f.component.place == component::Place::File) {
         fact("component/fact_path", "/" + f.component.sd_file);
         const std::string sha256 = v.from == From::Release ? v.release.sha256 : s.sha256;
@@ -290,17 +283,6 @@ void ComponentActivity::fill_rows(const Entry& e, const Facts& f, const View& v)
         icons.emplace_back(row_id, icon);
     };
     const bool installed = f.installed.installed;
-    if (e.variants.size() > 1) {
-        std::vector<std::string> names;
-        int                      at = 0;
-        for (size_t i = 0; i < e.variants.size(); i++) {
-            names.push_back(e.variants[i].name);
-            if (e.variants[i].component.platform == f.component.platform) at = (int)i;
-        }
-        row("cp_variant", "gamepad", kit_text::str("component/variant"), names[(size_t)at], true, [which = id, names, at]() {
-            ui::pick(kit_text::str("component/variant"), names, at, [which](int i) { component_flow::choose_variant(which, (size_t)i); });
-        });
-    }
     if (installed && f.previous.present)
         row("cp_back", "history", kit_text::str("component/back"), previous_text(e, f), false, [which = id]() { component_flow::go_back(which); });
     // Another is offered meanwhile: the way to the latest is a line of its own.

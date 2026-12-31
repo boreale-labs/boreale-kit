@@ -33,7 +33,7 @@ void sync()
     // The folders of the app's modules, from the SD card's root.
     std::vector<std::string> modules;
     for (const component_flow::Entry* e : component_flow::entries()) {
-        const component::Component& c = component_flow::chosen(*e);
+        const component::Component& c = e->component;
         if (c.place == component::Place::Module) modules.push_back("/" + component::folder_on_card(c));
     }
     klog::verbose("pack_keep", "sync, wanted {}, {} module(s) followed", on, modules.size());

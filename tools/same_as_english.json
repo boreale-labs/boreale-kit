@@ -28,7 +28,6 @@
   "component/channels_releases": ["de", "fr", "fr-CA", "nl"],
   "component/contract_value": ["nl"],
   "component/fact_active": ["fr", "fr-CA"],
-  "component/fact_console": ["fr", "fr-CA", "it", "nl", "pt-BR"],
   "component/fact_contract": ["nl"],
   "component/release": ["fr", "fr-CA", "it", "nl"],
   "component/tag_incompatible": ["es", "es-419", "fr", "fr-CA"],

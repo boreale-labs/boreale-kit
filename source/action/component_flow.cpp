@@ -50,7 +50,6 @@ using component_logic::View;
 
 std::vector<Entry>            s_entries;
 std::function<More()>         s_more;
-std::map<std::string, size_t> s_variant;         // by id: the one chosen on its page
 std::set<std::string>         s_placed;          // changed in this run: the console still runs the one before
 std::map<std::string, std::string> s_before;     // ...which was this version
 bool                          s_busy = false;
@@ -64,14 +63,11 @@ std::string cache_file() { return paths::cache_dir() + "/components.json"; }
 // Where a download waits to be put in place, and only then.
 std::string staging_dir() { return paths::data_dir() + "/components"; }
 
-// Every sheet there is, the variants' too: what the cache may speak of.
+// Every sheet followed: what the cache may speak of.
 std::vector<component::Component> sheets()
 {
     std::vector<component::Component> all;
-    for (const Entry& e : s_entries) {
-        if (e.variants.empty()) all.push_back(e.component);
-        for (const Variant& v : e.variants) all.push_back(v.component);
-    }
+    for (const Entry& e : s_entries) all.push_back(e.component);
     return all;
 }
 
@@ -221,7 +217,7 @@ void finish(const Entry& e, const std::string& before, const sysmodule::Bundle& 
 // acts at boot and a file as they are. `then` once it is over, before it is said.
 void place(const Entry& e, const sysmodule::Bundle& bundle, std::function<void()> then)
 {
-    const component::Component c = chosen(e);
+    const component::Component c = e.component;
     const sysmodule::State     had = component_install::state(paths::sd_root(), c);
     const std::string          before = had.installed ? version_text(had) : "";
     const std::string          id = e.component.id;
@@ -284,7 +280,7 @@ void download_and_place(const Entry& e, const std::string& version, uint64_t siz
 {
     s_busy = true;
     const std::string      id = e.component.id;
-    const sysmodule::State had = component_install::state(paths::sd_root(), chosen(e));
+    const sysmodule::State had = component_install::state(paths::sd_root(), e.component);
     auto progress = std::make_shared<DownloadProgress>(
         DownloadProgress::Texts{ kit_text::str("component/downloading"), kit_text::str("component/installing"), e.title + " " + version,
                                  had.installed ? kit_text::str("component/replaces", version_text(had)) : "" },
@@ -408,7 +404,7 @@ dev_build_flow::Target target_of(const Entry& e)
         return now ? fn(*now) : R{};
     };
     dev_build_flow::Target t;
-    t.component = chosen(e);
+    t.component = e.component;
     t.name = e.title;
     t.note = kit_text::str(!e.component.takes_over.empty()           ? "component/choose_note_own"
                            : e.component.place == component::Place::Module ? "component/choose_note"
@@ -451,7 +447,7 @@ dev_build_flow::Target target_of(const Entry& e)
             for (const auto& f : contract_facts(now, m)) r.facts.push_back(f);
             // The document speaks of releases; a build of main or of a pull request has its last one's number.
             const std::string    release = b.kind == dev_builds::Kind::Release ? m.version : "";
-            const compat::Answer why = compat::say(chosen(now), facts(now).known.compat, m.protocol, m.ipc, release, app::version());
+            const compat::Answer why = compat::say(now.component, facts(now).known.compat, m.protocol, m.ipc, release, app::version());
             r.text = now.contract.why.empty() ? held_text(r.title, why) : now.contract.why;
             r.app_first = compat::app_first(why.word);
             return r;
@@ -533,16 +529,13 @@ Entry agent_entry()
 
 Entry probe_entry()
 {
-    const bool switch2 = sys_platform_get_is_switch2();
-    Entry      e;
-    e.component = component::probe(switch2);
+    Entry e;
+    e.component = component::probe(sys_platform_get_is_switch2());
     e.icon = "activity";
     e.title = kit_text::str("component/probe_title");
     e.named = [](const std::string& version) { return kit_text::str("component/probe_named", version); };
     e.not_installed = kit_text::str("component/probe_not_installed");
     e.about = kit_text::str("component/probe_about");
-    e.variants = { { "Switch", component::probe(false) }, { "Switch 2", component::probe(true) } };
-    s_variant.try_emplace(e.component.id, switch2 ? 1 : 0);
     return e;
 }
 
@@ -552,6 +545,13 @@ More more() { return s_more ? s_more() : More{}; }
 
 void set(std::vector<Entry> list)
 {
+    // What is one console's is not offered on the other.
+    const bool switch2 = sys_platform_get_is_switch2();
+    std::erase_if(list, [switch2](const Entry& e) {
+        if (component::for_console(e.component, switch2)) return false;
+        klog::debug("component", "{}: not for this console ({})", e.component.id, e.component.platform);
+        return true;
+    });
     s_entries = std::move(list);
     // Read again against the sheets given.
     s_cache_read = false;
@@ -576,28 +576,11 @@ const Entry* find(const std::string& id)
     return nullptr;
 }
 
-const component::Component& chosen(const Entry& e)
-{
-    const auto it = s_variant.find(e.component.id);
-    return it != s_variant.end() && it->second < e.variants.size() ? e.variants[it->second].component : e.component;
-}
-
-void choose_variant(const std::string& id, size_t index)
-{
-    const Entry* e = find(id);
-    if (!e || index >= e->variants.size()) return;
-    klog::info("component", "{}: the one for {}", id, e->variants[index].name);
-    s_variant[id] = index;
-    changed();
-    // Nothing known of that one yet: asked now.
-    if (!cache().found.contains(component::key(chosen(*e)))) check(true);
-}
-
 Facts facts(const Entry& e)
 {
     Facts       f;
     std::string active;
-    f.component = chosen(e);
+    f.component = e.component;
     f.app_version = app::version();
     f.installed = component_install::state(paths::sd_root(), f.component);
     if (e.carried) f.carried = e.carried();
@@ -711,7 +694,7 @@ void at_start()
     // The files of the components are read and hashed off the UI thread (more
     // than 100 ms each on a console); the bell then finds them known.
     auto files = std::make_shared<std::vector<component::Component>>();
-    for (const Entry* e : entries()) files->push_back(chosen(*e));
+    for (const Entry* e : entries()) files->push_back(e->component);
     pack_keep_flow::sync();
     ui::in_background("components read", [files, root = paths::sd_root()]() {
         const auto from = std::chrono::steady_clock::now();
@@ -821,7 +804,7 @@ void install_build(const std::string& id, const dev_builds::Build& b)
     const auto go = [id, b]() {
         const Entry* e = begin(id);
         if (!e) return;
-        const component::Component c = chosen(*e);
+        const component::Component c = e->component;
         // A release's tag is not the number of a component numbered on its own.
         const std::string version = c.takes_over.empty() || b.kind != dev_builds::Kind::Release
                                         ? component_logic::version_label(b.version, component_install::channel_of(b.kind), b.commit)
@@ -848,12 +831,12 @@ void install_build(const std::string& id, const dev_builds::Build& b)
     const Entry* e = find(id);
     if (!e) return;
     const component::Channel channel = b.kind == dev_builds::Kind::Release ? component::Channel::Release : component::Channel::Main;
-    if (!component::needs_warning(chosen(*e), channel)) {
+    if (!component::needs_warning(e->component, channel)) {
         go();
         return;
     }
     // It runs while the console starts: how to get out of a bad one comes first.
-    ui::confirm_danger(kit_text::str("component/boot_warning", e->title, component::folder_on_card(chosen(*e))),
+    ui::confirm_danger(kit_text::str("component/boot_warning", e->title, component::folder_on_card(e->component)),
                        kit_text::str("component/boot_warning_confirm"), go);
 }
 
@@ -897,7 +880,7 @@ void remove(const std::string& id)
                            // The agent's flow asks its own gate.
                            const Entry* now = begin(id, false);
                            if (!now) return;
-                           const component::Component c = chosen(*now);
+                           const component::Component c = now->component;
                            if (is_agent(c)) {
                                agent_manage_flow::remove(changed);
                                return;

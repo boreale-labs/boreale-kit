@@ -28,14 +28,6 @@
 namespace component_flow
 {
 
-// The same component for another console (the probe): one sheet each, the first
-// chosen being entry.component's.
-struct Variant
-{
-    std::string          name;   // "Switch 2"
-    component::Component component;
-};
-
 // What the app reads of a component's contract, in words: for the page of a
 // version it cannot use. Unset: said in general terms.
 struct Contract
@@ -58,7 +50,6 @@ struct Entry
     std::string          restart_note;                  // what the restart does (at_boot; "": the kit's)
     std::string          remove_text;                   // what removing it does ("": the kit's)
     Contract             contract;
-    std::vector<Variant> variants;                      // more than one: the page lets choose
 
     // The copy the app carries (unset: none).
     std::function<sysmodule::Bundle()> carried;
@@ -77,7 +68,7 @@ struct Entry
 };
 
 // The kit's two entries: the agent (the app's agent_manage_flow::hooks() do the
-// rest), and the probe for the console it runs on, the other to be chosen.
+// rest), and the probe for the console it runs on.
 Entry agent_entry();
 Entry probe_entry();
 
@@ -93,14 +84,11 @@ void set_more(std::function<More()> make);
 More more();
 
 // The app's list, once at start-up and in the order of the screen; again when the
-// language changes.
+// language changes. One that is another console's is left out.
 void set(std::vector<Entry> entries);
 // Those to show now: one that is for developers only in developer mode.
 std::vector<const Entry*> entries();
 const Entry* find(const std::string& id);
-// Its sheet, the variant chosen.
-const component::Component& chosen(const Entry& e);
-void choose_variant(const std::string& id, size_t index);
 
 // What is known of it now: the SD card read again (a file read before is not
 // hashed twice), the last check's answer. UI thread.

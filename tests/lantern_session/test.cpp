@@ -216,6 +216,37 @@ void test_private_server()
     }
 }
 
+// A suspended access: why, until when, and whether its messages stay open, from
+// the handshake. A server of before says nothing of it.
+void test_suspension()
+{
+    const std::string open = R"("account":{"state":"active","scopes":["library"]})";
+    struct Case { const char* said; int messages; const char* reason; int64_t until; bool kept; };
+    for (const Case& t : { Case{ "", 0, "", 0, false },
+                           Case{ R"(,"suspension":{"of":"account","reason":"Rent the shelf again.","until":"2027-01-05T13:00:00Z"})", 1, "Rent the shelf again.", 1'799'154'000, true },
+                           Case{ R"(,"suspension":{"of":"account"})", 0, "", 0, false } }) {
+        World w;
+        w.net.respond = [&](const std::string& url) -> Reply {
+            if (!url.ends_with("/.well-known/lantern")) return lantern_server(url, "u-1", "wan.example.org");
+            std::string doc = shake("u-1");
+            if (w.net.with_token) doc.replace(doc.find(open), open.size(), R"("account":{"state":"frozen","scopes":[])" + std::string(t.said) + "}");
+            if (w.net.with_token && t.messages) doc.replace(doc.find(R"("pairing":1)"), 11, R"("pairing":1,"messages":1)");
+            return {200, doc};
+        };
+        lantern::Credentials c;
+        c.token = "et_fictional";
+        c.key   = lantern::KeySeed{ 1, 2, 3 };
+        w.store.kept["u-1"] = c;
+        const Connected f = connect(server("", "https://wan.example.org", "u-1"), w.env, w.store);
+        CHECK(f.status == Status::Failed && f.suspended);
+        CHECK(f.suspension.reason == t.reason && f.suspension.until == t.until && f.suspension.messages == t.kept);
+        CHECK(f.client.has_value() == t.kept);
+        // A record of before the origin was kept: added, so that the key can be sent there again.
+        CHECK(w.store.kept["u-1"].origin == "https://wan.example.org");
+        CHECK(probe(server("", "https://wan.example.org", "u-1"), w.env, w.store).suspension.reason == t.reason);
+    }
+}
+
 void test_other_server()
 {
     World w;
@@ -365,6 +396,7 @@ int main()
     test_private_server();
     test_paired();
     test_closed();
+    test_suspension();
     test_other_server();
     test_down_and_no_address();
     test_relocated();

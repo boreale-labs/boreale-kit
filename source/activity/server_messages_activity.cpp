@@ -149,7 +149,8 @@ void ServerMessagesActivity::load(bool quiet)
                 if (had) server_space::renew(&this->reply.conversation, answer.conversation);
                 else this->reply = answer;
                 this->reply.got    = answer.got;
-                this->reply.detail = answer.detail;
+                this->reply.detail     = answer.detail;
+                this->reply.suspension = answer.suspension;
                 this->loaded       = true;
                 const auto&       m = this->reply.conversation.messages;
                 const std::string newest = before.messages.empty() ? "" : before.messages.back().id;
@@ -264,7 +265,7 @@ void ServerMessagesActivity::add_notice()
                                              kit_text::str(writes ? "messages/empty_text" : "messages/empty_read_only"), "" }, HEIGHT));
         return;
     }
-    list->addView(server_card::outcome(server_card::outcome_of(this->reply.got, service.server.name, this->reply.detail), HEIGHT));
+    list->addView(server_card::outcome(server_card::outcome_of(this->reply.got, service.server.name, this->reply.detail, this->reply.suspension), HEIGHT));
 }
 
 void ServerMessagesActivity::add_message(const Message& m, const std::string& focus_id)

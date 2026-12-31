@@ -70,12 +70,16 @@ struct Outcome
     std::string title;
     std::string text;
     std::string detail;
+    // A suspension's: the words of who suspended, their lines kept, and until when.
+    std::string reason{};
+    std::string until{};
 };
 // The caller may add labels (add_centred) to the box it returns.
 aurore::Box* outcome(const Outcome& how, float min_height = 316);
 void         add_centred(aurore::Box* card, const std::string& text, float size, const char* color, float top);
 // The same for an answer that is not OK: no answer, signed out, not allowed…
-Outcome outcome_of(server_space::Got got, const std::string& server, const std::string& detail);
+// `suspended`: what a SUSPENDED answer says of the suspension, empty from a server of before.
+Outcome outcome_of(server_space::Got got, const std::string& server, const std::string& detail, const suspension::Notice& suspended = {});
 // "Living room shelf is in maintenance", then until when and why (`detail`,
 // lantern_kit::maintenance::words) when it said so.
 std::string in_maintenance(const std::string& server, const std::string& detail);
@@ -91,5 +95,7 @@ std::string clock(int64_t posix);
 std::string date(int64_t posix);
 // "October 2026", worded by "account/since".
 std::string since(int64_t posix);
+// "Until 5 Jan. 14:00", on the console's clock; "" for 0.
+std::string suspended_until(int64_t posix);
 
 }   // namespace server_card

@@ -309,7 +309,7 @@ void answered(const Server& server, unsigned turn, const server_messages::Look& 
     if (got.reply.got == Got::OK) {
         server_space::Conversation conversation = got.reply.conversation;
         name_games(server, conversation);
-        s->views = got.views;
+        if (!got.suspended) s->views = got.views;
         take(server, *s, std::move(conversation));
     } else if (s->answered) {   // no right to them, none there, or signed out: nothing stays on the bell
         if (!s->messages.empty()) take_back();
@@ -343,7 +343,7 @@ void ask(const Server& server)
             return l;
         });
         // The agreement as the server says it is; and what waited for it to answer.
-        if (got.reply.got == Got::OK)
+        if (got.reply.got == Got::OK && !got.suspended)
             say_seen(server.id, server.uid, keep_seen(server.uid, [&](seen_messages::Kept& k) { return seen_messages::agree(k, got.views.value_or(false)); }));
         if (ui::quitting()) return;
         aurore::sync([server, turn, got]() {

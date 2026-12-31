@@ -19,6 +19,8 @@ namespace lantern_kit
 {
 
 constexpr int CREDENTIALS_SCHEMA = 1;
+// Beside `servers`, `kept` holds the device key of a server whose access was erased (its seed sealed, the
+// origin and the pinned key), so that pairing again does not lift a suspension (SPEC.md § 5.4, § 5.11).
 
 // sd:/config/boreale/lantern.json.
 std::string credentials_file();
@@ -32,6 +34,8 @@ class FileCredentialStore final : public lantern::CredentialStore
     lantern::Result<std::optional<lantern::Credentials>> load(std::string_view uid, lantern::Allocator allocator) override;
     lantern::Result<void>                                store(std::string_view uid, const lantern::Credentials& credentials) override;
     lantern::Result<void>                                erase(std::string_view uid) override;
+    lantern::Result<std::optional<lantern::KeptKey>>     kept_key(std::string_view uid, lantern::Allocator allocator) override;
+    lantern::Result<void>                                keep_key(std::string_view uid, const lantern::KeptKey& key) override;
 
   private:
     std::string path_;

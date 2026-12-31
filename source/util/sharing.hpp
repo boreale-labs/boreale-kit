@@ -125,6 +125,7 @@ struct State
 {
     server_space::Got got = server_space::Got::FAILED;
     std::string       detail{};
+    suspension::Notice suspension{};   // with SUSPENDED
     Offer             offer = Offer::NONE;
     Items             offered{};   // what this server asks for and this app can give
     Items             on{};        // what the person said yes to

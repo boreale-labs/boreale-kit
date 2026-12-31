@@ -196,6 +196,24 @@ void test_code()
     CHECK(!fs::read(servers_file()).contains("et_fictional"));
 }
 
+// Pairing again sends the device key kept for this server, so that a
+// suspension is not lifted by it (§ 5.11).
+void test_same_key()
+{
+    const auto request = [](uint8_t first) {
+        Case c(saved(LAN, WAN, "u-1"));
+        lantern::Credentials held;
+        held.token  = "et_fictional";
+        held.origin = LAN;
+        held.key    = lantern::KeySeed{ first };
+        c.card.kept["u-1"] = held;
+        (void)c.sign_in.start({ "Den console", "" });
+        return c.script.bodies.empty() ? std::string() : c.script.bodies[0];
+    };
+    const std::string one = request(1);
+    CHECK(!one.empty() && one == request(1) && one != request(2));
+}
+
 void test_keep_fails()
 {
     Case c(saved("", WAN));
@@ -452,6 +470,7 @@ int main()
 {
     TempDir tmp("lantern_sign_in", TempDir::Enter);
     test_code();
+    test_same_key();
     test_keep_fails();
     test_invitation();
     test_known_server();

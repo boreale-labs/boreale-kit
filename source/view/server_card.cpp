@@ -201,12 +201,16 @@ aurore::Box* outcome(const Outcome& how, float min_height)
     card->addView(badge(cadran::kit::icon(how.icon, 30, how.ink), 68, 34, how.ground));
     add_centred(card, how.title, cadran::kit::TEXT_TITLE, "cadran/text", 18);
     if (!how.text.empty()) add_centred(card, how.text, cadran::kit::TEXT_BODY, "cadran/text2", 12);
+    if (!how.reason.empty())
+        add_centred(card, kit_text::str("account/suspended_why", safe_text::clean(how.reason, suspension::REASON_BYTES, true)),
+                    cadran::kit::TEXT_BODY, "cadran/text", 14);
+    if (!how.until.empty()) add_centred(card, how.until, cadran::kit::TEXT_NOTE, "cadran/text2", 8);
     const std::string detail = safe_text::clean(how.detail, 200, false);
     if (!detail.empty()) add_centred(card, detail, cadran::kit::TEXT_META, "cadran/text3", 12);
     return card;
 }
 
-Outcome outcome_of(Got got, const std::string& server, const std::string& detail)
+Outcome outcome_of(Got got, const std::string& server, const std::string& detail, const suspension::Notice& suspended)
 {
     switch (got) {
         case Got::UNREACHABLE:
@@ -227,7 +231,8 @@ Outcome outcome_of(Got got, const std::string& server, const std::string& detail
             return { "shield", "cadran/teal", "cadran/teal_soft", kit_text::str("terms/held"), kit_text::str("terms/line_held", server), "" };
         case Got::SUSPENDED:   // someone's decision, not a fault: who, what is closed, what to do
             return { "pause", "cadran/amber", "cadran/amber_surf", kit_text::str("account/suspended"),
-                     kit_text::str("account/suspended_text", server), "" };
+                     kit_text::str(suspended.messages ? "account/suspended_text_messages" : "account/suspended_text", server), "",
+                     suspended.reason, suspended_until(suspended.until) };
         case Got::TERMS_REFUSED:
             return { "shield", "cadran/amber", "cadran/amber_surf", kit_text::str("terms/use_refused"), kit_text::str("terms/away", server), "" };
         default: break;
@@ -275,6 +280,11 @@ std::string clock(int64_t posix)
 std::string date(int64_t posix)
 {
     return posix > 0 ? day(stamp(posix)) : "";
+}
+
+std::string suspended_until(int64_t posix)
+{
+    return posix > 0 ? kit_text::str("account/suspended_until", ui::moment_text(stamp(posix))) : "";
 }
 
 std::string since(int64_t posix)

@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "util/rich_message.hpp"
+#include "util/suspension.hpp"
 
 namespace server_space
 {
@@ -138,6 +139,7 @@ struct AccountReply
     Got         got = Got::FAILED;
     std::string detail{};
     Account     account{};
+    suspension::Notice suspension{};   // with SUSPENDED
 };
 constexpr size_t MAX_DEVICES = 64;
 constexpr size_t MAX_ACTIVITY = 60;
@@ -178,6 +180,7 @@ struct ConversationReply
     Got          got = Got::FAILED;
     std::string  detail{};
     Conversation conversation{};
+    suspension::Notice suspension{};   // with SUSPENDED
 };
 constexpr size_t MAX_MESSAGES = 500;
 constexpr size_t MAX_BODY = 4096;

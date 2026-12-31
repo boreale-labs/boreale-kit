@@ -163,7 +163,7 @@ void ServerAccountActivity::fill()
         server_card::fill_head(head, service.server);
         if (!this->loaded)
             main->addView(server_card::outcome({ .title = kit_text::str(this->leaving ? "account/signing_out" : "account/loading"), .text = "", .detail = "" }));
-        else main->addView(server_card::outcome(server_card::outcome_of(this->reply.got, service.server.name, this->reply.detail)));
+        else main->addView(server_card::outcome(server_card::outcome_of(this->reply.got, service.server.name, this->reply.detail, this->reply.suspension)));
     });
     this->fill_side();
     if (ui::has_focus(this) || !aurore::Application::getCurrentFocus())
@@ -257,6 +257,12 @@ void ServerAccountActivity::fill_side()
                                  this->stale = true;   // they may be read there
                                  service.open_messages();
                              });
+        // Suspended, the conversation stays open when the server says so.
+        if (this->loaded && this->reply.got == Got::SUSPENDED && this->reply.suspension.messages && service.open_messages)
+            this->add_action("bell", kit_text::str("messages/title"), "", [this]() {
+                this->stale = true;
+                service.open_messages();
+            });
         if (again && service.sign_in_again)
             this->add_action("key", kit_text::str("account/again"), closed ? "" : kit_text::str("account/again_text"), [this]() { this->sign_in_again(); });
         if (ok && !service.server.account_url.empty())

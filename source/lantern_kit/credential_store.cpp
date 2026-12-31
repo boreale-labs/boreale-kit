@@ -146,6 +146,7 @@ lantern::Result<std::optional<lantern::Credentials>> FileCredentialStore::load(s
             return std::optional<lantern::Credentials>{};
         }
     }
+    if (const auto o = it->find("origin"); o != it->end() && o->is_string()) c.origin.assign(o->get<std::string>());
     klog::debug("lantern", "credentials load: found (device key {}, pinned key {})", c.key.has_value(), c.spki.has_value());
     return std::optional<lantern::Credentials>{std::move(c)};
 }
@@ -178,6 +179,8 @@ lantern::Result<void> FileCredentialStore::store(std::string_view uid, const lan
     entry["token"] = *token;
     entry.erase("key");
     entry.erase("spki");
+    entry.erase("origin");
+    if (!credentials.origin.empty()) entry["origin"] = std::string(std::string_view(credentials.origin));
     if (credentials.key) {
         const auto key = secret_box::seal_shared(to_hex(*credentials.key));
         if (!key) {
@@ -206,11 +209,68 @@ lantern::Result<void> FileCredentialStore::erase(std::string_view uid)
         return lantern::fail(lantern::Category::storage, "lantern.json is from a newer " APP_NAME);
     }
     if (!root.contains("servers") || !root["servers"].is_object()) return {};
+    // The device key outlives the token, on every way of erasing it (L-5.8-8). keep_key() may have written it
+    // already, with an origin this entry lacks: that one stays.
+    if (const auto it = root["servers"].find(std::string(uid)); it != root["servers"].end() && it->is_object() && it->contains("key")) {
+        if (!root.contains("kept") || !root["kept"].is_object()) root["kept"] = json::object();
+        if (it->contains("origin") || (!root["kept"].contains(std::string(uid)) && it->contains("spki"))) {
+            json kept = json::object();
+            for (const char* name : { "origin", "key", "spki" })
+                if (it->contains(name)) kept[name] = (*it)[name];
+            root["kept"][std::string(uid)] = std::move(kept);
+        }
+    }
     if (root["servers"].erase(std::string(uid)) == 0) {
         klog::debug("lantern", "credentials erase: nothing stored for this server");
         return {};
     }
     klog::info("lantern", "credentials erased ({} servers left)", root["servers"].size());
+    return write_root(path_, std::move(root));
+}
+
+lantern::Result<std::optional<lantern::KeptKey>> FileCredentialStore::kept_key(std::string_view uid, lantern::Allocator allocator)
+{
+    bool       newer = false;
+    const json root  = read_root(path_, newer);
+    const auto all   = root.find("kept");
+    if (all == root.end() || !all->is_object()) return std::optional<lantern::KeptKey>{};
+    const auto it = all->find(std::string(uid));
+    if (it == all->end() || !it->is_object()) return std::optional<lantern::KeptKey>{};
+    const auto k = it->find("key");
+    if (k == it->end() || !k->is_string()) return std::optional<lantern::KeptKey>{};
+    const auto opened = secret_box::open_shared(k->get<std::string>());
+    const auto seed   = opened ? seed_of(*opened) : std::nullopt;
+    if (!seed) {   // another console's, or changed: a new key is made
+        klog::warn("lantern", "credentials: the kept device key cannot be opened");
+        return std::optional<lantern::KeptKey>{};
+    }
+    lantern::KeptKey kept{ allocator };
+    kept.seed = *seed;
+    if (const auto o = it->find("origin"); o != it->end() && o->is_string()) kept.origin.assign(o->get<std::string>());
+    if (const auto p = it->find("spki"); p != it->end() && p->is_string()) kept.spki = lantern::digest_from_hex(p->get<std::string>());
+    return std::optional<lantern::KeptKey>{ std::move(kept) };
+}
+
+lantern::Result<void> FileCredentialStore::keep_key(std::string_view uid, const lantern::KeptKey& key)
+{
+    bool newer = false;
+    json root  = read_root(path_, newer);
+    if (newer) {
+        klog::warn("lantern", "credentials keep key: refused, the file is from a newer " APP_NAME);
+        return lantern::fail(lantern::Category::storage, "lantern.json is from a newer " APP_NAME);
+    }
+    const auto seed = secret_box::seal_shared(to_hex(key.seed));
+    if (!seed) return lantern::fail(lantern::Category::storage, "cannot seal the device key");
+    if (!root.contains("kept") || !root["kept"].is_object()) root["kept"] = json::object();
+    json entry    = json::object();
+    entry["key"]  = *seed;
+    if (!key.origin.empty()) entry["origin"] = std::string(std::string_view(key.origin));
+    if (key.spki) {
+        const auto hex = lantern::to_hex(*key.spki);
+        entry["spki"]  = std::string(hex.data(), hex.size());
+    }
+    root["kept"][std::string(uid)] = std::move(entry);
+    klog::debug("lantern", "credentials: device key kept for the next pairing");
     return write_root(path_, std::move(root));
 }
 

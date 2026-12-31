@@ -73,7 +73,13 @@ std::string sentence(const Server& s, State state, const Seen& seen)
             if (seen.held || seen.held_from <= 0) return kit_text::str("terms/line_held", name_of(s));
             return kit_text::str("terms/line_from", server_card::date(seen.held_from));
         case State::AWAY:          return kit_text::str("terms/away", name_of(s));
-        case State::SUSPENDED:     return kit_text::str("account/suspended_text", name_of(s));
+        case State::SUSPENDED: {
+            const suspension::Notice& n    = seen.suspension;
+            std::string               said = kit_text::str(n.messages ? "account/suspended_text_messages" : "account/suspended_text", name_of(s));
+            if (!n.reason.empty()) said += "\n" + kit_text::str("account/suspended_why", n.reason);
+            if (n.until > 0) said += "\n" + server_card::suspended_until(n.until);
+            return said;
+        }
         case State::FAILED:        return kit_text::str("servers/text_failed");
     }
     return "";

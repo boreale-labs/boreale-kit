@@ -15,6 +15,7 @@
 #include <lantern/lantern.hpp>
 
 #include "lantern_kit/servers.hpp"
+#include "util/suspension.hpp"
 
 namespace lantern_kit
 {
@@ -68,7 +69,9 @@ std::string choose(const Server& server, Env& env, lantern::CredentialStore& sto
 // The credentials kept for the server `client` shook hands with, given to it,
 // then its handshake read again: what it offers this console. `why` says why
 // not: NotPaired when none are kept, Closed when it no longer takes them.
-Status sign_in(lantern::Client& client, lantern::CredentialStore& store, std::string* why, bool* frozen = nullptr);
+// `frozen`: the access is suspended; `said` then what the server says of it.
+Status sign_in(lantern::Client& client, lantern::CredentialStore& store, std::string* why, bool* frozen = nullptr,
+               suspension::Notice* said = nullptr);
 
 // A client for `server`, signed in: its address chosen, the key pinned at
 // pairing trusted, its handshake read (the uid must be the paired one) and
@@ -90,6 +93,9 @@ struct Connected
     // Failed: the server suspended this console's access (its account is frozen, SPEC.md § 4.2).
     // Signing in again changes nothing; it is lifted on the server's side.
     bool                         suspended = false;
+    // With `suspended`: why and until when. `client` is then kept when the messages stay open
+    // (`suspension.messages`): for them alone, the status stays Failed.
+    suspension::Notice           suspension{};
 };
 Connected connect(const Server& server, Env& env, lantern::CredentialStore& store);
 // The same without signing in: Ok once the paired server answered. What
@@ -137,6 +143,9 @@ struct PairingAsk
     // on the screen of Pairing::ask_first; nothing before they answered.
     lantern::TelemetrySections              reads = {};
     std::optional<lantern::TelemetryChoices> answer = {};
+    // Where the credentials are kept: the device key held there for this server is sent again, so that pairing
+    // again does not lift a suspension (§ 5.11). Null: a new key.
+    lantern::CredentialStore* store = nullptr;
 };
 
 // Opens a pairing with the server at `endpoint`. Without `key`, a self-signed

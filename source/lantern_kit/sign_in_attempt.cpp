@@ -186,6 +186,7 @@ sign_in::Started SignIn::start(const sign_in::Request& request)
         PairingAsk ask_for{ request.device, request.invitation, std::nullopt, companion_ };
         ask_for.reads = sections_of(reads_);
         if (request.agreed) ask_for.answer = choices_of(*request.agreed);
+        ask_for.store = &*a->world.store;
         if (companion_) ask_for.key = companion_->spki;
         if (!server_.uid.empty())
             if (const auto kept = a->world.store->load(server_.uid, {}); kept && *kept) ask_for.key = (*kept)->spki;

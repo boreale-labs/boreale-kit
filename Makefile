@@ -343,6 +343,7 @@ check: test
 	python3 tools/check_resources.py .
 	python3 tools/check_icons.py .
 	python3 -m unittest discover -s tests/tools
+	node --test tests/web/*.test.js
 
 clean:
 	rm -rf $(BUILD)

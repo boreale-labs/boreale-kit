@@ -76,6 +76,7 @@ update_SRC := source/util/date.cpp source/util/update.cpp tests/update/test.cpp
 frame_stats_SRC := source/util/paths.cpp source/util/frame_stats.cpp tests/frame_stats/test.cpp
 rollback_SRC := source/util/paths.cpp source/util/rollback.cpp tests/rollback/test.cpp
 sysmodule_SRC := source/util/paths.cpp source/util/sha256.cpp source/util/sysmodule.cpp source/util/update.cpp source/util/date.cpp tests/sysmodule/test.cpp
+kaihen_plugin_SRC := source/util/paths.cpp source/util/sha256.cpp source/util/sysmodule.cpp source/util/update.cpp source/util/date.cpp source/util/kaihen_plugin.cpp tests/kaihen_plugin/test.cpp
 sysmodule_flow_SRC := source/util/paths.cpp source/util/sha256.cpp source/util/sysmodule.cpp source/util/update.cpp source/util/date.cpp source/action/sysmodule_flow.cpp source/util/keep_awake.cpp source/util/critical_section.cpp tests/sysmodule_flow/test.cpp
 agent_release_SRC := source/util/agent_release.cpp source/util/component.cpp source/util/component_install.cpp source/util/paths.cpp source/util/sha256.cpp source/util/sysmodule.cpp source/util/update.cpp source/util/date.cpp tests/agent_release/test.cpp
 compat_SRC := source/util/compat.cpp source/util/component.cpp source/util/update.cpp source/util/date.cpp tests/compat/test.cpp

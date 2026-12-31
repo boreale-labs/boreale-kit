@@ -1499,5 +1499,31 @@
         "scan": "Balayez avec votre téléphone",
         "title": "L'univers Boréale",
         "version": "Version {2}"
+    },
+    "agent_plugin": {
+        "state": "État",
+        "not_installed": "Pas installé",
+        "running": "En marche",
+        "stopped": "Arrêté",
+        "kaihen_needed": "kaiHEN 1.0.0 requis",
+        "kaihen_restart": "Redémarre la console",
+        "kaihen_needed_body": "L'agent a besoin de kaiHEN 1.0.0 ou plus récent. Copie le nouveau kaiHEN (ouncebrew/kaihen) sur la carte SD, puis redémarre la console. Le reste de {0} continue de fonctionner.",
+        "kaihen_restart_body": "kaiHEN 1.0.0 est sur la carte SD, mais une version plus ancienne fonctionne encore. Redémarre la console, puis relance kaiHEN. Le reste de {0} continue de fonctionner.",
+        "still_closing": "L'agent est encore en train de se fermer. Réessaie dans un instant.",
+        "no_hen": "kaiHEN ne répond pas",
+        "about": "L'agent garde la liaison à distance quand {0} est fermé. Sur Switch 2, c'est un plugin kaiHEN : il ne démarre jamais avec la console, seulement d'ici.",
+        "install": "Installer",
+        "update": "Mettre à jour",
+        "installed_ok": "L'agent est installé",
+        "start": "Démarrer",
+        "start_body": "L'agent n'a pas encore été essayé sur une console. Si elle se fige, maintenez le bouton d'alimentation pour l'éteindre : l'agent ne redémarre pas tout seul.",
+        "started": "L'agent est en marche",
+        "stop": "Arrêter",
+        "stopped_ok": "L'agent est arrêté",
+        "remove": "Retirer",
+        "remove_body": "Retirer l'agent de la carte SD ?",
+        "removed_ok": "L'agent est retiré",
+        "busy": "kaiHEN s'occupe encore de l'agent",
+        "failed": "Cela n'a pas marché"
     }
 }

@@ -1499,5 +1499,31 @@
         "scan": "Scan met je telefoon",
         "title": "Het Boréale-universum",
         "version": "Versie {2}"
+    },
+    "agent_plugin": {
+        "state": "Status",
+        "not_installed": "Niet geïnstalleerd",
+        "running": "Actief",
+        "stopped": "Gestopt",
+        "kaihen_needed": "kaiHEN 1.0.0 vereist",
+        "kaihen_restart": "Herstart de console",
+        "kaihen_needed_body": "De agent heeft kaiHEN 1.0.0 of nieuwer nodig. Kopieer de nieuwe kaiHEN (ouncebrew/kaihen) naar de SD-kaart en herstart daarna de console. De rest van {0} blijft werken.",
+        "kaihen_restart_body": "kaiHEN 1.0.0 staat op de SD-kaart, maar er draait nog een oudere versie. Herstart de console en start kaiHEN opnieuw. De rest van {0} blijft werken.",
+        "still_closing": "De agent is nog aan het afsluiten. Probeer het zo meteen opnieuw.",
+        "no_hen": "kaiHEN antwoordt niet",
+        "about": "De agent houdt de verbinding op afstand terwijl {0} gesloten is. Op een Switch 2 is het een kaiHEN-plugin: hij start nooit met de console, alleen van hieruit.",
+        "install": "Installeren",
+        "update": "Bijwerken",
+        "installed_ok": "De agent is geïnstalleerd",
+        "start": "Starten",
+        "start_body": "De agent is nog niet op een console geprobeerd. Loopt de console vast, houd dan de aan/uit-knop ingedrukt om hem uit te zetten: de agent start niet vanzelf.",
+        "started": "De agent is actief",
+        "stop": "Stoppen",
+        "stopped_ok": "De agent is gestopt",
+        "remove": "Verwijderen",
+        "remove_body": "De agent van de SD-kaart verwijderen?",
+        "removed_ok": "De agent is verwijderd",
+        "busy": "kaiHEN is nog bezig met de agent",
+        "failed": "Dat is niet gelukt"
     }
 }

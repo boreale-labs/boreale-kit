@@ -1499,5 +1499,31 @@
         "scan": "Leia com o telemóvel",
         "title": "O universo Boréale",
         "version": "Versão {2}"
+    },
+    "agent_plugin": {
+        "state": "Estado",
+        "not_installed": "Não instalado",
+        "running": "Em execução",
+        "stopped": "Parado",
+        "kaihen_needed": "É necessário o kaiHEN 1.0.0",
+        "kaihen_restart": "Reinicie a consola",
+        "kaihen_needed_body": "O agente precisa do kaiHEN 1.0.0 ou posterior. Copie o novo kaiHEN (ouncebrew/kaihen) para o cartão SD e reinicie a consola. O resto do {0} continua a funcionar.",
+        "kaihen_restart_body": "O kaiHEN 1.0.0 está no cartão SD, mas ainda está em execução uma versão anterior. Reinicie a consola e volte a iniciar o kaiHEN. O resto do {0} continua a funcionar.",
+        "still_closing": "O agente ainda está a fechar. Tente novamente daqui a pouco.",
+        "no_hen": "O kaiHEN não responde",
+        "about": "O agente mantém a ligação remota enquanto o {0} está fechado. Numa Switch 2 é um plugin do kaiHEN: nunca arranca com a consola, só a partir daqui.",
+        "install": "Instalar",
+        "update": "Atualizar",
+        "installed_ok": "O agente está instalado",
+        "start": "Iniciar",
+        "start_body": "O agente ainda não foi experimentado numa consola. Se ela bloquear, mantém premido o botão de alimentação para a desligar: o agente não arranca sozinho.",
+        "started": "O agente está em execução",
+        "stop": "Parar",
+        "stopped_ok": "O agente está parado",
+        "remove": "Remover",
+        "remove_body": "Remover o agente do cartão SD?",
+        "removed_ok": "O agente foi removido",
+        "busy": "O kaiHEN ainda está ocupado com o agente",
+        "failed": "Não resultou"
     }
 }

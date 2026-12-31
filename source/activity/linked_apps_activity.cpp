@@ -18,6 +18,7 @@
 #include "view/server_card.hpp"
 
 using linked_apps_logic::App;
+using linked_apps_logic::JournalEntry;
 using linked_apps_logic::Request;
 using linked_apps_logic::Saved;
 using linked_apps_logic::State;
@@ -104,6 +105,108 @@ std::string launched_from(const std::string& identity)
     if (identity == BL_IDENTITY_HBL) return kit_text::str("linked/from_hbl");
     if (identity == BL_IDENTITY_UNKNOWN) return kit_text::str("linked/from_unknown");
     return kit_text::str("linked/from_title", identity);
+}
+
+// A date of the agent's record, as a person reads it.
+std::string when_text(int64_t at)
+{
+    if (at <= 0) return kit_text::str("linked/when_unknown");
+    char stamp[48];
+    time_format_local((uint64_t)at, stamp, sizeof(stamp));
+    return ui::moment_text(stamp);
+}
+
+// The agent's word for a refusal (agent_relay.c), said to a person; a word
+// this build does not know is shown as it is.
+std::string reason_text(const std::string& reason)
+{
+    static const std::pair<const char*, const char*> said[] = {
+        { "app-too-old", "linked/why_app_too_old" },
+        { "agent-too-old", "linked/why_agent_too_old" },
+        { "name-invalid", "linked/why_name_invalid" },
+        { "name-reserved", "linked/why_name_reserved" },
+        { "pending", "linked/why_pending" },
+        { "revoked", "linked/why_revoked" },
+        { "other-program", "linked/why_other_program" },
+        { "already-open", "linked/why_already_open" },
+        { "no-room", "linked/why_no_room" },
+        { "off", "linked/why_off" },
+        { "bad-topic", "linked/why_bad_topic" },
+        { "no-right", "linked/why_no_right" },
+        { "too-large", "linked/why_too_large" },
+        { "queue-full", "linked/why_queue_full" },
+        { "too-many-retained", "linked/why_too_many_retained" },
+        { "app not open", "linked/why_app_not_open" },
+        { "no right to orders", "linked/why_no_right_orders" },
+        { "queue full", "linked/why_queue_full" },
+        { "too large or bad topic", "linked/why_too_large_or_topic" },
+    };
+    for (const auto& [word, key] : said)
+        if (reason == word) return kit_text::str(key);
+    return reason;
+}
+
+std::string content_text(const std::string& content)
+{
+    if (content == "(empty)") return kit_text::str("linked/content_empty");
+    if (content == "(not text)") return kit_text::str("linked/content_binary");
+    if (content.starts_with("(hidden:")) return kit_text::str("linked/content_hidden");
+    return content;
+}
+
+// What happened, without the topic and the content.
+std::string event_name(const JournalEntry& e)
+{
+    const auto yes_no = [](bool on) { return kit_text::str(on ? "linked/log_yes" : "linked/log_no"); };
+    switch (e.kind) {
+        case JournalEntry::Kind::Opened:
+            return e.version.empty() ? kit_text::str("linked/log_opened") : kit_text::str("linked/log_opened_version", e.version);
+        case JournalEntry::Kind::Refused: return kit_text::str("linked/log_refused", reason_text(e.reason));
+        case JournalEntry::Kind::Published: return kit_text::str(e.waiting ? "linked/log_publish_waiting" : "linked/log_publish");
+        case JournalEntry::Kind::PublishRefused: return kit_text::str("linked/log_publish_refused", reason_text(e.reason));
+        case JournalEntry::Kind::OrderReceived: return kit_text::str("linked/log_order_received");
+        case JournalEntry::Kind::OrderDropped: return kit_text::str("linked/log_order_dropped", reason_text(e.reason));
+        case JournalEntry::Kind::OrderTaken: return kit_text::str("linked/log_order_taken");
+        case JournalEntry::Kind::Rights: return kit_text::str("linked/log_rights", yes_no(e.publish), yes_no(e.orders));
+        case JournalEntry::Kind::BackupHeld: return kit_text::str("linked/log_backup_held");
+        case JournalEntry::Kind::BackupReleased: return kit_text::str("linked/log_backup_released");
+        case JournalEntry::Kind::BackupRefused: return kit_text::str("linked/log_backup_refused");
+        case JournalEntry::Kind::ShutdownRefused: return kit_text::str("linked/log_shutdown");
+        case JournalEntry::Kind::Closed: return kit_text::str("linked/log_closed", e.published, e.taken);
+        case JournalEntry::Kind::Ended: return kit_text::str("linked/log_ended", reason_text(e.reason));
+        case JournalEntry::Kind::Emptied: return kit_text::str("linked/log_emptied");
+        case JournalEntry::Kind::Other: break;
+    }
+    return kit_text::str("linked/log_other");
+}
+
+// The line of the list, or with `whole` the text its dialog shows.
+std::string event_text(const JournalEntry& e, bool whole)
+{
+    const char* between = whole ? "\n" : " · ";
+    std::string text    = event_name(e);
+    if (!e.topic.empty()) text += between + e.topic;
+    if (!e.content.empty()) text += between + content_text(e.content);
+    if (whole && (e.unsent || e.untaken)) text += between + kit_text::str("linked/log_left", e.unsent, e.untaken);
+    if (e.repeats) text += between + kit_text::str("linked/log_repeated", e.repeats);
+    return text;
+}
+
+const char* event_icon(JournalEntry::Kind kind)
+{
+    switch (kind) {
+        case JournalEntry::Kind::Opened:
+        case JournalEntry::Kind::Published: return "wave";
+        case JournalEntry::Kind::OrderReceived:
+        case JournalEntry::Kind::OrderTaken: return "bell";
+        case JournalEntry::Kind::Refused:
+        case JournalEntry::Kind::PublishRefused:
+        case JournalEntry::Kind::OrderDropped:
+        case JournalEntry::Kind::BackupRefused:
+        case JournalEntry::Kind::ShutdownRefused:
+        case JournalEntry::Kind::Ended: return "stop";
+        default: return "info";
+    }
 }
 
 const char* agent_text(linked_apps_flow::Agent agent)
@@ -261,7 +364,7 @@ void LinkedAppActivity::build(const std::string& focus)
         }
         if (!r.version.empty()) column.line("la_version", "info", kit_text::str("linked/version"), r.version);
         column.line("la_from", "gamepad", kit_text::str("linked/from"), launched_from(r.identity));
-        if (r.first > 0) column.line("la_first", "calendar", kit_text::str("linked/first"), ui::time_text((uint64_t)r.first));
+        if (r.first > 0) column.line("la_first", "calendar", kit_text::str("linked/first"), when_text(r.first));
         if (r.again) column.note(kit_text::str("linked/again_note"), "cadran/amber");
         column.header(kit_text::str("linked/rights"));
         column.toggle("la_publish", "wave", kit_text::str("linked/publish"), publish, [this](bool on) { publish = on; });
@@ -289,6 +392,14 @@ void LinkedAppActivity::build(const std::string& focus)
         const App a = *app;
         column.line("la_state", a.allowed ? "check" : "stop", kit_text::str("linked/state"),
                     kit_text::str(a.allowed ? "linked/allowed" : "linked/withdrawn"));
+        // An agent too old keeps no record: what a newer one left would mislead.
+        const bool recorded = state.recorded && linked_apps_flow::agent() != linked_apps_flow::Agent::Old;
+        if (recorded) {
+            column.line("la_last", "calendar", kit_text::str("linked/last"),
+                        a.has_last ? when_text(a.last) : kit_text::str("linked/no_activity"));
+            if (a.has_refused) column.line("la_last_refused", "stop", kit_text::str("linked/last_refused"), when_text(a.refused));
+            if (!a.has_last && state.since > 0) column.note(kit_text::str("linked/since", when_text(state.since)));
+        }
         if (a.allowed) {
             column.header(kit_text::str("linked/rights"));
             const auto rights = [this, change, again_shown](const char* id, bool publish_now, bool orders_now) {
@@ -324,6 +435,18 @@ void LinkedAppActivity::build(const std::string& focus)
                                 }, "linked/done_allowed");
                             }));
             });
+        }
+        const std::vector<JournalEntry> events = linked_apps_logic::journal(paths::sd_root(), module);
+        klog::debug("linked", "{}: activity {}, {} journal line(s)", module, recorded ? "recorded" : "not recorded", events.size());
+        if (!events.empty()) {
+            column.header(kit_text::str("linked/journal"));
+            column.note(kit_text::str("linked/journal_note"));
+            for (size_t i = 0; i < events.size(); i++) {
+                const JournalEntry&      e    = events[i];
+                const std::string full = (e.time.empty() ? std::string() : e.time + " · ") + event_text(e, true);
+                column.line("la_log_" + std::to_string(i), event_icon(e.kind), event_text(e, false), e.time,
+                            [full]() { ui::info(full); });
+            }
         }
     }
     column.put(this, root, focus);

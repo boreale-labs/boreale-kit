@@ -14,12 +14,14 @@ For *Apps and companions* (`action/works_with_flow`, what goes with the app, our
 
 `LinkedAppsActivity` shows the apps of other authors that use the console's link, or ask to (boreale-link's `docs/reference.md`, "Who may relay"). The agent writes the requests; this screen alone writes the decisions (`config/boreale/relay-grants.json`).
 
-1. Compile `action/linked_apps_logic`, `action/linked_apps_flow`, `activity/linked_apps_activity` and boreale-link's `bl_grants.c`; the layout `resources/xml/activity/linked_apps.xml` is the kit's.
+1. Compile `action/linked_apps_logic`, `action/linked_apps_flow`, `activity/linked_apps_activity` and boreale-link's `bl_grants.c`, with the journal's `util/log_tail`, `action/log_logic` and `bl_log.c` (already there with the Journal screen); the layout `resources/xml/activity/linked_apps.xml` is the kit's.
 2. Push the activity from a line of the Preferences or the connections titled `kit/linked/title`, with `LinkedAppsActivity::summary()` beside it.
 3. An app with a parental code asks it before pushing the screen, and fills `LinkedAppsActivity::hooks().allowed`, asked before every change.
 4. `hooks().open_agent` opens the app's page of the agent: offered when the agent is missing, stopped or too old.
 
-On the desktop, `<APP>_SIM_AGENT_OLD=1` stands for an agent from before the agreement. The two files of `<APP>`'s simulated SD card (`config/boreale/relay-requests.json`, `relay-grants.json`) fill the screen.
+An app's page also says what it did with the agent: its last activity or "No activity", the last refusal (`relay-activity.json`, boreale-link 0a5ea09 or later) and its latest lines in `agent.log`, newest first: what it sent, the commands it got, the rights changed, with their content as the agent wrote it (boreale-link 0a5ea09). Nothing to wire.
+
+On the desktop, `<APP>_SIM_AGENT_OLD=1` stands for an agent from before the agreement. The two files of `<APP>`'s simulated SD card (`config/boreale/relay-requests.json`, `relay-grants.json`, `relay-activity.json`, `agent.log`) fill the screen.
 
 ## The C files the agent shares
 

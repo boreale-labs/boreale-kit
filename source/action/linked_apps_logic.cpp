@@ -3,12 +3,19 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
 #include <memory>
 
 #include <aurore/cadran/util/safe_text.hpp>
 #include <aurore/extern/nlohmann/json.hpp>
 
+#include "action/log_logic.hpp"
+#include "bl_agent_conf.h"
 #include "bl_grants.h"
+#include "bl_log.h"
+#include "util/log_tail.hpp"
 #include "util/paths.hpp"
 #include "util/shared_json.hpp"
 
@@ -93,6 +100,143 @@ bool agent_reads(const std::string& text, const std::string& module)
            bl_grants_find(grants.get(), module.c_str()) != nullptr;
 }
 
+// Of each journal file, what is read: the screen is built on the UI thread.
+constexpr size_t JOURNAL_BYTES = 128 * 1024;
+
+void read_activity(const std::string& sd_root, State& state)
+{
+    std::string text;
+    if (!paths::read_file(under(sd_root, BL_ACTIVITY_FILE), text)) return;
+    auto activities = std::make_unique<BlActivities>();
+    auto tokens     = std::make_unique<BlJTok[]>(BL_GRANTS_TOKENS);
+    if (bl_activities_parse(activities.get(), text.data(), text.size(), tokens.get(), BL_GRANTS_TOKENS) != BlGrantsRead_Ok)
+        return;
+    state.recorded = true;
+    state.since    = activities->since;
+    for (App& app : state.apps) {
+        const BlActivity* a = bl_activities_find(activities.get(), app.module.c_str());
+        if (!a) continue;
+        app.has_last    = a->has_last;
+        app.has_refused = a->has_refused;
+        app.last        = a->last;
+        app.refused     = a->refused;
+    }
+}
+
+// The word at the start of `said`, taken off it.
+bool take(std::string& said, const char* lead)
+{
+    if (!said.starts_with(lead)) return false;
+    said.erase(0, std::strlen(lead));
+    return true;
+}
+
+// The counts a session's last line ends with.
+void left_of(const std::string& said, JournalEntry& e)
+{
+    const size_t at = said.find(" not sent");
+    if (at == std::string::npos) return;
+    const size_t from = said.rfind(", ", at);
+    std::sscanf(said.c_str() + (from == std::string::npos ? 0 : from + 2), "%u not sent, %u", &e.unsent, &e.untaken);
+}
+
+// "<sub>[, retained]…, 34 B[, replaces one not sent][, waits: offline]: <content>"
+// after "publish ", and "[<sub> ]<what>, 14 B: <content>" after "order ".
+// The content may hold anything, so the header is read from its start.
+bool split_content(const std::string& said, std::string& head, JournalEntry& e)
+{
+    for (size_t at = said.find(" B"); at != std::string::npos; at = said.find(" B", at + 1)) {
+        const size_t comma = said.rfind(", ", at);
+        if (comma == std::string::npos || comma + 2 == at ||
+            said.find_first_not_of("0123456789", comma + 2) != at)
+            continue;
+        std::string rest = said.substr(at + 2);
+        take(rest, ", replaces one not sent");
+        e.waiting = take(rest, ", waits: offline");
+        if (!take(rest, ": ")) continue;
+        head      = said.substr(0, comma);
+        e.content = rest;
+        return true;
+    }
+    return false;
+}
+
+// What follows "app=<module> " in a line of the agent's (agent_relay.c).
+JournalEntry event_of(std::string said)
+{
+    JournalEntry e;
+    if (const size_t at = said.rfind(" (after "); at != std::string::npos && said.ends_with(" repeat(s))")) {
+        std::sscanf(said.c_str() + at, " (after %u", &e.repeats);
+        said.erase(at);
+    }
+    const std::string whole = said;
+    char              version[32] = "", reason[32] = "", yes[4] = "", also[4] = "";
+    std::string       head;
+    if (said.starts_with("opened: ")) {
+        e.kind = JournalEntry::Kind::Opened;
+        if (std::sscanf(said.c_str(), "opened: version %31[^,]", version) == 1 && std::string(version) != "?")
+            e.version = version;
+    } else if (take(said, "refused: ")) {
+        e.kind   = JournalEntry::Kind::Refused;
+        e.reason = said;
+    } else if (take(said, "publish")) {
+        // A refusal says why last; its topic is left out when it is not one.
+        const size_t at = said.find(" refused: ");
+        if (split_content(said, head, e)) {
+            e.kind = JournalEntry::Kind::Published;
+            take(head, " ");
+            e.topic = head.substr(0, head.find(", retained"));
+        } else if (at != std::string::npos) {
+            e.kind   = JournalEntry::Kind::PublishRefused;
+            e.reason = said.substr(at + 10);
+            if (at > 1) e.topic = said.substr(1, at - 1);
+        }
+    } else if (take(said, "order ")) {
+        const size_t dropped = said.find("dropped: ");
+        if (split_content(said, head, e)) {
+            const size_t received = head.find("received, waiting for the app");
+            if (dropped != std::string::npos && dropped < head.size()) {
+                e.kind   = JournalEntry::Kind::OrderDropped;
+                e.reason = head.substr(dropped + 9);
+                e.topic  = head.substr(0, dropped);
+            } else if (received != std::string::npos) {
+                e.kind  = JournalEntry::Kind::OrderReceived;
+                e.topic = head.substr(0, received);
+            }
+        } else if (const size_t at = said.find("taken by the app"); at != std::string::npos) {
+            e.kind  = JournalEntry::Kind::OrderTaken;
+            e.topic = said.substr(0, at);
+        }
+        while (e.topic.ends_with(' ')) e.topic.pop_back();
+    } else if (std::sscanf(said.c_str(), "rights changed: publish %3[a-z], orders %3[a-z], %u not sent and %u", yes, also,
+                           &e.unsent, &e.untaken) >= 2) {
+        e.kind    = JournalEntry::Kind::Rights;
+        e.publish = std::string(yes) == "yes";
+        e.orders  = std::string(also) == "yes";
+    } else if (said.starts_with("backup ")) {
+        e.kind = said.ends_with(", refused") ? JournalEntry::Kind::BackupRefused
+                 : said.starts_with("backup held") ? JournalEntry::Kind::BackupHeld
+                                                   : JournalEntry::Kind::BackupReleased;
+    } else if (said.starts_with("shutdown refused")) {
+        e.kind = JournalEntry::Kind::ShutdownRefused;
+    } else if (std::sscanf(said.c_str(), "closed: %u published, %u", &e.published, &e.taken) == 2) {
+        e.kind = JournalEntry::Kind::Closed;
+        left_of(said, e);
+    } else if (std::sscanf(said.c_str(), "ended: %31[^,], %u published, %u", reason, &e.published, &e.taken) == 3) {
+        e.kind   = JournalEntry::Kind::Ended;
+        e.reason = reason;
+        left_of(said, e);
+    } else if (take(said, "emptied: ")) {
+        e.kind  = JournalEntry::Kind::Emptied;
+        e.topic = said.substr(0, said.find(", the app was revoked"));
+    }
+    if (e.kind == JournalEntry::Kind::Other) e.content = whole;
+    // Another app's words: nothing that draws oddly.
+    e.content = safe_text::clean(e.content, BL_LOG_LINE_MAX - 1, false);
+    e.topic   = safe_text::clean(e.topic, BL_LOG_LINE_MAX - 1, false);
+    return e;
+}
+
 // The file read again, `change` applied to the entry of `module`, written.
 template <typename Change> Saved edit(const std::string& sd_root, const std::string& module, bool create, std::string* why, Change change)
 {
@@ -130,6 +274,7 @@ State load(const std::string& sd_root)
         }
     }
     std::sort(state.apps.begin(), state.apps.end(), [](const App& a, const App& b) { return a.name < b.name; });
+    read_activity(sd_root, state);
 
     const shared_json::File requests = shared_json::read(under(sd_root, BL_REQUESTS_FILE), BL_REQUESTS_SCHEMA);
     const auto              list = requests.root.find("requests");
@@ -153,6 +298,21 @@ State load(const std::string& sd_root)
     std::stable_sort(state.waiting.begin(), state.waiting.end(),
                      [](const Request& a, const Request& b) { return a.first < b.first; });
     return state;
+}
+
+std::vector<JournalEntry> journal(const std::string& sd_root, const std::string& module, size_t max)
+{
+    std::vector<JournalEntry> out;
+    const std::string  text  = log_tail::read(under(sd_root, BL_AGENT_LOG_FILE), SIZE_MAX, JOURNAL_BYTES, 1);
+    const auto         lines = log_logic::parse_text(text);
+    const std::string  lead  = "app=" + module + " ";
+    for (auto line = lines.rbegin(); line != lines.rend() && out.size() < max; ++line) {
+        if (line->module != "relay" || line->level > log_logic::INFO || !line->text.starts_with(lead)) continue;
+        JournalEntry e = event_of(line->text.substr(lead.size()));
+        if (line->time.size() >= 5 && line->time[0] != '-') e.time = line->time.substr(0, 5);
+        out.push_back(std::move(e));
+    }
+    return out;
 }
 
 Saved allow(const std::string& sd_root, const Request& request, bool publish, bool orders, int64_t now, std::string* why)

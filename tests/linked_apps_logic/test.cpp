@@ -2,6 +2,7 @@
 // own reader (boreale-link's bl_grants).
 #include "action/linked_apps_logic.hpp"
 
+#include <algorithm>
 #include <fstream>
 #include <memory>
 #include <sstream>
@@ -160,6 +161,69 @@ int main()
     CHECK(allow(root, ask, true, true, 1, &why) == Saved::Newer);
     CHECK(set_allowed(root, "asktime", false, &why) == Saved::Newer);
     CHECK(read(grants) == newer);
+
+    // What the apps did: nothing is said without the agent's record.
+    write(grants, R"({"schema":1,"apps":{"asktime":{"allowed":true},"quiet":{"allowed":true}}})");
+    s = load(root);
+    CHECK(!s.recorded && !s.apps[0].has_last);
+    const std::string activity = boreale + "/relay-activity.json";
+    write(activity, R"({"schema":2,"apps":[]})");
+    CHECK(!load(root).recorded);
+    write(activity, "cut{");
+    CHECK(!load(root).recorded);
+    write(activity, R"({"schema":1,"since":500,"later":1,"apps":[{"module":"asktime","last":900,"refused":0,"x":2}]})");
+    s = load(root);
+    CHECK(s.recorded && s.since == 500);
+    CHECK(s.apps[0].module == "asktime" && s.apps[0].has_last && s.apps[0].last == 900);
+    CHECK(s.apps[0].has_refused && s.apps[0].refused == 0);
+    CHECK(s.apps[1].module == "quiet" && !s.apps[1].has_last && !s.apps[1].has_refused);
+
+    // Its journal: the rotated file first, this app's lines only, newest first.
+    CHECK(journal(root, "asktime").empty());
+    write(boreale + "/agent.log.1", "09:00:00.000 I relay app=asktime refused: pending\n");
+    write(boreale + "/agent.log",
+          "10:00:00.000 I relay app=asktime opened: version 0.5.0, identity hbl, protocol 1\n"
+          "10:00:01.000 D relay app=asktime publish: asktime/state, 3 B\n"
+          "10:00:02.000 I relay app=asktimer closed: 9 published, 9 order(s)\n"
+          "10:00:03.000 I link app=asktime closed: 9 published, 9 order(s)\n"
+          "10:01:00.000 I relay app=asktime publish state, retained, 34 B: {\"a\":\"x B: y\"}\n"
+          "10:01:01.000 I relay app=asktime publish state, 3 B, replaces one not sent, waits: offline: (not text) (after 4 repeat(s))\n"
+          "10:01:02.000 I relay app=asktime publish state refused: queue-full\n"
+          "10:01:03.000 I relay app=asktime publish refused: bad-topic\n"
+          "10:02:00.000 I relay app=asktime order answer/set received, waiting for the app, 14 B: {\"minutes\":15}\n"
+          "10:02:01.000 I relay app=asktime order answer/set dropped: no right to orders, 2 B: {}\n"
+          "10:02:02.000 I relay app=asktime order answer/set taken by the app\n"
+          "10:03:00.000 I relay app=asktime rights changed: publish yes, orders no, 0 not sent and 1 order(s) dropped\n"
+          "10:03:01.000 I relay app=asktime backup held: asktime\n"
+          "10:03:02.000 I relay app=asktime backup released: asktime, refused\n"
+          "10:03:03.000 I relay app=asktime shutdown refused: not one of Boréale's\n"
+          "10:05:00.000 I relay app=asktime closed: 4 published, 2 order(s), 1 not sent, 3 order(s) not taken\n"
+          "--:--:--.--- I relay app=asktime ended: revoked, 1 published, 0 order(s)\n"
+          "10:07:00.000 I relay app=asktime emptied: asktime/a, the app was revoked\n"
+          "10:08:00.000 I relay app=asktime something new\n");
+    std::vector<JournalEntry> events = journal(root, "asktime");
+    REQUIRE(events.size() == 17);
+    std::reverse(events.begin(), events.end());
+    CHECK(events[0].kind == JournalEntry::Kind::Refused && events[0].reason == "pending" && events[0].time == "09:00");
+    CHECK(events[1].kind == JournalEntry::Kind::Opened && events[1].version == "0.5.0" && events[1].time == "10:00");
+    CHECK(events[2].kind == JournalEntry::Kind::Published && events[2].topic == "state" && !events[2].waiting);
+    CHECK(events[2].content == "{\"a\":\"x B: y\"}");
+    CHECK(events[3].waiting && events[3].content == "(not text)" && events[3].repeats == 4);
+    CHECK(events[4].kind == JournalEntry::Kind::PublishRefused && events[4].topic == "state" && events[4].reason == "queue-full");
+    CHECK(events[5].kind == JournalEntry::Kind::PublishRefused && events[5].topic.empty() && events[5].reason == "bad-topic");
+    CHECK(events[6].kind == JournalEntry::Kind::OrderReceived && events[6].topic == "answer/set");
+    CHECK(events[6].content == "{\"minutes\":15}");
+    CHECK(events[7].kind == JournalEntry::Kind::OrderDropped && events[7].reason == "no right to orders" && events[7].content == "{}");
+    CHECK(events[8].kind == JournalEntry::Kind::OrderTaken && events[8].topic == "answer/set");
+    CHECK(events[9].kind == JournalEntry::Kind::Rights && events[9].publish && !events[9].orders && events[9].untaken == 1);
+    CHECK(events[10].kind == JournalEntry::Kind::BackupHeld && events[11].kind == JournalEntry::Kind::BackupRefused);
+    CHECK(events[12].kind == JournalEntry::Kind::ShutdownRefused);
+    CHECK(events[13].kind == JournalEntry::Kind::Closed && events[13].published == 4 && events[13].taken == 2);
+    CHECK(events[13].unsent == 1 && events[13].untaken == 3);
+    CHECK(events[14].kind == JournalEntry::Kind::Ended && events[14].reason == "revoked" && events[14].time.empty());
+    CHECK(events[15].kind == JournalEntry::Kind::Emptied && events[15].topic == "asktime/a");
+    CHECK(events[16].kind == JournalEntry::Kind::Other && events[16].content == "something new");
+    CHECK(journal(root, "asktime", 2).size() == 2);
 
     return CHECK_DONE("linked_apps_logic: ok");
 }

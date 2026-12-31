@@ -30,6 +30,12 @@ std::string nso(const std::string& folder, const std::string& name)
     return folder + "/" + name + ".nso";
 }
 
+// kaiHEN starts every plugin whose folder has no such file.
+std::string manual_flag(const std::string& folder)
+{
+    return folder + "/flags/manual.flag";
+}
+
 // The folder a bundle's .nso is in.
 std::string folder_of(const sysmodule::Bundle& b)
 {
@@ -67,6 +73,7 @@ sysmodule::State state(const std::string& sd_root, const std::string& name)
     const std::string folder = dir(sd_root, name);
     if (!paths::file_exists(nso(folder, name)) || !sysmodule::file_sha256(nso(folder, name), &s.sha256)) return s;
     s.installed = true;
+    s.at_boot   = !paths::file_exists(manual_flag(folder));
     sysmodule::read_note(folder + "/version.txt", &s);
     return s;
 }
@@ -87,15 +94,33 @@ bool install(const std::string& sd_root, const std::string& name, const sysmodul
     paths::read_file(carried + "/version.txt", note);
     const std::string folder = dir(sd_root, name);
     if (!paths::ensure_dir(folder + "/flags")) return fail(error, "the plugin's folder cannot be made");
-    // The flags and toolbox.json first: a .nso never sits there without them.
+    // toolbox.json first: a .nso never sits there without it. flags/manual.flag is left
+    // as it is: none on a first install (kaiHEN starts it), an update keeps the choice.
     sysmodule::forget_files();
     // What the plugin's cards are made of keeps its licences beside it (absent in a copy built without them).
     std::string licenses;
     if (paths::read_file(carried + "/" + LICENSES, licenses) && !paths::atomic_write(folder + "/" + LICENSES, licenses, error)) return false;
-    const bool ok = paths::atomic_write(folder + "/flags/manual.flag", "", error) &&
-                    paths::atomic_write(folder + "/toolbox.json", toolbox, error) &&
+    const bool ok = paths::atomic_write(folder + "/toolbox.json", toolbox, error) &&
                     paths::atomic_write(nso(folder, name), program, error) &&
                     paths::atomic_write(folder + "/version.txt", note, error);
+    sysmodule::forget_files();
+    return ok;
+}
+
+bool set_at_boot(const std::string& sd_root, const std::string& name, bool on, std::string* error)
+{
+    const std::string folder = dir(sd_root, name);
+    if (!paths::file_exists(nso(folder, name))) return fail(error, "not installed");
+    bool ok = true;
+    sysmodule::forget_files();
+    if (on) {
+        std::error_code ec;
+        std::filesystem::remove(manual_flag(folder), ec);
+        if (ec) ok = fail(error, ec.message());
+    } else {
+        ok = paths::ensure_dir(folder + "/flags") ? paths::atomic_write(manual_flag(folder), "", error)
+                                                  : fail(error, "the plugin's folder cannot be made");
+    }
     sysmodule::forget_files();
     return ok;
 }

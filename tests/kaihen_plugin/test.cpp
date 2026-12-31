@@ -59,16 +59,30 @@ int main()
     CHECK(kaihen_plugin::install("sd", name, first, &error));
     CHECK(read(folder + "/boreale-link.nso") == "first");
     CHECK(read(folder + "/toolbox.json") == "{\"auto_start\": false}");
-    CHECK(paths::file_exists(folder + "/flags/manual.flag"));   // never started by kaiHEN
+    CHECK(!paths::file_exists(folder + "/flags/manual.flag"));   // started with kaiHEN unless turned off
+    CHECK(on_card().at_boot);
     CHECK(on_card().installed && on_card().version == "1.0.0");
     CHECK(kaihen_plugin::offer(on_card(), first) == sysmodule::Offer::None);
+
+    // Turned off: kaiHEN reads the flag.
+    CHECK(kaihen_plugin::set_at_boot("sd", name, false, &error));
+    CHECK(paths::file_exists(folder + "/flags/manual.flag"));
+    CHECK(!on_card().at_boot);
 
     // Another app with a newer copy updates it; the first one does not put it back.
     const sysmodule::Bundle second = carry("app-b", "second", "1.0.0", "2026-12-30T10:00:00Z");
     CHECK(kaihen_plugin::offer(on_card(), second) == sysmodule::Offer::Update);
     CHECK(kaihen_plugin::install("sd", name, second, &error));
     CHECK(read(folder + "/boreale-link.nso") == "second");
+    CHECK(!on_card().at_boot);   // an update keeps the choice
     CHECK(kaihen_plugin::offer(on_card(), first) == sysmodule::Offer::None);
+    // And back: started with kaiHEN, and an update keeps that too.
+    CHECK(kaihen_plugin::set_at_boot("sd", name, true, &error));
+    CHECK(!paths::file_exists(folder + "/flags/manual.flag"));
+    CHECK(on_card().at_boot);
+    CHECK(kaihen_plugin::set_at_boot("sd", name, true, &error));   // twice is fine
+    CHECK(kaihen_plugin::install("sd", name, second, &error));
+    CHECK(on_card().at_boot);
     // The same commit built twice (other bytes): neither app replaces the other's.
     const sysmodule::Bundle again = carry("app-c", "second, built again", "1.0.0", "2026-12-30T10:00:00Z");
     CHECK(kaihen_plugin::offer(on_card(), again) == sysmodule::Offer::None);
@@ -92,7 +106,13 @@ int main()
     CHECK(read(folder + "/" + kaihen_plugin::LICENSES) == "MIT, made up");
 
     CHECK(kaihen_plugin::remove("sd", name, &error));
-    CHECK(!on_card().installed);
+    CHECK(!on_card().installed && !on_card().at_boot);
     CHECK(paths::file_exists("app-b/boreale-link.nso"));
+    // Nothing to set on a card without the plugin.
+    CHECK(!kaihen_plugin::set_at_boot("sd", name, false, &error));
+    CHECK(!paths::file_exists(folder + "/flags/manual.flag"));
+    // Installed again after a removal: the default, started with kaiHEN.
+    CHECK(kaihen_plugin::install("sd", name, second, &error));
+    CHECK(on_card().at_boot);
     return CHECK_DONE("kaihen_plugin");
 }

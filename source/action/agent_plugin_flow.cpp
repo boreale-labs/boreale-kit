@@ -193,6 +193,21 @@ void install(std::function<void()> after)
     if (after) after();
 }
 
+// Turning it off is never refused for kaiHEN's release: only the flag changes.
+void set_at_boot(bool on)
+{
+    if (!allowed()) return;
+    std::string error;
+    if (!kaihen_plugin::set_at_boot(paths::sd_root(), name(), on, &error)) {
+        klog::warn("agent", "Switch 2: start with kaiHEN not changed: {}", error);
+        ui::error(kit_text::str("agent_plugin/failed") + " — " + error);
+        return;
+    }
+    klog::info("agent", "Switch 2: start with kaiHEN turned {}", on ? "on" : "off");
+    record(on ? "boot_on" : "boot_off");
+    if (on) ui::notify(kit_text::str("agent_plugin/boot_on"));
+}
+
 void remove_files(const std::function<void()>& after)
 {
     std::string error;
@@ -236,6 +251,12 @@ Lines lines()
     });
     stop.applies = []() { return kaihen_session::running(name()) == kaihen_session::Run::Yes; };
     out.push_back(stop);
+
+    Line boot = settings_lines::toggle(
+        "s2_boot", "bolt", kit_text::str("agent_plugin/boot"), []() { return on_card().at_boot; },
+        [](bool on) { set_at_boot(on); });
+    boot.applies = []() { return on_card().installed; };
+    out.push_back(boot);
 
     if (app().lines) out = settings_lines::join(std::move(out), app().lines());
 

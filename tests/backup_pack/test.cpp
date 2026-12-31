@@ -1,7 +1,8 @@
 // Host tests for source/util/backup_pack.cpp: a pack written and read back,
 // another app's, a newer schema's, a file cut short or changed anywhere
 // refused, an archive another tool packed again (deflate, an added file) read,
-// and no entry name that leads out of its folder.
+// no entry name that leads out of its folder, each JSON entry compressed on
+// its own, and a pack of before (all stored) still read.
 #include "check.h"
 
 #include <cstring>
@@ -166,6 +167,108 @@ static void test_names()
     CHECK(backup_pack::write(when(), p).empty());
 }
 
+// A pack as the versions before compression wrote it, every entry stored: the
+// backups already on a server or a card, byte for byte.
+static const char* const STORED_PACK =
+    "504b0304140000000000c093965dae1ffe20b0010000b00100000d0000006d616e69666573742e6a736f6e7b0a2020226162"
+    "6f7574223a207b7d2c0a202022617070223a2022506c61794775617264222c0a20202263726561746564223a202232303236"
+    "2d31322d32322031383a3330222c0a20202266696c6573223a205b0a202020207b0a202020202020226e616d65223a202261"
+    "2e6a736f6e222c0a20202020202022736861323536223a202265386336323865646339393638656630633636386635346530"
+    "626132363336623335353033333537656231616361306464633832386165616365343332663637222c0a2020202020202273"
+    "697a65223a20390a202020207d2c0a202020207b0a202020202020226e616d65223a2022636f766572732f782e6a7067222c"
+    "0a20202020202022736861323536223a20223632653635663631356238346135663232303065326266666639386537663833"
+    "6562383261623963313139333564306162366432633033386533363432363161222c0a2020202020202273697a65223a2034"
+    "0a202020207d0a20205d2c0a2020226b696e64223a202266756c6c2d6261636b7570222c0a202022736368656d61223a2031"
+    "2c0a20202276657273696f6e223a2022312e352e30220a7d0a504b0304140000000000c093965dfaa1475c09000000090000"
+    "0006000000612e6a736f6e7b2261223a20317d0a504b0304140000000000c093965df38ddc0b04000000040000000c000000"
+    "636f766572732f782e6a7067ffd80001504b01021400140000000000c093965dae1ffe20b0010000b00100000d0000000000"
+    "0000000000000000000000006d616e69666573742e6a736f6e504b01021400140000000000c093965dfaa1475c0900000009"
+    "0000000600000000000000000000000000db010000612e6a736f6e504b01021400140000000000c093965df38ddc0b040000"
+    "00040000000c0000000000000000000000000008020000636f766572732f782e6a7067504b05060000000003000300a90000"
+    "00360200000000";
+
+static std::string from_hex(const std::string& hex)
+{
+    std::string out;
+    for (size_t i = 0; i + 1 < hex.size(); i += 2) out += (char)std::stoi(hex.substr(i, 2), nullptr, 16);
+    return out;
+}
+
+static void test_stored_pack_still_read()
+{
+    Pack out;
+    CHECK(backup_pack::read(from_hex(STORED_PACK), "PlayGuard", &out) == Status::Ok);
+    CHECK(out.version == "1.5.0" && out.created == "2026-12-22 18:30");
+    CHECK(out.files.size() == 2 && out.files["a.json"] == "{\"a\": 1}\n" &&
+          out.files["covers/x.jpg"] == std::string("\xFF\xD8\0\x01", 4));
+}
+
+// An entry as the archive's directory lists it.
+struct Listed
+{
+    std::string name, packed;
+    uint32_t    method = 0, size = 0, crc = 0;
+};
+
+static std::vector<Listed> directory(const std::string& z)
+{
+    const auto u16 = [&z](size_t at) { return (uint32_t)(uint8_t)z.at(at) | (uint32_t)(uint8_t)z.at(at + 1) << 8; };
+    const auto u32 = [&u16](size_t at) { return u16(at) | u16(at + 2) << 16; };
+    const size_t end = z.size() - 22;
+    std::vector<Listed> out;
+    for (size_t at = u32(end + 16), n = 0; n < u16(end + 10); n++) {
+        const size_t name_len = u16(at + 28), local = u32(at + 42);
+        Listed e;
+        e.name = z.substr(at + 46, name_len);
+        e.method = u16(at + 10), e.crc = u32(at + 16), e.size = u32(at + 24);
+        e.packed = z.substr(local + 30 + u16(local + 26) + u16(local + 28), u32(at + 20));
+        out.push_back(e);
+        at += 46 + name_len + u16(at + 30) + u16(at + 32);
+    }
+    return out;
+}
+
+// One entry opened alone, with nothing of the others: what a partial download does.
+static std::string alone(const Listed& e)
+{
+    if (e.method == 0) return e.packed;
+    std::string out(e.size + 1, '\0');
+    z_stream s{};
+    REQUIRE(inflateInit2(&s, -MAX_WBITS) == Z_OK);
+    s.next_in = (Bytef*)e.packed.data(), s.avail_in = (uInt)e.packed.size();
+    s.next_out = (Bytef*)out.data(), s.avail_out = (uInt)out.size();
+    CHECK(inflate(&s, Z_FINISH) == Z_STREAM_END);
+    out.resize(s.total_out);
+    inflateEnd(&s);
+    return out;
+}
+
+static void test_each_entry_compressed()
+{
+    Pack p = sample();
+    std::string activity = "[";
+    for (int i = 0; i < 500; i++) activity += "{\"title\": \"0100000000000001\", \"minutes\": " + std::to_string(i) + "},";
+    activity += "{}]\n";
+    p.files["activity/2026.json"] = activity;
+    p.files["covers/repeats.jpg"] = std::string(4000, 'x');   // a picture is left as it is, whatever it would gain
+    const std::string bytes = backup_pack::write(when(), p);
+    const std::vector<Listed> entries = directory(bytes);
+    REQUIRE(entries.size() == p.files.size() + 1);
+    CHECK(entries[0].name == "manifest.json" && entries[0].method == 8);
+    for (size_t i = 1; i < entries.size(); i++) {
+        const Listed& e = entries[i];
+        const std::string& data = p.files.at(e.name);
+        CHECK(e.size == data.size() && alone(e) == data);
+        CHECK(e.crc == (uint32_t)crc32(0, (const Bytef*)data.data(), (uInt)data.size()));
+        CHECK(e.packed.size() <= data.size());
+        if (e.name == "activity/2026.json") CHECK(e.method == 8 && e.packed.size() < data.size() / 4);
+        // Too small to gain anything, or not JSON: stored.
+        else CHECK(e.method == 0);
+    }
+    Pack back;
+    CHECK(backup_pack::read(bytes, "PlayGuard", &back) == Status::Ok && back.files == p.files);
+}
+
 int main()
 {
     test_round_trip();
@@ -173,5 +276,7 @@ int main()
     test_schema();
     test_packed_again();
     test_names();
+    test_stored_pack_still_read();
+    test_each_entry_compressed();
     return CHECK_DONE("backup_pack: all tests passed");
 }

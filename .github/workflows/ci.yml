@@ -70,6 +70,8 @@ jobs:
               - '.github/workflows/ci.yml'
               - 'tools/**'
               - 'tests/tools/**'
+              - 'web/**'
+              - 'tests/web/**'
               - 'looks/**'
               - 'resources/i18n/**'
               - 'library/aurore'
@@ -231,6 +233,8 @@ jobs:
           command -v convert magick || { sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick; }
       - name: The shared tools' tests
         run: python3 -m unittest discover -v -s tests/tools
+      - name: The web simulators' page logic and service worker
+        run: node --test tests/web/*.test.js
 
   switch:
     needs: changes

@@ -15,6 +15,8 @@ The others are the apps', shared here: an app runs them from its own folder, out
 | `visual_refs.py` | Those references: kept, fetched, zipped for a release, compared between two | `tests/visual/<scenario>/SCREENS`, `.visual-refs/` |
 | `perf_frames.sh` | One screen's cost per frame, in the desktop build | `build-desktop/<app id>`, `tests/perf/app.env` (optional: a `VAR=value` a line) |
 | `draw_budget.py` | Each screen's draw calls and triangles against a reference | `tests/perf/draw_budget.json`: the screens, their `keys` and their counters |
+| `web_smoke.py` | The web simulator in headless Chromium: what every app's page does (needs Playwright) | `tools/web_smoke_app.py`: the app's own scenarios and values |
+| `art_scenes.py` | The scenes of the simulators' made-up games, as SVG: imported by the app's renderer | The renderer (`tools/sim_art.py`, `tools/web_demo_art.py`) |
 | `check_web_params.py` | The web simulator's settings have every simulator variable, and their texts | `source/`, `web/params.json`, `web/i18n/`, `docs/contributing/simulator.md` |
 | `web_cjk_font.py` | The web simulator's Japanese, Korean and Chinese font, cut out of Noto Sans CJK (needs fontTools) | `resources/i18n/`, the kit's and Aurore's |
 | `simulator_audience.py` | The published simulator's visits counted as its website's | `library/boreale-site` |

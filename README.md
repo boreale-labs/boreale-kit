@@ -58,6 +58,7 @@ make check   # the tests, the layer rules and the string catalogs
 | `source/view/`, `source/activity/`, `source/ui/` | widgets, screens, hooks |
 | `source/lantern_kit/` | the Lantern client side |
 | `source/sim/` | stand-ins for the desktop build |
+| `web/` | [the web simulators' page](web/README.md) |
 | `resources/i18n/` | the 15 string catalogs, checked by `tools/check_resources.py` |
 | `tests/<suite>/` | host tests |
 

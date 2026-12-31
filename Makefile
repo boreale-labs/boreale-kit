@@ -43,6 +43,7 @@ keep_awake_SRC := source/util/keep_awake.cpp tests/keep_awake/test.cpp
 direct_link_SRC := source/util/direct_link.cpp source/util/direct_link_page.cpp source/util/keep_awake.cpp tests/direct_link/test.cpp
 appearance_SRC := source/util/appearance.cpp tests/appearance/test.cpp
 settings_lines_SRC := source/util/settings_lines.cpp tests/settings_lines/test.cpp
+sim_range_SRC := tests/sim_range/test.cpp
 server_list_SRC := source/util/server_list.cpp tests/server_list/test.cpp
 synced_SRC := source/util/paths.cpp source/util/synced.cpp tests/synced/test.cpp
 clear_link_SRC := source/util/clear_link.cpp tests/clear_link/test.cpp

@@ -2,8 +2,8 @@
 // (bl:link), or ask to: the parent allows them, sets what they may do and
 // takes the agreement back. The same screen in every app
 // (action/linked_apps_logic: relay-grants.json; the agent applies it within
-// seconds). The app pushes it from a line titled kit/linked/title, behind its
-// code when it has one (hooks().allowed gates every change too).
+// seconds). The app puts line() in its menu, behind its code when it has one
+// (hooks().allowed gates every change too).
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
@@ -14,6 +14,7 @@
 #include <aurore/cadran/ui/guarded.hpp>
 
 #include "action/linked_apps_logic.hpp"
+#include "util/settings_lines.hpp"
 
 class LinkedAppsActivity : public aurore::Activity
 {
@@ -35,6 +36,13 @@ class LinkedAppsActivity : public aurore::Activity
     // The one line for the cell of the app's Preferences that opens this screen
     // ("1 waiting", "Allowed: 2", "None"), and its colour when `color` is given.
     static std::string summary(const char** color = nullptr);
+    // Whether an app waits for an answer. UI thread.
+    static bool waiting();
+    // The line of the app's Preferences or Connections that opens this screen:
+    // its summary, in amber while an app waits. `may_open`: asked first (a PIN
+    // to enter…), false keeps the screen closed, the app having said why.
+    // The app adds what is its own (help, applies).
+    static settings_lines::Line line(std::string id, std::function<bool()> may_open = {});
 
     void onContentAvailable() override;
     void onResume() override;

@@ -201,28 +201,28 @@ int main()
           "--:--:--.--- I relay app=asktime ended: revoked, 1 published, 0 order(s)\n"
           "10:07:00.000 I relay app=asktime emptied: asktime/a, the app was revoked\n"
           "10:08:00.000 I relay app=asktime something new\n");
-    std::vector<Event> events = journal(root, "asktime");
+    std::vector<JournalEntry> events = journal(root, "asktime");
     REQUIRE(events.size() == 17);
     std::reverse(events.begin(), events.end());
-    CHECK(events[0].kind == Event::Kind::Refused && events[0].reason == "pending" && events[0].time == "09:00");
-    CHECK(events[1].kind == Event::Kind::Opened && events[1].version == "0.5.0" && events[1].time == "10:00");
-    CHECK(events[2].kind == Event::Kind::Published && events[2].topic == "state" && !events[2].waiting);
+    CHECK(events[0].kind == JournalEntry::Kind::Refused && events[0].reason == "pending" && events[0].time == "09:00");
+    CHECK(events[1].kind == JournalEntry::Kind::Opened && events[1].version == "0.5.0" && events[1].time == "10:00");
+    CHECK(events[2].kind == JournalEntry::Kind::Published && events[2].topic == "state" && !events[2].waiting);
     CHECK(events[2].content == "{\"a\":\"x B: y\"}");
     CHECK(events[3].waiting && events[3].content == "(not text)" && events[3].repeats == 4);
-    CHECK(events[4].kind == Event::Kind::PublishRefused && events[4].topic == "state" && events[4].reason == "queue-full");
-    CHECK(events[5].kind == Event::Kind::PublishRefused && events[5].topic.empty() && events[5].reason == "bad-topic");
-    CHECK(events[6].kind == Event::Kind::OrderReceived && events[6].topic == "answer/set");
+    CHECK(events[4].kind == JournalEntry::Kind::PublishRefused && events[4].topic == "state" && events[4].reason == "queue-full");
+    CHECK(events[5].kind == JournalEntry::Kind::PublishRefused && events[5].topic.empty() && events[5].reason == "bad-topic");
+    CHECK(events[6].kind == JournalEntry::Kind::OrderReceived && events[6].topic == "answer/set");
     CHECK(events[6].content == "{\"minutes\":15}");
-    CHECK(events[7].kind == Event::Kind::OrderDropped && events[7].reason == "no right to orders" && events[7].content == "{}");
-    CHECK(events[8].kind == Event::Kind::OrderTaken && events[8].topic == "answer/set");
-    CHECK(events[9].kind == Event::Kind::Rights && events[9].publish && !events[9].orders && events[9].untaken == 1);
-    CHECK(events[10].kind == Event::Kind::BackupHeld && events[11].kind == Event::Kind::BackupRefused);
-    CHECK(events[12].kind == Event::Kind::ShutdownRefused);
-    CHECK(events[13].kind == Event::Kind::Closed && events[13].published == 4 && events[13].taken == 2);
+    CHECK(events[7].kind == JournalEntry::Kind::OrderDropped && events[7].reason == "no right to orders" && events[7].content == "{}");
+    CHECK(events[8].kind == JournalEntry::Kind::OrderTaken && events[8].topic == "answer/set");
+    CHECK(events[9].kind == JournalEntry::Kind::Rights && events[9].publish && !events[9].orders && events[9].untaken == 1);
+    CHECK(events[10].kind == JournalEntry::Kind::BackupHeld && events[11].kind == JournalEntry::Kind::BackupRefused);
+    CHECK(events[12].kind == JournalEntry::Kind::ShutdownRefused);
+    CHECK(events[13].kind == JournalEntry::Kind::Closed && events[13].published == 4 && events[13].taken == 2);
     CHECK(events[13].unsent == 1 && events[13].untaken == 3);
-    CHECK(events[14].kind == Event::Kind::Ended && events[14].reason == "revoked" && events[14].time.empty());
-    CHECK(events[15].kind == Event::Kind::Emptied && events[15].topic == "asktime/a");
-    CHECK(events[16].kind == Event::Kind::Other && events[16].content == "something new");
+    CHECK(events[14].kind == JournalEntry::Kind::Ended && events[14].reason == "revoked" && events[14].time.empty());
+    CHECK(events[15].kind == JournalEntry::Kind::Emptied && events[15].topic == "asktime/a");
+    CHECK(events[16].kind == JournalEntry::Kind::Other && events[16].content == "something new");
     CHECK(journal(root, "asktime", 2).size() == 2);
 
     return CHECK_DONE("linked_apps_logic: ok");

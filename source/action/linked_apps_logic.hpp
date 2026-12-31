@@ -53,7 +53,7 @@ struct App
 
 // One line of the agent's journal about one app (boreale-link's
 // docs/reference.md, "Who may relay").
-struct Event
+struct JournalEntry
 {
     enum class Kind
     {
@@ -105,7 +105,7 @@ State load(const std::string& sd_root);
 
 // The last `max` things the journal says of `module`, the newest first. Reads
 // no more than the end of agent.log and of the file before it.
-std::vector<Event> journal(const std::string& sd_root, const std::string& module, size_t max = 30);
+std::vector<JournalEntry> journal(const std::string& sd_root, const std::string& module, size_t max = 30);
 
 enum class Saved
 {

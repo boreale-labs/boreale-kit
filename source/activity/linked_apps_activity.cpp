@@ -18,7 +18,7 @@
 #include "view/server_card.hpp"
 
 using linked_apps_logic::App;
-using linked_apps_logic::Event;
+using linked_apps_logic::JournalEntry;
 using linked_apps_logic::Request;
 using linked_apps_logic::Saved;
 using linked_apps_logic::State;
@@ -155,33 +155,33 @@ std::string content_text(const std::string& content)
 }
 
 // What happened, without the topic and the content.
-std::string event_name(const Event& e)
+std::string event_name(const JournalEntry& e)
 {
     const auto yes_no = [](bool on) { return kit_text::str(on ? "linked/log_yes" : "linked/log_no"); };
     switch (e.kind) {
-        case Event::Kind::Opened:
+        case JournalEntry::Kind::Opened:
             return e.version.empty() ? kit_text::str("linked/log_opened") : kit_text::str("linked/log_opened_version", e.version);
-        case Event::Kind::Refused: return kit_text::str("linked/log_refused", reason_text(e.reason));
-        case Event::Kind::Published: return kit_text::str(e.waiting ? "linked/log_publish_waiting" : "linked/log_publish");
-        case Event::Kind::PublishRefused: return kit_text::str("linked/log_publish_refused", reason_text(e.reason));
-        case Event::Kind::OrderReceived: return kit_text::str("linked/log_order_received");
-        case Event::Kind::OrderDropped: return kit_text::str("linked/log_order_dropped", reason_text(e.reason));
-        case Event::Kind::OrderTaken: return kit_text::str("linked/log_order_taken");
-        case Event::Kind::Rights: return kit_text::str("linked/log_rights", yes_no(e.publish), yes_no(e.orders));
-        case Event::Kind::BackupHeld: return kit_text::str("linked/log_backup_held");
-        case Event::Kind::BackupReleased: return kit_text::str("linked/log_backup_released");
-        case Event::Kind::BackupRefused: return kit_text::str("linked/log_backup_refused");
-        case Event::Kind::ShutdownRefused: return kit_text::str("linked/log_shutdown");
-        case Event::Kind::Closed: return kit_text::str("linked/log_closed", e.published, e.taken);
-        case Event::Kind::Ended: return kit_text::str("linked/log_ended", reason_text(e.reason));
-        case Event::Kind::Emptied: return kit_text::str("linked/log_emptied");
-        case Event::Kind::Other: break;
+        case JournalEntry::Kind::Refused: return kit_text::str("linked/log_refused", reason_text(e.reason));
+        case JournalEntry::Kind::Published: return kit_text::str(e.waiting ? "linked/log_publish_waiting" : "linked/log_publish");
+        case JournalEntry::Kind::PublishRefused: return kit_text::str("linked/log_publish_refused", reason_text(e.reason));
+        case JournalEntry::Kind::OrderReceived: return kit_text::str("linked/log_order_received");
+        case JournalEntry::Kind::OrderDropped: return kit_text::str("linked/log_order_dropped", reason_text(e.reason));
+        case JournalEntry::Kind::OrderTaken: return kit_text::str("linked/log_order_taken");
+        case JournalEntry::Kind::Rights: return kit_text::str("linked/log_rights", yes_no(e.publish), yes_no(e.orders));
+        case JournalEntry::Kind::BackupHeld: return kit_text::str("linked/log_backup_held");
+        case JournalEntry::Kind::BackupReleased: return kit_text::str("linked/log_backup_released");
+        case JournalEntry::Kind::BackupRefused: return kit_text::str("linked/log_backup_refused");
+        case JournalEntry::Kind::ShutdownRefused: return kit_text::str("linked/log_shutdown");
+        case JournalEntry::Kind::Closed: return kit_text::str("linked/log_closed", e.published, e.taken);
+        case JournalEntry::Kind::Ended: return kit_text::str("linked/log_ended", reason_text(e.reason));
+        case JournalEntry::Kind::Emptied: return kit_text::str("linked/log_emptied");
+        case JournalEntry::Kind::Other: break;
     }
     return kit_text::str("linked/log_other");
 }
 
 // The line of the list, or with `whole` the text its dialog shows.
-std::string event_text(const Event& e, bool whole)
+std::string event_text(const JournalEntry& e, bool whole)
 {
     const char* between = whole ? "\n" : " · ";
     std::string text    = event_name(e);
@@ -192,19 +192,19 @@ std::string event_text(const Event& e, bool whole)
     return text;
 }
 
-const char* event_icon(Event::Kind kind)
+const char* event_icon(JournalEntry::Kind kind)
 {
     switch (kind) {
-        case Event::Kind::Opened:
-        case Event::Kind::Published: return "wave";
-        case Event::Kind::OrderReceived:
-        case Event::Kind::OrderTaken: return "bell";
-        case Event::Kind::Refused:
-        case Event::Kind::PublishRefused:
-        case Event::Kind::OrderDropped:
-        case Event::Kind::BackupRefused:
-        case Event::Kind::ShutdownRefused:
-        case Event::Kind::Ended: return "stop";
+        case JournalEntry::Kind::Opened:
+        case JournalEntry::Kind::Published: return "wave";
+        case JournalEntry::Kind::OrderReceived:
+        case JournalEntry::Kind::OrderTaken: return "bell";
+        case JournalEntry::Kind::Refused:
+        case JournalEntry::Kind::PublishRefused:
+        case JournalEntry::Kind::OrderDropped:
+        case JournalEntry::Kind::BackupRefused:
+        case JournalEntry::Kind::ShutdownRefused:
+        case JournalEntry::Kind::Ended: return "stop";
         default: return "info";
     }
 }
@@ -436,13 +436,13 @@ void LinkedAppActivity::build(const std::string& focus)
                             }));
             });
         }
-        const std::vector<Event> events = linked_apps_logic::journal(paths::sd_root(), module);
+        const std::vector<JournalEntry> events = linked_apps_logic::journal(paths::sd_root(), module);
         klog::debug("linked", "{}: activity {}, {} journal line(s)", module, recorded ? "recorded" : "not recorded", events.size());
         if (!events.empty()) {
             column.header(kit_text::str("linked/journal"));
             column.note(kit_text::str("linked/journal_note"));
             for (size_t i = 0; i < events.size(); i++) {
-                const Event&      e    = events[i];
+                const JournalEntry&      e    = events[i];
                 const std::string full = (e.time.empty() ? std::string() : e.time + " · ") + event_text(e, true);
                 column.line("la_log_" + std::to_string(i), event_icon(e.kind), event_text(e, false), e.time,
                             [full]() { ui::info(full); });

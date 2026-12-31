@@ -17,6 +17,13 @@ extern "C" {
 // 0 and the answer in `reads` (1: it opens a box), else the Result.
 uint32_t sealed_link_ask(uint32_t *reads);
 
+#ifdef __SWITCH__
+// The same, on a pg:agent session already open (a Switch 2, where the agent is
+// a kaiHEN plugin: util/kaihen_session). `session` is a libnx Service.
+struct Service;
+uint32_t sealed_link_ask_on(struct Service *session, uint32_t *reads);
+#endif
+
 #ifdef __cplusplus
 }
 #endif

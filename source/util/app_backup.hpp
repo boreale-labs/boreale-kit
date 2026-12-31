@@ -66,6 +66,9 @@ struct Part
 std::vector<std::string> chosen(const std::vector<Part>& parts, const std::vector<std::string>& left_out);
 // Their names, `between` them.
 std::string names_of(const std::vector<Part>& parts, const std::vector<std::string>& ids, const std::string& between);
+// `name` with a capital first letter, to stand on a line of its own ("état" -> "État"): the
+// Latin and Cyrillic letters of the kit's languages, anything else as it is.
+std::string label_of(std::string name);
 
 // How the server asks to be told what a backup holds, each stricter than the one before.
 enum class Asks

@@ -59,6 +59,25 @@ std::string names_of(const std::vector<Part>& parts, const std::vector<std::stri
     return out;
 }
 
+std::string label_of(std::string name)
+{
+    if (name.empty()) return name;
+    const unsigned char first = name[0];
+    if (first >= 'a' && first <= 'z') {
+        name[0] = (char)(first - 'a' + 'A');
+        return name;
+    }
+    if (name.size() < 2) return name;
+    unsigned char& a = reinterpret_cast<unsigned char&>(name[0]);
+    unsigned char& b = reinterpret_cast<unsigned char&>(name[1]);
+    if (a == 0xC3 && b >= 0xA0 && b <= 0xBE && b != 0xB7) b -= 0x20;   // à..þ, not ÷
+    else if (a == 0xC5 && b == 0x93) b = 0x92;                          // œ
+    else if (a == 0xD0 && b >= 0xB0 && b <= 0xBF) b -= 0x20;            // а..п
+    else if (a == 0xD1 && b >= 0x80 && b <= 0x8F) a = 0xD0, b += 0x20;  // р..я
+    else if (a == 0xD1 && b == 0x91) a = 0xD0, b = 0x81;                // ё
+    return name;
+}
+
 const char* name(Asks asks)
 {
     switch (asks) {

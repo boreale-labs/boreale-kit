@@ -18,6 +18,17 @@ int main()
     CHECK(c.server == "u-1" && c.sent == 1'800'000'000 && c.print == "print");
     CHECK(fs::read(choice_file()).find("\"schema\": 1") != std::string::npos);
 
+    BackupChoice all{ "u-1", 1, "p" };
+    all.answered = "required", all.tell = true, all.left_out = { "covers" };
+    all.boxed = 7, all.boxed_parts = { "activity" }, all.boxed_version = "1.0.0";
+    CHECK(save_choice(all, &why));
+    c = load_choice();
+    CHECK(c.answered == "required" && c.tell && c.left_out == all.left_out);
+    CHECK(c.boxed == 7 && c.boxed_parts == all.boxed_parts && c.boxed_version == "1.0.0");
+    fs::write(choice_file(), R"({"tell":"yes","left_out":[1,"a"]})");
+    c = load_choice();
+    CHECK(!c.tell && c.left_out == std::vector<std::string>{ "a" });
+
     // Without a schema: the first one. A key this build does not know is kept.
     fs::write(choice_file(), R"({"server":"u-2","later":{"a":1}})");
     c = load_choice();

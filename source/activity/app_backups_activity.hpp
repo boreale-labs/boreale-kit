@@ -34,6 +34,8 @@ class AppBackupsActivity : public aurore::Activity
         // What a backup holds, in the person's language, a short list in the middle of a
         // sentence: "play history, limits, settings".
         std::string what;
+        // The kinds of data they may hold, chosen on BackupPartsActivity. Empty: whole, nothing to choose.
+        std::vector<app_backup::Part> parts;
 
         // Blocking, off the UI thread; `why` for a person or a report, never a
         // secret.
@@ -54,6 +56,8 @@ class AppBackupsActivity : public aurore::Activity
 
         // On the UI thread: a small file each.
         std::function<bool(std::string* why)> agree;
+        // The parts left out and, where the server was asked about, whether it is told what they hold.
+        std::function<bool(const std::vector<std::string>& left_out, std::optional<bool> tell, std::string* why)> choose;
         std::function<bool(std::string* why)> make_key;
         std::function<std::string()>          phrase;
         std::function<bool(std::string* why)> checked;
@@ -85,6 +89,10 @@ class AppBackupsActivity : public aurore::Activity
     void see_contents(const app_backup::Entry& entry);
     void fill_side();
     void add_entries();
+    std::string what() const;   // what the next backup holds, as a list in a sentence
+    std::string parts_line() const;
+    // The screen of the parts; `asking`: before a backup, `then` once answered.
+    void choose_parts(bool asking, std::function<void()> then = nullptr);
     void add_action(const char* icon, const std::string& title, const std::string& text, std::function<void()> run, bool danger = false);
     void busy(const char* text);   // a card in place of the list, "" for none
     void back_up();
@@ -125,6 +133,48 @@ class AppBackupsActivity : public aurore::Activity
     aurore::Label*         percent = nullptr;
     aurore::Label*         amount = nullptr;
     aurore::RepeatingTimer timer;
+
+    AURORE_BIND(aurore::Box, head, "ab_head");
+    AURORE_BIND(aurore::Box, main, "ab_main");
+    AURORE_BIND(aurore::Box, side, "ab_side");
+};
+
+// BackupPartsActivity — what the backups hold, ticked one kind of data at a
+// time, and, where the server asks (SPEC.md § 9.5), whether it is told: the
+// setting of AppBackupsActivity, and its question before a backup. B leaves it
+// without an answer.
+class BackupPartsActivity : public aurore::Activity
+{
+  public:
+    CONTENT_FROM_XML_RES("activity/app_backups.xml");
+
+    struct Ask
+    {
+        server_space::Server          server;
+        std::vector<app_backup::Part> parts;
+        std::vector<std::string>      left_out;
+        app_backup::Asks              asks = app_backup::Asks::NONE;   // NONE: the server is not named
+        bool                          tell = false;                    // how its box starts
+        bool                          asking = false;                  // before a backup
+        uint64_t                      kept = 0;                        // per console, 0: not said
+        std::function<bool(const std::vector<std::string>& left_out, std::optional<bool> tell, std::string* why)> choose;
+        std::function<void(const std::vector<std::string>& left_out, std::optional<bool> tell)> done;
+    };
+
+    explicit BackupPartsActivity(Ask a);
+    void onContentAvailable() override;
+
+  private:
+    void fill();
+    void fill_note();
+    void confirm();
+    std::vector<std::string> ticked() const;
+
+    Ask                      ask;
+    std::vector<std::string> left_out;
+    bool                     tell;
+    aurore::Label*           note = nullptr;
+    ui::Alive                alive = ui::make_alive();
 
     AURORE_BIND(aurore::Box, head, "ab_head");
     AURORE_BIND(aurore::Box, main, "ab_main");

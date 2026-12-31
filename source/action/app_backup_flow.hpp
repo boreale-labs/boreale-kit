@@ -27,12 +27,15 @@ struct Made
 {
     std::string content{};
     std::string print{};   // the same as long as nothing changed (a hash of what it holds, without the date)
+    // With App::parts: set before `make` to the ids the person wants in it. `make` takes out those it had
+    // nothing to put for; a part it could not read makes it fail instead, so that no backup goes short.
+    std::vector<std::string> parts{};
 };
 
 struct App
 {
     std::string homebrew;   // its id on every server, never changed: "dev.boreale.playguard"
-    std::string what;       // AppBackupsActivity::Service::what
+    std::string what;       // AppBackupsActivity::Service::what; with `parts`, their names are said instead
     // Both blocking, off the UI thread; false with why.
     std::function<bool(Made* made, std::string* why)>                 make;
     // Checks all of `content` before it changes anything.
@@ -46,6 +49,10 @@ struct App
     // lantern_sign_in_flow::start, which knows nothing of what the app is
     // reading from that server nor of what it keeps of it.
     std::function<void(const lantern_kit::Server& server, std::function<void()> done)> sign_in_again;
+    // The kinds of data a backup may hold. The person chooses which, and, where the server asks, whether
+    // it is told their ids and the app's version. `restore` must accept a backup that lacks some. Empty:
+    // the backups are whole and say nothing, and a server that requires it takes none.
+    std::vector<app_backup::Part> parts{};
 };
 
 // The screen. `server` is in servers.json, signed in to.

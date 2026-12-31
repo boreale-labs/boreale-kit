@@ -18,6 +18,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include <lantern/encrypted_save.hpp>
 #include <lantern/lantern.hpp>
@@ -38,6 +39,10 @@ struct Parcel
 {
     std::string content{};   // what the app holds, in clear: no token nor key in it
     std::string print{};     // what tells two contents apart, when the app's holds its own date
+    // The ids of the kinds of data in `content`, and the app's version: told to the server only once the
+    // person agreed. Empty: the app declares none.
+    std::vector<std::string> parts{};
+    std::string              version{};
     // Made at the first send, for the key of this id.
     std::optional<lantern::SaveHeader> header{};
     std::string                        key_id{};
@@ -77,6 +82,9 @@ class AppBackups
     app_backup::State load();
     // The person said yes to this server, as load() last found it.
     bool        agree(std::string* why);
+    // The parts their backups leave out, and, where the server asks (`tell`), whether it is told what
+    // they hold, as load() last found it asking.
+    bool        choose(const std::vector<std::string>& left_out, std::optional<bool> tell, std::string* why);
     // `watch`: told, on this thread, how far it is (ENCRYPT, SEND, CONFIRM).
     SentReply   send(Parcel& parcel, const std::function<void(const app_backup::Progress&)>& watch = {});
     // The waiting backup, as it is on the card, sent now.
@@ -107,6 +115,7 @@ class AppBackups
     std::mutex                              lock_;
     std::map<std::string, lantern::AppBackup> listed_;
     std::string                             uid_;
+    app_backup::Asks                        asks_ = app_backup::Asks::NONE;
 };
 
 }   // namespace lantern_kit

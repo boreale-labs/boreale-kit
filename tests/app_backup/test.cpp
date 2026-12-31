@@ -118,8 +118,33 @@ void test_underway()
 }
 }   // namespace
 
+void test_parts()
+{
+    using app_backup::Asks;
+    using app_backup::Question;
+    const std::vector<app_backup::Part> parts = { { "activity", "play history" }, { "settings", "settings" } };
+    CHECK(app_backup::chosen(parts, {}) == (std::vector<std::string>{ "activity", "settings" }));
+    CHECK(app_backup::chosen(parts, { "activity", "gone" }) == std::vector<std::string>{ "settings" });
+    CHECK(app_backup::chosen(parts, { "activity", "settings" }).size() == 2);   // never none
+    CHECK(app_backup::names_of(parts, app_backup::chosen(parts, {}), ", ") == "play history, settings");
+    for (const Asks a : { Asks::NONE, Asks::OPTIONAL, Asks::PROPOSED, Asks::REQUIRED }) CHECK(app_backup::asks_of(app_backup::name(a)) == a);
+    CHECK(app_backup::asks_of("later") == Asks::NONE);
+
+    const auto q = app_backup::question_of;
+    CHECK(q(Asks::NONE, Asks::REQUIRED, false, true) == Question::NONE);
+    CHECK(q(Asks::OPTIONAL, Asks::NONE, false, true) == Question::NONE);
+    CHECK(q(Asks::REQUIRED, Asks::NONE, false, true) == Question::ASK);
+    CHECK(q(Asks::PROPOSED, Asks::OPTIONAL, true, true) == Question::ASK);
+    CHECK(q(Asks::OPTIONAL, Asks::REQUIRED, false, true) == Question::NONE);
+    CHECK(q(Asks::REQUIRED, Asks::REQUIRED, false, true) == Question::REFUSED);
+    CHECK(q(Asks::REQUIRED, Asks::REQUIRED, true, true) == Question::NONE);
+    CHECK(q(Asks::REQUIRED, Asks::NONE, false, false) == Question::REFUSED);
+    CHECK(q(Asks::PROPOSED, Asks::NONE, false, false) == Question::NONE);
+}
+
 int main()
 {
+    test_parts();
     test_shown();
     test_sanitize();
     test_first_step();

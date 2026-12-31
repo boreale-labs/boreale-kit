@@ -53,6 +53,7 @@ struct Desk
 std::unique_ptr<Parcel> make(const App& app, std::string* why)
 {
     Made made;
+    if (!app.parts.empty()) made.parts = app_backup::chosen(app.parts, lantern_kit::load_choice().left_out);
     if (!app.make || !app.make(&made, why)) {
         klog::error("backup", "the backup was not made: {}", *why);
         return nullptr;
@@ -61,6 +62,10 @@ std::unique_ptr<Parcel> make(const App& app, std::string* why)
     auto parcel     = std::make_unique<Parcel>();
     parcel->content = std::move(made.content);
     parcel->print   = std::move(made.print);
+    if (!app.parts.empty()) {
+        parcel->parts   = std::move(made.parts);
+        parcel->version = app::version();
+    }
     return parcel;
 }
 
@@ -84,6 +89,8 @@ std::string problem_of(Sent how)
         case Sent::SIGNED_OUT:  return kit_text::str("account/closed");
         case Sent::NOT_ALLOWED: return kit_text::str("account/not_allowed");
         case Sent::TERMS:       return kit_text::str("terms/held");
+        case Sent::NOT_MADE:    return kit_text::str("backup/not_read");
+        case Sent::PARTS_ASK:   return kit_text::str("backup/parts_ask_notice");
         default:                return "";
     }
 }
@@ -154,7 +161,7 @@ void open(const lantern_kit::Server& server, App app)
         }
         keep_awake::Guard awake("backup");
         if (!desk->waiting) desk->waiting = make(desk->app, why);
-        if (!desk->waiting) return Sent::FAILED;
+        if (!desk->waiting) return Sent::NOT_MADE;
         const lantern_kit::SentReply reply = send_watched(desk->backups, desk->app, *desk->waiting, *run);
         *why = reply.detail;
         if (reply.how != Sent::UNREACHABLE && reply.how != Sent::MAINTENANCE) desk->waiting.reset();
@@ -180,6 +187,11 @@ void open(const lantern_kit::Server& server, App app)
         return reply.got;
     };
     s.agree       = [desk](std::string* why) { return desk->backups.agree(why); };
+    s.parts       = desk->app.parts;
+    s.choose      = [desk](const std::vector<std::string>& left_out, std::optional<bool> tell, std::string* why) {
+        desk->waiting.reset();   // made with the other choice
+        return desk->backups.choose(left_out, tell, why);
+    };
     s.make_key    = [desk](std::string* why) { return desk->backups.make_key(why); };
     s.phrase      = [desk]() { return desk->backups.phrase(); };
     s.checked     = [desk](std::string* why) { return desk->backups.checked(why); };
@@ -243,14 +255,15 @@ std::optional<Sent> send_if_due(const lantern_kit::Server& server, const App& ap
     keep_awake::Guard awake("backup of the day");
     std::string why;
     const auto  parcel = make(app, &why);
-    if (!parcel) return Sent::FAILED;
+    if (!parcel) return Sent::NOT_MADE;
     if (!app_backup::due(choice.sent, choice.print, now, parcel->print)) {
         klog::debug("backup", "of the day: nothing changed");
         return std::nullopt;
     }
     // The one waiting holds the same: its bytes, not others, so that the server
     // keeps one of them.
-    const bool same = waiting.how == app_backup::Waiting::How::WAITING && waiting.server == server.uid &&
+    // Told of: its parts must be known too.
+    const bool same = (!choice.tell || choice.boxed == waiting.at) && waiting.how == app_backup::Waiting::How::WAITING && waiting.server == server.uid &&
                       !parcel->print.empty() && waiting.print == parcel->print;
     const auto once = [&]() {
         if (!same) return send_watched(backups, app, *parcel, *run);

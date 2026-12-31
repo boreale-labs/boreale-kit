@@ -55,6 +55,13 @@ int main()
     put(root + "/config/boreale/apps/lantern.conf", "schema=1\nname=Lantern\nversion=0.3.0\nrepo=example/lantern\n");
     CHECK(boreale_apps_logic::installed(root)[2].repo == "example/lantern");
 
+    // Which of them reads a sealed password of link.conf: its own version only.
+    CHECK(!boreale_apps_logic::installed(root)[0].reads_sealed);
+    put(root + "/config/boreale/apps/kittest.conf", "schema=1\nversion=1.9.0\nlink_sealed=1.9.0\n");
+    CHECK(boreale_apps_logic::installed(root)[0].reads_sealed);
+    put(root + "/config/boreale/apps/kittest.conf", "schema=1\nversion=1.8.0\nlink_sealed=1.9.0\n");
+    CHECK(!boreale_apps_logic::installed(root)[0].reads_sealed);
+
     // The update check made for all: due without a file, then a day later.
     CHECK(boreale_apps_logic::updates_file("/") == "/config/boreale/updates.conf");
     CHECK(boreale_apps_logic::updates_due("", 1000));

@@ -12,6 +12,15 @@ For the screen of the Boréale universe (`UniverseActivity`), the app copies `li
 
 `core/sealed_box` opens what `util/secret_box` sealed, and `core/outbox` reads and writes a backup waiting to be sent (`sd:/config/boreale/outbox/`): both in C, for the console's agent too. `util/secret_box.cpp` opens through `core/sealed_box.c`, so an app that lists the kit's `core/` files one by one (a desktop build, a host test) adds it wherever it builds `secret_box.cpp`. The agent gives it `core/sealed_box_nx.c`'s AES and HMAC.
 
+## The broker's password (`link.conf`)
+
+The password of `sd:/config/boreale/link.conf` is sealed for the console once every reader can open it (boreale-link's `docs/reference.md`, "The sealed password"). The kit's screen reads and writes it that way. An app:
+
+1. Opens it wherever it reads the file itself: `bl_link_conf_unlock(&conf, link_conf_logic::key())`, and writes a typed password with `bl_link_conf_set_password()`. `BlLinkPassword_Locked` is a password to type again, never an empty one. The password is never logged.
+2. Declares it in its registry file: `shared_bell_logic::app_text(…, publish, true)`, or `reads_sealed = true` set on the `BlApp` it writes itself (never left to what the file said: the line is per version).
+3. Calls `link_seal_flow::settle()` at start, once that file is written. It seals, or writes the password back in clear when a homebrew or the agent on the console cannot open a box.
+4. Calls `link_seal_flow::before_agent()` before an agent install of its own; the kit's installs, build swaps and roll backs already do.
+
 ## The developer mode
 
 It is saved once for every Boréale app (`util/developer_mode`), no longer in the app's own settings:

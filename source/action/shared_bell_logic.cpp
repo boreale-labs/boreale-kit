@@ -52,7 +52,8 @@ std::string app_file(const std::string& sd_root)
     return under(sd_root, path);
 }
 
-std::string app_text(const std::string& version, const std::string& nro, const std::string& previous, int publish)
+std::string app_text(const std::string& version, const std::string& nro, const std::string& previous, int publish,
+                     bool reads_sealed)
 {
     BlApp a;
     bl_app_defaults(&a);
@@ -62,6 +63,7 @@ std::string app_text(const std::string& version, const std::string& nro, const s
     copy(a.version, sizeof(a.version), version);
     copy(a.repo, sizeof(a.repo), "boreale-labs/" APP_NAME);
     if (publish >= 0) a.publish = publish != 0;
+    a.reads_sealed = reads_sealed;
     const std::string under_root = !nro.empty() && nro[0] == '/' ? nro.substr(1) : nro;
     if (!under_root.empty() && under_root.size() < sizeof(a.nro)) copy(a.nro, sizeof(a.nro), under_root);
     std::string text(2048, '\0');
@@ -69,6 +71,18 @@ std::string app_text(const std::string& version, const std::string& nro, const s
     if (n == 0) return "";
     text.resize(n);
     return text == previous ? "" : text;
+}
+
+std::string without_reads_sealed(const std::string& previous)
+{
+    BlApp a;
+    bl_app_defaults(&a);
+    bl_app_parse(&a, previous.data(), previous.size());
+    if (!a.reads_sealed || !bl_app_may_write(&a)) return "";
+    a.reads_sealed = false;
+    std::string text(2048, '\0');
+    text.resize(bl_app_write(&a, &text[0], text.size()));
+    return text;
 }
 
 std::string file(const std::string& sd_root)

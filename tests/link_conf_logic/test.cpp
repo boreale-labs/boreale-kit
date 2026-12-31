@@ -7,6 +7,7 @@
 #include <sys/stat.h>
 
 #include "action/link_conf_logic.hpp"
+#include "fake_device_key.hpp"
 #include "temp_dir.hpp"
 #include "util/paths.hpp"
 
@@ -119,8 +120,100 @@ static void test_summary()
     CHECK(s.key == "link/summary/on" && s.arg == "mqtt.example.org:1883");
 }
 
+// A sealed password (boreale-link's docs/reference.md, "The sealed password").
+static void test_sealed()
+{
+    using link_conf_logic::Settled;
+    using link_conf_logic::Verdict;
+    TempDir           tmp("link_conf_sealed");
+    const std::string sd   = tmp.path();
+    const std::string path = link_conf_logic::file(sd);
+    std::string       err, text;
+
+    CHECK(link_conf_logic::settle(sd, Verdict::Seal, &err) == Settled::Nothing);   // no file
+
+    BlLinkConf c = link_conf_logic::load(sd).conf;
+    snprintf(c.host, sizeof(c.host), "%s", "mqtt.example.org");
+    REQUIRE(bl_link_conf_set_password(&c, "hunter2-secret"));
+    REQUIRE(link_conf_logic::save(sd, c, &err));
+
+    CHECK(link_conf_logic::settle(sd, Verdict::Keep, &err) == Settled::Nothing);
+    CHECK(link_conf_logic::settle(sd, Verdict::Seal, &err) == Settled::Sealed);
+    REQUIRE(paths::read_file(path, text));
+    CHECK(has(text, "schema=2\n") && has(text, "password_box=v1:") && has(text, "password=\n"));
+    CHECK(!has(text, "hunter2-secret"));
+    CHECK(link_conf_logic::settle(sd, Verdict::Seal, &err) == Settled::Nothing);   // already
+
+    // Read back, another setting changed: the box stays, nothing in clear.
+    auto loaded = link_conf_logic::load(sd);
+    CHECK(bl_link_conf_password(&loaded.conf) == BlLinkPassword_Sealed);
+    CHECK(std::string(loaded.conf.password) == "hunter2-secret");
+    loaded.conf.port = 1884;
+    REQUIRE(link_conf_logic::save(sd, loaded.conf, &err));
+    REQUIRE(paths::read_file(path, text));
+    CHECK(has(text, "password_box=v1:") && has(text, "port=1884\n") && !has(text, "hunter2-secret"));
+
+    // A reader that cannot open a box: in clear again.
+    CHECK(link_conf_logic::settle(sd, Verdict::Clear, &err) == Settled::Cleared);
+    REQUIRE(paths::read_file(path, text));
+    CHECK(has(text, "schema=1\n") && has(text, "password=hunter2-secret\n") && !has(text, "\npassword_box="));
+
+    // A box this console cannot open is never lost, and is typed again.
+    REQUIRE(paths::atomic_write(path, "schema=2\nenabled=1\nhost=mqtt.example.org\npassword=\npassword_box=v1:bm90LW91cnM=\n", &err));
+    auto locked = link_conf_logic::load(sd);
+    CHECK(bl_link_conf_password(&locked.conf) == BlLinkPassword_Locked && !locked.conf.password[0]);
+    CHECK(link_conf_logic::summarize(locked.conf).key == "link/summary/password");
+    CHECK(link_conf_logic::settle(sd, Verdict::Clear, &err) == Settled::Nothing);
+    CHECK(link_conf_logic::settle(sd, Verdict::Seal, &err) == Settled::Nothing);
+    locked.conf.port = 1885;
+    REQUIRE(link_conf_logic::save(sd, locked.conf, &err));
+    REQUIRE(paths::read_file(path, text));
+    CHECK(has(text, "password_box=v1:bm90LW91cnM=\n"));
+    REQUIRE(bl_link_conf_set_password(&locked.conf, "typed-again"));
+    REQUIRE(link_conf_logic::save(sd, locked.conf, &err));
+    REQUIRE(paths::read_file(path, text));
+    CHECK(has(text, "password=typed-again\n") && !has(text, "\npassword_box="));
+
+    // Another console's card: its box does not open here.
+    REQUIRE(link_conf_logic::settle(sd, Verdict::Seal, &err) == Settled::Sealed);
+    const auto state = [&sd]() {
+        const auto file = link_conf_logic::load(sd);
+        return bl_link_conf_password(&file.conf);
+    };
+    fake_console::id = 2;
+    CHECK(state() == BlLinkPassword_Locked);
+    fake_console::id = 1;
+    CHECK(state() == BlLinkPassword_Sealed);
+
+    // A newer file is left alone.
+    REQUIRE(paths::atomic_write(path, "schema=99\npassword=x\n", &err));
+    CHECK(link_conf_logic::settle(sd, Verdict::Seal, &err) == Settled::Nothing);
+}
+
+// Whether to seal: the rule of boreale-link's docs/reference.md.
+static void test_judge()
+{
+    using link_conf_logic::Agent;
+    using link_conf_logic::Readers;
+    using link_conf_logic::Verdict;
+    const auto judge = [](bool switch2, bool listed, bool deaf, Agent agent) {
+        return link_conf_logic::judge(Readers{ switch2, listed, deaf, agent });
+    };
+    CHECK(judge(false, true, false, Agent::Absent) == Verdict::Seal);
+    CHECK(judge(false, true, false, Agent::Reads) == Verdict::Seal);
+    CHECK(judge(false, true, true, Agent::Reads) == Verdict::Clear);     // a homebrew that cannot read it
+    CHECK(judge(false, true, false, Agent::Older) == Verdict::Clear);    // an agent that cannot
+    CHECK(judge(false, true, false, Agent::Stopped) == Verdict::Keep);   // cannot answer: nothing new
+    CHECK(judge(false, true, false, Agent::NoAnswer) == Verdict::Keep);
+    CHECK(judge(false, false, false, Agent::Absent) == Verdict::Keep);   // the app not registered yet
+    CHECK(judge(true, true, false, Agent::Absent) == Verdict::Keep);     // never on a Switch 2
+    CHECK(judge(true, true, true, Agent::Older) == Verdict::Keep);
+}
+
 int main()
 {
+    test_sealed();
+    test_judge();
     test_files();
     test_checks();
     test_apply_port();

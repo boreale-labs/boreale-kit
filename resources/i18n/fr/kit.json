@@ -455,15 +455,18 @@
         "none": "Aucun",
         "password": "Mot de passe",
         "password_enter": "Saisir un mot de passe",
+        "password_locked": "Le mot de passe enregistré ne peut pas être lu sur cette console. Saisissez-le à nouveau.",
         "password_none": "Pas de mot de passe",
         "password_prompt": "Mot de passe",
         "password_set": "Défini",
+        "password_retype": "À ressaisir",
         "port": "Port",
         "port_prompt": "Port du broker",
         "summary": {
             "not_set": "Pas encore d'adresse",
             "off": "Désactivé",
-            "on": "{2}"
+            "on": "{2}",
+            "password": "Mot de passe à ressaisir"
         },
         "title": "Lien Home Assistant",
         "tls": "Connexion sécurisée (TLS)",

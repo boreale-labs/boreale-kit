@@ -455,15 +455,18 @@
         "none": "無",
         "password": "密碼",
         "password_enter": "輸入密碼",
+        "password_locked": "此主機無法讀取已儲存的密碼。請重新輸入。",
         "password_none": "無密碼",
         "password_prompt": "密碼",
         "password_set": "已設定",
+        "password_retype": "需重新輸入",
         "port": "連接埠",
         "port_prompt": "broker 連接埠",
         "summary": {
             "not_set": "尚未設定位址",
             "off": "關",
-            "on": "{2}"
+            "on": "{2}",
+            "password": "需重新輸入密碼"
         },
         "title": "Home Assistant 連線",
         "tls": "安全連線（TLS）",

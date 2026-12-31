@@ -455,15 +455,18 @@
         "none": "없음",
         "password": "비밀번호",
         "password_enter": "비밀번호 입력",
+        "password_locked": "저장된 비밀번호를 이 본체에서 읽을 수 없습니다. 다시 입력하세요.",
         "password_none": "비밀번호 없음",
         "password_prompt": "비밀번호",
         "password_set": "설정됨",
+        "password_retype": "다시 입력 필요",
         "port": "포트",
         "port_prompt": "브로커 포트",
         "summary": {
             "not_set": "아직 주소 없음",
             "off": "꺼짐",
-            "on": "{2}"
+            "on": "{2}",
+            "password": "비밀번호 다시 입력 필요"
         },
         "title": "Home Assistant 연결",
         "tls": "보안 연결(TLS)",

@@ -22,6 +22,7 @@ struct App
     std::string nro;       // from the SD card's root, with its '/': "/switch/Pulka/Pulka.nro"; "" unknown
     std::string repo;      // where its releases are, "owner/name" on GitHub; "" unknown
     bool        self = false;   // the app
+    bool        reads_sealed = false;   // this version opens link.conf's sealed password
 };
 
 // The homebrews registered under `sd_root`: the app first, then the others

@@ -455,15 +455,18 @@
         "none": "Por definir",
         "password": "Palavra-passe",
         "password_enter": "Introduzir uma palavra-passe",
+        "password_locked": "A palavra-passe guardada não pode ser lida nesta consola. Introduza-a novamente.",
         "password_none": "Sem palavra-passe",
         "password_prompt": "Palavra-passe",
         "password_set": "Definida",
+        "password_retype": "A introduzir novamente",
         "port": "Porta",
         "port_prompt": "Porta do broker",
         "summary": {
             "not_set": "Ainda sem endereço",
             "off": "Desativado",
-            "on": "{2}"
+            "on": "{2}",
+            "password": "Palavra-passe a introduzir novamente"
         },
         "title": "Ligação Home Assistant",
         "tls": "Ligação segura (TLS)",

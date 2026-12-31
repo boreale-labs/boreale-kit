@@ -455,15 +455,18 @@
         "none": "Sin definir",
         "password": "Contraseña",
         "password_enter": "Ingresar una contraseña",
+        "password_locked": "La contraseña guardada no se puede leer en esta consola. Vuelve a ingresarla.",
         "password_none": "Sin contraseña",
         "password_prompt": "Contraseña",
         "password_set": "Definida",
+        "password_retype": "Hay que volver a ingresarla",
         "port": "Puerto",
         "port_prompt": "Puerto del broker",
         "summary": {
             "not_set": "Aún sin dirección",
             "off": "Desactivado",
-            "on": "{2}"
+            "on": "{2}",
+            "password": "Vuelve a ingresar la contraseña"
         },
         "title": "Enlace con Home Assistant",
         "tls": "Conexión segura (TLS)",

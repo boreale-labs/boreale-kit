@@ -455,15 +455,18 @@
         "none": "Nicht festgelegt",
         "password": "Passwort",
         "password_enter": "Passwort eingeben",
+        "password_locked": "Das gespeicherte Passwort kann auf dieser Konsole nicht gelesen werden. Gib es erneut ein.",
         "password_none": "Kein Passwort",
         "password_prompt": "Passwort",
         "password_set": "Festgelegt",
+        "password_retype": "Erneut eingeben",
         "port": "Port",
         "port_prompt": "Port des Brokers",
         "summary": {
             "not_set": "Noch keine Adresse",
             "off": "Aus",
-            "on": "{2}"
+            "on": "{2}",
+            "password": "Passwort erneut eingeben"
         },
         "title": "Home-Assistant-Verbindung",
         "tls": "Sichere Verbindung (TLS)",

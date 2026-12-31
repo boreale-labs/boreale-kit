@@ -455,15 +455,18 @@
         "none": "A definir",
         "password": "Senha",
         "password_enter": "Digitar uma senha",
+        "password_locked": "A senha salva não pode ser lida neste console. Digite-a novamente.",
         "password_none": "Sem senha",
         "password_prompt": "Senha",
         "password_set": "Definida",
+        "password_retype": "Digite novamente",
         "port": "Porta",
         "port_prompt": "Porta do broker",
         "summary": {
             "not_set": "Ainda sem endereço",
             "off": "Desativado",
-            "on": "{2}"
+            "on": "{2}",
+            "password": "Digite a senha novamente"
         },
         "title": "Conexão Home Assistant",
         "tls": "Conexão segura (TLS)",

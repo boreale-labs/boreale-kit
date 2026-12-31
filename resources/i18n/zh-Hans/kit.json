@@ -455,15 +455,18 @@
         "none": "无",
         "password": "密码",
         "password_enter": "输入密码",
+        "password_locked": "此主机无法读取已保存的密码。请重新输入。",
         "password_none": "无密码",
         "password_prompt": "密码",
         "password_set": "已设置",
+        "password_retype": "需重新输入",
         "port": "端口",
         "port_prompt": "broker 端口",
         "summary": {
             "not_set": "尚未设置地址",
             "off": "关",
-            "on": "{2}"
+            "on": "{2}",
+            "password": "需重新输入密码"
         },
         "title": "Home Assistant 连接",
         "tls": "安全连接（TLS）",

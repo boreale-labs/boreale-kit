@@ -9,6 +9,7 @@
 #include <aurore/cadran/ui/cadran_list.hpp>
 
 #include "action/link_conf_logic.hpp"
+#include "action/link_seal_flow.hpp"
 #include "activity/settings_activity.hpp"
 #include "kit_text.hpp"
 #include "ui/ui.hpp"
@@ -61,6 +62,7 @@ void change(const std::function<void(BlLinkConf&)>& apply)
         return ui::error(kit_text::str("link/error"), error);
     }
     klog::info("link", "the broker's settings saved (link {})", next.enabled ? "on" : "off");
+    link_seal_flow::settle();
     read_file();
     if (hooks.changed) hooks.changed();
 }
@@ -90,7 +92,7 @@ void choose_user(After after)
         if (index == 1) {
             change([](BlLinkConf& next) {
                 next.username[0]     = '\0';
-                next.password[0]     = '\0';
+                bl_link_conf_set_password(&next, "");
                 next.allow_anonymous = true;
             });
             return after();
@@ -109,11 +111,11 @@ void choose_password(After after)
     const std::vector<std::string> options = { kit_text::str("link/password_enter"), kit_text::str("link/password_none") };
     ui::pick(kit_text::str("link/password"), options, 0, [after = std::move(after)](int index) {
         if (index == 1) {
-            change([](BlLinkConf& next) { next.password[0] = '\0'; });
+            change([](BlLinkConf& next) { bl_link_conf_set_password(&next, ""); });
             return after();
         }
         ask("link/password_prompt", "", BL_LINK_PASS_MAX - 1, [](const std::string&) { return std::string(); },
-            [](BlLinkConf& next, const std::string& t) { set_text(next.password, t); }, after);
+            [](BlLinkConf& next, const std::string& t) { bl_link_conf_set_password(&next, t.c_str()); }, after);
     });
 }
 
@@ -139,8 +141,11 @@ Lines main_lines()
         const BlLinkConf& c = s_file.conf;
         return c.allow_anonymous && !c.username[0] ? kit_text::str("link/anonymous") : shown(c.username, "link/none");
     }, choose_user);
-    Line password = settings_lines::value("lc_password", "key", kit_text::str("link/password"),
-                                          []() { return kit_text::str(s_file.conf.password[0] ? "link/password_set" : "link/none"); }, choose_password);
+    Line password = settings_lines::value("lc_password", "key", kit_text::str("link/password"), []() {
+        const BlLinkPassword state = bl_link_conf_password(&s_file.conf);
+        return kit_text::str(state == BlLinkPassword_Locked ? "link/password_retype"
+                             : state == BlLinkPassword_None ? "link/none" : "link/password_set");
+    }, choose_password);
     Line name = settings_lines::value("lc_name", "pencil", kit_text::str("link/console_name"), []() { return shown(s_file.conf.console_name, "link/console_default"); }, [](After after) {
         ask("link/console_name_prompt", s_file.conf.console_name, BL_LINK_NAME_MAX - 1, link_conf_logic::check_name,
             [](BlLinkConf& next, const std::string& t) { set_text(next.console_name, t); }, std::move(after));
@@ -198,14 +203,21 @@ void LinkConfActivity::onContentAvailable()
     klog::info("link", "broker's settings opened (link {}, file {})", s_file.conf.enabled ? "on" : "off",
                s_file.newer ? "of a newer version" : s_file.found ? "read" : "not there yet");
     if (auto* frame = dynamic_cast<aurore::AppletFrame*>(this->getContentView())) frame->setTitle(kit_text::str("link/title"));
-    if (s_file.newer) {
-        auto* newer = new aurore::Label();
-        newer->setText(kit_text::str("link/newer", link_conf_logic::file(paths::sd_root())));
-        newer->setSingleLine(false);
-        newer->setFontSize(18);
-        newer->setMarginBottom(16);
-        newer->setThemeColor("textColor", "cadran/amber");
-        this->list->addView(newer);
+    // What needs saying above the lines: a newer file, or a sealed password
+    // this console cannot open (to type again on its line).
+    const auto warn = [this](const std::string& text) {
+        auto* label = new aurore::Label();
+        label->setText(text);
+        label->setSingleLine(false);
+        label->setFontSize(18);
+        label->setMarginBottom(16);
+        label->setThemeColor("textColor", "cadran/amber");
+        this->list->addView(label);
+    };
+    if (s_file.newer) warn(kit_text::str("link/newer", link_conf_logic::file(paths::sd_root())));
+    else if (bl_link_conf_password(&s_file.conf) == BlLinkPassword_Locked) {
+        klog::warn("link", "the broker's password is sealed and cannot be opened on this console: to type again");
+        warn(kit_text::str("link/password_locked"));
     }
     this->rows = std::make_unique<settings_rows::Rows>(this->list.getView(), main_lines());
     cadran::List(this->list, this->list).apply(this->rows->icons());

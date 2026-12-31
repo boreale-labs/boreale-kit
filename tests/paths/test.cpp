@@ -6,7 +6,7 @@
 #include <cerrno>
 #include <cstdio>
 #include <string>
-#include <sys/stat.h>
+#include <unistd.h>
 
 #include "util/paths.hpp"
 
@@ -30,12 +30,9 @@ int fat_remove(const char* p)
 
 int fat_rename(const char* from, const char* to)
 {
-    struct stat st;
-    if (stat(to, &st) == 0) {
-        errno = EEXIST;
-        return -1;
-    }
-    return std::rename(from, to);
+    // link() refuses a name already taken (EEXIST), in one call.
+    if (link(from, to) != 0) return -1;
+    return unlink(from);
 }
 
 void fat_wait(int ms)

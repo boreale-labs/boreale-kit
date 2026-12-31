@@ -214,6 +214,9 @@ void AppBackupsActivity::fill_main()
     server_card::add_label(card, last > 0 ? kit_text::str("backup/last", server_card::ago(last)) : kit_text::str("backup/never"),
                            cadran::kit::TEXT_TITLE, "cadran/text");
     server_card::add_label(card, kit_text::str("backup/about", service.what, name), cadran::kit::TEXT_BODY, "cadran/text2", 10);
+    if (state.waiting > 0)
+        server_card::add_label(card, kit_text::str("backup/waiting", server_card::ago(state.waiting)), cadran::kit::TEXT_NOTE,
+                               "cadran/amber", 12);
     std::string limits;
     if (state.max_size) limits = kit_text::str("backup/limit_size", diagnostic::bytes(state.max_size));
     if (state.kept) limits += (limits.empty() ? "" : " · ") + kit_text::str("backup/limit_kept", std::to_string(state.kept));
@@ -274,7 +277,7 @@ void AppBackupsActivity::fill_progress(const app_backup::Progress& progress)
         steps->addView(one);
     }
     card->addView(steps);
-    server_card::add_label(card, kit_text::str("backup/stay"), cadran::kit::TEXT_NOTE, "cadran/text2", 18);
+    server_card::add_label(card, kit_text::str(progress.handed ? "backup/stay_agent" : "backup/stay"), cadran::kit::TEXT_NOTE, "cadran/text2", 18);
     if (state.max_size)
         server_card::add_label(card, kit_text::str("backup/limit_size", diagnostic::bytes(state.max_size)), cadran::kit::TEXT_META, "cadran/text3", 6);
     main->addView(card);
@@ -379,6 +382,8 @@ void AppBackupsActivity::fill_side()
         const bool on = ok && (state.offer == Offer::OPEN || state.offer == Offer::CLOSED);
         if (server_space::may_pass(state.got) || state.got == Got::SUSPENDED)
             this->add_action("refresh", kit_text::str("signin/retry"), "", [this]() { this->load(); });
+        if (ok && state.offer == Offer::OPEN && state.waiting > 0 && service.send_waiting)
+            this->add_action("upload", kit_text::str("backup/send_waiting"), "", [this]() { this->send(true); });
         if (ok && state.offer == Offer::OPEN && state.key != Key::NEWER)
             this->add_action("upload", kit_text::str("backup/now"), "", [this]() { this->back_up(); });
         const bool again = state.got == Got::SIGNED_OUT || state.got == Got::NOT_ALLOWED || (ok && (state.offer == Offer::PAIR_AGAIN || state.offer == Offer::OLD_ACCESS));
@@ -469,18 +474,19 @@ void AppBackupsActivity::enter(const std::string& key_id, std::function<void()> 
     aurore::Application::pushActivity(new RecoveryPhraseActivity(std::move(s)));
 }
 
-void AppBackupsActivity::send()
+void AppBackupsActivity::send(bool waiting)
 {
     if (!working.empty() || this->on_its_way()) return;
+    if (waiting && ui::refuse_read_only()) return;
     klog::info("backup", "backing up");
     send_asked = true;
     this->busy("backup/sending");
-    ui::in_background("Backup", [this, weak = ui::Weak(alive), send = service.send, server = service.server.name]() {
+    ui::in_background("Backup", [this, weak = ui::Weak(alive), waiting, send = waiting ? service.send_waiting : service.send, server = service.server.name]() {
         std::string why;
         const Sent  how = send(&why);
-        aurore::sync([this, weak, how, why, server]() {
+        aurore::sync([this, weak, how, why, server, waiting]() {
             if (!weak.expired()) send_asked = false;
-            if (how == Sent::TERMS && !weak.expired() && this->led_to_agree(true, [this]() { this->send(); })) return;
+            if (how == Sent::TERMS && !weak.expired() && this->led_to_agree(true, [this, waiting]() { this->send(waiting); })) return;
             if (how == Sent::OK) {
                 ui::haptic(haptics::Event::DONE);
                 ui::notify(kit_text::str("backup/sent"), ui::Toast::Done);

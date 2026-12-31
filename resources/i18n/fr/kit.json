@@ -1079,6 +1079,9 @@
         "about": "Une copie de vos données ({2}), chiffrée sur cette console et gardée sur {3}. Le serveur ne peut pas la lire. Sans votre phrase de récupération, personne ne le peut.",
         "again": "Reconnectez-vous pour utiliser les sauvegardes",
         "again_text": "{2} peut maintenant garder vos sauvegardes de {0}. Cette console s'est connectée avant que {0} ne demande ce droit, et un accès ne peut pas en gagner un ensuite. Reconnectez-vous pour obtenir un nouvel accès : rien n'est perdu sur la console. Sur la page d'approbation, laissez les sauvegardes des apps autorisées.",
+        "agent_expired": "L'agent de la console n'a pas pu envoyer la sauvegarde en attente en trois jours.",
+        "agent_refused": "Le serveur n'a pas accepté la sauvegarde envoyée par l'agent de la console.",
+        "agent_sent": "L'agent de la console a envoyé la sauvegarde en attente.",
         "ask": "Envoyer des sauvegardes de {0} à {2} ?",
         "ask_yes": "Accepter et continuer",
         "closed": "Ce serveur ne prend plus de nouvelles sauvegardes. Celles qu'il garde peuvent encore être restaurées ou effacées.",
@@ -1115,6 +1118,7 @@
         "old": "Reconnectez-vous pour le savoir",
         "old_text": "Cette console s'est connectée avec une version antérieure, et son accès ne dit pas si {2} peut garder vos sauvegardes de {0}. Reconnectez-vous pour le savoir : rien n'est perdu sur la console.",
         "other_key": "demande sa phrase",
+        "other_server": "Un autre serveur répond à cette adresse : la sauvegarde en attente n'a pas été envoyée.",
         "read_failed": "La sauvegarde n’a pas été lue",
         "reading": "Lecture de la sauvegarde…",
         "restore": "Restaurer cette sauvegarde",
@@ -1126,6 +1130,7 @@
         "restored": "Sauvegarde restaurée.",
         "restoring": "Restauration…",
         "see_contents": "Voir son contenu",
+        "send_waiting": "Envoyer maintenant",
         "sending": "Envoi de votre sauvegarde…",
         "sent": "Sauvegarde envoyée.",
         "sent_of": "{2} sur {3}",
@@ -1133,6 +1138,7 @@
         "show_phrase": "Afficher ma phrase de récupération",
         "show_yes": "L'afficher",
         "stay": "L’envoi continue si vous quittez cet écran. Ne fermez pas {0} avant la fin.",
+        "stay_agent": "Vous pouvez fermer {0} : l'agent de la console terminera l'envoi.",
         "step_confirm": "Confirmation",
         "step_encrypt": "Chiffrement",
         "step_prepare": "Préparation",
@@ -1149,7 +1155,8 @@
         "title": "Mes sauvegardes",
         "too_large": "Elle est plus grosse que ce que ce serveur accepte.",
         "underway": "Sauvegarde en cours",
-        "unreachable": "{2} ne répond pas. Réessayez : la même sauvegarde est envoyée, pas une seconde."
+        "unreachable": "{2} ne répond pas. Réessayez : la même sauvegarde est envoyée, pas une seconde.",
+        "waiting": "En attente depuis {2} : l'agent de la console l'enverra dès qu'il le pourra."
     },
     "sharing": {
         "again_line": "Le serveur a changé ce qu'il demande. Le reste continue comme avant.",

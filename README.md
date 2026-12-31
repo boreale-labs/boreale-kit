@@ -26,7 +26,7 @@ It is written for these apps. There is nothing to install on a console, and the 
 - **Shared screens**: start-up, notifications, help on a setting, About, What's new, sign-in by QR code, list export (CSV, JSON, XLSX, PDF).
 - **System care**: no sleep during a long job, HOME button blocked while the SD card is written.
 - **Logs and reports**: journal, diagnostics, masking of serial numbers, ids and addresses in anything that leaves the console.
-- **Lantern client flows**: pairing, encrypted app backups (with what is being sent, how far, and what a backup holds when the app names it: `App::contents`), messages, sharing consent, servers in maintenance, waiting lines (for an app that links lantern-sdk).
+- **Lantern client flows**: pairing, encrypted app backups (with what is being sent, how far, what a backup holds when the app names it: `App::contents`, and one left on the SD card for the console's agent to finish when the app is closed: link `core/outbox.c` and boreale-link's `bl_relay_nx.c`, `bl_jread.c` and `bl_json.c`), messages, sharing consent, servers in maintenance, waiting lines (for an app that links lantern-sdk).
 
 [Each feature, with its entry points](docs/features.md)
 

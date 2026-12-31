@@ -1079,6 +1079,9 @@
         "about": "Uma cópia dos seus dados ({2}), encriptada nesta consola e guardada em {3}. O servidor não a consegue ler. Sem a sua frase de recuperação, ninguém consegue.",
         "again": "Inicie sessão de novo para usar as cópias",
         "again_text": "{2} já pode guardar as suas cópias de {0}. Esta consola iniciou sessão antes de {0} pedir essa permissão, e um acesso não pode ganhar uma depois. Inicie sessão de novo para obter um novo acesso: nada se perde na consola. Na página de aprovação, deixe permitidas as cópias das apps.",
+        "agent_expired": "O agente da consola não conseguiu enviar a cópia em espera em três dias.",
+        "agent_refused": "O servidor não aceitou a cópia enviada pelo agente da consola.",
+        "agent_sent": "O agente da consola enviou a cópia que estava em espera.",
         "ask": "Enviar cópias de {0} para {2}?",
         "ask_yes": "Aceitar e continuar",
         "closed": "Este servidor não aceita novas cópias. As que tem ainda podem ser restauradas ou apagadas.",
@@ -1115,6 +1118,7 @@
         "old": "Inicie sessão de novo para saber",
         "old_text": "Esta consola iniciou sessão com uma versão anterior, e o seu acesso não diz se {2} pode guardar as suas cópias de {0}. Inicie sessão de novo para saber: nada se perde na consola.",
         "other_key": "precisa da sua frase",
+        "other_server": "Outro servidor responde neste endereço: a cópia em espera não foi enviada.",
         "read_failed": "A cópia não foi lida",
         "reading": "A ler a cópia…",
         "restore": "Restaurar esta cópia",
@@ -1126,6 +1130,7 @@
         "restored": "Cópia restaurada.",
         "restoring": "A restaurar…",
         "see_contents": "Ver o conteúdo",
+        "send_waiting": "Enviar agora",
         "sending": "A enviar a sua cópia…",
         "sent": "Cópia enviada.",
         "sent_of": "{2} de {3}",
@@ -1133,6 +1138,7 @@
         "show_phrase": "Mostrar a minha frase de recuperação",
         "show_yes": "Mostrar",
         "stay": "O envio continua se saíres deste ecrã. Não feches {0} antes do fim.",
+        "stay_agent": "Pode fechar {0}: o agente da consola termina o envio.",
         "step_confirm": "Confirmação",
         "step_encrypt": "Encriptação",
         "step_prepare": "Preparação",
@@ -1149,7 +1155,8 @@
         "title": "As minhas cópias",
         "too_large": "É maior do que este servidor aceita.",
         "underway": "Cópia de segurança em curso",
-        "unreachable": "{2} não responde. Tente novamente: é enviada a mesma cópia, não uma segunda."
+        "unreachable": "{2} não responde. Tente novamente: é enviada a mesma cópia, não uma segunda.",
+        "waiting": "Em espera desde {2}: o agente da consola envia-a quando puder."
     },
     "sharing": {
         "again_line": "O servidor mudou o que pede. O resto continua como antes.",

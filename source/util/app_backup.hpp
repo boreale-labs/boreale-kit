@@ -67,6 +67,35 @@ struct State
     bool               more = false;      // past MAX_ENTRIES
     uint64_t           max_size = 0;      // the server's limits, 0: not said
     uint64_t           kept = 0;          // per console
+    int64_t            waiting = 0;       // when the backup the agent is to send was made, 0: none
+};
+
+// What the outbox says at a start or when the screen opens (lantern_kit/outbox_box).
+struct Waiting
+{
+    enum class How
+    {
+        NONE,
+        WAITING,   // the agent is to send it
+        SENT,      // the agent did
+        FAILED,    // it gave up: `reason`
+    };
+    enum class Reason
+    {
+        EXPIRED,
+        TERMS,
+        SIGNED_OUT,
+        CLOSED,
+        TOO_LARGE,
+        FULL,
+        OTHER_SERVER,
+        REFUSED,
+    };
+    How         how    = How::NONE;
+    Reason      reason = Reason::REFUSED;
+    int64_t     at     = 0;   // WAITING: when it was made; SENT: when it went
+    std::string server{};     // its uid
+    std::string print{};      // WAITING: what it holds, as the app said
 };
 constexpr size_t MAX_ENTRIES = 200;
 // Texts cleaned; this console's first, then by console; the newest first in
@@ -145,6 +174,7 @@ struct Progress
     uint64_t          done = 0;    // bytes sent, or encrypted while ENCRYPT
     uint64_t          total = 0;   // the encrypted backup's, 0: not known yet
     std::vector<Item> items{};
+    bool              handed = false;   // the agent finishes it if the app is closed
 };
 
 // What the reads of an encrypted backup say of its sending: it is read whole

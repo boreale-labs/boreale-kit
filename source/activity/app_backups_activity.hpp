@@ -125,7 +125,7 @@ class AppBackupsActivity : public aurore::Activity
     void restore_id(const std::string& id, const std::vector<std::string>& left_out = {});
     void erase_id(const std::string& id);
     void ask_stop();
-    void choose_stop(bool leaving);   // `leaving`: the server requires them
+    void choose_stop(bool required);   // `required`: by the server, which stopping then leaves
     void ask_erase_all();
     void stop(bool erase);
 

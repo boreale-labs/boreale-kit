@@ -660,9 +660,9 @@ void AppBackupsActivity::ask_stop()
     this->choose_stop(false);
 }
 
-void AppBackupsActivity::choose_stop(bool leaving)
+void AppBackupsActivity::choose_stop(bool required)
 {
-    this->leaving = leaving;
+    this->leaving = required;
     using Tone = ui::Choice::Tone;
     std::vector<ui::Choice> choices;
     choices.emplace_back(kit_text::str("backup/stop_keep"), ui::guarded(this->alive, [this]() { this->stop(false); }), "pause");

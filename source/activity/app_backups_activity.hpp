@@ -173,7 +173,6 @@ class BackupPartsActivity : public aurore::Activity
     Ask                      ask;
     std::vector<std::string> left_out;
     bool                     tell;
-    aurore::Label*           told_text = nullptr;   // under the server's box
     aurore::Label*           note = nullptr;
     ui::Alive                alive = ui::make_alive();
 

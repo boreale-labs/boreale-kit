@@ -53,6 +53,10 @@ struct App
     // it is told their ids and the app's version. `restore` must accept a backup that lacks some. Empty:
     // the backups are whole and say nothing, and a server that requires it takes none.
     std::vector<app_backup::Part> parts{};
+    // The ids of the parts a file of the backup belongs to (util/backup_pack names it); none: every restore
+    // takes it. With it, the person chooses what to put back before anything is downloaded, only those files
+    // are, and `restore` gets a pack of them alone. Unset: a backup is downloaded and restored whole.
+    app_backup::PartsOf parts_of{};
 };
 
 // The screen. `server` is in servers.json, signed in to.

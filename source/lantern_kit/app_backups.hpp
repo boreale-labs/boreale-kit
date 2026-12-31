@@ -17,6 +17,7 @@
 #include <map>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -59,11 +60,19 @@ struct OpenedReply
     std::string        detail{};
     std::string        content{};   // OK only
 };
+struct LookedReply
+{
+    app_backup::Opened            how = app_backup::Opened::FAILED;
+    std::string                   detail{};
+    std::vector<app_backup::File> files{};   // OK only
+};
 struct ErasedReply
 {
     server_space::Got got = server_space::Got::FAILED;
     std::string       detail{};
 };
+
+struct Peek;   // app_backups.cpp
 
 class AppBackups
 {
@@ -93,6 +102,10 @@ class AppBackups
     // one that is not to be sent any more. Not while one is being sent.
     app_backup::Waiting collect();
     OpenedReply open(const std::string& backup_id);   // one load() listed
+    // The same, in part: what it holds, then a backup of the files `names`
+    // alone. Only the pieces those take are downloaded.
+    LookedReply look(const std::string& backup_id);
+    OpenedReply open(const std::string& backup_id, const std::set<std::string>& names);
     ErasedReply erase(const std::string& backup_id);
     // No more backups from this app to this server, said or not; then, when
     // `erase`, all it has of this app from every console.
@@ -107,6 +120,8 @@ class AppBackups
     recovery_phrase::Answer take_phrase(const std::string& typed, const std::string& key_id, std::string* why);
 
   private:
+    app_backup::Opened                  peek_at(const std::string& backup_id, Peek& peek, std::string* why);
+    app_backup::Opened                  opened_how(const lantern::Error& e) const;
     Server                                  server_;
     std::string                             homebrew_;
     std::function<SignInWorld()>            make_world_;

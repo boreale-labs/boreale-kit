@@ -533,12 +533,47 @@ void AppBackupsActivity::open_entry(const app_backup::Entry& e)
 void AppBackupsActivity::restore(const app_backup::Entry& e)
 {
     if (ui::refuse_read_only()) return;
-    if (e.readable) return this->ask_restore(e);
+    if (e.readable) return this->choose_restored(e);
     this->enter(e.key_id, [this, e]() {
         for (app_backup::Entry& one : state.entries)
             if (one.key_id == e.key_id) one.readable = true;
         this->fill();
-        this->ask_restore(e);
+        this->choose_restored(e);
+    });
+}
+
+void AppBackupsActivity::choose_restored(const app_backup::Entry& e)
+{
+    if (!service.held) return this->ask_restore(e);
+    if (!working.empty()) return;
+    this->busy("backup/looking");
+    ui::in_background("Backup parts", [this, e, weak = ui::Weak(alive), read = service.held, server = service.server.name]() {
+        std::string                   why;
+        std::vector<app_backup::Held> held;
+        const Opened                  how = read(e.id, &held, &why);
+        aurore::sync([this, e, weak, how, why, held, server]() {
+            if (weak.expired()) return;
+            this->busy("");
+            if (how == Opened::TERMS && this->led_to_agree(true, [this, e]() { this->choose_restored(e); })) return;
+            if (how != Opened::OK) {
+                klog::error("backup", "not looked into: {}", app_backup::name(how));
+                return ui::error(kit_text::str("backup/restore_failed"), words_of(how, server, why));
+            }
+            // Nothing to choose from.
+            if (held.size() < 2) return this->ask_restore(e);
+            BackupPartsActivity::Ask a;
+            a.server    = service.server;
+            a.restoring = date_of(e);
+            a.held      = held;
+            for (const app_backup::Held& one : held)
+                for (const app_backup::Part& part : service.parts)
+                    if (part.id == one.id) a.parts.push_back(part);
+            a.effect = kit_text::str("backup/restore_parts_text", service.what);
+            a.done   = [this, weak, id = e.id](const std::vector<std::string>& left_out, std::optional<bool>) {
+                if (!weak.expired()) this->restore_id(id, left_out);
+            };
+            aurore::Application::pushActivity(new BackupPartsActivity(std::move(a)));
+        });
     });
 }
 
@@ -549,15 +584,15 @@ void AppBackupsActivity::ask_restore(const app_backup::Entry& e)
         ui::guarded(this->alive, [this, id = e.id]() { this->restore_id(id); }));
 }
 
-void AppBackupsActivity::restore_id(const std::string& id)
+void AppBackupsActivity::restore_id(const std::string& id, const std::vector<std::string>& left_out)
 {
             if (!working.empty()) return;
             this->busy("backup/restoring");
-            ui::in_background("Restore", [this, id, weak = ui::Weak(alive), restore = service.restore, after = service.restored, server = service.server.name]() {
+            ui::in_background("Restore", [this, id, left_out, weak = ui::Weak(alive), restore = service.restore, after = service.restored, server = service.server.name]() {
                 std::string  why;
-                const Opened how = restore(id, &why);
-                aurore::sync([this, id, weak, how, why, after, server]() {
-                    if (how == Opened::TERMS && !weak.expired() && this->led_to_agree(true, [this, id]() { this->restore_id(id); })) return;
+                const Opened how = restore(id, left_out, &why);
+                aurore::sync([this, id, left_out, weak, how, why, after, server]() {
+                    if (how == Opened::TERMS && !weak.expired() && this->led_to_agree(true, [this, id, left_out]() { this->restore_id(id, left_out); })) return;
                     if (how == Opened::OK) {
                         klog::info("backup", "restored");
                         ui::haptic(haptics::Event::DONE);
@@ -712,7 +747,7 @@ BackupPartsActivity::BackupPartsActivity(Ask a) : ask(std::move(a)), left_out(as
 
 void BackupPartsActivity::onContentAvailable()
 {
-    klog::info("backup", "parts of a backup shown ({})", ask.asking ? "a question" : "the setting");
+    klog::info("backup", "parts of a backup shown ({})", !ask.restoring.empty() ? "a restore" : ask.asking ? "a question" : "the setting");
     server_card::fill_head(head, ask.server);
     this->fill();
 }
@@ -722,29 +757,41 @@ std::vector<std::string> BackupPartsActivity::ticked() const { return app_backup
 void BackupPartsActivity::fill()
 {
     auto* kicker = new aurore::Label();
-    cadran::kit::set_kicker(kicker, kit_text::str("backup/parts_title"));
+    const bool restoring = !ask.restoring.empty();
+    cadran::kit::set_kicker(kicker, restoring ? kit_text::str("backup/restore_ask", ask.restoring) : kit_text::str("backup/parts_title"));
     kicker->setMarginBottom(14);
     kicker->setMarginLeft(4);
     main->addView(kicker);
-    auto* card = new cadran::Card();
+    auto*         card = new cadran::Card();
+    aurore::View* top  = nullptr;
     for (const app_backup::Part& part : ask.parts) {
         const bool on = std::ranges::find(left_out, part.id) == left_out.end();
         auto*      cell = new aurore::BooleanCell();
         // The app names its parts as a sentence lists them; a line of its own takes a capital.
-        cell->init(app_backup::label_of(part.name), on, [this, id = part.id, cell](bool yes) {
+        std::string title = app_backup::label_of(part.name);
+        for (const app_backup::Held& one : ask.held)
+            if (one.id == part.id) title += " · " + diagnostic::bytes(one.bytes);
+        cell->init(title, on, [this, id = part.id, cell](bool yes) {
             if (yes) std::erase(left_out, id);
             else if (this->ticked().size() > 1) left_out.push_back(id);
             else {   // a backup of nothing is none
                 cell->setOn(true);
-                return ui::notify(kit_text::str("backup/part_last"));
+                return ui::notify(kit_text::str(ask.restoring.empty() ? "backup/part_last" : "backup/restore_last"));
             }
             klog::debug("backup", "part {}: {}", id, yes);
             this->fill_note();
         });
         cadran::List::row(cell, part.icon.empty() ? "file" : part.icon.c_str());
         card->addView(cell);
+        if (!top) top = cell;
     }
     main->addView(card);
+    // What the restore does, where the backups' choice says what leaving one out does.
+    if (restoring) {
+        aurore::Label* effect = server_card::add_label(side, ask.effect, cadran::kit::TEXT_NOTE, "cadran/text2", 0);
+        effect->setMarginLeft(4);
+        effect->setMarginBottom(16);
+    }
     // Beside the boxes: under them it would be below the screen, with nothing there to scroll to it.
     // First of the column: it comes as a box is unticked, and nothing under it hides it.
     note = server_card::add_label(side, "", cadran::kit::TEXT_NOTE, "cadran/amber", 0);
@@ -770,11 +817,12 @@ void BackupPartsActivity::fill()
         server->addView(box);
         side->addView(server);
     }
-    aurore::View* answer = server_card::action(
-        { "check", kit_text::str(ask.asking ? "backup/parts_continue" : "backup/parts_save"), "", [this]() { this->confirm(); } }, alive);
+    const char*   answered = restoring ? "backup/restore_yes" : ask.asking ? "backup/parts_continue" : "backup/parts_save";
+    aurore::View* answer   = server_card::action({ "check", kit_text::str(answered), "", [this]() { this->confirm(); } }, alive);
     side->addView(answer);
     this->fill_note();
-    aurore::Application::giveFocus(answer);
+    // A restore replaces what is here: A does not start it before the boxes were seen.
+    aurore::Application::giveFocus(restoring && top ? top : answer);
 }
 
 // Said when something is left out: the server drops the older ones, which held it.
@@ -791,7 +839,7 @@ void BackupPartsActivity::confirm()
     // Those of parts a later version of the app knows are kept as they were.
     const std::optional<bool> answer = ask.asks != app_backup::Asks::NONE ? std::optional<bool>(tell) : std::nullopt;
     std::string               why;
-    if (!ask.choose(left_out, answer, &why)) return ui::error(kit_text::str("backup/parts_not_saved"), why);
+    if (ask.restoring.empty() && !ask.choose(left_out, answer, &why)) return ui::error(kit_text::str("backup/parts_not_saved"), why);
     aurore::Application::popActivity(aurore::TransitionAnimation::FADE,
                                      [done = ask.done, left = left_out, answer]() { if (done) done(left, answer); });
 }

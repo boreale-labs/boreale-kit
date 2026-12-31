@@ -1545,6 +1545,14 @@
         "unread": "Required, but not read by {0}",
         "unread_text": "{0} does not read this, so nothing of it is sent. It does not prevent the connection."
     },
+    "works_with": {
+        "title": "Apps and companions",
+        "others": "Made by others",
+        "ours": "By Boréale",
+        "by_other": "By {2}, not by Boréale",
+        "present": "On the SD card",
+        "linked": "Linked"
+    },
     "universe": {
         "here": "On this console",
         "open_manual": "Open {2} from the homebrew menu.",

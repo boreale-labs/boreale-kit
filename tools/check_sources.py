@@ -87,6 +87,7 @@ ACTION_SCREENS = {
     "source/action/sharing_flow.cpp": {"activity/sharing_ask_activity.hpp", "activity/sharing_choices_activity.hpp"},   # what is shared with a server
     "source/action/support_flow.cpp": {"activity/whats_new_activity.hpp"},   # "What's new" after an update
     "source/action/update_flow.cpp": {"activity/update_activity.hpp"},   # the update offer
+    "source/action/works_with_flow.cpp": {"activity/works_with_activity.hpp"},   # "Apps and companions"
 }
 
 for folder in LOWER:

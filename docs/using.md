@@ -8,6 +8,8 @@ The kit's own texts are in `resources/i18n/<lang>/kit.json`, which the app copie
 
 For the screen of the Boréale universe (`UniverseActivity`), the app copies `library/boreale-site/simulator/sites.json` to `resources/boreale/sites.json` and pushes the activity from a line titled `kit/universe/title`.
 
+For *Apps and companions* (`action/works_with_flow`, what goes with the app, ours and other authors'), the app copies `library/boreale-site/works-with.json` to `resources/boreale/works-with.json`, puts `works_with_flow::line()` under its Connections (it applies only when something goes with the app) and calls `works_with_flow::set_app({ .integration = … })` once at start-up when it reads the Home Assistant integration's retained message. An entry says the app with its key in `sites.json` (`APP_ID`). The screen asks `https://boreale.dev/works-with.json` once a day at most and keeps it in `sd:/config/boreale/works-with.json`, shared by every app: a new entry needs no release.
+
 ## The C files the agent shares
 
 `core/sealed_box` opens what `util/secret_box` sealed, and `core/outbox` reads and writes a backup waiting to be sent (`sd:/config/boreale/outbox/`): both in C, for the console's agent too. `util/secret_box.cpp` opens through `core/sealed_box.c`, so an app that lists the kit's `core/` files one by one (a desktop build, a host test) adds it wherever it builds `secret_box.cpp`. The agent gives it `core/sealed_box_nx.c`'s AES and HMAC.

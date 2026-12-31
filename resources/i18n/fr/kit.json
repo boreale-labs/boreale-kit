@@ -1545,6 +1545,14 @@
         "unread": "Exigé, mais non lu par {0}",
         "unread_text": "{0} ne lit pas cela : rien n'en est donc envoyé. Cela n'empêche pas la connexion."
     },
+    "works_with": {
+        "title": "Apps et compagnons",
+        "others": "Faits par d'autres",
+        "ours": "Par Boréale",
+        "by_other": "Par {2}, pas par Boréale",
+        "present": "Sur la carte",
+        "linked": "Relié"
+    },
     "universe": {
         "here": "Sur cette console",
         "open_manual": "Ouvrez {2} depuis le menu des homebrews.",

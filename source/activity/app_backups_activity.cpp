@@ -650,6 +650,19 @@ void AppBackupsActivity::show_phrase()
 void AppBackupsActivity::ask_stop()
 {
     if (ui::refuse_read_only()) return;
+    // Said first where turning them off leaves the server.
+    const std::string warning = service.stop_warning ? service.stop_warning(state.required) : "";
+    if (!warning.empty()) {
+        klog::info("backup", "required by the server: warned before they are turned off");
+        ui::confirm_danger(warning, kit_text::str("services/stop_required_yes"), ui::guarded(this->alive, [this]() { this->choose_stop(true); }));
+        return;
+    }
+    this->choose_stop(false);
+}
+
+void AppBackupsActivity::choose_stop(bool leaving)
+{
+    this->leaving = leaving;
     using Tone = ui::Choice::Tone;
     std::vector<ui::Choice> choices;
     choices.emplace_back(kit_text::str("backup/stop_keep"), ui::guarded(this->alive, [this]() { this->stop(false); }), "pause");
@@ -684,7 +697,11 @@ void AppBackupsActivity::stop(bool erase)
             const char* failed = !sending ? "backup/erase_all_failed" : erase ? "backup/stop_not_erased" : "backup/stop_failed";
             if (got == Got::OK) ui::notify(kit_text::str(sending ? "backup/stopped" : "backup/erased_all"), ui::Toast::Done);
             else ui::error(kit_text::str(failed), words_of(got, server, why));
+            // The server is called no more, once they are off: this screen has nothing left to read.
+            const bool gone = !weak.expired() && this->leaving && got != Got::FAILED && service.left;
+            if (gone) service.left();
             if (weak.expired()) return;
+            if (gone) return (void)aurore::Application::popActivity();
             this->busy("");
             this->load();
         });

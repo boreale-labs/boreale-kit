@@ -256,6 +256,7 @@ $(foreach s,$(LANTERN_SUITES),$(eval $s_FLAGS := $(TEST_CXXFLAGS) $(LANTERN_INC)
 $(addprefix $(TESTOUT)/,$(LANTERN_SUITES)): $(LANTERN_LIB)
 seen_messages_SRC   := source/util/paths.cpp source/util/seen_messages.cpp tests/seen_messages/test.cpp
 sharing_SRC         := source/util/sharing.cpp tests/sharing/test.cpp
+services_SRC        := source/util/services.cpp source/util/paths.cpp tests/services/test.cpp
 app_backup_SRC      := source/util/app_backup.cpp $(SAFE_TEXT) tests/app_backup/test.cpp
 recovery_phrase_SRC := source/util/recovery_phrase.cpp tests/recovery_phrase/test.cpp
 backup_choice_SRC   := source/lantern_kit/backup_choice.cpp source/util/paths.cpp tests/backup_choice/test.cpp

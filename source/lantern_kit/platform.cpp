@@ -88,6 +88,7 @@ void set_language(const std::string& locale)
 }
 
 void set_up(Setup setup) { s_setup = std::move(setup); }
+services::Set offers() { return s_setup.services; }
 
 std::vector<std::string> scopes()
 {
@@ -126,6 +127,7 @@ Platform::Platform()
         transport_ = s_sim.transport(trust_);
         if (s_sim.store) sim_store_ = s_sim.store();
         env_ = std::make_unique<Env>(Env{ *transport_, trust_, random_, clock_, user_agent(), "switch", language(), scopes() });
+        env_->offers = s_setup.services;
         return;
     }
 #if defined(__SWITCH__)
@@ -154,6 +156,7 @@ Platform::Platform()
         klog::debug("lantern", "platform: transport ready");
     }
     env_ = std::make_unique<Env>(Env{ *transport_, trust_, random_, clock_, user_agent(), "switch", language(), scopes() });
+    env_->offers = s_setup.services;
 #if !defined(__EMSCRIPTEN__)
     env_->relocate = relocate_by_uid;
 #endif

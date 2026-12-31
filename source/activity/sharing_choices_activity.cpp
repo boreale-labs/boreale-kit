@@ -43,6 +43,7 @@ void SharingChoicesActivity::onContentAvailable()
         // says: the choice is still theirs to make (L-5.10-7), by closing the screen.
         shown  = state.ask;
         chosen = sharing::first_choices(state);
+        service_chosen = service.services.required | service.services.proposed;
         loaded = true;
     }
     this->fill();
@@ -88,13 +89,17 @@ void SharingChoicesActivity::busy(const char* text)
 void SharingChoicesActivity::fill()
 {
     cells.clear();
+    service_cells.clear();
     ui::batch_layout(main, [this]() {
         main->clearViews(true);
         this->fill_main();
     });
     this->fill_side();
     if (!ui::has_focus(this) && aurore::Application::getCurrentFocus()) return;
-    aurore::Application::giveFocus(cells.empty() ? side->getChildren()[0] : cells.front().second);
+    aurore::View* first = !cells.empty()         ? static_cast<aurore::View*>(cells.front().second)
+                          : !service_cells.empty() ? static_cast<aurore::View*>(service_cells.front())
+                                                   : side->getChildren()[0];
+    aurore::Application::giveFocus(first);
 }
 
 void SharingChoicesActivity::fill_main()
@@ -102,7 +107,7 @@ void SharingChoicesActivity::fill_main()
     const std::string& name = service.server.name;
     if (!working.empty() || !loaded)
         return main->addView(server_card::outcome({ .title = working.empty() ? kit_text::str("sharing/loading") : working, .text = "", .detail = "" }));
-    if (shown.empty()) {
+    if (shown.empty() && service.services.empty()) {
         if (state.got != Got::OK) return main->addView(server_card::outcome(server_card::outcome_of(state.got, name, state.detail, state.suspension)));
         if (state.offer == Offer::OLD_ACCESS)
             return main->addView(server_card::outcome(
@@ -113,6 +118,7 @@ void SharingChoicesActivity::fill_main()
     this->add_section(kit_text::str("sharing/sends"), shown & sharing::SECTIONS);
     this->add_section(kit_text::str("sharing/does"), shown & sharing::USES);
     this->add_section(kit_text::str("sharing/your_messages"), shown & MESSAGES_SEEN);
+    this->add_services();
     // Required, and nothing this app reads: said, never asked nor refused.
     if (!state.unread.empty() && (this->terms() || !this->asking())) {
         auto* label = new aurore::Label();
@@ -177,6 +183,47 @@ void SharingChoicesActivity::add_section(const std::string& title, Items items)
             this->fill_note();
         });
         cells.emplace_back(i, cell);
+        card->addView(cell);
+    }
+    if (card->getChildren().empty()) delete card;
+    else main->addView(card);
+}
+
+// The services of § 5.12, as the lines above: required ones locked.
+void SharingChoicesActivity::add_services()
+{
+    const services::Ask& ask = service.services;
+    if (ask.empty()) return;
+    auto* label = new aurore::Label();
+    cadran::kit::set_kicker(label, kit_text::str("services/title"));
+    label->setMarginTop(main->getChildren().empty() ? 2 : 20);
+    label->setMarginBottom(14);
+    label->setMarginLeft(4);
+    main->addView(label);
+    auto* card = new cadran::Card();
+    for (const services::Service one : services::ALL) {
+        const bool required = ask.required.has(one), proposed = ask.proposed.has(one);
+        if (!required && !proposed && !ask.optional.has(one)) continue;
+        const bool  backups = one == services::Service::BACKUPS;
+        const char* icon    = backups ? "upload" : "save";
+        std::string title   = kit_text::str(backups ? "services/backups" : "services/saves");
+        std::string text    = kit_text::str(backups ? "services/backups_text" : "services/saves_text");
+        if (backups && !service.backups_elsewhere.empty()) text += " " + kit_text::str("services/moves", service.backups_elsewhere);
+        if (required) {
+            if (!card->getChildren().empty()) {
+                main->addView(card);
+                card = new cadran::Card();
+            }
+            main->addView(sharing_lines::locked(icon, title, text, sharing_lines::wish(sharing::Wish::REQUIRED),
+                                                []() { ui::notify(kit_text::str("terms/locked")); }, this->alive));
+            continue;
+        }
+        if (proposed) text += " " + sharing_lines::wish(sharing::Wish::PROPOSED);
+        aurore::BooleanCell* cell = sharing_lines::choice(icon, title, text, service_chosen.has(one), [this, one](bool on) {
+            klog::debug("sharing", "service {}: {}", services::name(one), on);
+            service_chosen.set(one, on);
+        });
+        service_cells.push_back(cell);
         card->addView(cell);
     }
     if (card->getChildren().empty()) delete card;
@@ -261,8 +308,12 @@ void SharingChoicesActivity::validate()
         // What is required is part of the yes, whatever the switches.
         const Items yes = (chosen | state.required) & shown;
         if (service.allowed && !service.allowed()) return;
-        klog::info("sharing", "the server's terms agreed to: [{}]", sharing::names(yes));
-        aurore::Application::popActivity(aurore::TransitionAnimation::FADE, [picked = service.picked, yes]() { picked(yes); });
+        const services::Set accepted = service_chosen | service.services.required;
+        klog::info("sharing", "the server's terms agreed to: [{}], services [{}]", sharing::names(yes), services::names(accepted));
+        aurore::Application::popActivity(aurore::TransitionAnimation::FADE, [picked = service.picked, told = service.picked_services, yes, accepted]() {
+            if (told) told(accepted);
+            picked(yes);
+        });
         return;
     }
     if (missing != sharing::Missing::NOTHING)

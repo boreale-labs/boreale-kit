@@ -24,6 +24,7 @@
 #include <aurore/cadran/ui/guarded.hpp>
 
 #include "util/server_space.hpp"
+#include "util/services.hpp"
 #include "util/sharing.hpp"
 
 class SharingChoicesActivity : public aurore::Activity
@@ -48,6 +49,12 @@ class SharingChoicesActivity : public aurore::Activity
         // for more than the person agreed to (`asked.held`, `asked.held_from`).
         enum class Asks { CHOICES, BEFORE_CODE, NOW } terms = Asks::CHOICES;
         std::function<void()> refused;
+        // BEFORE_CODE: the services of § 5.12, one switch each below what is
+        // shared: the required ones locked, the proposed ones on. `picked_services`
+        // is told those accepted, just before `picked`.
+        services::Ask                      services;
+        std::function<void(services::Set)> picked_services;
+        std::string                        backups_elsewhere;   // SignInActivity::Service
         // Asking right after an agreement given before the code (SharingAskActivity).
         bool follows = false;
 
@@ -76,6 +83,7 @@ class SharingChoicesActivity : public aurore::Activity
     void fill_side();
     void fill_note();
     void add_section(const std::string& title, sharing::Items items);
+    void add_services();
     void check_all();
     void validate();
     void save(sharing::Items to);
@@ -93,6 +101,8 @@ class SharingChoicesActivity : public aurore::Activity
     ui::Alive      alive = ui::make_alive();
     aurore::Label* note = nullptr;
     std::vector<std::pair<sharing::Item, aurore::BooleanCell*>> cells;
+    std::vector<aurore::BooleanCell*>                           service_cells;
+    services::Set                                               service_chosen;
 
     AURORE_BIND(aurore::Box, head, "sc_head");
     AURORE_BIND(aurore::Box, main, "sc_main");

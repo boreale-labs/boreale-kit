@@ -15,6 +15,7 @@
 #include <aurore/cadran/util/text.hpp>
 
 #include "action/companion_flow.hpp"
+#include "action/services_flow.hpp"
 #include "action/sharing_flow.hpp"
 #include "activity/sign_in_activity.hpp"
 #include "kit_text.hpp"
@@ -74,6 +75,7 @@ void withdraw_replaced(lantern_kit::SignIn& attempts, lantern_kit::Server server
 // Signed in to it again, it is asked again.
 void forget_backups(const lantern_kit::Server& server)
 {
+    services_flow::forget(server.uid);
     std::string why;
     if (lantern_kit::load_choice().server == server.uid && !lantern_kit::save_choice({}, &why))
         klog::warn("pairing", "forget: the yes to its backups is still kept: {}", why);
@@ -98,6 +100,7 @@ std::vector<std::pair<std::string, std::string>> share_servers()
     for (const std::string& uid : gone)
         forget_agreed(uid);
     if (!gone.empty()) klog::info("pairing", "{} access(es) changed by another app: what was agreed to is asked again", gone.size());
+    services_flow::restore();
     return std::move(shared.renamed);
 }
 
@@ -160,16 +163,23 @@ void start(const lantern_kit::Server& server, std::function<void(bool)> done, st
         if (started.reply.detail == sign_in::HTTPS_REQUIRED) started.reply.detail = kit_text::str("clear/https_required");
         return started;
     };
+    // A yes to the backups given here moves them from where they go now.
+    if (const std::string at = lantern_kit::load_choice().server; !at.empty() && at != server.uid)
+        for (const lantern_kit::Server& other : lantern_kit::load_servers())
+            if (other.uid == at) service.backups_elsewhere = other.name.empty() ? text::short_url(other.wan_url.empty() ? other.lan_url : other.wan_url) : other.name;
     service.done = [done, attempts, server, in_use = std::move(in_use)](bool signed_in) {
         klog::info("pairing", "sign-in screen closed: {}", signed_in ? "signed in" : "not signed in");
         if (signed_in) {
             // Another access: what was agreed to share went with the old one.
             lantern_kit::Sharing::forget(server.uid);
+            services_flow::forget(server.uid);
             (void)lantern_kit::stale_accesses();   // what is agreed from now on is for this access
             withdraw_replaced(*attempts, server, in_use);
             const auto all = lantern_kit::load_servers();
             const auto* now = lantern_kit::find_server(all, server.id);
             if (now) companion_flow::signed_in(*now);
+            if (const auto pledge = attempts->take_pledge(); pledge && now)
+                services_flow::agreed_at_pairing(*now, pledge->accepted, pledge->required);
             // What the server required before its code: agreed to with it at once, and
             // the first document sent, before the app goes on (it would be held otherwise).
             const sharing_flow::App* mine = sharing_flow::app();

@@ -12,10 +12,16 @@
 #include "action/lantern_find_flow.hpp"
 #include "action/lantern_sign_in_flow.hpp"
 #include "action/maintenance_flow.hpp"
+#include "action/server_messages_flow.hpp"
+#include "action/services_flow.hpp"
 #include "action/servers_flow.hpp"
 #include "action/sharing_flow.hpp"
 #include "activity/settings_activity.hpp"
 #include "kit_text.hpp"
+#include "lantern_kit/backup_choice.hpp"
+#include "lantern_kit/platform.hpp"
+#include "util/message_settings.hpp"
+#include "util/services.hpp"
 #include "ui/ui.hpp"
 #include "util/clear_link.hpp"
 #include "util/klog.hpp"
@@ -74,7 +80,7 @@ std::string sentence(const Server& s, State state, const Seen& seen)
         case State::WAITING:
             if (seen.held || seen.held_from <= 0) return kit_text::str("terms/line_held", name_of(s));
             return kit_text::str("terms/line_from", server_card::date(seen.held_from));
-        case State::AWAY:          return kit_text::str("terms/away", name_of(s));
+        case State::AWAY:          return kit_text::str(lantern_kit::away_for_service(s.uid) ? "services/away" : "terms/away", name_of(s));
         case State::SUSPENDED: {
             const suspension::Notice& n    = seen.suspension;
             std::string               said = kit_text::str(n.messages ? "account/suspended_text_messages" : "account/suspended_text", name_of(s));
@@ -86,6 +92,43 @@ std::string sentence(const Server& s, State state, const Seen& seen)
         case State::CLEAR:         return kit_text::str("clear/needs_agreement");
     }
     return "";
+}
+
+// How a service's line reads.
+std::string status_text(services::Status status)
+{
+    switch (status) {
+        case services::Status::ON:       return kit_text::str("services/on");
+        case services::Status::OFF:      return kit_text::str("services/off");
+        case services::Status::PROPOSED: return kit_text::str("services/proposed");
+        case services::Status::REQUIRED: return kit_text::str("services/required");
+    }
+    return "";
+}
+
+// What a line of the app's two requirable services says and does, read anew each time.
+struct ServiceNow
+{
+    Server           server;
+    services::Record record;
+    Seen             seen;
+    bool             on = false;
+    services::Status status() const
+    {
+        return services::status(on, seen.required.has(one), seen.proposed.has(one), record.pledged.has(one) || record.stopped.has(one));
+    }
+    services::Service one = services::Service::BACKUPS;
+};
+
+std::optional<ServiceNow> read_service(const std::string& id, services::Service one)
+{
+    const auto server = find(id);
+    if (!server || server->uid.empty()) return std::nullopt;
+    ServiceNow now{ *server, services::load(server->uid), servers_flow::seen(*server) };
+    now.one = one;
+    now.on  = !now.record.stopped.has(one) &&
+             (one == services::Service::BACKUPS ? lantern_kit::load_choice().server == server->uid : now.record.saves);
+    return now;
 }
 
 std::string connection_text(Connection c)
@@ -232,16 +275,30 @@ Lines ServerPageActivity::offers(const Server& s)
         if (servers_flow::seen(*server).owes || servers_flow::state(*server) == State::AWAY) sharing_flow::held(*server, *mine, again);
         else sharing_flow::open(*server, *mine);
     });
-    terms.applies = [is]() { return sharing_flow::app() && (is(State::WAITING) || is(State::AWAY)); };
+    terms.applies = [now, is]() {
+        const auto server = now();
+        return sharing_flow::app() && (is(State::WAITING) || (is(State::AWAY) && server && !lantern_kit::away_for_service(server->uid)));
+    };
 
     Lines lines{ terms };
     if (servers_flow::app().offers) lines = settings_lines::join(std::move(lines), servers_flow::app().offers(s));
 
+    // With the services, among them.
+    if (!servers_flow::app().services.any()) lines.push_back(this->sharing_line());
+    return lines;
+}
+
+Line ServerPageActivity::sharing_line()
+{
+    const std::string at = this->id;
+    const auto        now = [at]() { return find(at); };
     Line shared = settings_lines::opens("pg_sharing", "eye", kit_text::str("sharing/title"), [now]() {
         const auto server = now();
         if (!server) return std::string();
         const Seen seen = servers_flow::seen(*server);
-        return seen.shared > 0 ? kit_text::str("servers/shared", seen.shared) : kit_text::str("servers/shared_none");
+        if (seen.sharing_required) return kit_text::str("services/required");
+        if (seen.shared > 0) return kit_text::str("servers/shared", seen.shared);
+        return kit_text::str(seen.sharing_proposed ? "services/proposed" : "servers/shared_none");
     }, [now]() {
         const auto                server = now();
         const sharing_flow::App* mine = sharing_flow::app();
@@ -253,7 +310,79 @@ Lines ServerPageActivity::offers(const Server& s)
         const Seen seen = servers_flow::seen(*server);
         return seen.sharing_read && seen.offers_sharing && servers_flow::state(*server) != State::AWAY;
     };
-    lines.push_back(shared);
+    return shared;
+}
+
+// One line a service this app has: on or off, proposed or required.
+Lines ServerPageActivity::services(const Server&)
+{
+    const std::string at = this->id;
+    const auto&       app = servers_flow::app().services;
+    const auto        has = lantern_kit::offers();
+    Lines             lines;
+
+    const auto line = [at](const char* key, const char* icon, const char* title, services::Service one,
+                           std::function<void(const ServiceNow&, std::function<void()>)> act) {
+        Line out = settings_lines::value(key, icon, kit_text::str(title), [at, one]() {
+            const auto now = read_service(at, one);
+            return now ? status_text(now->status()) : std::string();
+        }, [at, one, act](std::function<void()> after) {
+            const auto now = read_service(at, one);
+            if (!now || !servers_flow::allowed()) return;
+            // Turned off though required: the only way back.
+            if (now->record.stopped.has(one))
+                return services_flow::resume(now->server, one, [at, after]() {
+                    servers_flow::forget_seen(at);
+                    after();
+                });
+            act(*now, after);
+        });
+        out.applies = [at, one]() {
+            const auto now = read_service(at, one);
+            return now && (now->seen.offered.has(one) || now->on || now->record.stopped.has(one));
+        };
+        out.todo = [at, one]() {
+            const auto now = read_service(at, one);
+            return now && now->status() == services::Status::REQUIRED && !now->on;
+        };
+        return out;
+    };
+
+    if (app.backups && has.has(services::Service::BACKUPS))
+        lines.push_back(line("pg_backups", "upload", "services/backups", services::Service::BACKUPS,
+                             [](const ServiceNow& now, std::function<void()>) {
+                                 app_backup_flow::open(now.server, servers_flow::app().services.backups(now.server));
+                             }));
+    if (has.has(services::Service::SAVES))
+        lines.push_back(line("pg_saves", "save", "services/saves", services::Service::SAVES,
+                             [](const ServiceNow& now, std::function<void()> after) {
+                                 const auto manage = servers_flow::app().services.saves;
+                                 if (!now.on) return services_flow::ask_saves(now.server, [after](bool) { after(); });
+                                 const bool required = now.seen.required.has(services::Service::SAVES);
+                                 if (!manage) return services_flow::stop_saves(now.server, required, after);
+                                 std::vector<ui::Choice> choices;
+                                 choices.emplace_back(kit_text::str("services/manage"), [manage, server = now.server]() { manage(server); }, "settings");
+                                 choices.emplace_back(kit_text::str("services/turn_off"),
+                                                      [server = now.server, required, after]() { services_flow::stop_saves(server, required, after); },
+                                                      "stop", "", "", ui::Choice::Tone::DANGER);
+                                 ui::pick_actions(kit_text::str("services/saves"), choices, name_of(now.server));
+                             }));
+    lines.push_back(this->sharing_line());
+    if (app.messages) {
+        Line messages = settings_lines::value("pg_messages", "bell", kit_text::str("services/messages"), [at]() {
+            const auto server = find(at);
+            if (!server) return std::string();
+            const bool told = message_settings::read(message_settings::file()).of(server->uid).allowed;
+            return status_text(told ? services::Status::ON : services::Status::OFF);
+        }, [at](std::function<void()>) {
+            if (const auto server = find(at)) server_messages_flow::settings(*server);
+        });
+        messages.applies = [at]() {
+            const auto server = find(at);
+            return server && !server->uid.empty() && servers_flow::seen(*server).messages;
+        };
+        lines.push_back(messages);
+    }
     return lines;
 }
 
@@ -371,6 +500,12 @@ void ServerPageActivity::onContentAvailable()
     klog::info("servers", "a server's page opened: {}", server_list::name(servers_flow::state(*s)));
     cadran::kit::set_kicker(this->kicker.getView(), kit_text::str("servers/this_server"));
     this->own = std::make_unique<settings_rows::Rows>(this->offers_box.getView(), this->offers(*s));
+    if (servers_flow::app().services.any()) {
+        cadran::kit::set_kicker(this->services_kicker.getView(), kit_text::str("services/title"));
+        this->turned = std::make_unique<settings_rows::Rows>(this->services_box.getView(), this->services(*s));
+        cadran::List(this->root, this->services_box.getView()).apply(this->turned->icons());
+        this->turned->set_on_change([this]() { this->refresh(); });
+    }
     this->set = std::make_unique<settings_rows::Rows>(this->settings_box.getView(), this->settings());
     // Each column dressed as a list of its own: a card of lines, their icons.
     cadran::List(this->root, this->offers_box.getView()).apply(this->own->icons());
@@ -413,8 +548,9 @@ void ServerPageActivity::hold_focus()
     bool          shown = focus && focus->getParentActivity() == this;
     for (aurore::View* v = focus; v && shown; v = v->getParent()) shown = v->getVisibility() == aurore::Visibility::VISIBLE;
     if (shown) return;
-    for (const auto* rows : { this->own.get(), this->set.get() })
-        if (aurore::DetailCell* cell = rows->first_shown()) {
+    for (const auto* rows : { this->own.get(), this->turned.get(), this->set.get() })
+        if (!rows) continue;
+        else if (aurore::DetailCell* cell = rows->first_shown()) {
             klog::debug("servers", "the line under the focus is gone: moved");
             return aurore::Application::giveFocus(cell);
         }
@@ -466,6 +602,10 @@ void ServerPageActivity::refresh()
     }
     this->fill_state(*s);
     this->own->refresh();
+    if (this->turned) {
+        this->turned->refresh();
+        ui::set_visible(this->services_kicker.getView(), this->turned->first_shown() != nullptr);
+    }
     this->set->refresh();
     if (ui::on_top(this)) this->hold_focus();
 }

@@ -1209,6 +1209,28 @@
         "unreachable": "{2} no responde. Vuelve a intentarlo: se envía la misma copia, no una segunda.",
         "waiting": "En espera desde {2}: el agente de la consola la enviará cuando pueda."
     },
+    "services": {
+        "title": "Servicios",
+        "backups": "Copias de seguridad cifradas",
+        "saves": "Partidas guardadas",
+        "messages": "Mensajes",
+        "on": "Activado",
+        "off": "Desactivado",
+        "proposed": "Propuesto por el servidor",
+        "required": "Obligatorio",
+        "backups_text": "Lo que {0} guarda, cifrado en esta consola antes de enviarse.",
+        "saves_text": "Las partidas guardadas que envías a este servidor.",
+        "moves": "Tus copias irán a este servidor en lugar de a {2}.",
+        "stop_required": "{2} exige «{3}». Si lo desactivas, {0} dejará de usar este servidor.",
+        "stop_required_yes": "Desactivar y dejar de usarlo",
+        "resume_ask": "{2} exige «{3}». ¿Activarlo de nuevo para usar este servidor?",
+        "turn_on": "Activar",
+        "turn_off": "Desactivar",
+        "manage": "Gestionar",
+        "saves_ask": "¿Enviar tus partidas guardadas a {2}?",
+        "away": "Has desactivado un servicio que {2} exige: {0} ya no lo usa. Actívalo de nuevo en Servicios.",
+        "not_kept": "No se ha podido guardar tu respuesta."
+    },
     "sharing": {
         "again_line": "El servidor cambió lo que pide. Lo demás sigue como antes.",
         "agreed": "Como ya aceptaste: {2}.",

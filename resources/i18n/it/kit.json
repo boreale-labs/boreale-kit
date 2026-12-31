@@ -1209,6 +1209,28 @@
         "unreachable": "{2} non risponde. Riprova: viene inviato lo stesso backup, non un secondo.",
         "waiting": "In attesa da {2}: l'agente della console lo invierà appena possibile."
     },
+    "services": {
+        "title": "Servizi",
+        "backups": "Backup crittografati",
+        "saves": "Salvataggi dei giochi",
+        "messages": "Messaggi",
+        "on": "Attivo",
+        "off": "Non attivo",
+        "proposed": "Proposto dal server",
+        "required": "Obbligatorio",
+        "backups_text": "Ciò che {0} conserva, crittografato su questa console prima dell'invio.",
+        "saves_text": "I salvataggi dei giochi che invii a questo server.",
+        "moves": "I backup andranno su questo server invece che su {2}.",
+        "stop_required": "{2} richiede «{3}». Se lo disattivi, {0} non userà più questo server.",
+        "stop_required_yes": "Disattiva e lascia",
+        "resume_ask": "{2} richiede «{3}». Riattivarlo per usare questo server?",
+        "turn_on": "Attiva",
+        "turn_off": "Disattiva",
+        "manage": "Gestisci",
+        "saves_ask": "Inviare i salvataggi dei giochi a {2}?",
+        "away": "Hai disattivato un servizio richiesto da {2}: {0} non lo usa più. Riattivalo in Servizi.",
+        "not_kept": "Impossibile salvare la tua risposta."
+    },
     "sharing": {
         "again_line": "Il server ha cambiato ciò che chiede. Il resto continua come prima.",
         "agreed": "Come hai già accettato: {2}.",

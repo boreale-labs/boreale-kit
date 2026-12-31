@@ -435,6 +435,58 @@ void test_terms()
     }
 }
 
+// Services (SPEC.md § 5.12): a required one the app offers is asked before a
+// code and told in `agreed_services`; one it does not offer is not asked and
+// its right is left out.
+void test_services()
+{
+    using services::Service;
+    const Server server = saved("", WAN);
+    const auto   offering = [](Case& c, const Server& at, services::Set offers) {
+        return SignIn(at, [&c, offers] {
+            auto w        = std::make_shared<World>(c.script);
+            w->env.offers = offers;
+            w->env.scopes = { "library", "app_backups", "saves" };
+            return SignInWorld{ w, &w->env, &c.card, "" };
+        });
+    };
+    const char* ask = R"({"services":{"required":["app_backups"],"proposed":["saves"]}})";
+
+    Case c(server);
+    c.script.asks  = ask;
+    c.script.polls = { 200 };
+    SignIn sign_in = offering(c, server, { Service::BACKUPS, Service::SAVES });
+    auto   s = sign_in.start({ "Den", "" });
+    if (!CHECK(s.reply.outcome == Outcome::AGREEMENT && c.script.bodies.empty())) return;
+    CHECK(s.services.required == services::Set{ Service::BACKUPS } && s.services.proposed == services::Set{ Service::SAVES });
+    // Refused: asked again, nothing sent.
+    s = sign_in.start({ "Den", "", sharing::Items{}, services::Set{ Service::SAVES } });
+    CHECK(s.reply.outcome == Outcome::AGREEMENT && c.script.bodies.empty());
+    s = sign_in.start({ "Den", "", sharing::Items{}, services::Set{ Service::BACKUPS, Service::SAVES } });
+    if (!CHECK(s.reply.outcome == Outcome::PENDING && c.script.bodies.size() == 1)) return;
+    CHECK(c.script.bodies[0].contains(R"("agreed_services":["app_backups"])") && c.script.bodies[0].contains("\"saves\""));
+    CHECK(!sign_in.take_pledge());
+    CHECK(s.ask().outcome == Outcome::APPROVED);
+    std::string why;
+    CHECK(s.keep(&why));
+    const auto pledge = sign_in.take_pledge();
+    CHECK(pledge && pledge->accepted == services::Set({ Service::BACKUPS, Service::SAVES }) && pledge->required == services::Set{ Service::BACKUPS });
+    CHECK(!sign_in.take_pledge());
+
+    // An app without backups: not asked, no refusal, and their right is not asked for.
+    Case d(server);
+    d.script.asks = ask;
+    SignIn other = offering(d, server, { Service::SAVES });
+    CHECK(other.start({ "Den", "" }).reply.outcome == Outcome::PENDING);
+    CHECK(d.script.bodies.size() == 1 && !d.script.bodies[0].contains("app_backups") && !d.script.bodies[0].contains("agreed_services"));
+
+    // A required service of a later version: the app is to be updated.
+    Case e(server);
+    e.script.asks = R"({"services":{"required":["wishes"],"proposed":[]}})";
+    SignIn old = offering(e, server, { Service::BACKUPS });
+    CHECK(old.start({ "Den", "" }).reply.outcome == Outcome::OUTDATED && e.script.bodies.empty());
+}
+
 // Where a pairing stands, read from each answer (SPEC.md § 5.2).
 void test_standing()
 {
@@ -477,6 +529,7 @@ int main()
     test_replaced();
     test_failures();
     test_terms();
+    test_services();
     test_standing();
     return CHECK_DONE("lantern sign-in: code, invitation, key kept or changed, failures, both files or none passed");
 }

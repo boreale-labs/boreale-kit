@@ -31,6 +31,7 @@ struct Attempt
     Server      server;
     bool        companion = false;   // to be entered in servers.json
     std::optional<SignIn::Agreed> agreed;   // what was answered before the code
+    std::optional<SignIn::Pledge> pledge;   // the same for the services
 };
 
 // The addresses to try, the first that answers wins: this network's before
@@ -122,9 +123,24 @@ sign_in::Reply ask(Attempt& a)
     return r;
 }
 
+// What of the accepted services the server requires: nothing where it requires none.
+std::optional<SignIn::Pledge> pledge_of(Pairing& p, const Env& env, services::Set accepted)
+{
+    lantern::Services offered;
+    if (env.offers.has(services::Service::BACKUPS)) offered.insert(lantern::Service::app_backups);
+    if (env.offers.has(services::Service::SAVES)) offered.insert(lantern::Service::saves);
+    const auto plan = p.client->plan_services(offered);
+    if (!plan || !plan->screen) return std::nullopt;
+    services::Set required;
+    if (plan->screen->required.contains(lantern::Service::app_backups)) required.add(services::Service::BACKUPS);
+    if (plan->screen->required.contains(lantern::Service::saves)) required.add(services::Service::SAVES);
+    return SignIn::Pledge{ accepted, required };
+}
+
 // Both files or none: the credentials, then the uid (and the name, when none
 // was given) of the server's entry.
-bool keep(Attempt& a, std::optional<SignIn::Replaced>* replaced, std::optional<SignIn::Agreed>* agreed, std::string* why)
+bool keep(Attempt& a, std::optional<SignIn::Replaced>* replaced, std::optional<SignIn::Agreed>* agreed,
+          std::optional<SignIn::Pledge>* pledge, std::string* why)
 {
     if (!a.got.held) {
         *why = "no token to keep";
@@ -155,6 +171,7 @@ bool keep(Attempt& a, std::optional<SignIn::Replaced>* replaced, std::optional<S
     }
     if (before && *before && (*before)->token != a.got.held->token) replaced->emplace(uid, **before);
     *agreed = std::move(a.agreed);
+    *pledge = a.pledge;
     klog::info("pairing", "signed in, uid kept in servers.json, an access replaced: {}", replaced->has_value());
     return true;
 }
@@ -162,6 +179,7 @@ bool keep(Attempt& a, std::optional<SignIn::Replaced>* replaced, std::optional<S
 
 std::optional<SignIn::Replaced> SignIn::take_replaced() { return std::exchange(*replaced_, std::nullopt); }
 std::optional<SignIn::Agreed> SignIn::take_agreed() { return std::exchange(*agreed_, std::nullopt); }
+std::optional<SignIn::Pledge> SignIn::take_pledge() { return std::exchange(*pledge_, std::nullopt); }
 
 sign_in::Started SignIn::start(const sign_in::Request& request)
 {
@@ -190,6 +208,7 @@ sign_in::Started SignIn::start(const sign_in::Request& request)
         PairingAsk ask_for{ request.device, request.invitation, std::nullopt, companion_ };
         ask_for.reads = sections_of(reads_);
         if (request.agreed) ask_for.answer = choices_of(*request.agreed);
+        ask_for.services = request.services;
         ask_for.store = &*a->world.store;
         if (companion_) ask_for.key = companion_->spki;
         if (!server_.uid.empty())
@@ -205,12 +224,13 @@ sign_in::Started SignIn::start(const sign_in::Request& request)
             out.reply.outcome = Outcome::OUTDATED;
             return out;
         }
-        if (p && p->ask_first) {
+        if (p && (p->ask_first || p->ask_services)) {
             // Nothing was sent: the screen asks, and the next attempt carries the answer.
             klog::info("pairing", "sign-in: the server at the {} address asks for an agreement before a code", way);
             out.reply = {};
             out.reply.outcome = Outcome::AGREEMENT;
-            out.terms = terms_of(*p->ask_first);
+            out.terms    = p->ask_first ? terms_of(*p->ask_first) : sharing::State{};
+            out.services = p->ask_services.value_or(services::Ask{});
             return out;
         }
         if (p) {
@@ -218,6 +238,7 @@ sign_in::Started SignIn::start(const sign_in::Request& request)
             if (request.agreed)
                 if (const auto plan = p->client->plan_pairing(ask_for.reads); plan && plan->screen)
                     a->agreed = Agreed{ terms_of(*plan->screen), *request.agreed };
+            if (request.services) a->pledge = pledge_of(*p, *a->world.env, *request.services);
             a->pairing = std::move(*p);
             a->interval = a->pairing.pairing.wait;
             if (a->pairing.pairing.spki) {
@@ -231,7 +252,9 @@ sign_in::Started SignIn::start(const sign_in::Request& request)
                           .expires_in = (int)std::min<uint64_t>(a->pairing.pairing.code.expires, 3600),
                           .plain = clear_link::is_plain(url) };
             out.ask  = [a]() { return ask(*a); };
-            out.keep = [a, replaced = replaced_, agreed = agreed_](std::string* why) { return keep(*a, replaced.get(), agreed.get(), why); };
+            out.keep = [a, replaced = replaced_, agreed = agreed_, pledge = pledge_](std::string* why) {
+                return keep(*a, replaced.get(), agreed.get(), pledge.get(), why);
+            };
             return out;
         }
         sign_in::Reply reply = reply_of(p.error(), a->world.env->trust);

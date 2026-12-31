@@ -13,6 +13,7 @@
 
 #include "action/lantern_sign_in_flow.hpp"
 #include "action/servers_flow.hpp"
+#include "action/services_flow.hpp"
 #include "action/notices.hpp"
 #include "action/sharing_flow.hpp"
 #include "activity/app_backups_activity.hpp"
@@ -226,6 +227,15 @@ void open(const lantern_kit::Server& server, App app)
         lantern_sign_in_flow::start(server, [done](bool signed_in) {
             if (signed_in) done();
         });
+    };
+    s.stop_warning = [server](bool required) {
+        return services_flow::warns_before_off(server, services::Service::BACKUPS, required)
+                   ? services_flow::warning(server, services::Service::BACKUPS)
+                   : std::string();
+    };
+    s.left      = [server]() {
+        services_flow::left(server, services::Service::BACKUPS);
+        servers_flow::forget_seen(server.id);
     };
     s.restored  = desk->app.restored;
     s.agreement = sharing_flow::agreement_of(server);

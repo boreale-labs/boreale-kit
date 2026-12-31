@@ -129,6 +129,7 @@ struct State
     uint64_t           kept = 0;          // per console
     int64_t            waiting = 0;       // when the backup the agent is to send was made, 0: none
     Asks               asks = Asks::NONE;       // only where a new backup is taken
+    bool               required = false;         // the server requires this service (SPEC.md § 5.12)
     Asks               answered = Asks::NONE;   // what it asked when the person answered, NONE: never
     bool               tell = false;            // their answer
     std::vector<std::string> left_out{};        // the parts their backups do not hold

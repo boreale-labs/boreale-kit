@@ -209,12 +209,15 @@ State run(const std::function<Started(const Request&)>& start, const Request& re
     say(invited ? Phase::CHECKING_INVITATION : Phase::CONNECTING);
     started = start(request);
     if (started.reply.outcome == Outcome::AGREEMENT) {
-        if (!started.terms || started.terms->ask.empty()) {
+        if (!started.terms || (started.terms->ask.empty() && started.services.empty())) {
             Reply bad;
             bad.detail = "terms without a line";
             return settle(bad);
         }
-        state.terms = std::move(started.terms);
+        state.terms    = std::move(started.terms);
+        state.services = started.services;
+        klog::debug("sign-in", "terms: services required [{}], proposed [{}]", services::names(state.services.required),
+                    services::names(state.services.proposed));
         klog::debug("sign-in", "terms: required [{}], proposed [{}], not read [{}]", sharing::names(state.terms->required),
                     sharing::names(state.terms->proposed), sharing::names(state.terms->unread));
     }

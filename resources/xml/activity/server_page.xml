@@ -28,6 +28,8 @@
 
             <aurore:Box id="pg_state" width="auto" height="auto" axis="column" alignItems="stretch"/>
             <aurore:Box id="pg_offers" width="auto" height="auto" axis="column" alignItems="stretch"/>
+            <aurore:Label id="pg_services_kicker" width="auto" height="auto" marginTop="18" marginBottom="8" visibility="gone"/>
+            <aurore:Box id="pg_services" width="auto" height="auto" axis="column" alignItems="stretch"/>
             <aurore:Label id="pg_kicker" width="auto" height="auto" marginTop="18" marginBottom="8"/>
             <aurore:Box id="pg_settings" width="auto" height="auto" axis="column" alignItems="stretch"/>
 

@@ -90,6 +90,8 @@ Seen read(const Server& server, const std::optional<sharing_flow::App>& app, boo
     seen.owes      = !sharing::owed(shared).empty();
     seen.held      = shared.held;
     seen.held_from = shared.held_from;
+    seen.sharing_required = !shared.required.empty();
+    seen.sharing_proposed = !shared.proposed.empty();
     if (shared.away) seen.reach = Reach::AWAY;   // stopped elsewhere, seen by this very read
     *stopped_elsewhere = shared.stopped_elsewhere;
     return seen;

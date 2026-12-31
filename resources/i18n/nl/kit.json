@@ -1176,7 +1176,7 @@
         "tell_optional": "Hij eist het niet.",
         "tell_proposed": "De server stelt het voor.",
         "tell_required": "Zonder dit neemt hij geen nieuwe back-up aan.",
-        "tell_text": "Hij leest de hierboven aangevinkte soorten gegevens en de versie van de app. De back-ups blijven versleuteld.",
+        "tell_text": "Hij leest de aangevinkte soorten gegevens en de versie van de app. De back-ups blijven versleuteld.",
         "title": "Mijn back-ups",
         "told": "{2} weet welke soorten gegevens ze bevatten.",
         "too_large": "Hij is groter dan deze server aanneemt.",

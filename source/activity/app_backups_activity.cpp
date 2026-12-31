@@ -317,7 +317,7 @@ void AppBackupsActivity::add_contents(aurore::Box* card, const std::vector<app_b
         row->setPadding(7, 0, 7, 0);
         row->setLineTop(1);
         row->setThemeColor("lineColor", "cadran/line");
-        aurore::Label* name = cadran::kit::label(item.name, cadran::kit::TEXT_NOTE, "cadran/text");
+        aurore::Label* name = cadran::kit::label(app_backup::label_of(item.name), cadran::kit::TEXT_NOTE, "cadran/text");
         name->setGrow(1.0f);
         name->setShrink(1.0f);
         name->setMarginRight(12);
@@ -730,7 +730,8 @@ void BackupPartsActivity::fill()
     for (const app_backup::Part& part : ask.parts) {
         const bool on = std::ranges::find(left_out, part.id) == left_out.end();
         auto*      cell = new aurore::BooleanCell();
-        cell->init(part.name, on, [this, id = part.id, cell](bool yes) {
+        // The app names its parts as a sentence lists them; a line of its own takes a capital.
+        cell->init(app_backup::label_of(part.name), on, [this, id = part.id, cell](bool yes) {
             if (yes) std::erase(left_out, id);
             else if (this->ticked().size() > 1) left_out.push_back(id);
             else {   // a backup of nothing is none
@@ -744,26 +745,36 @@ void BackupPartsActivity::fill()
         card->addView(cell);
     }
     main->addView(card);
+    // Beside the boxes: under them it would be below the screen, with nothing there to scroll to it.
+    // First of the column: it comes as a box is unticked, and nothing under it hides it.
+    note = server_card::add_label(side, "", cadran::kit::TEXT_NOTE, "cadran/amber", 0);
+    note->setMarginLeft(4);
+    note->setMarginBottom(16);
+    // Their agreement, beside the boxes and over the button that answers: under the boxes it would
+    // be below the screen.
     if (ask.asks != app_backup::Asks::NONE) {
         const char* asked = ask.asks == app_backup::Asks::REQUIRED ? "backup/tell_required"
                             : ask.asks == app_backup::Asks::PROPOSED ? "backup/tell_proposed" : "backup/tell_optional";
         auto* server = new cadran::Card();
-        server->setMarginTop(16);
-        server->addView(sharing_lines::choice(
+        server->setMarginBottom(16);
+        aurore::BooleanCell* box = sharing_lines::choice(
             "server", kit_text::str("backup/tell", ask.server.name),
             kit_text::str("backup/tell_text") + " " + kit_text::str(asked), tell, [this](bool on) {
                 tell = on;
                 klog::debug("backup", "tell what they hold: {}", on);
-            }));
-        main->addView(server);
+            });
+        // In this column its title takes two or three lines: room under them, and above.
+        box->title->setMarginBottom(8);
+        box->setPaddingTop(16);
+        box->setPaddingBottom(16);
+        server->addView(box);
+        side->addView(server);
     }
-    side->addView(server_card::action(
-        { "check", kit_text::str(ask.asking ? "backup/parts_continue" : "backup/parts_save"), "", [this]() { this->confirm(); } }, alive));
-    // Beside the boxes: under them it would be below the screen, with nothing there to scroll to it.
-    note = server_card::add_label(side, "", cadran::kit::TEXT_NOTE, "cadran/amber", 16);
-    note->setMarginLeft(4);
+    aurore::View* answer = server_card::action(
+        { "check", kit_text::str(ask.asking ? "backup/parts_continue" : "backup/parts_save"), "", [this]() { this->confirm(); } }, alive);
+    side->addView(answer);
     this->fill_note();
-    aurore::Application::giveFocus(side->getChildren()[0]);
+    aurore::Application::giveFocus(answer);
 }
 
 // Said when something is left out: the server drops the older ones, which held it.

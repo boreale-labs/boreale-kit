@@ -1176,7 +1176,7 @@
         "tell_optional": "Ele não exige.",
         "tell_proposed": "O servidor propõe.",
         "tell_required": "Sem isso, ele não aceita nenhum backup novo.",
-        "tell_text": "Ele lê os tipos de dados marcados acima e a versão do app. Os backups continuam criptografados.",
+        "tell_text": "Ele lê os tipos de dados marcados e a versão do app. Os backups continuam criptografados.",
         "title": "Meus backups",
         "told": "{2} sabe que tipos de dados eles contêm.",
         "too_large": "Ele é maior do que este servidor aceita.",

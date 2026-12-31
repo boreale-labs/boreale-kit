@@ -127,6 +127,16 @@ void test_parts()
     CHECK(app_backup::chosen(parts, { "activity", "gone" }) == std::vector<std::string>{ "settings" });
     CHECK(app_backup::chosen(parts, { "activity", "settings" }).size() == 2);   // never none
     CHECK(app_backup::names_of(parts, app_backup::chosen(parts, {}), ", ") == "play history, settings");
+    // On a line of its own, a part takes a capital, whatever its alphabet.
+    CHECK(app_backup::label_of("play history") == "Play history");
+    CHECK(app_backup::label_of("état") == "État");
+    CHECK(app_backup::label_of("œuvres") == "Œuvres");
+    CHECK(app_backup::label_of("история") == "История");
+    CHECK(app_backup::label_of("профили") == "Профили");
+    CHECK(app_backup::label_of("ёлка") == "Ёлка");
+    CHECK(app_backup::label_of("PlayGuard") == "PlayGuard");
+    CHECK(app_backup::label_of("プレイ履歴") == "プレイ履歴");
+    CHECK(app_backup::label_of("").empty());
     for (const Asks a : { Asks::NONE, Asks::OPTIONAL, Asks::PROPOSED, Asks::REQUIRED }) CHECK(app_backup::asks_of(app_backup::name(a)) == a);
     CHECK(app_backup::asks_of("later") == Asks::NONE);
 

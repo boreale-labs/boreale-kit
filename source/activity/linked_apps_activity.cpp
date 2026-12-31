@@ -191,8 +191,8 @@ void LinkedAppsActivity::build(const std::string& focus)
     column.put(this, root, at);
 }
 
-LinkedAppActivity::LinkedAppActivity(std::string module, std::string identity, bool waiting)
-    : module(std::move(module)), identity(std::move(identity)), waiting(waiting)
+LinkedAppActivity::LinkedAppActivity(std::string app_module, std::string app_identity, bool is_waiting)
+    : module(std::move(app_module)), identity(std::move(app_identity)), waiting(is_waiting)
 {
 }
 

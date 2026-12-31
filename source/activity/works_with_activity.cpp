@@ -54,8 +54,11 @@ void WorksWithActivity::fill()
         this->add_group(kit_text::str("works_with/others"), items, false);
         this->add_group(kit_text::str("works_with/ours"), items, true);
         // The focus needs one.
-        if (this->list->getChildren().empty())
-            this->add_line({ { .name = kit_text::str("signin/back") } });
+        if (this->list->getChildren().empty()) {
+            works_with_flow::Item back;
+            back.entry.name = kit_text::str("signin/back");
+            this->add_line(back);
+        }
     });
 }
 

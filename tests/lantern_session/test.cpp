@@ -384,11 +384,36 @@ void test_probe()
         stay_away("u-1", false);
     }
 }
+
+// A console signed in before its account had the right to app backups is still
+// offered them: their screen is where it signs in again.
+void test_probe_backups_to_sign_in_again()
+{
+    const Server paired = server("", "https://wan.example.org", "u-1");
+    for (const bool account_has_it : { true, false }) {
+        World w;
+        w.net.respond = [account_has_it](const std::string& url) {
+            if (url.ends_with("/v1/account"))
+                return Reply{ 200, std::string(R"({"schema":1,"name":"lea","state":"active","created":"2026-10-01T08:00:00Z","scopes":["library","account")") +
+                                       (account_has_it ? R"(,"app_backups")" : "") +
+                                       R"(],"device":{"id":"d_here","device":"Living room Switch","created":"2026-10-01T08:00:00Z","bound":false,
+                                       "scopes":["library","account"],"current":true},"totals":{"devices":1}})" };
+            if (!url.ends_with("/.well-known/lantern")) return lantern_server(url, "u-1", "wan.example.org");
+            return Reply{ 200, R"({"schema":1,"uid":"u-1","name":"Living room shelf","base":"/api/lantern","versions":[1],"platforms":["switch"],
+                "account":{"state":"active","scopes":["library","account"],"bound":false},"features":{"library":1,"account":1,"app_backups":0}})" };
+        };
+        w.store.kept["u-1"].token = "et_fictional";
+        const server_list::Seen seen = probe(paired, w.env, w.store);
+        CHECK(seen.reach == server_list::Reach::ONLINE);
+        CHECK(seen.offered.has(services::Service::BACKUPS) == account_has_it);
+    }
+}
 }   // namespace
 
 int main()
 {
     test_probe();
+    test_probe_backups_to_sign_in_again();
     test_language();
     test_choose();
     test_not_paired();

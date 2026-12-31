@@ -693,7 +693,7 @@
         "later_done": "Rappel reporté au {2}",
         "later_title": "Me le rappeler dans",
         "later_week": "1 semaine",
-        "manual_body": "Pour mettre à jour, ouvrez sphaira (son menu GitHub connaît déjà {0}) ou le Homebrew App Store, ou téléchargez {1}.nro sur {2} et copiez-le dans /switch/{1}/ sur la carte SD.",
+        "manual_body": "Pour mettre à jour, ouvrez sphaira (son menu GitHub connaît déjà {0}) ou le Homebrew App Store, ou téléchargez {1}.nro sur {2} et copiez-le dans /switch/boreale/ sur la carte SD.",
         "method_title": "Comment mettre à jour {0} ?",
         "no_release": "Aucune version de {0} n'est encore publiée : {2} est une version de développement.",
         "notes_none": "Les notes de cette version n'ont pas pu être lues. Toutes les versions : {2}",

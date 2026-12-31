@@ -37,6 +37,7 @@ CALENDAR_CFLAGS := -std=gnu11 -Isource/core
 paths_SRC      := source/util/paths.cpp tests/paths/test.cpp
 migrations_SRC := source/util/paths.cpp source/util/date.cpp source/util/update.cpp source/util/migrations.cpp tests/migrations/test.cpp
 app_rename_SRC := source/util/app_rename.cpp source/util/secret_box.cpp source/util/aes.cpp source/util/sha256.cpp source/util/paths.cpp source/sim/sim_device_key.cpp tests/app_rename/test.cpp
+app_nro_SRC := source/util/app_nro.cpp source/util/paths.cpp source/util/date.cpp source/util/update.cpp tests/app_nro/test.cpp
 critical_section_SRC := source/util/critical_section.cpp tests/critical_section/test.cpp
 keep_awake_SRC := source/util/keep_awake.cpp tests/keep_awake/test.cpp
 direct_link_SRC := source/util/direct_link.cpp source/util/direct_link_page.cpp source/util/keep_awake.cpp tests/direct_link/test.cpp

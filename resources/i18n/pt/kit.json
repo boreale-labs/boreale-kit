@@ -693,7 +693,7 @@
         "later_done": "Lembrete adiado para {2}",
         "later_title": "Lembrar-me daqui a",
         "later_week": "1 semana",
-        "manual_body": "Para atualizar, abra o sphaira (o menu GitHub já conhece o {0}) ou a Homebrew App Store, ou transfira o {1}.nro de {2} e copie-o para /switch/{1}/ no cartão SD.",
+        "manual_body": "Para atualizar, abra o sphaira (o menu GitHub já conhece o {0}) ou a Homebrew App Store, ou transfira o {1}.nro de {2} e copie-o para /switch/boreale/ no cartão SD.",
         "method_title": "Como deve o {0} ser atualizado?",
         "no_release": "Ainda não foi publicada nenhuma versão do {0}: {2} é uma versão de desenvolvimento.",
         "notes_none": "Não foi possível ler as notas desta versão. Todas as versões: {2}",

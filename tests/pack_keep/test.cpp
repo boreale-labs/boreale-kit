@@ -56,7 +56,7 @@ static nlohmann::json note()
 static void pure()
 {
     CHECK(pack_keep::sd_path() == "/config/aio-switch-updater/preserve.txt");
-    CHECK((pack_keep::own_paths("kittest") == Paths{ "/config/boreale", "/config/kittest", "/switch/kittest" }));
+    CHECK((pack_keep::own_paths() == Paths{ "/config/boreale", "/switch/boreale" }));
 
     // As the readers compare: either slash, single, none at the end, any case.
     CHECK(pack_keep::canonical("/Atmosphere\\contents//0100ABCD/") == "/atmosphere/contents/0100abcd");
@@ -235,6 +235,18 @@ int main()
     CHECK(note().value("schema", 0) == 1 && note()["lines"].empty());
     d = pack_keep::sync(false, "playguard", guard, &err);
     CHECK(list() == "/switch/mine\n/config/boreale\n/config/playguard\n" + AGENT + "\n" + RESCUE + "\n");
+
+    // An earlier build's lines for its own folders (before the apps shared
+    // one): taken out for the shared ones, the user's stay.
+    {
+        put("/config/boreale/pack-keep.json", "{\"schema\":1,\"lines\":{}}");
+        put(pack_keep::sd_path(), "/switch/mine\n");
+        d = pack_keep::sync(true, "playguard", { "/config/boreale", "/config/playguard", "/switch/playguard" }, &err);
+        CHECK(d.added == 3);
+        d = pack_keep::sync(true, "playguard", pack_keep::own_paths(), &err);
+        CHECK(d.outcome == Done::Outcome::Written && d.added == 1 && d.removed == 2);
+        CHECK(list() == "/switch/mine\n/config/boreale\n/switch/boreale\n");
+    }
 
     return CHECK_DONE("pack_keep: all checks passed");
 }

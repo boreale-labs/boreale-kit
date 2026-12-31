@@ -65,11 +65,11 @@ std::string parent_of(const std::string& name)
 class Carrier
 {
   public:
-    Carrier(const Plan& plan, Report& report)
-        : plan_(plan), r_(report), from_(paths::data_dir_of(plan.from)), to_(paths::data_dir_of(APP_ID))
+    Carrier(const std::vector<Item>& items, const std::string& from, const std::string& to, Report& report)
+        : r_(report), from_(from), to_(to)
     {
         // Named twice, by the kit and by the app: the later one, the app's.
-        for (const Item& item : plan.items) {
+        for (const Item& item : items) {
             const auto same = std::ranges::find(items_, item.name, &Item::name);
             if (same == items_.end()) items_.push_back(item);
             else *same = item;
@@ -78,7 +78,7 @@ class Carrier
 
     void run()
     {
-        if (plan_.from.empty() || lower(from_) == lower(to_)) return;
+        if (from_.empty() || lower(from_) == lower(to_)) return;
         if (!is_dir(from_)) {
             say('V', "no folder of the earlier name");
             return;
@@ -91,7 +91,7 @@ class Carrier
         }
         if (!make_folders(found)) {
             r_.state = State::Waiting;
-            paths::set_data_id(plan_.from);
+            paths::set_data_dir(from_);
             return;
         }
         r_.state = State::Done;
@@ -110,9 +110,9 @@ class Carrier
         remove_empty();
     }
 
-    void reseal()
+    void reseal(const std::vector<std::string>& sealed)
     {
-        for (const std::string& name : plan_.sealed) {
+        for (const std::string& name : sealed) {
             const std::string file = to_ + "/" + name;
             if (!paths::exists_or_pending(file)) continue;
             std::string text;
@@ -252,23 +252,30 @@ class Carrier
         }
         if (!is_dir(target)) return keep(name);
         for (const std::string& n : entries(source)) {
-            const std::string child = name + "/" + n;
-            if (is_dir(source + "/" + n)) {
-                move_folder(child);
-                continue;
-            }
-            // A ".tmp" follows the file it belongs to: beside another copy
-            // of that file it could one day be read as it.
-            const bool        pending = n.ends_with(".tmp");
-            const std::string base    = to_ + "/" + (pending ? child.substr(0, child.size() - 4) : child);
-            if (paths::exists_or_pending(base))
-                keep(child);
-            else
-                rename(child, source + "/" + n, to_ + "/" + child);
+            if (is_dir(source + "/" + n))
+                move_folder(name + "/" + n);
+            else if (const std::string base = file_of(source, n); !base.empty())
+                move_file(name + "/" + base);
         }
         rmdir(source.c_str());
     }
 
+  public:
+    // The file the entry `n` of `folder` stands for: itself, or the one a ".tmp"
+    // alone is the whole new copy of. "" for what goes with a file that is there
+    // (move_file takes or drops it).
+    static std::string file_of(const std::string& folder, const std::string& n)
+    {
+        for (const char* suffix : { ".tmp", ".part", ".bad", ".bad.1" }) {
+            if (!n.ends_with(suffix)) continue;
+            const std::string base = n.substr(0, n.size() - std::string(suffix).size());
+            if (paths::file_exists(folder + "/" + base)) return "";
+            if (std::string(suffix) == ".tmp") return base;
+        }
+        return n;
+    }
+
+  private:
     // The folders above an item, the deepest first, those that are empty.
     static void remove_parents(const std::string& root, const std::string& name)
     {
@@ -286,7 +293,6 @@ class Carrier
             say('I', from_ + " stays: " + std::to_string(entries(from_).size()) + " entries in it are not ours or were left");
     }
 
-    const Plan&       plan_;
     std::vector<Item> items_;
     Report&           r_;
     const std::string from_, to_;
@@ -377,13 +383,76 @@ Report run(const Plan& plan)
     Report r;
     // First, whatever happens next: a secret not sealed again still opens.
     secret_box::add_former_id(plan.from);
-    Carrier carrier(plan, r);
+    // Where the earlier name's folder was: beside the other apps' own, or
+    // already in the shared folder.
+    std::string from = plan.from.empty() ? std::string() : paths::earlier_data_dir_of(plan.from);
+    if (!from.empty() && !is_dir(from)) from = paths::data_dir_of(plan.from);
+    Carrier carrier(plan.items, from, paths::data_dir(), r);
     carrier.run();
-    if (r.state == State::Nothing || r.state == State::Done) carrier.reseal();
+    if (r.state == State::Nothing || r.state == State::Done) carrier.reseal(plan.sealed);
     const char level = r.state == State::Stopped ? 'E' : !r.failed.empty() || r.state == State::Waiting ? 'W' : r.moved || r.resealed ? 'I' : 'D';
     r.lines.emplace_back(level, "from " + plan.from + ": " + name_of(r.state) + ", " + std::to_string(r.moved) + " moved, " +
                                     std::to_string(r.kept.size()) + " in both, " + std::to_string(r.foreign.size()) + " not ours, " +
                                     std::to_string(r.failed.size()) + " failed, " + std::to_string(r.resealed) + " secrets sealed again");
+    return r;
+}
+
+namespace
+{
+// What the app can do without if the card will not move it: read again, or
+// only ever added to.
+bool throwaway(const std::string& name)
+{
+    return name == "cache" || name == "logs" || name.ends_with(".log") || name.ends_with(".part");
+}
+
+// Both folders there: each entry of the earlier one moves unless the new one
+// has it.
+void merge(const std::string& from, const std::string& to, Report& r)
+{
+    std::vector<Item> items;
+    for (const std::string& n : entries(from)) {
+        if (is_dir(from + "/" + n))
+            items.push_back({ n, Kind::Folder, !throwaway(n) });
+        else if (const std::string base = Carrier::file_of(from, n); !base.empty())
+            items.push_back({ base, Kind::File, !throwaway(base) });
+    }
+    if (items.empty()) {
+        if (rmdir(from.c_str()) == 0) r.lines.emplace_back('I', from + " removed, it was empty");
+        return;
+    }
+    Carrier(items, from, to, r).run();
+}
+}   // namespace
+
+Report relocate()
+{
+    Report r;
+    const std::string from = paths::earlier_data_dir_of(APP_ID), to = paths::data_dir_of(APP_ID);
+    if (!is_dir(from)) {
+        r.lines.emplace_back('V', "no folder at " + from);
+        return r;
+    }
+    if (exists(to) && is_dir(to)) {
+        r.lines.emplace_back('D', to + " is there already: what it lacks is taken from " + from);
+        merge(from, to, r);
+    } else {
+        // The whole folder in one rename: there or here, never half of it.
+        const size_t slash = to.find_last_of('/');
+        if (paths::ensure_dir(to.substr(0, slash)) && std::rename(from.c_str(), to.c_str()) == 0) {
+            r.state = State::Done;
+            r.moved = 1;
+            r.lines.emplace_back('D', from + " moved");
+        } else {
+            const std::string why = std::strerror(errno);
+            r.state = State::Waiting;
+            paths::set_data_dir(from);
+            r.lines.emplace_back('W', from + " cannot be moved (" + why + "): used for this run, tried again at the next start");
+        }
+    }
+    const char level = r.state == State::Stopped ? 'E' : r.state == State::Waiting || !r.failed.empty() ? 'W' : r.moved ? 'I' : 'D';
+    r.lines.emplace_back(level, "to " + to + ": " + name_of(r.state) + ", " + std::to_string(r.moved) + " moved, " +
+                                    std::to_string(r.kept.size()) + " in both, " + std::to_string(r.failed.size()) + " failed");
     return r;
 }
 

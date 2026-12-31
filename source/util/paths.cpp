@@ -25,23 +25,32 @@ namespace paths
 std::string data_dir_of(const std::string& id)
 {
 #ifdef __SWITCH__
-    return "/config/" + id;
+    return "/config/boreale/" + id;
 #else
     return "./" + id + "_data";
 #endif
 }
 
+std::string earlier_data_dir_of(const std::string& id)
+{
+#ifdef __SWITCH__
+    return "/config/" + id;
+#else
+    return "./" + id + "_flat";
+#endif
+}
+
 namespace
 {
-std::string& data_id()
+std::string& data_override()
 {
-    static std::string id = APP_ID;
-    return id;
+    static std::string dir;
+    return dir;
 }
 }   // namespace
 
-void        set_data_id(const std::string& id) { data_id() = id; }
-std::string data_dir()     { return data_dir_of(data_id()); }
+void        set_data_dir(const std::string& dir) { data_override() = dir; }
+std::string data_dir()     { return data_override().empty() ? data_dir_of(APP_ID) : data_override(); }
 
 std::string logs_dir()     { return data_dir() + "/logs"; }
 std::string exports_dir()  { return data_dir() + "/exports"; }

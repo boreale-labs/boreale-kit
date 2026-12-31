@@ -8,16 +8,20 @@
 namespace paths
 {
 
-// sd:/config/<app> (APP_ID, app_id.h) on the console (the .nro stays in
-// sd:/switch/<app>); ./<app>_data on desktop. The folders only one app
-// has are declared by the app, in this namespace, beside these.
+// sd:/config/boreale/<app> (APP_ID, app_id.h) on the console, beside what the
+// apps share (the .nro is sd:/switch/boreale/<app>.nro, util/app_nro.hpp);
+// ./<app>_data on desktop. The folders only one app has are declared by the
+// app, in this namespace, beside these.
 std::string data_dir();
-// The same folder for an app of that id (APP_ID's is data_dir()'s), and the
-// id data_dir() follows, APP_ID until set: an app that changed its name and
-// could not take its files over yet keeps to the earlier folder for one run
-// (util/app_rename.hpp). Set once at start-up, before any thread.
+// The same folder for an app of that id (APP_ID's is data_dir()'s).
 std::string data_dir_of(const std::string& id);
-void        set_data_id(const std::string& id);
+// Where it was before the apps shared a folder: sd:/config/<app>, and
+// ./<app>_flat on desktop. Read by util/app_rename only, which moves it.
+std::string earlier_data_dir_of(const std::string& id);
+// Another folder for data_dir() for this run: util/app_rename keeps to the
+// earlier one when the card would not move it. Set at start-up, before any
+// thread; "" puts APP_ID's back.
+void        set_data_dir(const std::string& dir);
 std::string logs_dir();
 // Inside logs_dir() (util/log_files.hpp): the saved diagnostic reports, one
 // file per crash, one per run (everything logged), one per report sent

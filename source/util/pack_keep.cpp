@@ -100,9 +100,11 @@ bool tool_found()
     return false;
 }
 
-std::vector<std::string> own_paths(const std::string& app_id)
+std::vector<std::string> own_paths()
 {
-    return { "/config/boreale", "/config/" + app_id, "/switch/" + app_id };
+    // Both shared by the apps: each app's own folder is inside. The lines an
+    // earlier build added for its own folders are dropped by sync().
+    return { "/config/boreale", "/switch/boreale" };
 }
 
 std::string canonical(const std::string& line)

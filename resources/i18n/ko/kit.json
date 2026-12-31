@@ -693,7 +693,7 @@
         "later_done": "{2}까지 알림을 미뤘습니다.",
         "later_title": "다시 알림",
         "later_week": "1주 후",
-        "manual_body": "업데이트하려면 sphaira(GitHub 메뉴에 {0}가 이미 등록되어 있습니다)나 Homebrew App Store를 열거나, {2}에서 {1}.nro를 다운로드하여 SD 카드의 /switch/{1}/에 복사하세요.",
+        "manual_body": "업데이트하려면 sphaira(GitHub 메뉴에 {0}가 이미 등록되어 있습니다)나 Homebrew App Store를 열거나, {2}에서 {1}.nro를 다운로드하여 SD 카드의 /switch/boreale/에 복사하세요.",
         "method_title": "{0}를 어떻게 업데이트할까요?",
         "no_release": "아직 공개된 {0} 릴리스가 없습니다: {2}은(는) 개발 버전입니다.",
         "notes_none": "이 버전의 노트를 읽을 수 없습니다. 모든 버전: {2}",

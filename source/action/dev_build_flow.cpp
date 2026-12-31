@@ -1,6 +1,7 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "action/dev_build_flow.hpp"
 
+#include "util/app_nro.hpp"
 #include "util/critical_section.hpp"
 #include "util/keep_awake.hpp"
 
@@ -91,7 +92,7 @@ std::string sd_path()
 #ifdef __SWITCH__
     return app::self_path();
 #else
-    return "/switch/" APP_ID "/" APP_ID ".nro";
+    return app_nro::place_of(APP_ID);
 #endif
 }
 

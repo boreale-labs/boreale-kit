@@ -20,7 +20,7 @@ namespace
 void as(const char* app)
 {
     fake_console::app = app;
-    paths::set_data_id(app);
+    paths::set_data_dir(paths::data_dir_of(app));
 }
 
 void one_card()

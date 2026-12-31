@@ -310,9 +310,9 @@ void LinkConfActivity::say_clear()
     if (!clear) return;
     this->clear_note->setText(kit_text::str("clear/broker_sentence"));
     // Whether it is on the Internet takes the resolver: asked off the UI thread, said once known.
-    ui::in_background("Broker address", [this, host = std::string(c.host), alive = std::weak_ptr<bool>(this->alive)]() {
+    ui::in_background("Broker address", [this, host = std::string(c.host), still = std::weak_ptr<bool>(this->alive)]() {
         if (bl_net_host_local(host.c_str()) != 0 || ui::quitting()) return;
-        aurore::sync(ui::guarded(alive, [this]() {
+        aurore::sync(ui::guarded(still, [this]() {
             if (this->clear_note) this->clear_note->setText(kit_text::str("clear/broker_sentence") + " " + kit_text::str("clear/sync_stopped"));
         }));
     });

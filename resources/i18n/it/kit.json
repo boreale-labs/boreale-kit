@@ -1176,7 +1176,7 @@
         "tell_optional": "Non lo richiede.",
         "tell_proposed": "Il server lo propone.",
         "tell_required": "Senza, non accetta nessun nuovo backup.",
-        "tell_text": "Legge i tipi di dati spuntati sopra e la versione dell'app. I backup restano cifrati.",
+        "tell_text": "Legge i tipi di dati spuntati e la versione dell'app. I backup restano cifrati.",
         "title": "I miei backup",
         "told": "{2} sa quali tipi di dati contengono.",
         "too_large": "È più grande di quanto questo server accetti.",

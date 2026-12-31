@@ -1176,7 +1176,7 @@
         "tell_optional": "Não o exige.",
         "tell_proposed": "O servidor propõe-no.",
         "tell_required": "Sem isso, não aceita nenhuma cópia nova.",
-        "tell_text": "Lê os tipos de dados assinalados acima e a versão da app. As cópias continuam cifradas.",
+        "tell_text": "Lê os tipos de dados assinalados e a versão da app. As cópias continuam cifradas.",
         "title": "As minhas cópias",
         "told": "{2} sabe que tipos de dados contêm.",
         "too_large": "É maior do que este servidor aceita.",

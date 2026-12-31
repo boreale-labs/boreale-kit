@@ -1176,7 +1176,7 @@
         "tell_optional": "It does not require it.",
         "tell_proposed": "The server proposes it.",
         "tell_required": "Without it, it takes no new backup.",
-        "tell_text": "It reads the kinds of data ticked above and the app's version. The backups stay encrypted.",
+        "tell_text": "It reads the kinds of data ticked and the app's version. The backups stay encrypted.",
         "title": "My backups",
         "told": "{2} is told what kinds of data they hold.",
         "too_large": "It is larger than this server takes.",

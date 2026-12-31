@@ -1176,7 +1176,7 @@
         "tell_optional": "Il ne l'exige pas.",
         "tell_proposed": "Le serveur le propose.",
         "tell_required": "Sans cela, il ne prend plus de nouvelle sauvegarde.",
-        "tell_text": "Il lit les types de données cochés ci-dessus et la version de l'app. Les sauvegardes restent chiffrées.",
+        "tell_text": "Il lit les types de données cochés et la version de l'app. Les sauvegardes restent chiffrées.",
         "title": "Mes sauvegardes",
         "told": "{2} sait quels types de données elles contiennent.",
         "too_large": "Elle est plus grosse que ce que ce serveur accepte.",

@@ -1176,7 +1176,7 @@
         "tell_optional": "Er verlangt es nicht.",
         "tell_proposed": "Der Server schlägt es vor.",
         "tell_required": "Ohne das nimmt er keine neue Sicherung an.",
-        "tell_text": "Er liest die oben angekreuzten Datenarten und die Version der App. Die Sicherungen bleiben verschlüsselt.",
+        "tell_text": "Er liest die angekreuzten Datenarten und die Version der App. Die Sicherungen bleiben verschlüsselt.",
         "title": "Meine Sicherungen",
         "told": "{2} erfährt, welche Datenarten sie enthalten.",
         "too_large": "Sie ist größer, als dieser Server annimmt.",

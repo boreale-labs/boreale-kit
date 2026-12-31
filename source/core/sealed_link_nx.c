@@ -8,14 +8,20 @@
 #define AGENT_SERVICE    "pg:agent"
 #define CMD_SEALED_LINK  20
 
+uint32_t sealed_link_ask_on(Service *session, uint32_t *reads)
+{
+    u32 said = 0;
+    const Result rc = serviceDispatchOut(session, CMD_SEALED_LINK, said);
+    if (R_SUCCEEDED(rc) && reads) *reads = said;
+    return rc;
+}
+
 uint32_t sealed_link_ask(uint32_t *reads)
 {
     Service srv;
     Result rc = smGetService(&srv, AGENT_SERVICE);
     if (R_FAILED(rc)) return rc;
-    u32 said = 0;
-    rc = serviceDispatchOut(&srv, CMD_SEALED_LINK, said);
+    rc = sealed_link_ask_on(&srv, reads);
     serviceClose(&srv);
-    if (R_SUCCEEDED(rc) && reads) *reads = said;
     return rc;
 }

@@ -13,6 +13,7 @@
 
 #include <lantern/tls.hpp>
 
+#include "util/clear_link.hpp"
 #include "util/klog.hpp"
 
 namespace lantern_kit
@@ -37,8 +38,9 @@ struct Attempt
 std::vector<std::pair<std::string, bool>> candidates(const Server& s)
 {
     std::vector<std::pair<std::string, bool>> out;
-    const auto lan = [&] { if (s.lan_url.starts_with("https://")) out.emplace_back(s.lan_url, true); };
-    const auto wan = [&] { if (s.wan_url.starts_with("https://")) out.emplace_back(s.wan_url, false); };
+    const auto ok  = [](const std::string& url) { return url.starts_with("https://") || clear_link::allowed(url); };
+    const auto lan = [&] { if (ok(s.lan_url)) out.emplace_back(s.lan_url, true); };
+    const auto wan = [&] { if (ok(s.wan_url)) out.emplace_back(s.wan_url, false); };
     switch (s.connection) {
         case Connection::Lan: lan(); if (out.empty()) wan(); break;
         case Connection::Wan: wan(); if (out.empty()) lan(); break;
@@ -58,6 +60,8 @@ sign_in::Reply reply_of(const lantern::Error& e, const lantern::ServerTrust& tru
 {
     sign_in::Reply r;
     r.detail = plain(e);
+    // Told apart by the screen, which says it in the person's language (lantern_sign_in_flow).
+    if (e.effective_code() == lantern::Code::https_required) r.detail = sign_in::HTTPS_REQUIRED;
     if (e.category() == lantern::Category::refused) {
         r.outcome = Outcome::INSECURE;
         if (trust.pinned() && trust.seen() && *trust.pinned() != *trust.seen()) {
@@ -224,7 +228,8 @@ sign_in::Started SignIn::start(const sign_in::Request& request)
             out.reply.outcome = Outcome::PENDING;
             out.offer = { .code = a->pairing.code, .address = a->pairing.verify, .qr = a->pairing.verify_complete,
                           .fingerprint = a->pairing.fingerprint, .interval = (int)a->interval,
-                          .expires_in = (int)std::min<uint64_t>(a->pairing.pairing.code.expires, 3600) };
+                          .expires_in = (int)std::min<uint64_t>(a->pairing.pairing.code.expires, 3600),
+                          .plain = clear_link::is_plain(url) };
             out.ask  = [a]() { return ask(*a); };
             out.keep = [a, replaced = replaced_, agreed = agreed_](std::string* why) { return keep(*a, replaced.get(), agreed.get(), why); };
             return out;

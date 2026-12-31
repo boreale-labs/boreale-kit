@@ -44,6 +44,8 @@ appearance_SRC := source/util/appearance.cpp tests/appearance/test.cpp
 settings_lines_SRC := source/util/settings_lines.cpp tests/settings_lines/test.cpp
 server_list_SRC := source/util/server_list.cpp tests/server_list/test.cpp
 synced_SRC := source/util/paths.cpp source/util/synced.cpp tests/synced/test.cpp
+clear_link_SRC := source/util/clear_link.cpp tests/clear_link/test.cpp
+clear_link_CSRC := library/boreale-link/source/bl_address.c
 look_extra_SRC := source/util/look_extra.cpp tests/look_extra/test.cpp
 look_palette_SRC := source/util/look_palette.cpp tests/look_palette/test.cpp
 sign_in_SRC := library/aurore/library/lib/cadran/util/safe_text.cpp source/util/sign_in.cpp source/util/sharing.cpp tests/sign_in/test.cpp
@@ -259,6 +261,14 @@ recovery_phrase_SRC := source/util/recovery_phrase.cpp tests/recovery_phrase/tes
 backup_choice_SRC   := source/lantern_kit/backup_choice.cpp source/util/paths.cpp tests/backup_choice/test.cpp
 backup_pack_SRC  := source/util/sha256.cpp source/util/zip_write.cpp source/util/backup_pack.cpp tests/backup_pack/test.cpp
 backup_pack_LIBS := -lz
+
+# The suites of what reads a server's address: util/clear_link says which may go without encryption.
+CLEAR_SUITES := server_address lantern_servers shared_servers lantern_sign_in lantern_companions server_messages \
+    app_backups lantern_session lantern_sharing lantern_line lantern_maintenance
+$(foreach s,$(CLEAR_SUITES),\
+    $(eval $s_CSRC := $(or $($s_CSRC),$(if $(filter source/util/date.cpp,$($s_SRC)),$(CALENDAR_C))) library/boreale-link/source/bl_address.c)\
+    $(eval $s_CFLAGS := $(or $($s_CFLAGS),$(CALENDAR_CFLAGS)))\
+    $(eval $s_SRC := source/util/clear_link.cpp $($s_SRC)))
 
 # ---------------------------------------------------------------- the runner
 TESTS := $(sort $(patsubst %_SRC,%,$(filter %_SRC,$(.VARIABLES))))

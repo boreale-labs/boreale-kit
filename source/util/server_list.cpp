@@ -17,13 +17,15 @@ const char* name(State state)
         case State::AWAY:          return "not used";
         case State::SUSPENDED:     return "access suspended";
         case State::FAILED:        return "failed";
+        case State::CLEAR:         return "not encrypted, not accepted";
     }
     return "?";
 }
 
-State state_of(bool signed_in, const Seen& seen, bool in_maintenance)
+State state_of(bool signed_in, const Seen& seen, bool in_maintenance, bool clear)
 {
     if (!signed_in) return State::NOT_SIGNED_IN;
+    if (clear) return State::CLEAR;
     switch (seen.reach) {
         case Reach::ASKING:      return State::CHECKING;
         case Reach::AWAY:        return State::AWAY;
@@ -51,6 +53,7 @@ const char* text_key(State state)
         case State::AWAY:          return "servers/state_away";
         case State::SUSPENDED:     return "servers/state_suspended";
         case State::FAILED:        return "servers/state_failed";
+        case State::CLEAR:         return "servers/state_clear";
     }
     return "servers/state_failed";
 }
@@ -63,7 +66,8 @@ const char* color_key(State state)
         case State::SIGNED_OUT:
         case State::SUSPENDED:
         case State::UNREACHABLE:
-        case State::FAILED:     return "cadran/amber";
+        case State::FAILED:
+        case State::CLEAR:      return "cadran/amber";
         default:                return "cadran/text2";
     }
 }
@@ -81,13 +85,14 @@ const char* icon(State state)
         case State::AWAY:          return "pause";
         case State::SUSPENDED:     return "pause";
         case State::FAILED:        return "alert";
+        case State::CLEAR:         return "shield";
     }
     return "server";
 }
 
 bool wants_action(State state)
 {
-    return state == State::WAITING || state == State::SIGNED_OUT;
+    return state == State::WAITING || state == State::SIGNED_OUT || state == State::CLEAR;
 }
 
 bool stale(const Seen& seen, int64_t age)

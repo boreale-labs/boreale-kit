@@ -54,6 +54,9 @@ struct Reply
 };
 
 // What to show while the person approves elsewhere.
+// The detail of a server that takes no plain HTTP from here (403 https_required).
+constexpr const char* HTTPS_REQUIRED = "https_required";
+
 struct Offer
 {
     std::string code{};          // "KQ4M-7TXD"
@@ -63,6 +66,9 @@ struct Offer
     int         interval = 5;  // seconds between two questions
     int         expires_in = 600;
     int         left = 0;      // of a code resumed: the seconds it still has; 0: all of expires_in
+    // Plain HTTP (§ 2.6): the addresses may be http://, and `fingerprint` is this console's own key, to
+    // compare with the one the server shows.
+    bool        plain = false;
 };
 
 // Writes the access an attempt was given to the SD card; false, with why.

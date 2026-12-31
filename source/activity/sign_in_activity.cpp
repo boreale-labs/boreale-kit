@@ -197,9 +197,10 @@ void SignInActivity::build_offer()
     code->setMarginTop(8);
     steps->addView(code);
     if (!offer.fingerprint.empty()) {
-        add_label(steps, kit_text::str("signin/key"), cadran::kit::TEXT_BODY, "cadran/text2", 20);
+        add_label(steps, kit_text::str(offer.plain ? "clear/own_key" : "signin/key"), cadran::kit::TEXT_BODY, "cadran/text2", 20);
         add_label(steps, offer.fingerprint, cadran::kit::TEXT_LEAD, "cadran/text", 6);
     }
+    if (offer.plain) add_label(steps, kit_text::str("clear/server_sentence"), cadran::kit::TEXT_BODY, "cadran/amber", 12);
     // The larger texts stop where the steps still fit beside the QR code: the
     // focus is on the other side, nothing here could be scrolled to.
     for (aurore::View* v : steps->getChildren())

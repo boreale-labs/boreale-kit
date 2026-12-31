@@ -8,6 +8,7 @@
 #include <aurore/cadran/ui/cadran_kit.hpp>
 #include <aurore/cadran/ui/cadran_list.hpp>
 
+#include "action/clear_warning.hpp"
 #include "action/lantern_find_flow.hpp"
 #include "action/lantern_sign_in_flow.hpp"
 #include "action/maintenance_flow.hpp"
@@ -16,6 +17,7 @@
 #include "activity/settings_activity.hpp"
 #include "kit_text.hpp"
 #include "ui/ui.hpp"
+#include "util/clear_link.hpp"
 #include "util/klog.hpp"
 #include "view/server_card.hpp"
 
@@ -81,6 +83,7 @@ std::string sentence(const Server& s, State state, const Seen& seen)
             return said;
         }
         case State::FAILED:        return kit_text::str("servers/text_failed");
+        case State::CLEAR:         return kit_text::str("clear/needs_agreement");
     }
     return "";
 }
@@ -94,7 +97,7 @@ std::string connection_text(Connection c)
 
 std::string or_none(const std::string& url) { return url.empty() ? kit_text::str("servers/none") : server_list::host_of(url); }
 
-// One address typed: kept when it is https://, "" clears it. Another server at
+// One address typed: kept when it is https://, or http:// once accepted, "" clears it. Another server at
 // this place is another server: signed out of the one it was first.
 void type_address(const std::string& id, bool lan, std::function<void()> after)
 {
@@ -105,18 +108,32 @@ void type_address(const std::string& id, bool lan, std::function<void()> after)
     const std::string initial = old.empty() ? "https://" : old;
     ui::prompt_text(kit_text::str("server/address_header"), initial, 1024, [id, lan, old, after](const std::string& text) {
         const bool        none = text.find_first_not_of(' ') == std::string::npos || text == "https://";
-        const std::string url = none ? "" : server_address::read(text).url;
+        const server_address::Address read = none ? server_address::Address{} : server_address::read(text);
+        const std::string             url = read.url;
         if (!none && url.empty()) {
-            klog::warn("servers", "address refused: not an https address");
+            klog::warn("servers", "address refused: not an https or http address");
             return ui::error(kit_text::str("server/https_only"));
         }
+        if (read.public_plain) return ui::info(kit_text::str("clear/server_public"));
         const auto server = find(id);
         if (!server || url == old) return;
         if (url.empty() && (lan ? server->wan_url : server->lan_url).empty()) return ui::error(kit_text::str("servers/need_address"));
-        const auto write = [id, lan, url, after]() {
-            if (edit(id, [&](Server& now) { (lan ? now.lan_url : now.wan_url) = url; })) klog::info("servers", "an address changed");
+        const bool plain = read.plain;
+        const auto store = [id, lan, url, plain, after](bool keep) {
+            if (edit(id, [&](Server& now) {
+                    (lan ? now.lan_url : now.wan_url) = url;
+                    std::string& other = lan ? now.wan_url : now.lan_url;
+                    // Without encryption a server has one address; with it, none of the plain ones.
+                    if (plain || clear_link::is_plain(other)) other.clear();
+                    now.clear_ok = keep ? clear_link::endpoint(url) : "";
+                }))
+                klog::info("servers", "an address changed{}", plain ? ", without encryption" : "");
             servers_flow::forget_seen(id);
             after();
+        };
+        const auto write = [url, plain, store]() {
+            if (!plain) return store(false);
+            clear_warning::server(url, store);
         };
         // The same place, or nothing to sign out of: written at once.
         if (server->uid.empty() || url.empty() || lantern_kit::same_origin(old, url)) return write();
@@ -280,6 +297,36 @@ Lines ServerPageActivity::settings()
         return server && (server->uid.empty() || servers_flow::state(*server) == State::SIGNED_OUT);
     };
 
+    // Without encryption: said, with the way to take the acceptance back, or to give it.
+    const auto plain = [at]() {
+        const auto server = find(at);
+        return server ? lantern_kit::plain_url(*server) : std::string();
+    };
+    Line clear = settings_lines::value("pg_clear", "shield", kit_text::str("clear/line"), [plain]() {
+        const std::string url = plain();
+        if (!clear_link::allowed(url)) return kit_text::str("clear/not_accepted");
+        return kit_text::str(clear_link::once_only(url) ? "clear/accepted_once" : "clear/accepted");
+    }, [at, plain, after](std::function<void()>) {
+        const std::string url = plain();
+        if (url.empty() || !servers_flow::allowed()) return;
+        if (clear_link::allowed(url)) {
+            ui::confirm_danger(kit_text::str("clear/withdraw_ask"), kit_text::str("clear/withdraw"), [at, after]() {
+                (void)lantern_kit::withdraw_clear(at);
+                servers_flow::forget_seen(at);
+                after();
+            });
+            return;
+        }
+        clear_warning::server(url, [at, after](bool keep) {
+            if (keep) (void)lantern_kit::keep_clear(at);
+            servers_flow::forget_seen(at);
+            servers_flow::look();
+            after();
+        });
+    });
+    clear.applies = [plain]() { return !plain().empty(); };
+    clear.todo    = [plain]() { return !plain().empty() && !clear_link::allowed(plain()); };
+
     Line rename_line = settings_lines::value("pg_name", "pencil", kit_text::str("servers/name"), [at]() {
         const auto server = find(at);
         return server ? name_of(*server) : std::string();
@@ -314,7 +361,7 @@ Lines ServerPageActivity::settings()
                                      aurore::Application::popActivity();
                                  }));
     });
-    return { use, sign, rename_line, addresses, place, elsewhere, remove };
+    return { use, sign, clear, rename_line, addresses, place, elsewhere, remove };
 }
 
 void ServerPageActivity::onContentAvailable()
@@ -379,7 +426,7 @@ void ServerPageActivity::fill_state(const Server& s)
     const Seen        seen = servers_flow::seen(s);
     const std::string title = kit_text::str(server_list::text_key(state));
     const std::string text = sentence(s, state, seen);
-    const std::string now = title + "|" + text + "|" + name_of(s);
+    const std::string now = title + "|" + text + "|" + name_of(s) + "|" + lantern_kit::plain_url(s);
     if (now == this->said && !this->state_box->getChildren().empty()) return;
     this->said = now;
     this->state_box->clearViews();
@@ -398,7 +445,10 @@ void ServerPageActivity::fill_state(const Server& s)
     words->setMarginLeft(22);
     words->addView(cadran::kit::display(title, 26, "cadran/text"));
     if (!text.empty()) server_card::add_label(words, text, cadran::kit::TEXT_BODY, "cadran/text2", 6);
+    const bool plain = !lantern_kit::plain_url(s).empty();
+    if (plain) server_card::add_label(words, kit_text::str("clear/server_sentence"), cadran::kit::TEXT_BODY, "cadran/amber", 6);
     card->addView(words);
+    if (plain) card->addView(server_card::clear_pill());
     this->state_box->addView(card);
 }
 

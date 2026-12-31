@@ -84,6 +84,11 @@ aurore::Box* server_row(const Server& s, const std::shared_ptr<bool>& alive)
     aurore::Box* pill = cadran::kit::pill(kit_text::str(server_list::text_key(state)), ink);
     pill->setMarginBottom(0);
     marks->addView(pill);
+    if (!lantern_kit::plain_url(s).empty()) {
+        aurore::Box* open = server_card::clear_pill();
+        open->setMarginTop(6);
+        marks->addView(open);
+    }
     if (in_use(s)) {
         aurore::Box* used = cadran::kit::pill(kit_text::str("servers/in_use"), "cadran/teal");
         used->setMarginTop(6);
@@ -135,7 +140,7 @@ std::string ServersActivity::say() const
     for (const Server& s : lantern_kit::load_servers()) {
         const Seen seen = servers_flow::seen(s);
         all += card_id(s) + "|" + server_list::name_of(s.name, s.lan_url, s.wan_url) + "|" + server_list::name(servers_flow::state(s)) + "|" + who(s, seen)
-               + "|" + under(s, seen) + "|" + (in_use(s) ? "used" : "") + "\n";
+               + "|" + under(s, seen) + "|" + (in_use(s) ? "used" : "") + "|" + lantern_kit::plain_url(s) + "\n";
     }
     const settings_lines::Line named = companion_flow::line();
     return all + (settings_lines::applies(named) ? "named" : "");

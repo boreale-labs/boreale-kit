@@ -79,6 +79,31 @@
             "up_to_date": "L'agent est à jour"
         }
     },
+    "clear": {
+        "accepted": "Accepté",
+        "accepted_once": "Accepté cette fois",
+        "agent_old": "L'agent de la console est trop ancien pour protéger une liaison non chiffrée. Mettez-le à jour.",
+        "always": "Toujours",
+        "always_server": "Toujours pour ce serveur",
+        "broker_ask": "Sans TLS, le mot de passe du broker passe en clair à chaque connexion. Qui le lit peut envoyer des ordres à cette console.",
+        "broker_public": "Ce broker est sur Internet et la liaison n'est pas chiffrée : tout ce qui se trouve entre lui et cette console peut lire le mot de passe et modifier ce qui passe. Les ordres reçus sont confirmés sur la console, et les consoles liées ne se synchronisent plus.",
+        "broker_sentence": "La liaison avec le broker n'est pas chiffrée.",
+        "broker_withdraw_ask": "Couper la liaison ? Plus rien n'est envoyé sans TLS tant que vous ne la rallumez pas et n'acceptez pas de nouveau.",
+        "https_required": "Ce serveur n'accepte pas de connexion sans HTTPS d'ici. Activez-le dans les réglages du serveur, ou utilisez une adresse https://.",
+        "line": "Sans chiffrement",
+        "needs_agreement": "Acceptez d'utiliser ce serveur sans chiffrement, ou retirez-le de la liste.",
+        "not_accepted": "Non accepté",
+        "once": "Cette fois",
+        "own_key": "À comparer avec la clé que le serveur affiche pour cette console",
+        "pill": "Non chiffré",
+        "refuse": "Refuser",
+        "server_ask": "{2} utilise HTTP : rien n'est chiffré.\nToute personne sur ce réseau peut lire ce qui passe, code d'appairage compris, et modifier ce que cette console télécharge et installe.\nN'acceptez que pour un serveur de votre propre réseau.",
+        "server_public": "HTTP n'est accepté que sur le réseau local. Pour un serveur joint par Internet, utilisez https://.",
+        "server_sentence": "La connexion à ce serveur n'est pas chiffrée.",
+        "sync_stopped": "Les consoles liées ne se synchronisent plus : le broker est sur Internet sans TLS.",
+        "withdraw": "Retirer",
+        "withdraw_ask": "Retirer l'accord ? Plus rien n'est envoyé à ce serveur tant que vous n'acceptez pas de nouveau."
+    },
     "clock": {
         "region": "Région",
         "region_names": {
@@ -798,7 +823,7 @@
         "find_none": "Aucun serveur Lantern n'a répondu sur ce réseau. Est-il allumé, et sur le même réseau que la console ? Vous pouvez aussi saisir son adresse.",
         "finding": "Recherche de serveurs Lantern sur ce réseau…",
         "found_title": "Serveurs sur ce réseau",
-        "https_only": "Ce n'est pas une adresse https://. {0} ne parle à un serveur que par une connexion sécurisée.",
+        "https_only": "Cette adresse ne convient pas à {0}. Écrivez https://, ou http:// pour un serveur de votre réseau local.",
         "key": "Clé du serveur",
         "key_checked": "Clé vérifiée",
         "messages_text": "Écrire à ceux qui le gèrent",
@@ -815,6 +840,7 @@
         "not_saved": "Les serveurs n'ont pas pu être enregistrés"
     },
     "servers": {
+        "state_clear": "En attente de votre accord (non chiffré)",
         "title": "Serveurs Lantern",
         "add": "Ajouter un serveur",
         "find": "Chercher sur ce réseau",

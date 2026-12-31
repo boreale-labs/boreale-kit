@@ -79,6 +79,31 @@
             "up_to_date": "The agent is up to date"
         }
     },
+    "clear": {
+        "accepted": "Accepted",
+        "accepted_once": "Accepted this time",
+        "agent_old": "The console's agent is too old to protect an unencrypted link. Update it.",
+        "always": "Always",
+        "always_server": "Always for this server",
+        "broker_ask": "Without TLS, the broker's password goes unencrypted at each connection. Whoever reads it can send orders to this console.",
+        "broker_public": "This broker is on the Internet and the link is not encrypted: anyone between it and this console can read the password and change what passes. Orders received are confirmed on the console, and linked consoles no longer synchronise.",
+        "broker_sentence": "The link to the broker is not encrypted.",
+        "broker_withdraw_ask": "Turn the link off? Nothing more is sent without TLS until you turn it on and agree again.",
+        "https_required": "This server takes no connection without HTTPS from here. Turn it on in the server's settings, or use an https:// address.",
+        "line": "Without encryption",
+        "needs_agreement": "Accept to use this server without encryption, or withdraw it from the list.",
+        "not_accepted": "Not accepted",
+        "once": "This time",
+        "own_key": "Compare with the key the server shows for this console",
+        "pill": "Not encrypted",
+        "refuse": "Refuse",
+        "server_ask": "{2} uses plain HTTP: nothing is encrypted.\nWhoever is on this network can read what passes, the pairing code included, and change what this console downloads and installs.\nAccept it only for a server of your own network.",
+        "server_public": "Plain HTTP is accepted on the local network only. For a server reached over the Internet, use https://.",
+        "server_sentence": "The connection to this server is not encrypted.",
+        "sync_stopped": "Linked consoles no longer synchronise: the broker is on the Internet without TLS.",
+        "withdraw": "Withdraw",
+        "withdraw_ask": "Withdraw the agreement? Nothing more is sent to this server until you agree again."
+    },
     "clock": {
         "region": "Region",
         "region_names": {
@@ -798,7 +823,7 @@
         "find_none": "No Lantern server answered on this network. Is it on, and on the same network as the console? You can also enter its address.",
         "finding": "Looking for Lantern servers on this network…",
         "found_title": "Servers on this network",
-        "https_only": "This is not an https:// address. {0} only talks to a server over a secure connection.",
+        "https_only": "This is not an address {0} can use. Write https://, or http:// for a server of your local network.",
         "key": "Server key",
         "key_checked": "Key checked",
         "messages_text": "Write to the people who run it",
@@ -815,6 +840,7 @@
         "not_saved": "The servers could not be saved"
     },
     "servers": {
+        "state_clear": "Waiting for your agreement (not encrypted)",
         "title": "Lantern servers",
         "add": "Add a server",
         "find": "Find on this network",

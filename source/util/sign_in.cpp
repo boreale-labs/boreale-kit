@@ -289,8 +289,13 @@ bool sanitize(Offer* offer)
     offer->interval    = std::clamp(offer->interval, 1, 60);
     offer->expires_in  = std::clamp(offer->expires_in, 1, 3600);
     offer->left        = std::clamp(offer->left, 0, offer->expires_in);
-    if (offer->code.empty() || !https_url::is(offer->address)) return false;
-    if (!https_url::is(offer->qr)) offer->qr = offer->address;
+    // An http:// page only from a server reached so, by the person's choice.
+    const auto page = [plain = offer->plain](const std::string& url) {
+        if (!plain || !url.starts_with("http://")) return https_url::is(url);
+        return https_url::is("https://" + url.substr(7));
+    };
+    if (offer->code.empty() || !page(offer->address)) return false;
+    if (!page(offer->qr)) offer->qr = offer->address;
     return true;
 }
 

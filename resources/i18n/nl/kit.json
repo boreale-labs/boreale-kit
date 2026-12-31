@@ -79,6 +79,31 @@
             "up_to_date": "De agent is up-to-date"
         }
     },
+    "clear": {
+        "accepted": "Geaccepteerd",
+        "accepted_once": "Deze keer geaccepteerd",
+        "agent_old": "De agent van de console is te oud om een onversleutelde koppeling te beschermen. Werk hem bij.",
+        "always": "Altijd",
+        "always_server": "Altijd voor deze server",
+        "broker_ask": "Zonder TLS gaat het wachtwoord van de broker bij elke verbinding onversleuteld over de lijn. Wie het leest, kan opdrachten naar deze console sturen.",
+        "broker_public": "Deze broker staat op internet en de koppeling is niet versleuteld: alles tussen de broker en deze console kan het wachtwoord lezen en gegevens aanpassen. Ontvangen opdrachten worden op de console bevestigd en gekoppelde consoles synchroniseren niet meer.",
+        "broker_sentence": "De koppeling met de broker is niet versleuteld.",
+        "broker_withdraw_ask": "De koppeling uitschakelen? Zonder TLS wordt niets meer verzonden tot je haar aanzet en opnieuw akkoord gaat.",
+        "https_required": "Deze server accepteert hiervandaan geen verbinding zonder HTTPS. Zet dit aan in de serverinstellingen of gebruik een https://-adres.",
+        "line": "Zonder versleuteling",
+        "needs_agreement": "Ga akkoord met gebruik van deze server zonder versleuteling, of haal hem uit de lijst.",
+        "not_accepted": "Niet geaccepteerd",
+        "once": "Deze keer",
+        "own_key": "Vergelijk met de sleutel die de server voor deze console toont",
+        "pill": "Niet versleuteld",
+        "refuse": "Weigeren",
+        "server_ask": "{2} gebruikt HTTP: niets is versleuteld.\nIedereen op dit netwerk kan meelezen, ook de koppelcode, en aanpassen wat deze console downloadt en installeert.\nAccepteer dit alleen voor een server in je eigen netwerk.",
+        "server_public": "HTTP wordt alleen op het lokale netwerk geaccepteerd. Gebruik https:// voor een server via internet.",
+        "server_sentence": "De verbinding met deze server is niet versleuteld.",
+        "sync_stopped": "Gekoppelde consoles synchroniseren niet meer: de broker staat zonder TLS op internet.",
+        "withdraw": "Intrekken",
+        "withdraw_ask": "De toestemming intrekken? Er wordt niets meer naar deze server gestuurd tot je opnieuw akkoord gaat."
+    },
     "clock": {
         "region": "Regio",
         "region_names": {
@@ -798,7 +823,7 @@
         "find_none": "Geen enkele Lantern-server heeft op dit netwerk geantwoord. Staat hij aan, en op hetzelfde netwerk als de console? Je kunt ook zijn adres invoeren.",
         "finding": "Lantern-servers zoeken op dit netwerk…",
         "found_title": "Servers op dit netwerk",
-        "https_only": "Dit is geen https://-adres. {0} praat alleen via een beveiligde verbinding met een server.",
+        "https_only": "{0} kan dit adres niet gebruiken. Schrijf https://, of http:// voor een server in je lokale netwerk.",
         "key": "Sleutel van de server",
         "key_checked": "Sleutel gecontroleerd",
         "messages_text": "Schrijf naar de beheerders",
@@ -815,6 +840,7 @@
         "not_saved": "De servers konden niet worden opgeslagen"
     },
     "servers": {
+        "state_clear": "Wacht op je toestemming (niet versleuteld)",
         "title": "Lantern-servers",
         "add": "Server toevoegen",
         "find": "In dit netwerk zoeken",

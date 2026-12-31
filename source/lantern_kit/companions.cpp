@@ -105,7 +105,9 @@ void address(Server& s, const Named& n)
 {
     std::string lan, wan;
     for (const std::string& url : n.urls) {
-        std::string& of_kind = server_address::read(url).lan ? lan : wan;
+        const server_address::Address read = server_address::read(url);
+        if (read.plain) continue;   // plain HTTP takes what the person typed alone (L-2.6-8)
+        std::string& of_kind = read.lan ? lan : wan;
         if (of_kind.empty()) of_kind = url;
     }
     // One it does not say is another matter: the one known stays.

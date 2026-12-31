@@ -1,4 +1,5 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#include "action/clear_warning.hpp"
 #include "action/lantern_sign_in_flow.hpp"
 
 #if __has_include(<lantern/client.hpp>)   // an app without the SDK compiles this file to nothing
@@ -26,6 +27,7 @@
 #include "lantern_kit/sharing.hpp"
 #include "lantern_kit/sign_in_attempt.hpp"
 #include "ui/ui.hpp"
+#include "util/clear_link.hpp"
 #include "util/klog.hpp"
 
 namespace lantern_sign_in_flow
@@ -117,6 +119,16 @@ void start(const lantern_kit::Server& server, std::function<void(bool)> done, st
         if (done) done(false);
         return;
     }
+    // Without encryption and not accepted (any more): asked before anything is sent.
+    if (const std::string plain = lantern_kit::plain_url(server); !plain.empty() && !clear_link::allowed(plain)) {
+        clear_warning::server(plain, [server, done = std::move(done), in_use = std::move(in_use)](bool keep) {
+            if (keep) (void)lantern_kit::keep_clear(server.id);
+            const auto  all = lantern_kit::load_servers();
+            const auto* now = lantern_kit::find_server(all, server.id);
+            start(now ? *now : server, done, in_use);
+        });
+        return;
+    }
     klog::info("pairing", "sign-in asked (connection mode {}, lan={}, wan={})", (int)server.connection,
                !server.lan_url.empty(), !server.wan_url.empty());
     // What a server may require before its code is asked on this app's behalf.
@@ -145,6 +157,7 @@ void start(const lantern_kit::Server& server, std::function<void(bool)> done, st
         sign_in::Started started = start(request);
         if (started.reply.outcome == sign_in::Outcome::FAILED && started.reply.wait > 0)
             started.reply.detail = kit_text::str("signin/too_many", started.reply.wait);
+        if (started.reply.detail == sign_in::HTTPS_REQUIRED) started.reply.detail = kit_text::str("clear/https_required");
         return started;
     };
     service.done = [done, attempts, server, in_use = std::move(in_use)](bool signed_in) {

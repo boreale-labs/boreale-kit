@@ -51,6 +51,9 @@ class LinkConfActivity : public aurore::Activity
 
   private:
     std::unique_ptr<settings_rows::Rows> rows;
+    aurore::Label*                       clear_note = nullptr;   // the link without TLS, said
+    std::shared_ptr<bool>                alive = std::make_shared<bool>(true);
+    void                                 say_clear();
 
     AURORE_BIND(aurore::Box, list, "set_root");
 };

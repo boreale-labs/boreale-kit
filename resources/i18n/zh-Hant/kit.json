@@ -79,6 +79,31 @@
             "up_to_date": "代理程式已是最新版本"
         }
     },
+    "clear": {
+        "accepted": "已允許",
+        "accepted_once": "僅本次允許",
+        "agent_old": "主機上的代理程式過舊，無法保護未加密的連線。請更新。",
+        "always": "一律允許",
+        "always_server": "一律允許此伺服器",
+        "broker_ask": "沒有 TLS 時，代理伺服器的密碼每次連線都以明文傳送。讀到密碼的人可以向本主機傳送指令。",
+        "broker_public": "此代理位於網際網路上且連線未加密：途中任何環節都能讀取密碼並竄改內容。收到的指令需在主機上確認，連結的主機將不再同步。",
+        "broker_sentence": "與代理的連線未加密。",
+        "broker_withdraw_ask": "關閉連線？重新開啟並再次同意之前，不會在沒有 TLS 的情況下傳送任何內容。",
+        "https_required": "此伺服器不接受來自此處的非 HTTPS 連線。請在伺服器設定中開啟，或使用 https:// 位址。",
+        "line": "不加密",
+        "needs_agreement": "請同意在不加密的情況下使用此伺服器，或將它從清單中移除。",
+        "not_accepted": "未允許",
+        "once": "僅本次",
+        "own_key": "請與伺服器為本主機顯示的金鑰比較",
+        "pill": "未加密",
+        "refuse": "拒絕",
+        "server_ask": "{2} 使用 HTTP：沒有任何加密。\n此網路中的任何人都能讀取傳輸內容（包含配對碼），並竄改本主機下載與安裝的內容。\n僅對你自己網路中的伺服器同意。",
+        "server_public": "僅在區域網路接受 HTTP。透過網際網路連線的伺服器請使用 https://。",
+        "server_sentence": "與此伺服器的連線未加密。",
+        "sync_stopped": "連結的主機已停止同步：代理在網際網路上且沒有 TLS。",
+        "withdraw": "撤銷",
+        "withdraw_ask": "撤銷許可？在你再次同意之前，不會向此伺服器傳送任何內容。"
+    },
     "clock": {
         "region": "地區",
         "region_names": {
@@ -798,7 +823,7 @@
         "find_none": "此網路中沒有 Lantern 伺服器回應。它是否已開啟，並與主機位於同一網路？你也可以輸入它的位址。",
         "finding": "正在此網路中尋找 Lantern 伺服器…",
         "found_title": "此網路中的伺服器",
-        "https_only": "這不是 https:// 位址。{0} 只透過安全連線與伺服器通訊。",
+        "https_only": "{0} 無法使用此位址。請輸入 https://，區域網路中的伺服器可輸入 http://。",
         "key": "伺服器金鑰",
         "key_checked": "金鑰已核對",
         "messages_text": "留言給管理者",
@@ -815,6 +840,7 @@
         "not_saved": "無法儲存伺服器"
     },
     "servers": {
+        "state_clear": "等待你的許可（未加密）",
         "title": "Lantern 伺服器",
         "add": "新增伺服器",
         "find": "在此網路中尋找",

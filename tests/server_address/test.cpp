@@ -18,8 +18,12 @@ static void test_read()
         if (!CHECK(read(home).lan && !read(home).url.empty())) std::fprintf(stderr, "  %s\n", home);
     for (const char* away : { "172.32.1.1", "203.0.113.9", "192.168.1.20.example.org", "local.example.org", "[2001:db8::1]" })
         if (!CHECK(!read(away).lan && !read(away).url.empty())) std::fprintf(stderr, "  %s\n", away);
-    // A token goes there: nothing but https, and no password in the address.
-    for (const char* bad : { "", "   ", "https://", "http://shelf.example.org", "ftp://shelf.example.org", "lea:secret@shelf.example.org", "https:///games" })
+    // Plain HTTP when typed: on the local network only, and never to a public number.
+    CHECK(read("HTTP://Nas:8080/").url == "http://nas:8080" && read("http://nas:8080").plain && !read("nas").plain);
+    CHECK(read("http://shelf.example.org").plain && !read("http://shelf.example.org").public_plain);
+    CHECK(read("http://203.0.113.9").public_plain && !read("http://192.168.1.20").public_plain);
+    // No password in the address, and nothing but http and https.
+    for (const char* bad : { "", "   ", "https://", "http://", "http://:80", "http://shelf.example.org:x", "ftp://shelf.example.org", "lea:secret@shelf.example.org", "https:///games" })
         if (!CHECK(read(bad).url.empty())) std::fprintf(stderr, "  %s\n", bad);
 }
 

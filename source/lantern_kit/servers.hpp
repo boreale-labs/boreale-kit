@@ -25,7 +25,9 @@ struct Server
 {
     std::string id;     // 16 hex digits, made once
     std::string name;
-    std::string lan_url, wan_url;   // https:// each, one at least
+    // One at least, https:// each. A server without encryption (§ 2.6, util/clear_link) has one
+    // http:// address and no other.
+    std::string lan_url, wan_url;
     Connection  connection = Connection::Auto;
     std::string uid;    // the server's own (its handshake); "" until it paired
     std::string kept;   // keys this build does not know, as JSON, written back
@@ -38,7 +40,12 @@ struct Server
     // The uid of the server that named this one, for one added from there
     // (lantern_kit/companions): whom it names in turn is not offered. "" else.
     std::string named_by = {};
+    // The endpoint ("host:port") the person accepted to reach in plain HTTP, "" else. Written only when set.
+    std::string clear_ok = {};
 };
+
+// Its http:// address, "" for a server reached with TLS.
+const std::string& plain_url(const Server& s);
 
 constexpr size_t MAX_SERVERS = 16;
 // servers.json's format: one more when a key changes meaning.
@@ -78,8 +85,14 @@ bool move_server(std::vector<Server>& servers, const std::string& id, size_t to)
 // twice (one uid) counts for one.
 bool may_help(const Server& a, const Server& b);
 
+// The person's "Always" for the http:// address of this server, saved; false
+// when it could not be. withdraw_clear() takes it back, "This time" included.
+bool keep_clear(const std::string& id);
+bool withdraw_clear(const std::string& id);
+
 // What is wrong with a server as set up, for the editor: "" when nothing.
-// Each address https:// (http:// refused: a token goes there), one at least.
+// Each address https://, one at least; or one http:// address alone, of a local
+// network (a name is judged on what it resolves to).
 std::string check_server(const Server& s);
 
 }   // namespace lantern_kit

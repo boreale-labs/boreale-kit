@@ -79,6 +79,31 @@
             "up_to_date": "O agente está atualizado"
         }
     },
+    "clear": {
+        "accepted": "Aceito",
+        "accepted_once": "Aceito desta vez",
+        "agent_old": "O agente do console é antigo demais para proteger um link sem criptografia. Atualize-o.",
+        "always": "Sempre",
+        "always_server": "Sempre para este servidor",
+        "broker_ask": "Sem TLS, a senha do broker passa sem criptografia a cada conexão. Quem a ler pode enviar ordens a este console.",
+        "broker_public": "Este broker está na Internet e o link não é criptografado: tudo entre ele e este console pode ler a senha e alterar o que passa. As ordens recebidas são confirmadas no console e os consoles vinculados param de sincronizar.",
+        "broker_sentence": "O link com o broker não é criptografado.",
+        "broker_withdraw_ask": "Desligar o link? Nada é enviado sem TLS até você ligar e aceitar de novo.",
+        "https_required": "Este servidor não aceita conexão sem HTTPS a partir daqui. Ative nas configurações do servidor ou use um endereço https://.",
+        "line": "Sem criptografia",
+        "needs_agreement": "Aceite usar este servidor sem criptografia, ou remova-o da lista.",
+        "not_accepted": "Não aceito",
+        "once": "Desta vez",
+        "own_key": "Compare com a chave que o servidor mostra para este console",
+        "pill": "Sem criptografia",
+        "refuse": "Recusar",
+        "server_ask": "{2} usa HTTP: nada é criptografado.\nQualquer pessoa nesta rede pode ler o que passa, inclusive o código de pareamento, e alterar o que este console baixa e instala.\nAceite somente para um servidor da sua própria rede.",
+        "server_public": "O HTTP só é aceito na rede local. Para um servidor acessado pela Internet, use https://.",
+        "server_sentence": "A conexão com este servidor não é criptografada.",
+        "sync_stopped": "Os consoles vinculados não sincronizam mais: o broker está na Internet sem TLS.",
+        "withdraw": "Retirar",
+        "withdraw_ask": "Retirar o consentimento? Nada mais é enviado a este servidor até você aceitar de novo."
+    },
     "clock": {
         "region": "Região",
         "region_names": {
@@ -798,7 +823,7 @@
         "find_none": "Nenhum servidor Lantern respondeu nesta rede. Ele está ligado e na mesma rede que o console? Você também pode digitar o endereço dele.",
         "finding": "Procurando servidores Lantern nesta rede…",
         "found_title": "Servidores nesta rede",
-        "https_only": "Este não é um endereço https://. O {0} só fala com um servidor por uma conexão segura.",
+        "https_only": "O {0} não pode usar este endereço. Escreva https://, ou http:// para um servidor da sua rede local.",
         "key": "Chave do servidor",
         "key_checked": "Chave verificada",
         "messages_text": "Escreva para quem o administra",
@@ -815,6 +840,7 @@
         "not_saved": "Não foi possível salvar os servidores"
     },
     "servers": {
+        "state_clear": "Aguardando seu consentimento (sem criptografia)",
         "title": "Servidores Lantern",
         "add": "Adicionar um servidor",
         "find": "Procurar nesta rede",

@@ -1,5 +1,6 @@
 {
   "kinds/games": ["nl"],
+  "linked/journal": ["fr", "fr-CA"],
   "about/credit_ui": ["fr", "fr-CA", "nl", "pt", "pt-BR"],
   "about/made_in_france": "*",
   "about/release_candidate": "*",

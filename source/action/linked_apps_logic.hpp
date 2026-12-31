@@ -11,9 +11,14 @@
 // could not read whole (its size and tables are bounded).
 //
 // An identity is no proof: every .nro is "hbl".
+//
+// What an app did comes from the agent too, and is only read: its activity
+// (relay-activity.json) and its lines in the agent's journal (agent.log,
+// util/log_tail and action/log_logic).
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -38,6 +43,31 @@ struct App
     bool        allowed = false;
     bool        publish = false;
     bool        orders  = false;
+    // What the agent recorded (State::recorded): when it last spoke to the
+    // agent, and was last refused. 0: it did, the clock was not known.
+    bool        has_last    = false;
+    bool        has_refused = false;
+    int64_t     last        = 0;
+    int64_t     refused     = 0;
+};
+
+// One line of the agent's journal about one app.
+struct Event
+{
+    enum class Kind
+    {
+        Opened,    // `version`
+        Refused,   // `reason`
+        Closed,    // `published`, `orders`
+        Ended,     // closed by the agent: `reason`, `published`, `orders`
+        Emptied,   // what it left on the broker was erased
+    };
+    Kind        kind = Kind::Opened;
+    std::string time;      // "HH:MM", "" not known: the journal keeps no date
+    std::string version;   // "" not said
+    std::string reason;    // the agent's word: "pending", "revoked"...
+    unsigned    published = 0;
+    unsigned    orders    = 0;
 };
 
 struct State
@@ -45,9 +75,17 @@ struct State
     std::vector<Request> waiting;   // not answered yet, the oldest first
     std::vector<App>     apps;      // decided, by name
     bool                 newer = false;   // the decisions are a newer version's: read only
+    // The agent records the activity (a file of a schema this build reads);
+    // without it, an app's silence means nothing.
+    bool                 recorded = false;
+    int64_t              since = 0;   // recording since then, 0 not known
 };
 
 State load(const std::string& sd_root);
+
+// The last `max` things the journal says of `module`, the newest first. Reads
+// no more than the end of agent.log and of the file before it.
+std::vector<Event> journal(const std::string& sd_root, const std::string& module, size_t max = 6);
 
 enum class Saved
 {

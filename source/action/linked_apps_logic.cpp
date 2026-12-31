@@ -3,12 +3,17 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
+#include <cstdio>
 #include <memory>
 
 #include <aurore/cadran/util/safe_text.hpp>
 #include <aurore/extern/nlohmann/json.hpp>
 
+#include "action/log_logic.hpp"
+#include "bl_agent_conf.h"
 #include "bl_grants.h"
+#include "util/log_tail.hpp"
 #include "util/paths.hpp"
 #include "util/shared_json.hpp"
 
@@ -93,6 +98,53 @@ bool agent_reads(const std::string& text, const std::string& module)
            bl_grants_find(grants.get(), module.c_str()) != nullptr;
 }
 
+// Of each journal file, what is read: the screen is built on the UI thread.
+constexpr size_t JOURNAL_BYTES = 128 * 1024;
+
+void read_activity(const std::string& sd_root, State& state)
+{
+    std::string text;
+    if (!paths::read_file(under(sd_root, BL_ACTIVITY_FILE), text)) return;
+    auto activities = std::make_unique<BlActivities>();
+    auto tokens     = std::make_unique<BlJTok[]>(BL_GRANTS_TOKENS);
+    if (bl_activities_parse(activities.get(), text.data(), text.size(), tokens.get(), BL_GRANTS_TOKENS) != BlGrantsRead_Ok)
+        return;
+    state.recorded = true;
+    state.since    = activities->since;
+    for (App& app : state.apps) {
+        const BlActivity* a = bl_activities_find(activities.get(), app.module.c_str());
+        if (!a) continue;
+        app.has_last    = a->has_last;
+        app.has_refused = a->has_refused;
+        app.last        = a->last;
+        app.refused     = a->refused;
+    }
+}
+
+// What follows "app=<module> " in a line of the agent's (agent_relay.c).
+bool event_of(const std::string& said, Event& e)
+{
+    char version[32] = "", reason[32] = "";
+    if (said.starts_with("opened: ")) {
+        e.kind = Event::Kind::Opened;
+        if (std::sscanf(said.c_str(), "opened: version %31[^,]", version) == 1 && std::string(version) != "?")
+            e.version = version;
+    } else if (std::sscanf(said.c_str(), "refused: %31s", reason) == 1) {
+        e.kind   = Event::Kind::Refused;
+        e.reason = reason;
+    } else if (std::sscanf(said.c_str(), "closed: %u published, %u", &e.published, &e.orders) == 2) {
+        e.kind = Event::Kind::Closed;
+    } else if (std::sscanf(said.c_str(), "ended: %31[^,], %u published, %u", reason, &e.published, &e.orders) == 3) {
+        e.kind   = Event::Kind::Ended;
+        e.reason = reason;
+    } else if (said.starts_with("emptied: ")) {
+        e.kind = Event::Kind::Emptied;
+    } else {
+        return false;
+    }
+    return true;
+}
+
 // The file read again, `change` applied to the entry of `module`, written.
 template <typename Change> Saved edit(const std::string& sd_root, const std::string& module, bool create, std::string* why, Change change)
 {
@@ -130,6 +182,7 @@ State load(const std::string& sd_root)
         }
     }
     std::sort(state.apps.begin(), state.apps.end(), [](const App& a, const App& b) { return a.name < b.name; });
+    read_activity(sd_root, state);
 
     const shared_json::File requests = shared_json::read(under(sd_root, BL_REQUESTS_FILE), BL_REQUESTS_SCHEMA);
     const auto              list = requests.root.find("requests");
@@ -153,6 +206,24 @@ State load(const std::string& sd_root)
     std::stable_sort(state.waiting.begin(), state.waiting.end(),
                      [](const Request& a, const Request& b) { return a.first < b.first; });
     return state;
+}
+
+std::vector<Event> journal(const std::string& sd_root, const std::string& module, size_t max)
+{
+    std::vector<Event> out;
+    const std::string  text  = log_tail::read(under(sd_root, BL_AGENT_LOG_FILE), SIZE_MAX, JOURNAL_BYTES, 1);
+    const auto         lines = log_logic::parse_text(text);
+    const std::string  lead  = "app=" + module + " ";
+    for (auto line = lines.rbegin(); line != lines.rend() && out.size() < max; ++line) {
+        if (line->module != "relay" || line->level > log_logic::INFO || !line->text.starts_with(lead)) continue;
+        Event e;
+        if (!event_of(line->text.substr(lead.size()), e)) continue;
+        if (line->time.size() >= 5 && line->time[0] != '-') e.time = line->time.substr(0, 5);
+        // One line a topic: said once.
+        if (e.kind == Event::Kind::Emptied && !out.empty() && out.back().kind == e.kind) continue;
+        out.push_back(std::move(e));
+    }
+    return out;
 }
 
 Saved allow(const std::string& sd_root, const Request& request, bool publish, bool orders, int64_t now, std::string* why)

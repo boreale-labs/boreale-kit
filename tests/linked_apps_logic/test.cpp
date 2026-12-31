@@ -161,5 +161,45 @@ int main()
     CHECK(set_allowed(root, "asktime", false, &why) == Saved::Newer);
     CHECK(read(grants) == newer);
 
+    // What the apps did: nothing is said without the agent's record.
+    write(grants, R"({"schema":1,"apps":{"asktime":{"allowed":true},"quiet":{"allowed":true}}})");
+    s = load(root);
+    CHECK(!s.recorded && !s.apps[0].has_last);
+    const std::string activity = boreale + "/relay-activity.json";
+    write(activity, R"({"schema":2,"apps":[]})");
+    CHECK(!load(root).recorded);
+    write(activity, "cut{");
+    CHECK(!load(root).recorded);
+    write(activity, R"({"schema":1,"since":500,"later":1,"apps":[{"module":"asktime","last":900,"refused":0,"x":2}]})");
+    s = load(root);
+    CHECK(s.recorded && s.since == 500);
+    CHECK(s.apps[0].module == "asktime" && s.apps[0].has_last && s.apps[0].last == 900);
+    CHECK(s.apps[0].has_refused && s.apps[0].refused == 0);
+    CHECK(s.apps[1].module == "quiet" && !s.apps[1].has_last && !s.apps[1].has_refused);
+
+    // Its journal: the rotated file first, this app's lines only, newest first.
+    CHECK(journal(root, "asktime").empty());
+    write(boreale + "/agent.log.1", "09:00:00.000 I relay app=asktime refused: pending\n");
+    write(boreale + "/agent.log",
+          "10:00:00.000 I relay app=asktime opened: version 0.5.0, identity hbl, protocol 1\n"
+          "10:00:01.000 D relay app=asktime publish: asktime/state, 3 B\n"
+          "10:00:02.000 I relay app=asktimer closed: 9 published, 9 order(s)\n"
+          "10:00:03.000 I link app=asktime closed: 9 published, 9 order(s)\n"
+          "10:05:00.000 I relay app=asktime closed: 4 published, 2 order(s)\n"
+          "--:--:--.--- I relay app=asktime ended: revoked, 1 published, 0 order(s)\n"
+          "10:07:00.000 I relay app=asktime emptied: asktime/a, the app was revoked\n"
+          "10:07:00.000 I relay app=asktime emptied: asktime/b, the app was revoked\n"
+          "10:08:00.000 I relay app=asktime something new\n");
+    std::vector<Event> events = journal(root, "asktime", 10);
+    CHECK(events.size() == 5);
+    REQUIRE(events.size() == 5);
+    CHECK(events[0].kind == Event::Kind::Emptied && events[0].time == "10:07");
+    CHECK(events[1].kind == Event::Kind::Ended && events[1].reason == "revoked" && events[1].time.empty());
+    CHECK(events[1].published == 1 && events[1].orders == 0);
+    CHECK(events[2].kind == Event::Kind::Closed && events[2].published == 4 && events[2].orders == 2);
+    CHECK(events[3].kind == Event::Kind::Opened && events[3].version == "0.5.0" && events[3].time == "10:00");
+    CHECK(events[4].kind == Event::Kind::Refused && events[4].reason == "pending" && events[4].time == "09:00");
+    CHECK(journal(root, "asktime", 2).size() == 2);
+
     return CHECK_DONE("linked_apps_logic: ok");
 }

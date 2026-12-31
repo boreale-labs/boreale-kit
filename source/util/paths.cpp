@@ -2,6 +2,7 @@
 #include "util/paths.hpp"
 
 #include "app_id.h"
+#include "util/klog.hpp"
 
 #include <algorithm>
 #include <cerrno>
@@ -11,8 +12,12 @@
 #include <fcntl.h>
 #include <sstream>
 #include <sys/stat.h>
+#include <thread>
 #include <unistd.h>
 #include <utility>
+#ifdef __SWITCH__
+#include <switch.h>
+#endif
 
 namespace paths
 {
@@ -88,6 +93,49 @@ bool ensure_dir(const std::string& dir)
     return true;
 }
 
+namespace
+{
+void sleep_ms(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
+
+const CardOps  REAL_CARD = { std::remove, std::rename, sleep_ms };
+const CardOps* s_card    = &REAL_CARD;
+
+// The waits between two tries of a rename, shared by the two of a write.
+constexpr int RETRY_MS[] = { 5, 10, 20, 40, 80 };
+
+// The codes of the call that just failed: errno, and the console's own result.
+std::string codes(int err)
+{
+    std::string out = "errno " + std::to_string(err);
+#ifdef __SWITCH__
+    char fs[16];
+    std::snprintf(fs, sizeof(fs), ", fs 0x%X", (unsigned)fsdevGetLastResult());
+    out += fs;
+#endif
+    return out;
+}
+
+// Removes what is in the way (FAT rename does not replace a file); "" when it
+// is gone, else why it is still there.
+std::string clear_way(const std::string& path)
+{
+    if (s_card->remove(path.c_str()) == 0 || errno == ENOENT) return "";
+    return codes(errno);
+}
+
+// "" once `from` is at `to`, else what stopped it.
+std::string rename_over(const std::string& from, const std::string& to, const std::string& kept, const char* kept_name)
+{
+    if (s_card->rename(from.c_str(), to.c_str()) == 0) return "";
+    const int err = errno;
+    std::string why = std::string("Could not rename the file: ") + std::strerror(err) + " (" + codes(err) + ")";
+    if (!kept.empty()) why += std::string("; ") + kept_name + " not removed: " + kept;
+    return why;
+}
+}   // namespace
+
+void set_card_ops(const CardOps* ops) { s_card = ops ? ops : &REAL_CARD; }
+
 bool atomic_write(const std::string& path, const std::string& content, std::string* error)
 {
     auto fail = [&](const char* what, int err) {
@@ -102,12 +150,6 @@ bool atomic_write(const std::string& path, const std::string& content, std::stri
     // ".tmp" is always a whole file, and a write cut short leaves only a
     // ".part" (dropped by the next write), never a ".tmp" taken for the file.
     const std::string tmp = path + ".tmp", part = path + ".part";
-    // A previous write stopped between removing the file and renaming the
-    // ".tmp": that ".tmp" is the only good copy. Promote it before a newer
-    // one takes its name.
-    struct stat st;
-    if (stat(path.c_str(), &st) != 0 && stat(tmp.c_str(), &st) == 0)
-        std::rename(tmp.c_str(), path.c_str());
     // Created 0644 (as util/pt_log.cpp), not fopen's 0666.
     const int fd = ::open(part.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
     FILE* f = fd >= 0 ? ::fdopen(fd, "wb") : nullptr;
@@ -135,22 +177,42 @@ bool atomic_write(const std::string& path, const std::string& content, std::stri
         std::remove(part.c_str());
         return fail("Could not write the file", err);
     }
-    // A ".tmp" next to the file (a write stopped before its last step) is an
-    // older copy than this one; FAT rename does not replace it. Without the
-    // file (the promotion above failed), that ".tmp" is the only good copy:
-    // kept, and on FAT this write fails rather than lose it.
-    if (stat(path.c_str(), &st) == 0) std::remove(tmp.c_str());
-    if (std::rename(part.c_str(), tmp.c_str()) != 0) {
-        const int e = errno;
+    // The two renames. A reader that has the file open (the agent) stops the
+    // remove, and the rename then says "File exists": tried again, not for long,
+    // as this may be the UI thread.
+    std::size_t tries = 0;
+    std::string why, last;
+    const auto retried = [&](auto step) {
+        while (!(why = step()).empty()) {
+            last = why;
+            if (tries == std::size(RETRY_MS)) return false;
+            s_card->wait(RETRY_MS[tries++]);
+        }
+        return true;
+    };
+    const bool moved = retried([&] {
+        struct stat st;
+        // A write stopped between removing the file and renaming the ".tmp":
+        // that ".tmp" is the only good copy. Put in place before a newer one
+        // takes its name, and never removed while the file is missing.
+        const bool there = stat(path.c_str(), &st) == 0 ||
+                           (stat(tmp.c_str(), &st) == 0 && s_card->rename(tmp.c_str(), path.c_str()) == 0);
+        // A ".tmp" next to the file is an older copy than this one.
+        const std::string kept = there ? clear_way(tmp) : "";
+        return rename_over(part, tmp, kept, "old .tmp");
+    }) && retried([&] {
+        // Stopped here, the file is gone and the ".tmp" is the whole new one:
+        // read_file falls back to it.
+        const std::string kept = clear_way(path);
+        return rename_over(tmp, path, kept, "old file");
+    });
+    if (!moved) {
         std::remove(part.c_str());
-        return fail("Could not rename the file", e);
+        klog::warn("sd", "{} not saved after {} retries: {}", path, tries, why);
+        if (error) *error = why;
+        return false;
     }
-    std::remove(path.c_str());   // FAT (SD card) rename does not replace an existing file
-    if (std::rename(tmp.c_str(), path.c_str()) != 0) {
-        // The old file is gone and the new one is complete: keep it, read_file
-        // falls back to it.
-        return fail("Could not rename the file", errno);
-    }
+    if (tries > 0) klog::info("sd", "{} saved after {} retries, first refused: {}", path, tries, last);
     return true;
 }
 

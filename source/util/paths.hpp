@@ -57,10 +57,22 @@ std::string sd_root();
 // mkdir -p. Returns false (errno preserved) on failure.
 bool ensure_dir(const std::string& dir);
 
+// How atomic_write moves files on the card. The host tests give one that
+// behaves as the card's FAT does (nullptr puts the real calls back).
+struct CardOps
+{
+    int (*remove)(const char* path);
+    int (*rename)(const char* from, const char* to);
+    void (*wait)(int ms);
+};
+void set_card_ops(const CardOps* ops);
+
 // Writes `content` to `path` through a ".tmp" sibling + rename, so a crash or a
 // full SD card never leaves a half-written file behind (the content is
 // written as "<path>.part" first: a ".tmp" there is always whole). On failure returns
 // false and puts a short English reason in *error (when non-null).
+// Another process reading the file (the agent) makes the last step fail: it is
+// tried again for a short while (155 ms of waits at most).
 [[nodiscard]] bool atomic_write(const std::string& path, const std::string& content, std::string* error = nullptr);
 
 // Whole file. When `path` is missing but `path`.tmp exists (atomic_write

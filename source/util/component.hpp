@@ -91,6 +91,9 @@ const Component& app();
 Component agent(int relay, int ipc = 0);
 // The console probe, for the Switch or for the Switch 2.
 Component probe(bool switch2);
+// Whether `c` goes on this model of console: what is one's is not offered on
+// the other. Not for Place::Self, the app's two builds sharing one sheet.
+bool for_console(const Component& c, bool switch2);
 
 // Whether an artifact of this name holds `c`.
 bool is_artifact(const std::string& name, const Component& c);

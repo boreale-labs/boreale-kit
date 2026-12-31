@@ -185,8 +185,25 @@ static void test_names()
     CHECK(sw1.sd_file != sw2.sd_file && sw1.sd_note != sw2.sd_note);
 }
 
+// What is one console's is not offered on the other, each model in turn.
+static void test_console_switch1()
+{
+    CHECK(component::for_console(component::agent(1), false));
+    CHECK(component::for_console(component::probe(false), false));
+    CHECK(!component::for_console(component::probe(true), false));
+}
+
+static void test_console_switch2()
+{
+    CHECK(!component::for_console(component::agent(1), true));   // a sysmodule, which a Switch 2 has not
+    CHECK(!component::for_console(component::probe(false), true));
+    CHECK(component::for_console(component::probe(true), true));
+}
+
 int main()
 {
+    test_console_switch1();
+    test_console_switch2();
     test_artifacts();
     test_names();
     test_channels();

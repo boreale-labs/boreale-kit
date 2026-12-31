@@ -68,6 +68,8 @@ Component agent(int relay, int ipc)
     return c;
 }
 
+bool for_console(const Component& c, bool switch2) { return c.platform == (switch2 ? "switch2" : "switch"); }
+
 Component probe(bool switch2)
 {
     Component c;

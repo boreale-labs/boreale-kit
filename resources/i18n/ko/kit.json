@@ -1545,6 +1545,14 @@
         "unread": "필수이지만 {0}에서 읽지 않음",
         "unread_text": "{0}에서는 이 항목을 읽지 않으므로 아무것도 전송되지 않습니다. 연결을 막지 않습니다."
     },
+    "works_with": {
+        "title": "앱과 도우미",
+        "others": "다른 제작자",
+        "ours": "Boréale 제작",
+        "by_other": "{2} 제작, Boréale 제작 아님",
+        "present": "SD 카드에 있음",
+        "linked": "연결됨"
+    },
     "universe": {
         "here": "이 본체에 있는 항목",
         "open_manual": "homebrew 메뉴에서 {2}을(를) 여세요.",

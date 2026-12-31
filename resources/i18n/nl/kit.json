@@ -1545,6 +1545,14 @@
         "unread": "Vereist, maar niet gelezen door {0}",
         "unread_text": "{0} leest dit niet, dus er wordt niets van verzonden. Het staat de verbinding niet in de weg."
     },
+    "works_with": {
+        "title": "Apps en hulpjes",
+        "others": "Gemaakt door anderen",
+        "ours": "Van Boréale",
+        "by_other": "Van {2}, niet van Boréale",
+        "present": "Op de SD-kaart",
+        "linked": "Gekoppeld"
+    },
     "universe": {
         "here": "Op deze console",
         "open_manual": "Open {2} vanuit het homebrewmenu.",

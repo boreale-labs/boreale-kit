@@ -1545,6 +1545,14 @@
         "unread": "必要，但 {0} 不讀取",
         "unread_text": "{0} 不讀取這項內容，因此不會傳送。這不妨礙連線。"
     },
+    "works_with": {
+        "title": "應用程式與配套工具",
+        "others": "他人製作",
+        "ours": "Boréale 出品",
+        "by_other": "由 {2} 製作，並非 Boréale",
+        "present": "SD 卡中已有",
+        "linked": "已連接"
+    },
     "universe": {
         "here": "本主機上",
         "open_manual": "請從 homebrew 選單開啟 {2}。",

@@ -1545,6 +1545,14 @@
         "unread": "必須ですが、{0} は読み取りません",
         "unread_text": "{0} はこれを読み取らないため、何も送信されません。接続の妨げにはなりません。"
     },
+    "works_with": {
+        "title": "アプリと連携ツール",
+        "others": "ほかの作者によるもの",
+        "ours": "Boréale 製",
+        "by_other": "{2} 製（Boréale ではありません）",
+        "present": "SD カードにあります",
+        "linked": "連携済み"
+    },
     "universe": {
         "here": "この本体にあるもの",
         "open_manual": "homebrewメニューから{2}を開いてください。",

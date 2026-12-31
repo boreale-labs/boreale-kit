@@ -1545,6 +1545,14 @@
         "unread": "Exigido, mas não lido por {0}",
         "unread_text": "{0} não lê isto, portanto nada disso é enviado. Isso não impede a conexão."
     },
+    "works_with": {
+        "title": "Apps e companheiros",
+        "others": "Feitos por outros",
+        "ours": "Da Boréale",
+        "by_other": "De {2}, não da Boréale",
+        "present": "No cartão SD",
+        "linked": "Conectado"
+    },
     "universe": {
         "here": "Neste console",
         "open_manual": "Abra {2} pelo menu de homebrew.",

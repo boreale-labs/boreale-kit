@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- What works with the app: the list, and beside it who made the focused one
+     with the code of its address. Filled by activity/works_with_activity.cpp. -->
+
+<aurore:AppletFrame
+    iconInterpolation="linear">
+
+    <aurore:Box
+        title="@i18n/kit/works_with/title"
+        icon="@res/img/app_icon.png"
+        width="auto"
+        height="auto"
+        axis="row"
+        alignItems="stretch"
+        grow="1.0"
+        paddingLeft="72"
+        paddingRight="72">
+
+        <aurore:ScrollingFrame width="0" height="auto" grow="1.0">
+            <aurore:Box id="ww_list" width="auto" height="auto" axis="column" alignItems="stretch"
+                paddingTop="16" paddingRight="24" paddingBottom="24" paddingLeft="4"/>
+        </aurore:ScrollingFrame>
+
+        <aurore:Box id="ww_side" width="380" height="auto" axis="column" alignItems="stretch" paddingTop="16"/>
+
+    </aurore:Box>
+
+</aurore:AppletFrame>

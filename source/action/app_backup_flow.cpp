@@ -40,7 +40,11 @@ std::atomic<bool> s_sending = false;   // the backup of the day
 // What an open screen works with: one task of it runs at a time.
 struct Desk
 {
-    Desk(const lantern_kit::Server& server, App a) : app(std::move(a)), backups(server, app.homebrew, lantern_kit::make_world) {}
+    Desk(const lantern_kit::Server& server, App a)
+        : app(std::move(a)),
+          backups(server, app.homebrew, lantern_kit::make_world, lantern_kit::KeyVault(), lantern_kit::console_courier())
+    {
+    }
     App                     app;
     AppBackups              backups;
     std::unique_ptr<Parcel> waiting;   // its answer was lost: the same bytes next time
@@ -83,6 +87,22 @@ std::string problem_of(Sent how)
         default:                return "";
     }
 }
+// Why the agent gave up, for a person.
+std::string reason_text(app_backup::Waiting::Reason reason)
+{
+    using Reason = app_backup::Waiting::Reason;
+    switch (reason) {
+        case Reason::EXPIRED:      return kit_text::str("backup/agent_expired");
+        case Reason::TERMS:        return kit_text::str("terms/held");
+        case Reason::SIGNED_OUT:   return kit_text::str("account/closed");
+        case Reason::CLOSED:       return kit_text::str("backup/closed");
+        case Reason::TOO_LARGE:    return kit_text::str("backup/too_large");
+        case Reason::FULL:         return kit_text::str("backup/full");
+        case Reason::OTHER_SERVER: return kit_text::str("backup/other_server");
+        case Reason::REFUSED:      break;
+    }
+    return kit_text::str("backup/agent_refused");
+}
 }   // namespace
 
 void open(const lantern_kit::Server& server, App app)
@@ -94,7 +114,30 @@ void open(const lantern_kit::Server& server, App app)
     s.server.address = text::short_url(server.wan_url.empty() ? server.lan_url : server.wan_url);
     s.server.name    = server.name.empty() ? s.server.address : server.name;
     s.what           = desk->app.what;
-    s.load           = [desk]() { return desk->backups.load(); };
+    s.load           = [desk, uid = server.uid]() {
+        const app_backup::Waiting found = app::read_only() ? app_backup::Waiting{} : desk->backups.collect();
+        if (found.how == app_backup::Waiting::How::SENT)
+            aurore::sync([]() {
+                notices::resolved(NOTICE);
+                ui::notify(kit_text::str("backup/agent_sent"), ui::Toast::Done);
+            });
+        else if (found.how == app_backup::Waiting::How::FAILED)
+            aurore::sync([reason = found.reason]() { ui::notify(reason_text(reason), ui::Toast::Refused); });
+        app_backup::State state = desk->backups.load();
+        if (found.how == app_backup::Waiting::How::WAITING && found.server == uid) state.waiting = found.at;
+        return state;
+    };
+    s.send_waiting = [desk, key = key_of(server, desk->app)](std::string* why) {
+        auto run = app_backup::Underway::begin(key);
+        if (!run) {
+            *why = "one is being sent already";
+            return Sent::FAILED;
+        }
+        keep_awake::Guard awake("backup");
+        const auto reply = desk->backups.send_waiting([&run](const app_backup::Progress& p) { run->set(p); });
+        *why = reply.detail;
+        return reply.how;
+    };
     s.underway       = [key = key_of(server, desk->app)]() { return app_backup::underway(key); };
     if (desk->app.contents)
         s.contents = [desk](const std::string& id, std::vector<app_backup::Item>* items, std::string* why) {
@@ -176,8 +219,11 @@ app_backup::Offer offer(const lantern_kit::Server& server)
     return found;
 }
 
-std::optional<Sent> send_if_due(const lantern_kit::Server& server, const App& app)
+std::optional<Sent> send_if_due(const lantern_kit::Server& server, const App& app, app_backup::Waiting* found)
 {
+    AppBackups backups(server, app.homebrew, lantern_kit::make_world, lantern_kit::KeyVault(), lantern_kit::console_courier());
+    const app_backup::Waiting waiting = app::read_only() ? app_backup::Waiting{} : backups.collect();
+    if (found) *found = waiting;
     const lantern_kit::BackupChoice choice = lantern_kit::load_choice();
     if (app::read_only() || server.uid.empty() || choice.server != server.uid) {
         klog::verbose("backup", "of the day: not agreed to for this server");
@@ -202,9 +248,16 @@ std::optional<Sent> send_if_due(const lantern_kit::Server& server, const App& ap
         klog::debug("backup", "of the day: nothing changed");
         return std::nullopt;
     }
-    AppBackups backups(server, app.homebrew, lantern_kit::make_world);
-    auto       reply = send_watched(backups, app, *parcel, *run);
-    if (reply.how == Sent::UNREACHABLE) reply = send_watched(backups, app, *parcel, *run);   // once more, the same bytes
+    // The one waiting holds the same: its bytes, not others, so that the server
+    // keeps one of them.
+    const bool same = waiting.how == app_backup::Waiting::How::WAITING && waiting.server == server.uid &&
+                      !parcel->print.empty() && waiting.print == parcel->print;
+    const auto once = [&]() {
+        if (!same) return send_watched(backups, app, *parcel, *run);
+        return backups.send_waiting([&run](const app_backup::Progress& p) { run->set(p); });
+    };
+    auto reply = once();
+    if (reply.how == Sent::UNREACHABLE) reply = once();   // once more, the same bytes
     return reply.how;
 }
 
@@ -214,8 +267,20 @@ void start_daily(const lantern_kit::Server& server, App app, Bell bell, std::fun
 {
     s_sending = true;
     ui::in_background("Backup of the day", [server, app = std::move(app), bell = std::move(bell), sent = std::move(sent)]() {
-        const std::optional<Sent> how = send_if_due(server, app);
+        app_backup::Waiting       found;
+        const std::optional<Sent> how = send_if_due(server, app, &found);
         s_sending = false;
+        // What the agent did of the one left when the app was closed.
+        if (!ui::quitting() && (found.how == app_backup::Waiting::How::SENT || found.how == app_backup::Waiting::How::FAILED))
+            aurore::sync([found, bell, sent]() {
+                if (found.how == app_backup::Waiting::How::SENT) {
+                    notices::resolved(NOTICE);
+                    ui::notify(kit_text::str("backup/agent_sent"), ui::Toast::Done);
+                    if (sent) sent();
+                } else
+                    notices::set(NOTICE, notices::Level::Action, kit_text::str("backup/notice"), reason_text(found.reason),
+                                 bell.label, bell.see, "agent");
+            });
         // Refused is the person's choice, not a problem to put on the bell every day.
         if (how == Sent::TERMS && lantern_kit::stays_away(server.uid)) return klog::debug("backup", "of the day: the server's terms were refused");
         if (!how) return;

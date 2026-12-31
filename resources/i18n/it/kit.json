@@ -1060,6 +1060,9 @@
         "about": "Una copia dei tuoi dati ({2}), cifrata su questa console e conservata su {3}. Il server non può leggerla. Senza la tua frase di recupero, nessuno può.",
         "again": "Accedi di nuovo per usare i backup",
         "again_text": "{2} ora può conservare i tuoi backup di {0}. Questa console ha effettuato l'accesso prima che {0} chiedesse questo permesso, e un accesso non può ottenerne uno in seguito. Accedi di nuovo per averne uno nuovo: sulla console non si perde nulla. Nella pagina di approvazione, lascia consentiti i backup delle app.",
+        "agent_expired": "L'agente della console non è riuscito a inviare il backup in attesa in tre giorni.",
+        "agent_refused": "Il server non ha accettato il backup inviato dall'agente della console.",
+        "agent_sent": "L'agente della console ha inviato il backup in attesa.",
         "ask": "Inviare i backup di {0} a {2}?",
         "ask_yes": "Accetta e continua",
         "closed": "Questo server non accetta nuovi backup. Quelli che ha si possono ancora ripristinare o cancellare.",
@@ -1096,6 +1099,7 @@
         "old": "Accedi di nuovo per saperlo",
         "old_text": "Questa console ha effettuato l'accesso con una versione precedente, e il suo accesso non dice se {2} può conservare i tuoi backup di {0}. Accedi di nuovo per saperlo: sulla console non si perde nulla.",
         "other_key": "richiede la sua frase",
+        "other_server": "A questo indirizzo risponde un altro server: il backup in attesa non è stato inviato.",
         "read_failed": "Il backup non è stato letto",
         "reading": "Lettura del backup…",
         "restore": "Ripristina questo backup",
@@ -1107,6 +1111,7 @@
         "restored": "Backup ripristinato.",
         "restoring": "Ripristino…",
         "see_contents": "Vedi il contenuto",
+        "send_waiting": "Invia ora",
         "sending": "Invio del backup…",
         "sent": "Backup inviato.",
         "sent_of": "{2} di {3}",
@@ -1114,6 +1119,7 @@
         "show_phrase": "Mostra la mia frase di recupero",
         "show_yes": "Mostrala",
         "stay": "L’invio continua se esci da questa schermata. Non chiudere {0} prima della fine.",
+        "stay_agent": "Puoi chiudere {0}: l'agente della console terminerà l'invio.",
         "step_confirm": "Conferma",
         "step_encrypt": "Cifratura",
         "step_prepare": "Preparazione",
@@ -1130,7 +1136,8 @@
         "title": "I miei backup",
         "too_large": "È più grande di quanto questo server accetti.",
         "underway": "Backup in corso",
-        "unreachable": "{2} non risponde. Riprova: viene inviato lo stesso backup, non un secondo."
+        "unreachable": "{2} non risponde. Riprova: viene inviato lo stesso backup, non un secondo.",
+        "waiting": "In attesa da {2}: l'agente della console lo invierà appena possibile."
     },
     "sharing": {
         "again_line": "Il server ha cambiato ciò che chiede. Il resto continua come prima.",

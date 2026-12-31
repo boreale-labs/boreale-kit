@@ -1060,6 +1060,9 @@
         "about": "Una copia de tus datos ({2}), cifrada en esta consola y guardada en {3}. El servidor no puede leerla. Sin tu frase de recuperación, nadie puede.",
         "again": "Inicia sesión de nuevo para usar las copias",
         "again_text": "{2} ya puede guardar tus copias de {0}. Esta consola inició sesión antes de que {0} pidiera ese permiso, y un acceso no puede ganar uno después. Inicia sesión de nuevo para obtener un acceso nuevo: no se pierde nada en la consola. En la página de aprobación, deja permitidas las copias de las apps.",
+        "agent_expired": "El agente de la consola no pudo enviar el respaldo en espera en tres días.",
+        "agent_refused": "El servidor no aceptó el respaldo que envió el agente de la consola.",
+        "agent_sent": "El agente de la consola envió el respaldo que estaba en espera.",
         "ask": "¿Enviar copias de {0} a {2}?",
         "ask_yes": "Aceptar y continuar",
         "closed": "Este servidor no acepta copias nuevas. Las que tiene aún se pueden restaurar o borrar.",
@@ -1096,6 +1099,7 @@
         "old": "Inicia sesión de nuevo para saberlo",
         "old_text": "Esta consola inició sesión con una versión anterior, y su acceso no dice si {2} puede guardar tus copias de {0}. Inicia sesión de nuevo para saberlo: no se pierde nada en la consola.",
         "other_key": "necesita su frase",
+        "other_server": "Otro servidor responde en esta dirección: el respaldo en espera no se envió.",
         "read_failed": "No se pudo leer el respaldo",
         "reading": "Leyendo el respaldo…",
         "restore": "Restaurar esta copia",
@@ -1107,6 +1111,7 @@
         "restored": "Copia restaurada.",
         "restoring": "Restaurando…",
         "see_contents": "Ver su contenido",
+        "send_waiting": "Enviar ahora",
         "sending": "Enviando tu copia…",
         "sent": "Copia enviada.",
         "sent_of": "{2} de {3}",
@@ -1114,6 +1119,7 @@
         "show_phrase": "Mostrar mi frase de recuperación",
         "show_yes": "Mostrarla",
         "stay": "El envío continúa si sales de esta pantalla. No cierres {0} hasta que termine.",
+        "stay_agent": "Puedes cerrar {0}: el agente de la consola terminará de enviarlo.",
         "step_confirm": "Confirmación",
         "step_encrypt": "Cifrado",
         "step_prepare": "Preparación",
@@ -1130,7 +1136,8 @@
         "title": "Mis copias de seguridad",
         "too_large": "Es más grande de lo que acepta este servidor.",
         "underway": "Respaldo en curso",
-        "unreachable": "{2} no responde. Vuelve a intentarlo: se envía la misma copia, no una segunda."
+        "unreachable": "{2} no responde. Vuelve a intentarlo: se envía la misma copia, no una segunda.",
+        "waiting": "En espera desde {2}: el agente de la consola la enviará cuando pueda."
     },
     "sharing": {
         "again_line": "El servidor cambió lo que pide. Lo demás sigue como antes.",

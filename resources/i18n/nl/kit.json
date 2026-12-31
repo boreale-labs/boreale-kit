@@ -1060,6 +1060,9 @@
         "about": "Een kopie van je gegevens ({2}), op deze console versleuteld en bewaard op {3}. De server kan hem niet lezen. Zonder je herstelzin kan niemand dat.",
         "again": "Meld je opnieuw aan voor de back-ups",
         "again_text": "{2} kan nu je back-ups van {0} bewaren. Deze console is aangemeld voordat {0} om dat recht vroeg, en een toegang kan er later geen bij krijgen. Meld je opnieuw aan voor een nieuwe toegang: op de console gaat niets verloren. Laat de app-back-ups op de goedkeuringspagina toegestaan.",
+        "agent_expired": "De agent van de console kon de wachtende back-up drie dagen lang niet versturen.",
+        "agent_refused": "De server heeft de back-up van de agent van de console niet aangenomen.",
+        "agent_sent": "De agent van de console heeft de wachtende back-up verstuurd.",
         "ask": "Back-ups van {0} naar {2} sturen?",
         "ask_yes": "Akkoord en doorgaan",
         "closed": "Deze server neemt geen nieuwe back-ups aan. Wat er staat, kan nog worden hersteld of gewist.",
@@ -1096,6 +1099,7 @@
         "old": "Meld je opnieuw aan om het te weten",
         "old_text": "Deze console is met een eerdere versie aangemeld, en zijn toegang zegt niet of {2} je back-ups van {0} kan bewaren. Meld je opnieuw aan om het te weten: op de console gaat niets verloren.",
         "other_key": "heeft zijn zin nodig",
+        "other_server": "Op dit adres antwoordt een andere server: de wachtende back-up is niet verstuurd.",
         "read_failed": "De back-up is niet gelezen",
         "reading": "Back-up lezen…",
         "restore": "Deze back-up herstellen",
@@ -1107,6 +1111,7 @@
         "restored": "Back-up hersteld.",
         "restoring": "Bezig met herstellen…",
         "see_contents": "Inhoud bekijken",
+        "send_waiting": "Nu versturen",
         "sending": "Je back-up wordt verzonden…",
         "sent": "Back-up verzonden.",
         "sent_of": "{2} van {3}",
@@ -1114,6 +1119,7 @@
         "show_phrase": "Mijn herstelzin tonen",
         "show_yes": "Tonen",
         "stay": "Het verzenden gaat door als je dit scherm verlaat. Sluit {0} pas als het klaar is.",
+        "stay_agent": "Je kunt {0} sluiten: de agent van de console verstuurt hem verder.",
         "step_confirm": "Bevestigen",
         "step_encrypt": "Versleutelen",
         "step_prepare": "Voorbereiden",
@@ -1130,7 +1136,8 @@
         "title": "Mijn back-ups",
         "too_large": "Hij is groter dan deze server aanneemt.",
         "underway": "Back-up bezig",
-        "unreachable": "{2} antwoordt niet. Probeer het opnieuw: dezelfde back-up wordt verzonden, geen tweede."
+        "unreachable": "{2} antwoordt niet. Probeer het opnieuw: dezelfde back-up wordt verzonden, geen tweede.",
+        "waiting": "Wacht sinds {2}: de agent van de console verstuurt hem zodra het kan."
     },
     "sharing": {
         "again_line": "De server vraagt nu iets anders. De rest gaat door zoals eerst.",

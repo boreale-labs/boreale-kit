@@ -15,6 +15,7 @@
 #include "lantern_kit/app_backups.hpp"
 #include "lantern_kit/backup_choice.hpp"
 #include "temp_dir.hpp"
+#include "util/paths.hpp"
 #include "util/sha256.hpp"
 
 using namespace lantern_kit;
@@ -167,11 +168,13 @@ struct FixedClock final : lantern::Clock
 struct Store final : lantern::CredentialStore
 {
     bool signed_in = true;
+    bool pinned = false;
     lantern::Result<std::optional<lantern::Credentials>> load(std::string_view, lantern::Allocator) override
     {
         if (!signed_in) return std::optional<lantern::Credentials>{};
         lantern::Credentials c;
         c.token = "et_fictional";
+        if (pinned) c.spki = lantern::Digest{};
         return std::optional<lantern::Credentials>{ c };
     }
     lantern::Result<void> store(std::string_view, const lantern::Credentials&) override { return {}; }
@@ -196,7 +199,11 @@ struct World
     Env                  env{ shelf, trust, random, clock, "KitTest/test", "switch", "" };
     KeyVault             vault{ tmp.path() + "/config/boreale/backup_key.json" };
     std::string          why;
-    AppBackups           backups{ server(), HOMEBREW, [this] { return SignInWorld{ nullptr, &env, &store, "" }; }, vault };
+    Held                 agent = Held::NO_AGENT;   // NO_AGENT: as a console without one
+    int                  holds = 0, releases = 0;
+    AppBackups           backups{ server(), HOMEBREW, [this] { return SignInWorld{ nullptr, &env, &store, "" }; }, vault,
+                                  { [this](const std::string&) { holds += agent == Held::YES; return agent; },
+                                    [this] { releases++; } } };
 
     static Server server()
     {
@@ -448,6 +455,159 @@ void test_stop()
     CHECK(w.backups.stop(true).got == Got::OK && w.shelf.kept.empty());
 }
 
+// What is on the card for the agent.
+struct Box
+{
+    outbox_box::Read read = outbox_box::read(HOMEBREW);
+    bool             there = outbox_box::there(HOMEBREW);
+
+    static std::string payload()
+    {
+        outbox_box::Payload file(HOMEBREW);
+        const auto          box = outbox_box::read(HOMEBREW).box;
+        std::string         bytes((size_t)box.size, '\0');
+        return file.read(0, std::as_writable_bytes(std::span(bytes))) ? bytes : "";
+    }
+    // As the agent writes it once it is done.
+    static void done(OutboxState state, OutboxReason reason, int64_t at)
+    {
+        Outbox box = outbox_box::read(HOMEBREW).box;
+        box.state = state;
+        box.reason = reason;
+        box.done = at;
+        char         text[OUTBOX_TEXT_MAX];
+        const size_t n = outbox_write(&box, nullptr, 0, text, sizeof(text));
+        fs::write(paths::sd_root() + "/config/boreale/outbox/" + HOMEBREW + "/send.json", std::string(text, n));
+        std::remove((paths::sd_root() + "/config/boreale/outbox/" + HOMEBREW + "/send.bin").c_str());
+    }
+};
+
+using How = app_backup::Waiting::How;
+
+// An answer that never comes: the backup is left, with what the agent needs.
+void test_left_for_the_agent()
+{
+    World w;
+    w.ready();
+    w.agent = Held::YES;
+    auto p = w.parcel();
+    std::vector<app_backup::Progress> seen;
+    w.shelf.instead = [](const std::string&, const std::string&) { return 1; };
+    CHECK(w.backups.send(p, [&](const app_backup::Progress& at) { seen.push_back(at); }).how == Sent::UNREACHABLE);
+    REQUIRE(!seen.empty());
+    // Encrypted onto the card, then sent from it: said only once it is true.
+    CHECK(seen.front().step == app_backup::Step::ENCRYPT && !seen.front().handed);
+    CHECK(seen.back().step == app_backup::Step::CONFIRM && seen.back().handed);
+    CHECK(w.holds == 1 && w.releases == 1);
+    const Box left;
+    REQUIRE(left.read.how == OUTBOX_READ && left.read.payload);
+    const Outbox& box = left.read.box;
+    CHECK(box.state == OUTBOX_PENDING && std::string(box.uid) == "u-1" && std::string(box.homebrew) == HOMEBREW);
+    CHECK(std::string(box.wan_url) == "https://shelf.example.org" && !box.lan_url[0] && std::string(box.platform) == "switch");
+    CHECK(box.created == 1'800'000'000 && box.expires == box.created + 3 * 24 * 3600 && box.print == p.print);
+    CHECK(Box::payload() == w.shelf.sent && sha_of(w.shelf.sent) == box.sha256);
+    // No key and no token on the card.
+    CHECK(Box::payload().find("play history") == std::string::npos);
+
+    const auto found = w.backups.collect();
+    CHECK(found.how == How::WAITING && found.server == "u-1" && found.at == box.created && found.print == p.print);
+    // Sent now: the same bytes, one copy on the server, and nothing left.
+    w.shelf.instead = nullptr;
+    CHECK(w.backups.send_waiting().how == Sent::OK && w.shelf.kept.size() == 1);
+    CHECK(!Box().there && load_choice().print == p.print && load_choice().sent == 1'800'000'000);
+    CHECK(w.backups.send_waiting().how == Sent::FAILED);
+}
+
+void test_sent_at_once()
+{
+    World w;
+    w.ready();
+    w.agent = Held::YES;
+    auto p = w.parcel();
+    CHECK(w.backups.send(p).how == Sent::OK && w.shelf.kept.size() == 1 && !Box().there);
+    // A refusal that will not change is not left to be tried again.
+    w.shelf.instead = [](const std::string&, const std::string&) { return 413; };
+    auto next = w.parcel("more");
+    CHECK(w.backups.send(next).how == Sent::FULL && !Box().there);
+    w.shelf.instead = [](const std::string&, const std::string&) { return 500; };
+    CHECK(w.backups.send(next).how == Sent::FAILED && Box().there);
+}
+
+void test_the_agent_is_done()
+{
+    World w;
+    w.ready();
+    w.agent = Held::YES;
+    w.shelf.instead = [](const std::string&, const std::string&) { return 1; };
+    auto p = w.parcel();
+    REQUIRE(w.backups.send(p).how == Sent::UNREACHABLE);
+    Box::done(OUTBOX_SENT, OUTBOX_NO_REASON, 1'800'000'500);
+    auto found = w.backups.collect();
+    CHECK(found.how == How::SENT && found.at == 1'800'000'500 && !Box().there);
+    CHECK(load_choice().sent == 1'800'000'500 && load_choice().print == p.print);
+    CHECK(w.backups.collect().how == How::NONE);
+
+    REQUIRE(w.backups.send(p).how == Sent::UNREACHABLE);
+    Box::done(OUTBOX_FAILED, OUTBOX_TERMS, 1'800'000'600);
+    found = w.backups.collect();
+    CHECK(found.how == How::FAILED && found.reason == app_backup::Waiting::Reason::TERMS && !Box().there);
+    CHECK(load_choice().sent == 1'800'000'500);
+}
+
+// Where nothing is left on the card, or what was is dropped.
+void test_not_left()
+{
+    const auto lose = [](const std::string&, const std::string&) { return 1; };
+    {
+        World w;   // no agent that sends backups
+        w.ready();
+        w.shelf.instead = lose;
+        auto p = w.parcel();
+        CHECK(w.backups.send(p).how == Sent::UNREACHABLE && !Box().there && w.releases == 0);
+    }
+    {
+        World w;   // a pinned server key: the agent cannot check it
+        w.ready();
+        w.agent = Held::YES;
+        w.store.pinned = true;
+        w.shelf.instead = lose;
+        auto p = w.parcel();
+        CHECK(w.backups.send(p).how == Sent::UNREACHABLE && !Box().there);
+    }
+    World w;
+    w.ready();
+    w.agent = Held::YES;
+    w.shelf.instead = lose;
+    auto p = w.parcel();
+    REQUIRE(w.backups.send(p).how == Sent::UNREACHABLE);
+    w.agent = Held::BUSY;   // not to be touched
+    CHECK(w.backups.collect().how == How::NONE && Box().there);
+    CHECK(w.backups.send_waiting().how == Sent::FAILED && Box().there);
+    w.agent = Held::NO_AGENT;   // nobody will send it
+    CHECK(w.backups.collect().how == How::NONE && !Box().there);
+    w.agent = Held::YES;
+    REQUIRE(w.backups.send(p).how == Sent::UNREACHABLE);
+    CHECK(w.backups.make_key(&w.why) && w.backups.checked(&w.why));   // another key
+    CHECK(w.backups.collect().how == How::NONE && !Box().there);
+    REQUIRE(w.backups.send(p).how == Sent::UNREACHABLE);
+    CHECK(w.backups.stop(false).got == Got::OK && !Box().there);
+}
+
+// A newer version's box is left as it is, and the backup goes all the same.
+void test_newer_box()
+{
+    World w;
+    w.ready();
+    w.agent = Held::YES;
+    const std::string dir = paths::sd_root() + "/config/boreale/outbox/" + HOMEBREW;
+    REQUIRE(paths::ensure_dir(dir));
+    fs::write(dir + "/send.json", R"({"schema":99})");
+    CHECK(w.backups.collect().how == How::NONE);
+    auto p = w.parcel();
+    CHECK(w.backups.send(p).how == Sent::OK);
+    CHECK(Box().read.how == OUTBOX_NEWER);
+}
+
 void test_no_transport()
 {
     TempDir     tmp("app_backups", TempDir::Enter);
@@ -468,6 +628,11 @@ int main()
     test_damaged();
     test_phrase();
     test_stop();
+    test_left_for_the_agent();
+    test_sent_at_once();
+    test_the_agent_is_done();
+    test_not_left();
+    test_newer_box();
     test_no_transport();
     return CHECK_DONE("app backups: what is offered, sent, listed, opened, erased, the same bytes again, refusals, damaged, the phrase on a new console, stopped passed");
 }

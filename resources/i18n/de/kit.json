@@ -1060,6 +1060,9 @@
         "about": "Eine Kopie Ihrer Daten ({2}), auf dieser Konsole verschlüsselt und auf {3} aufbewahrt. Der Server kann sie nicht lesen. Ohne Ihre Wiederherstellungsphrase kann es niemand.",
         "again": "Melden Sie sich für die Sicherungen erneut an",
         "again_text": "{2} kann jetzt Ihre Sicherungen von {0} aufbewahren. Diese Konsole wurde angemeldet, bevor {0} um dieses Recht bat, und ein Zugang kann später keines hinzubekommen. Melden Sie sich erneut an, um einen neuen Zugang zu erhalten: Auf der Konsole geht nichts verloren. Lassen Sie die App-Sicherungen auf der Freigabeseite erlaubt.",
+        "agent_expired": "Der Agent der Konsole konnte die wartende Sicherung drei Tage lang nicht senden.",
+        "agent_refused": "Der Server hat die vom Agenten der Konsole gesendete Sicherung nicht angenommen.",
+        "agent_sent": "Der Agent der Konsole hat die wartende Sicherung gesendet.",
         "ask": "Sicherungen von {0} an {2} senden?",
         "ask_yes": "Zustimmen und fortfahren",
         "closed": "Dieser Server nimmt keine neuen Sicherungen an. Vorhandene können weiterhin wiederhergestellt oder gelöscht werden.",
@@ -1096,6 +1099,7 @@
         "old": "Melden Sie sich erneut an, um es zu erfahren",
         "old_text": "Diese Konsole wurde mit einer früheren Version angemeldet, und ihr Zugang verrät nicht, ob {2} Ihre Sicherungen von {0} aufbewahren kann. Melden Sie sich erneut an, um es zu erfahren: Auf der Konsole geht nichts verloren.",
         "other_key": "braucht ihre Phrase",
+        "other_server": "Unter dieser Adresse antwortet ein anderer Server, die wartende Sicherung wurde nicht gesendet.",
         "read_failed": "Die Sicherung wurde nicht gelesen",
         "reading": "Sicherung wird gelesen…",
         "restore": "Diese Sicherung wiederherstellen",
@@ -1107,6 +1111,7 @@
         "restored": "Sicherung wiederhergestellt.",
         "restoring": "Wird wiederhergestellt …",
         "see_contents": "Inhalt ansehen",
+        "send_waiting": "Jetzt senden",
         "sending": "Ihre Sicherung wird gesendet …",
         "sent": "Sicherung gesendet.",
         "sent_of": "{2} von {3}",
@@ -1114,6 +1119,7 @@
         "show_phrase": "Meine Wiederherstellungsphrase anzeigen",
         "show_yes": "Anzeigen",
         "stay": "Das Senden läuft weiter, wenn du diesen Bildschirm verlässt. Schließe {0} erst, wenn es fertig ist.",
+        "stay_agent": "Du kannst {0} schließen: Der Agent der Konsole sendet sie zu Ende.",
         "step_confirm": "Bestätigen",
         "step_encrypt": "Verschlüsseln",
         "step_prepare": "Vorbereiten",
@@ -1130,7 +1136,8 @@
         "title": "Meine Sicherungen",
         "too_large": "Sie ist größer, als dieser Server annimmt.",
         "underway": "Sicherung läuft",
-        "unreachable": "{2} antwortet nicht. Versuchen Sie es erneut: Es wird dieselbe Sicherung gesendet, keine zweite."
+        "unreachable": "{2} antwortet nicht. Versuchen Sie es erneut: Es wird dieselbe Sicherung gesendet, keine zweite.",
+        "waiting": "Wartet seit {2}: Der Agent der Konsole sendet sie, sobald er kann."
     },
     "sharing": {
         "again_line": "Der Server fragt jetzt nach etwas anderem. Der Rest läuft weiter wie bisher.",

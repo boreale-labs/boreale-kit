@@ -168,6 +168,7 @@ void Underway::set(const Progress& progress)
     p.step  = progress.step;
     p.done  = progress.done;
     p.total = progress.total;
+    p.handed = progress.handed;
 }
 
 std::optional<Progress> underway(const std::string& key)

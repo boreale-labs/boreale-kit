@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <string>
 
+#include "lantern_kit/backup_offer.hpp"
+
 namespace lantern_kit
 {
 
@@ -17,12 +19,14 @@ server_list::Seen probe(const Server& server, Env& env, lantern::CredentialStore
         seen.reach = Reach::SIGNED_OUT;
         return seen;
     }
-    const Connected to = connect(server, env, store);
+    Connected to = connect(server, env, store);
     seen.detail = to.why;
     if (to.status == Status::Ok) {
         seen.reach = Reach::ONLINE;
         if (const lantern::Handshake* hello = to.client->server()) seen.account = std::string(hello->account.name);
-        seen.offered.set(services::Service::BACKUPS, to.client->offers(lantern::Family::app_backups) > 0);
+        // Also to a console signed in before its account had the right: their
+        // screen is where it signs in again.
+        seen.offered.set(services::Service::BACKUPS, app_backup::shown(offer_of(*to.client)));
         seen.offered.set(services::Service::SAVES, to.client->offers(lantern::Family::saves) > 0);
         seen.messages = to.client->offers(lantern::Family::messages) > 0;
         if (const auto* asks = to.client->asks(); asks && asks->services)

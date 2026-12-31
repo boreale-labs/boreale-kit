@@ -232,7 +232,7 @@ server_address_CFLAGS := -std=gnu11 -Ilibrary/boreale-link/source
 lantern_servers_SRC   := source/lantern_kit/servers.cpp source/lantern_kit/server.cpp $(SAFE_TEXT) source/util/paths.cpp tests/lantern_servers/test.cpp
 lantern_store_SRC     := source/lantern_kit/credential_store.cpp $(SECRET_BOX) tests/lantern_store/test.cpp
 shared_servers_SRC    := source/lantern_kit/shared_servers.cpp source/lantern_kit/servers.cpp source/lantern_kit/server.cpp $(SAFE_TEXT) $(filter-out source/sim/sim_device_key.cpp,$(SECRET_BOX)) tests/shared_servers/test.cpp
-lantern_session_SRC   := $(SESSION) source/lantern_kit/server_probe.cpp source/util/server_list.cpp source/util/paths.cpp tests/lantern_session/test.cpp
+lantern_session_SRC   := $(SESSION) source/lantern_kit/server_probe.cpp source/lantern_kit/backup_offer.cpp source/util/app_backup.cpp source/util/server_list.cpp source/util/paths.cpp tests/lantern_session/test.cpp
 maintenance_SRC       := source/util/maintenance.cpp source/util/date.cpp $(SAFE_TEXT) tests/maintenance/test.cpp
 waiting_line_SRC      := source/util/waiting_line.cpp tests/waiting_line/test.cpp
 lantern_line_SRC      := $(SESSION) source/util/paths.cpp tests/lantern_line/test.cpp

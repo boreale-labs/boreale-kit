@@ -44,7 +44,10 @@ class AppBackupsActivity : public aurore::Activity
         // The one left for the console's agent (State::waiting), sent now.
         // Unset: not offered.
         std::function<app_backup::Sent(std::string* why)>                      send_waiting;
-        std::function<app_backup::Opened(const std::string& id, std::string* why)> restore;
+        // `left_out`: the parts not to put back (empty: all of it).
+        std::function<app_backup::Opened(const std::string& id, const std::vector<std::string>& left_out, std::string* why)> restore;
+        // Blocking: the parts a listed backup holds, to choose before any is downloaded. Unset: restored whole.
+        std::function<app_backup::Opened(const std::string& id, std::vector<app_backup::Held>* held, std::string* why)> held;
         std::function<server_space::Got(const std::string& id, std::string* why)>  erase;
         std::function<server_space::Got(bool erase, std::string* why)>             stop;
 
@@ -103,6 +106,8 @@ class AppBackupsActivity : public aurore::Activity
     void open_entry(const app_backup::Entry& entry);
     void restore(const app_backup::Entry& entry);
     void ask_restore(const app_backup::Entry& entry);
+    // The screen of the parts it holds, when it holds several; else ask_restore.
+    void choose_restored(const app_backup::Entry& entry);
     void erase(const app_backup::Entry& entry);
     void show_phrase();
     // The screen of what the server requires, `then` once answered.
@@ -111,7 +116,7 @@ class AppBackupsActivity : public aurore::Activity
     // true; else false, the caller says the error. One screen until a read
     // that waits for none.
     bool led_to_agree(bool owed, std::function<void()> retry);
-    void restore_id(const std::string& id);
+    void restore_id(const std::string& id, const std::vector<std::string>& left_out = {});
     void erase_id(const std::string& id);
     void ask_stop();
     void ask_erase_all();
@@ -141,8 +146,9 @@ class AppBackupsActivity : public aurore::Activity
 
 // BackupPartsActivity — what the backups hold, ticked one kind of data at a
 // time, and, where the server asks (SPEC.md § 9.5), whether it is told: the
-// setting of AppBackupsActivity, and its question before a backup. B leaves it
-// without an answer.
+// setting of AppBackupsActivity, and its question before a backup. Also what to
+// put back of one backup, before it is downloaded. B leaves it without an
+// answer.
 class BackupPartsActivity : public aurore::Activity
 {
   public:
@@ -157,6 +163,11 @@ class BackupPartsActivity : public aurore::Activity
         bool                          tell = false;                    // how its box starts
         bool                          asking = false;                  // before a backup
         uint64_t                      kept = 0;                        // per console, 0: not said
+        // Restoring: the date of the backup, its parts and their sizes, and what the restore does;
+        // `choose` is not called, `done` gets what is left out. "": the backups' own choice.
+        std::string                   restoring;
+        std::vector<app_backup::Held> held;
+        std::string                   effect;
         std::function<bool(const std::vector<std::string>& left_out, std::optional<bool> tell, std::string* why)> choose;
         std::function<void(const std::vector<std::string>& left_out, std::optional<bool> tell)> done;
     };

@@ -269,10 +269,54 @@ static void test_each_entry_compressed()
     CHECK(backup_pack::read(bytes, "PlayGuard", &back) == Status::Ok && back.files == p.files);
 }
 
+// The index alone, then some of the files: nothing else is asked for.
+static void test_in_part()
+{
+    Pack p = sample();
+    p.files["covers/big.jpg"] = std::string(200000, 'x');
+    const std::string bytes = backup_pack::write(when(), p);
+    size_t asked = 0, calls = 0;
+    const backup_pack::Fetch fetch = [&](uint64_t offset, size_t size, std::string* out) {
+        CHECK(offset <= bytes.size() && size <= bytes.size() - offset);
+        asked += size, calls++;
+        *out = bytes.substr(offset, size);
+        return true;
+    };
+    backup_pack::Index index;
+    REQUIRE(backup_pack::open_index(bytes.size(), fetch, &index) == Status::Ok);
+    CHECK(index.files.size() == p.files.size() && index.head.app == "PlayGuard" && index.head.about == p.about);
+    Pack back;
+    calls = 0;
+    REQUIRE(backup_pack::read_files(index, fetch, { "a.json", "empty.json", "no such file" }, &back) == Status::Ok);
+    CHECK(back.files.size() == 2 && back.files["a.json"] == "{}\n" && back.files.count("empty.json"));
+    CHECK(back.created == p.created && asked < 2000);
+    // Records that follow one another: one request.
+    std::set<std::string> all;
+    for (const auto& [name, data] : p.files) all.insert(name);
+    calls = 0;
+    REQUIRE(backup_pack::read_files(index, fetch, all, &back) == Status::Ok);
+    CHECK(calls == 1 && back.files == p.files);
+
+    // A fetch that fails, or bytes that are not the manifest's, give nothing.
+    Pack untouched;
+    CHECK(backup_pack::read_files(index, [](uint64_t, size_t, std::string*) { return false; }, all, &untouched) == Status::Damaged);
+    CHECK(untouched.files.empty());
+    std::string changed = bytes;
+    changed[index.files.front().to - 1] ^= 1;
+    CHECK(backup_pack::read_files(
+              index, [&](uint64_t o, size_t n, std::string* out) { return *out = changed.substr(o, n), true; }, all,
+              &untouched) == Status::Damaged);
+    for (size_t n : { size_t(0), size_t(21), bytes.size() - 1 }) {
+        backup_pack::Index none;
+        CHECK(backup_pack::open_index(n, fetch, &none) != Status::Ok);
+    }
+}
+
 int main()
 {
     test_round_trip();
     test_damaged();
+    test_in_part();
     test_schema();
     test_packed_again();
     test_names();

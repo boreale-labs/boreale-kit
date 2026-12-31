@@ -152,8 +152,29 @@ void test_parts()
     CHECK(q(Asks::PROPOSED, Asks::NONE, false, false) == Question::NONE);
 }
 
+// What a backup holds part by part, and the files a restore of some of them takes.
+static void test_parts_of_a_backup()
+{
+    const std::vector<app_backup::Part> parts{ { "history", "history", "" }, { "covers", "pictures", "" }, { "owners", "owners", "" } };
+    const std::vector<app_backup::File> files{ { "history.json", 10 }, { "covers/1.jpg", 100 }, { "covers/2.jpg", 50 }, { "accounts.json", 5 }, { "about.txt", 1 } };
+    const app_backup::PartsOf of = [](const std::string& name) -> std::vector<std::string> {
+        if (name == "history.json") return { "history" };
+        if (name.starts_with("covers/")) return { "covers" };
+        if (name == "accounts.json") return { "history", "owners" };
+        return {};
+    };
+    const auto held = app_backup::held(parts, files, of);
+    REQUIRE(held.size() == 3);
+    CHECK(held[0].id == "history" && held[0].bytes == 15 && held[1].id == "covers" && held[1].bytes == 150 && held[2].bytes == 5);
+    CHECK(app_backup::held(parts, files, {}).empty());
+    CHECK((app_backup::wanted(files, of, { "covers" }) == std::set<std::string>{ "history.json", "accounts.json", "about.txt" }));
+    // Shared by two parts: left only when both are.
+    CHECK((app_backup::wanted(files, of, { "history", "covers" }) == std::set<std::string>{ "accounts.json", "about.txt" }));
+}
+
 int main()
 {
+    test_parts_of_a_backup();
     test_parts();
     test_shown();
     test_sanitize();

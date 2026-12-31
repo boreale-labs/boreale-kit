@@ -12,6 +12,7 @@
 #include <lantern/hkdf.hpp>
 
 #include "lantern_kit/backup_choice.hpp"
+#include "util/backup_pack.hpp"
 #include "util/date.hpp"
 #include "lantern_kit/maintenance.hpp"
 #include "util/klog.hpp"
@@ -592,6 +593,15 @@ app_backup::Waiting AppBackups::collect()
     return out;
 }
 
+Opened AppBackups::opened_how(const lantern::Error& e) const
+{
+    if (e.status() == 404 || e.status() == 410) return Opened::GONE;
+    if (e.category() == lantern::Category::integrity || e.category() == lantern::Category::refused ||
+        e.category() == lantern::Category::invalid_response)
+        return Opened::DAMAGED;
+    return opened_of(got_of(e));
+}
+
 OpenedReply AppBackups::open(const std::string& backup_id)
 {
     std::optional<lantern::AppBackup> entry;
@@ -610,17 +620,94 @@ OpenedReply AppBackups::open(const std::string& backup_id)
     Collect    out;
     const auto done = line.to.client->open_app_backup(homebrew_, *entry, *key, out);
     if (!done) {
-        const lantern::Error& e = done.error();
-        Opened                how = opened_of(got_of(e));
-        if (e.status() == 404 || e.status() == 410) how = Opened::GONE;
-        else if (e.category() == lantern::Category::integrity || e.category() == lantern::Category::refused ||
-                 e.category() == lantern::Category::invalid_response)
-            how = Opened::DAMAGED;
+        const lantern::Error& e   = done.error();
+        const Opened          how = this->opened_how(e);
         klog::warn("backup", "open: {}: {}", app_backup::name(how), plain(e));
         return { how, maintenance::reason(*line.to.client, e), "" };
     }
     klog::info("backup", "opened: {} bytes", out.text.size());
     return { Opened::OK, "", std::move(out.text) };
+}
+
+// A listed backup read in part, over a connection kept while it lasts.
+struct Peek
+{
+    Peek(const Server& server, const std::function<SignInWorld()>& make_world) : line(server, make_world) {}
+    Line                                   line;
+    std::optional<lantern::AppBackupReader> reader;
+    std::optional<lantern::Error>          error;   // why a read failed
+    backup_pack::Index                     index;
+
+    backup_pack::Fetch fetch()
+    {
+        return [this](uint64_t offset, size_t size, std::string* out) {
+            out->resize(size);
+            const auto got = reader->read(offset, std::as_writable_bytes(std::span(*out)));
+            if (!got) error = got.error();
+            return got && *got == size;
+        };
+    }
+};
+
+// The header, the last chunk and the index of a listed backup, on `peek`.
+Opened AppBackups::peek_at(const std::string& backup_id, Peek& peek, std::string* why)
+{
+    std::optional<lantern::AppBackup> entry;
+    {
+        const std::lock_guard hold(lock_);
+        if (const auto it = listed_.find(backup_id); it != listed_.end()) entry = it->second;
+    }
+    if (!entry) return Opened::GONE;
+    const auto key = vault_.find(entry->encryption.key_id);
+    if (!key) return Opened::OTHER_KEY;
+    if (peek.line.got != Got::OK) {
+        *why = peek.line.why;
+        return opened_of(peek.line.got);
+    }
+    auto reader = peek.line.to.client->app_backup_reader(homebrew_, *entry, *key);
+    if (!reader) {
+        peek.error = reader.error();
+    } else {
+        peek.reader.emplace(std::move(*reader));
+        if (backup_pack::open_index(peek.reader->size(), peek.fetch(), &peek.index) == backup_pack::Status::Ok) return Opened::OK;
+    }
+    if (!peek.error) return Opened::DAMAGED;
+    *why = maintenance::reason(*peek.line.to.client, *peek.error);
+    klog::warn("backup", "open in part: {}", plain(*peek.error));
+    return this->opened_how(*peek.error);
+}
+
+LookedReply AppBackups::look(const std::string& backup_id)
+{
+    LookedReply reply;
+    Peek        peek(server_, make_world_);
+    reply.how = this->peek_at(backup_id, peek, &reply.detail);
+    if (reply.how != Opened::OK) return reply;
+    for (const backup_pack::Listed& file : peek.index.files) reply.files.push_back({ file.name, file.size });
+    klog::debug("backup", "looked into: {} files", reply.files.size());
+    return reply;
+}
+
+OpenedReply AppBackups::open(const std::string& backup_id, const std::set<std::string>& names)
+{
+    OpenedReply reply;
+    Peek        peek(server_, make_world_);
+    reply.how = this->peek_at(backup_id, peek, &reply.detail);
+    if (reply.how != Opened::OK) return reply;
+    backup_pack::Pack pack;
+    if (backup_pack::read_files(peek.index, peek.fetch(), names, &pack) != backup_pack::Status::Ok) {
+        reply.how = peek.error ? this->opened_how(*peek.error) : Opened::DAMAGED;
+        if (peek.error) reply.detail = maintenance::reason(*peek.line.to.client, *peek.error);
+        klog::warn("backup", "open in part: {}", app_backup::name(reply.how));
+        return reply;
+    }
+    const std::time_t now = std::time(nullptr);
+    std::tm           at{};
+    localtime_r(&now, &at);
+    reply.content = backup_pack::write(at, pack);
+    if (reply.content.empty()) reply.how = Opened::DAMAGED;
+    else klog::info("backup", "opened in part: {} files", pack.files.size());
+    return reply;
 }
 
 ErasedReply AppBackups::erase(const std::string& backup_id)

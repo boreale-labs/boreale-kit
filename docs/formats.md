@@ -9,4 +9,5 @@ One file that holds many: a zip archive. An app keeps it on the SD card and send
 - Compression is per entry, never of the archive as a whole, so that one entry is opened without the others. An entry whose name ends in `.json` is deflated (method 8) when that makes it smaller; any other is stored (method 0).
 - A reader takes both methods, entry by entry. Every version of the kit that reads backups does, so compressing kept `schema` at 1, and backups written with every entry stored stay readable.
 - A part of a backup is made of whole entries.
-- The archive is read back whole or not at all. A file cut short or changed is refused; so is a newer `schema`.
+- Some files may be read without the rest (`open_index`, `read_files`): the directory, the manifest, then the records of those, each checked against its size and SHA-256 there. Nothing comes out unless all of them are sound.
+- The archive is otherwise read back whole or not at all. A file cut short or changed is refused; so is a newer `schema`.

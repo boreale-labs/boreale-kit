@@ -36,6 +36,7 @@ void ServerInfoActivity::load()
             this->loading = false;
             this->last    = reply.got;
             this->detail  = reply.detail;
+            this->suspended = reply.suspension;
             if (reply.got == Got::OK) klog::debug("server", "server's page up to date");
             else klog::warn("server", "server not read again: {}", server_space::name(reply.got));
             // Never less than what was known.
@@ -62,8 +63,11 @@ void ServerInfoActivity::fill()
         main->clearViews(true);
         main->addView(server_card::card(s));
         if (this->last != Got::OK) {
-            const server_card::Outcome how = server_card::outcome_of(this->last, s.name, this->detail);
+            const server_card::Outcome how = server_card::outcome_of(this->last, s.name, this->detail, this->suspended);
             server_card::add_label(main, how.title + " · " + kit_text::str("server/stale"), cadran::kit::TEXT_NOTE, "cadran/amber", 12);
+            if (!how.reason.empty())
+                server_card::add_label(main, kit_text::str("account/suspended_why", how.reason), cadran::kit::TEXT_NOTE, "cadran/text", 6);
+            if (!how.until.empty()) server_card::add_label(main, how.until, cadran::kit::TEXT_META, "cadran/text3", 4);
         }
         auto* details = new cadran::Card();
         details->setMarginTop(18);

@@ -467,8 +467,9 @@ sharing::State Sharing::load()
     if (state.on.has(Item::RANKINGS)) state.accounts = (int64_t)r.agreement.accepted.rankings_accounts.value_or(1);
 
     Line line(server_, make_world_);
-    state.got    = line.got;
-    state.detail = line.why;
+    state.got        = line.got;
+    state.detail     = line.why;
+    state.suspension = line.to.suspension;
     if (line.got != Got::OK) return state;
     lantern::Client& client = line.client();
     if (std::string why; settle(client, uid, homebrew_, &why) == Got::OK) state.untold = false;

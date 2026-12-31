@@ -59,6 +59,7 @@ struct State
 {
     server_space::Got  got = server_space::Got::FAILED;
     std::string        detail{};
+    suspension::Notice suspension{};   // with SUSPENDED
     Offer              offer = Offer::NONE;
     Key                key = Key::NONE;
     bool               agreed = false;    // the person said yes to this server

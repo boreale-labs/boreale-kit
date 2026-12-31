@@ -99,6 +99,8 @@ Connected open(const With& with, Got* got, std::string* why)
     Connected c = connect(with.server, with.env, with.store);
     *got = got_of(c);
     *why = server_space::owes(*got) ? server_space::WHY_TERMS : c.closed ? lantern_kit::maintenance::words(with.server.uid) : c.why;
+    // A suspended access keeps its conversation open, when the server says so (§ 5.11).
+    if (c.suspended && c.suspension.messages && c.client) *got = Got::OK;
     if (*got == Got::OK && c.client->offers(lantern::Family::messages) == 0) {
         *got = Got::NOT_OFFERED;
         *why = "this server has no messages";
@@ -224,6 +226,7 @@ server_space::ConversationReply read(const With& with, Shelf& shelf, const std::
         return r;
     }
     Connected c = open(with, &r.got, &r.detail);
+    r.suspension = c.suspension;
     if (r.got == Got::OK && !fetch(*c.client, shelf, cursor, r)) find_older(*c.client, shelf, before, r);
     return r;
 }
@@ -232,6 +235,8 @@ Look look(const With& with, Shelf& shelf)
 {
     Look      l;
     Connected c = open(with, &l.reply.got, &l.reply.detail);
+    l.reply.suspension = c.suspension;
+    l.suspended        = c.suspended;
     if (l.reply.got != Got::OK) return l;
     const auto& limits  = c.client->server()->limits;
     const bool  allowed = has_right(c.client->server()->account.scopes);
@@ -239,7 +244,7 @@ Look look(const With& with, Shelf& shelf)
     // A right asked for and refused is worth asking again only once the account has it.
     const bool  refused = !allowed && std::ranges::find(with.server.asked, RIGHT) != with.server.asked.end();
     l.again = !allowed && !refused;
-    if (c.client->offers(lantern::Family::account) > 0 && (refused || (allowed && asks))) {
+    if (!c.suspended && c.client->offers(lantern::Family::account) > 0 && (refused || (allowed && asks))) {
         const auto account = c.client->account();
         if (!account || !*account) klog::debug("messages", "account not read: {}", account ? "a newer version" : plain(account.error()));
         else if (allowed) l.views = views_of(**account);
@@ -335,7 +340,8 @@ Told say_seen(const With& with, const std::vector<std::string>& ids)
     if (!answer) {
         klog::warn("messages", "what was seen not said: {}", plain(answer.error()));
         const Got why_not = got_of(answer.error());
-        return server_space::may_pass(why_not) ? Told::NOT_YET : Told::NOT_SHARED;
+        // A suspended access says nothing about the agreement: said once it is lifted.
+        return server_space::may_pass(why_not) || why_not == Got::SUSPENDED ? Told::NOT_YET : Told::NOT_SHARED;
     }
     klog::info("messages", "{} message(s) {}", ids.size(), *answer ? "said seen" : "not said seen: the account no longer shares it");
     return *answer ? Told::YES : Told::NOT_SHARED;

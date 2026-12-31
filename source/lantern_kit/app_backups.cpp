@@ -283,8 +283,9 @@ app_backup::State AppBackups::load()
     app_backup::State state;
     state.key = vault_.state();
     Line line(server_, make_world_);
-    state.got    = line.got;
-    state.detail = line.why;
+    state.got        = line.got;
+    state.detail     = line.why;
+    state.suspension = line.to.suspension;
     if (line.got != Got::OK) {
         klog::warn("backup", "list: not connected: {}", server_space::name(line.got));
         return state;

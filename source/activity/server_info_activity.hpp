@@ -27,6 +27,7 @@ class ServerInfoActivity : public aurore::Activity
         server_space::Got    got = server_space::Got::FAILED;
         std::string          detail{};
         server_space::Server server{};
+        suspension::Notice   suspension{};   // with SUSPENDED
     };
     struct Service
     {
@@ -50,6 +51,7 @@ class ServerInfoActivity : public aurore::Activity
     Service           service;
     bool              loading = false;
     server_space::Got last = server_space::Got::OK;   // how the last load ended
+    suspension::Notice suspended{};
     std::string       detail;
     ui::Alive         alive = ui::make_alive();
 

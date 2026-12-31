@@ -191,7 +191,7 @@ void AppBackupsActivity::fill_main()
     if (const auto progress = this->on_its_way()) return this->fill_progress(*progress);
     if (!working.empty() || !loaded)
         return main->addView(server_card::outcome({ .title = working.empty() ? kit_text::str("backup/loading") : working, .text = "", .detail = "" }));
-    if (state.got != Got::OK) return main->addView(server_card::outcome(server_card::outcome_of(state.got, name, state.detail)));
+    if (state.got != Got::OK) return main->addView(server_card::outcome(server_card::outcome_of(state.got, name, state.detail, state.suspension)));
     switch (state.offer) {
         case Offer::NONE:
             return main->addView(server_card::outcome(

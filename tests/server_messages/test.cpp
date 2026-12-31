@@ -32,6 +32,7 @@ struct Script
     std::string limits;                                       // more of them
     std::string views;                                        // the account's, "": not said
     bool        down = false;
+    std::string suspension;     // what a suspended access is told of it, "": not suspended
     uint16_t    lost = 0;       // the server does not know its cursors of before any more: how it says so
     bool        moved = false;  // and a message came meanwhile
     bool        terms = false;  // its 403 say it waits for an agreement
@@ -57,7 +58,8 @@ struct Net final : lantern::Transport
         std::string path(r.url.substr(std::string_view(HOST).size()));
         if (path == "/.well-known/lantern")
             return say(h, 200, R"({"schema":1,"uid":"u-1","name":"Living room shelf","base":"/api/lantern","versions":[1],"platforms":["switch"],
-              "account":{"name":"alex","state":"active","scopes":[)" + s.scopes + R"(]},"limits":{"page_size":200,"message_size":600)" + s.limits
+              "account":{"name":"alex","state":")" + (s.suspension.empty() ? std::string("active") : std::string("frozen")) + R"(","scopes":[)" + s.scopes + "]"
+              + (s.suspension.empty() ? "" : ",\"suspension\":" + s.suspension) + R"(},"limits":{"page_size":200,"message_size":600)" + s.limits
               + R"(},"features":{"library":1,"pairing":1,"account":1,"messages":)" + s.messages + "}}");
         path = path.substr(std::string_view("/api/lantern/v1").size());
         const std::string method = r.method == lantern::Method::delete_ ? "DELETE " : r.method == lantern::Method::post ? "POST "
@@ -306,6 +308,24 @@ void test_seen()
     w.net.s.messages = "1";
     CHECK(share_views(w.with(), false, &why) && w.net.s.views == "false");
 }
+// Suspended, the conversation stays open when the server says so, and nothing
+// is said or unsaid of the account's agreement meanwhile.
+void test_suspended()
+{
+    World w;
+    w.net.s.suspension = R"({"of":"account","reason":"Rent the shelf again."})";
+    CHECK(read(w.with(), w.shelf).got == Got::OK);
+    const Look l = look(w.with(), w.shelf);
+    CHECK(l.reply.got == Got::OK && l.suspended && !l.views && l.reply.suspension.reason == "Rent the shelf again.");
+    w.net.s.fails["/messages/read"] = 403;
+    CHECK(say_seen(w.with(), { "m_3" }) != Told::YES);
+
+    World closed;
+    closed.net.s.suspension = R"({"of":"account"})";
+    closed.net.s.messages   = "0";
+    const auto r = read(closed.with(), closed.shelf);
+    CHECK(r.got == Got::SUSPENDED && !r.suspension.messages);
+}
 }   // namespace
 
 int main()
@@ -317,5 +337,6 @@ int main()
     test_calls();
     test_agreement();
     test_seen();
+    test_suspended();
     return CHECK_DONE("server_messages");
 }

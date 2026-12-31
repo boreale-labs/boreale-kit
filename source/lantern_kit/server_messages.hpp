@@ -58,6 +58,7 @@ struct Look
     server_space::ConversationReply reply;
     // Whether the server may be told what was seen: absent when it does not ask.
     std::optional<bool> views;
+    bool                suspended = false;   // the access is: its account is not read, `views` says nothing
     // It has messages and this console has no right to them: signing in again
     // would give it (it was never asked for, or the account has it since).
     bool again = false;

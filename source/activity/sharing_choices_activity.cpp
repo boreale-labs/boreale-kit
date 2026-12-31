@@ -103,7 +103,7 @@ void SharingChoicesActivity::fill_main()
     if (!working.empty() || !loaded)
         return main->addView(server_card::outcome({ .title = working.empty() ? kit_text::str("sharing/loading") : working, .text = "", .detail = "" }));
     if (shown.empty()) {
-        if (state.got != Got::OK) return main->addView(server_card::outcome(server_card::outcome_of(state.got, name, state.detail)));
+        if (state.got != Got::OK) return main->addView(server_card::outcome(server_card::outcome_of(state.got, name, state.detail, state.suspension)));
         if (state.offer == Offer::OLD_ACCESS)
             return main->addView(server_card::outcome(
                 { "key", "cadran/amber", "cadran/amber_surf", kit_text::str("backup/old"), kit_text::str("sharing/old_text", name), "" }));

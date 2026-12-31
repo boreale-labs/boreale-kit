@@ -12,6 +12,7 @@
 
 #include <aurore/cadran/util/safe_text.hpp>
 
+#include "util/date.hpp"
 #include "util/klog.hpp"
 
 #include <algorithm>
@@ -140,7 +141,33 @@ std::string choose(const Server& server, Env& env, lantern::CredentialStore& sto
     return chosen;
 }
 
-Status sign_in(lantern::Client& client, lantern::CredentialStore& store, std::string* why, bool* frozen)
+namespace
+{
+// What the handshake of a suspended access says of it; nothing from a server of before.
+suspension::Notice notice_of(const lantern::Client& client, const lantern::Handshake& hs)
+{
+    suspension::Notice n;
+    if (!hs.account.suspension) return n;
+    const auto& said = *hs.account.suspension;
+    n.reason         = safe_text::clean(std::string(std::string_view(said.reason)), suspension::REASON_BYTES, true);
+    if (!date::iso_seconds(std::string(std::string_view(said.until)), &n.until)) n.until = 0;
+    n.messages = client.offers(lantern::Family::messages) > 0;
+    return n;
+}
+
+// Credentials kept before their origin was: it is added, so that the device key can be sent to this server
+// again (L-5.4-18). Goes once no lantern.json without `origin` is left to read (workbench plans/lantern/suivi.md).
+void keep_origin(lantern::CredentialStore& store, const std::string& uid, const std::string& endpoint)
+{
+    auto kept = store.load(uid, {});
+    if (!kept || !*kept || !(*kept)->key || !(*kept)->origin.empty()) return;
+    (*kept)->origin.assign(endpoint);
+    if (const auto stored = store.store(uid, **kept); !stored) klog::warn("lantern", "credentials: origin not kept: {}", plain(stored.error()));
+}
+}   // namespace
+
+Status sign_in(lantern::Client& client, lantern::CredentialStore& store, std::string* why, bool* frozen,
+               suspension::Notice* said)
 {
     const auto signed_in = client.sign_in(store);
     if (!signed_in) {
@@ -167,6 +194,7 @@ Status sign_in(lantern::Client& client, lantern::CredentialStore& store, std::st
     if ((**mine).account.state == "frozen") {
         *why = "the server suspended this console's access";
         if (frozen) *frozen = true;
+        if (said) *said = notice_of(client, **mine);
         return Status::Failed;
     }
     return Status::Ok;
@@ -284,10 +312,11 @@ Connected connect(const Server& server, Env& env, lantern::CredentialStore& stor
     const auto t0 = std::chrono::steady_clock::now();
     Connected  c = reach(server, env, store);
     if (c.status != Status::Ok) return c;
-    c.status = sign_in(*c.client, store, &c.why, &c.suspended);
+    c.status = sign_in(*c.client, store, &c.why, &c.suspended, &c.suspension);
+    if (c.status == Status::Ok || c.suspended) keep_origin(store, c.uid, c.endpoint);
     if (c.status != Status::Ok) {
         klog::warn("lantern", "connect: not signed in: {}", c.why);
-        c.client.reset();
+        if (!c.suspension.messages) c.client.reset();
         return c;
     }
     const lantern::Handshake& hs = *c.client->server();
@@ -408,6 +437,7 @@ lantern::Result<Pairing> begin_pairing(const std::string& endpoint, bool on_lan,
     opt.scopes = scopes;
     opt.app    = &app;
     opt.agreed = plan->agreed;
+    opt.store  = ask.store;
     auto started = p.client->start_pairing(opt);
     if (!started && agreement_required(started.error())) {
         // What it requires changed since its handshake: its problem says what now.

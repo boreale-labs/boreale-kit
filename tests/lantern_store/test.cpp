@@ -124,13 +124,51 @@ void test_unknown_keys_and_unreadable()
     CHECK(r && !*r);
     CHECK(store.store("srv", sample()).has_value());
 }
+// The device key outlives the token, so that pairing again does not lift a
+// suspension: apart from what erase() removes, sealed.
+void test_kept_key()
+{
+    TempDir tmp("lantern_store", TempDir::Enter);
+    const std::string   path = tmp.path() + "/lantern.json";
+    FileCredentialStore store(path);
+    auto                c = sample();
+    c.origin = "https://shelf.example.org";
+    CHECK(store.store("srv", c).has_value());
+    auto back = store.load("srv", {});
+    CHECK(back && *back && (*back)->origin == "https://shelf.example.org");
+    auto none = store.kept_key("srv", {});
+    CHECK(none && !*none);
+
+    CHECK(store.erase("srv").has_value());
+    auto kept = store.kept_key("srv", {});
+    CHECK(kept && *kept);
+    if (kept && *kept) CHECK((*kept)->seed == *c.key && (*kept)->origin == c.origin && (*kept)->spki == c.spki);
+    CHECK(!json::parse(read(path)).at("servers").contains("srv"));
+
+    // Kept by the SDK with the origin the record lacks: erasing does not take it back.
+    c.origin.clear();
+    CHECK(store.store("old", c).has_value());
+    lantern::KeptKey key;
+    key.origin = "https://old.example.org";
+    key.seed   = *c.key;
+    CHECK(store.keep_key("old", key).has_value());
+    CHECK(store.erase("old").has_value());
+    kept = store.kept_key("old", {});
+    CHECK(kept && *kept && (*kept)->origin == "https://old.example.org");
+
+    // From a newer schema: neither read nor written.
+    CHECK(paths::atomic_write(path, R"({"schema":2,"kept":{"srv":{"key":"v1:x"}}})"));
+    kept = store.kept_key("srv", {});
+    CHECK(kept && !*kept && !store.keep_key("srv", key).has_value());
+}
 }   // namespace
 
 int main()
 {
+    test_kept_key();
     test_round_trip();
     test_without_key_or_pin();
     test_newer_schema();
     test_unknown_keys_and_unreadable();
-    return CHECK_DONE("lantern store: sealed round trip, newer schema untouched, unknown keys kept passed");
+    return CHECK_DONE("lantern store: sealed round trip, newer schema untouched, unknown keys kept, device key outlives the token passed");
 }

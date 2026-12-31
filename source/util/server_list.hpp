@@ -12,6 +12,8 @@
 #include <cstdint>
 #include <string>
 
+#include "util/suspension.hpp"
+
 namespace server_list
 {
 
@@ -34,6 +36,7 @@ struct Seen
     Reach       reach = Reach::ASKING;
     std::string account;        // who this console is signed in as; "" when not told
     std::string detail;         // why not ONLINE, for the journal and the page
+    suspension::Notice suspension{};   // with SUSPENDED
     // What of the sharing was read (ONLINE, for an app that shares).
     bool        sharing_read = false;
     bool        offers_sharing = false;   // it asks for something, or something is on

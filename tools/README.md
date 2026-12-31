@@ -6,6 +6,7 @@ The others are the apps', shared here: an app runs them from its own folder, out
 
 | Tool | What it does | What it reads in the app |
 |---|---|---|
+| `app_resources.py` | The static checks on an app's resources every app shares (catalogs, keys, layouts, docs against code, files that may not ship); not run by itself: the app's `tools/check_resources.py` imports it, adds its own rules (`AppRules`) and calls `main()` | `source/app_id.h`, `source/`, `resources/`, `docs/` |
 | `carry_agent.py` | The agent the `.nro` carries (`--switch2`: the kaiHEN plugin) and its `version.txt` | `library/boreale-link`; `CARRY_RELEASE_ONLY=1` for a release |
 | `pack_catalogs.py` | The string catalogs of the assembled resources, compressed (Switch build) | The folder given |
 | `next_version.py` | The release a development build leads to | `CMakeLists.txt`, the open release pull request |

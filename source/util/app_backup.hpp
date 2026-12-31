@@ -9,7 +9,9 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -69,6 +71,27 @@ std::string names_of(const std::vector<Part>& parts, const std::vector<std::stri
 // `name` with a capital first letter, to stand on a line of its own ("état" -> "État"): the
 // Latin and Cyrillic letters of the kit's languages, anything else as it is.
 std::string label_of(std::string name);
+
+// The ids of the parts a file of a backup belongs to, as the app says; none:
+// it goes with every restore.
+using PartsOf = std::function<std::vector<std::string>(const std::string& file)>;
+struct File
+{
+    std::string name{};
+    uint64_t    size = 0;   // in clear
+};
+// A part a backup holds, and how much of it.
+struct Held
+{
+    std::string id{};
+    uint64_t    bytes = 0;
+};
+// Those of `parts` that `files` hold, in the order of `parts`. A file of two
+// parts counts in both.
+std::vector<Held> held(const std::vector<Part>& parts, const std::vector<File>& files, const PartsOf& parts_of);
+// The names to take of `files` when the parts `left_out` are not wanted: all
+// but those whose every part is left out.
+std::set<std::string> wanted(const std::vector<File>& files, const PartsOf& parts_of, const std::vector<std::string>& left_out);
 
 // How the server asks to be told what a backup holds, each stricter than the one before.
 enum class Asks

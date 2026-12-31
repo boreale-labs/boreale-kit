@@ -243,7 +243,7 @@ companion_flow_FLAGS := -Itests/companion_flow/stub $(TEST_CXXFLAGS) $(LANTERN_I
 lantern_system_SRC    := source/lantern_kit/system.cpp tests/lantern_system/test.cpp
 lantern_discovery_SRC := source/lantern_kit/discovery.cpp $(SAFE_TEXT) tests/lantern_discovery/test.cpp
 key_vault_SRC         := source/lantern_kit/key_vault.cpp $(filter-out source/sim/sim_device_key.cpp,$(SECRET_BOX)) tests/key_vault/test.cpp
-app_backups_SRC       := source/lantern_kit/app_backups.cpp source/lantern_kit/outbox_box.cpp source/lantern_kit/backup_offer.cpp source/lantern_kit/key_vault.cpp source/lantern_kit/backup_choice.cpp source/util/app_backup.cpp source/util/recovery_phrase.cpp source/util/rich_message.cpp source/util/server_space.cpp $(SESSION) $(SECRET_BOX) tests/app_backups/test.cpp
+app_backups_SRC       := source/lantern_kit/app_backups.cpp source/lantern_kit/outbox_box.cpp source/lantern_kit/backup_offer.cpp source/lantern_kit/key_vault.cpp source/lantern_kit/backup_choice.cpp source/util/app_backup.cpp source/util/backup_pack.cpp source/util/zip_write.cpp source/util/recovery_phrase.cpp source/util/rich_message.cpp source/util/server_space.cpp $(SESSION) $(SECRET_BOX) tests/app_backups/test.cpp
 app_backups_CSRC      := source/core/outbox.c library/boreale-link/source/bl_jread.c library/boreale-link/source/bl_json.c $(CALENDAR_C)
 app_backups_CFLAGS    := -std=gnu11 -Isource -Isource/core -Ilibrary/boreale-link/source
 message_parts_SRC     := source/lantern_kit/message_parts.cpp source/util/rich_message.cpp source/util/message_settings.cpp source/util/date.cpp source/util/paths.cpp $(SAFE_TEXT) tests/message_parts/test.cpp

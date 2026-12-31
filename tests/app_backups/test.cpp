@@ -14,6 +14,7 @@
 #include "fs.hpp"
 #include "lantern_kit/app_backups.hpp"
 #include "lantern_kit/backup_choice.hpp"
+#include "util/backup_pack.hpp"
 #include "temp_dir.hpp"
 #include "util/paths.hpp"
 #include "util/sha256.hpp"
@@ -58,6 +59,8 @@ struct Shelf final : lantern::Transport
     std::string       asks;          // limits.app_backup_parts, "": not given
     std::string       parts_sent;    // Lantern-App-Backup-Parts and Lantern-App-Version of the last POST
     std::string       version_sent;
+    uint64_t          served = 0;    // bytes of backups given out
+    bool              flipped = false;   // one byte of a range given out is changed
     // Answers a request of the backups' in the server's place: a status, 0 for
     // the server's own, 1 for one it took but whose answer was lost.
     std::function<int(const std::string& method, const std::string& url)> instead;
@@ -134,9 +137,10 @@ struct Shelf final : lantern::Transport
     {
         if (down) return lantern::fail(lantern::Category::transport, "connection refused");
         const std::string method = r.method == lantern::Method::get ? "GET " : r.method == lantern::Method::post ? "POST " : "DELETE ";
-        std::string       encryption;
+        std::string       encryption, range;
         if (r.method == lantern::Method::post) parts_sent.clear(), version_sent.clear();
         for (const auto& hd : r.headers) {
+            if (hd.name == "Range") range = std::string(hd.value);
             if (hd.name == "Lantern-Save-Encryption") encryption = std::string(hd.value);
             if (hd.name == "Lantern-App-Backup-Parts") parts_sent = std::string(hd.value);
             if (hd.name == "Lantern-App-Version") version_sent = std::string(hd.value);
@@ -146,10 +150,20 @@ struct Shelf final : lantern::Transport
             if (auto read = r.source->read(0, std::as_writable_bytes(std::span(sent))); !read) return read;
         }
         const std::string url(r.url);
-        const auto [status, body] = this->answer(method.substr(0, method.size() - 1), url, encryption);
+        auto [status, body] = this->answer(method.substr(0, method.size() - 1), url, encryption);
         if (!status) return lantern::fail(lantern::Category::transport, "connection reset");
-        if (!h.on_status((uint16_t)status)) return {};
         const bool file = status == 200 && url.find(HOMEBREW + std::string("/")) != std::string::npos;
+        std::string content_range;
+        if (file && !range.empty()) {   // "bytes=a-b"
+            const size_t first = std::stoul(range.substr(6)), last = std::stoul(range.substr(range.find('-') + 1));
+            content_range = "bytes " + std::to_string(first) + "-" + std::to_string(last) + "/" + std::to_string(body.size());
+            body          = body.substr(first, last - first + 1);
+            status        = 206;
+            if (flipped && first > 0) body[body.size() / 2] ^= 1;
+        }
+        if (file) served += body.size();
+        if (!h.on_status((uint16_t)status)) return {};
+        if (!content_range.empty() && !h.on_header("Content-Range", content_range)) return {};
         if (!h.on_header("Content-Type", file ? "application/octet-stream" : status < 400 ? "application/json" : "application/problem+json")) return {};
         if (!h.on_header("Content-Length", std::to_string(body.size()))) return {};
         if (!body.empty()) (void)h.on_body(std::as_bytes(std::span(body)));
@@ -297,6 +311,48 @@ void test_round_trip()
     CHECK(w.backups.erase(s.entries[0].id).got == Got::OK && w.shelf.kept.size() == 2);
     CHECK(w.backups.erase(s.entries[0].id).got == Got::OK);   // gone already: what was wanted
     CHECK(w.backups.open(s.entries[0].id).how == Opened::GONE && w.backups.open("never listed").how == Opened::GONE);
+}
+
+// Part of a backup put back: only its pieces are downloaded, and what comes is
+// a backup of those files alone.
+void test_in_part()
+{
+    World w;
+    w.ready();
+    std::tm when{};
+    when.tm_year = 126, when.tm_mon = 11, when.tm_mday = 31;
+    std::string pictures(1'000'000, 'p');
+    backup_pack::Pack pack;
+    pack.app = "Frostline";
+    pack.version = "1.0.0";
+    pack.created = "2026-12-31 10:00";
+    pack.files = { { "covers/01.jpg", pictures }, { "history.json", "{\"days\":3}\n" }, { "settings.json", "{}\n" } };
+    auto p = w.parcel(backup_pack::write(when, pack));
+    REQUIRE(w.backups.send(p).how == Sent::OK);
+    const auto listed = w.backups.load();
+    REQUIRE(listed.entries.size() == 1);
+    const std::string id = listed.entries[0].id;
+
+    w.shelf.served = 0;
+    const auto looked = w.backups.look(id);
+    REQUIRE(looked.how == Opened::OK && looked.files.size() == 3);
+    CHECK(looked.files[0].name == "covers/01.jpg" && looked.files[0].size == pictures.size());
+
+    const auto got = w.backups.open(id, { "history.json", "settings.json" });
+    REQUIRE(got.how == Opened::OK);
+    backup_pack::Pack back;
+    REQUIRE(backup_pack::read(got.content, "Frostline", &back) == backup_pack::Status::Ok);
+    CHECK(back.version == "1.0.0" && back.created == pack.created && back.files.size() == 2);
+    CHECK(back.files["history.json"] == pack.files["history.json"] && back.files["settings.json"] == "{}\n");
+    // The pictures, sixteen chunks of them, stayed on the server.
+    CHECK(w.shelf.served < pictures.size() / 2);
+
+    CHECK(w.backups.look("never listed").how == Opened::GONE);
+    w.shelf.flipped = true;
+    CHECK(w.backups.open(id, { "history.json" }).how == Opened::DAMAGED);
+    w.shelf.flipped = false;
+    w.shelf.down = true;
+    CHECK(w.backups.look(id).how == Opened::UNREACHABLE);
 }
 
 // An answer lost after the server took the backup: sent again, the same bytes,
@@ -702,6 +758,7 @@ int main()
     test_parts_of_the_waiting_one();
     test_offer();
     test_round_trip();
+    test_in_part();
     test_sent_again();
     test_refused_here();
     test_failures();

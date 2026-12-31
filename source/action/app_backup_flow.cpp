@@ -48,6 +48,8 @@ struct Desk
     App                     app;
     AppBackups              backups;
     std::unique_ptr<Parcel> waiting;   // its answer was lost: the same bytes next time
+    // The files of the backup last looked into (held), for the restore that follows.
+    std::vector<app_backup::File> looked{};
 };
 
 std::unique_ptr<Parcel> make(const App& app, std::string* why)
@@ -167,8 +169,19 @@ void open(const lantern_kit::Server& server, App app)
         if (reply.how != Sent::UNREACHABLE && reply.how != Sent::MAINTENANCE) desk->waiting.reset();
         return reply.how;
     };
-    s.restore = [desk](const std::string& id, std::string* why) {
-        const lantern_kit::OpenedReply reply = desk->backups.open(id);
+    if (desk->app.parts_of && !desk->app.parts.empty())
+        s.held = [desk](const std::string& id, std::vector<app_backup::Held>* held, std::string* why) {
+            lantern_kit::LookedReply reply = desk->backups.look(id);
+            *why = reply.detail;
+            if (reply.how != Opened::OK) return reply.how;
+            desk->looked = std::move(reply.files);
+            *held        = app_backup::held(desk->app.parts, desk->looked, desk->app.parts_of);
+            return reply.how;
+        };
+    s.restore = [desk](const std::string& id, const std::vector<std::string>& left_out, std::string* why) {
+        const lantern_kit::OpenedReply reply =
+            left_out.empty() ? desk->backups.open(id)
+                             : desk->backups.open(id, app_backup::wanted(desk->looked, desk->app.parts_of, left_out));
         *why = reply.detail;
         if (reply.how != Opened::OK) return reply.how;
         if (desk->app.restore && desk->app.restore(reply.content, why)) return Opened::OK;

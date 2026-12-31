@@ -89,6 +89,37 @@ const char* name(Asks asks)
     return "";
 }
 
+std::vector<Held> held(const std::vector<Part>& parts, const std::vector<File>& files, const PartsOf& parts_of)
+{
+    std::vector<Held> out;
+    if (!parts_of) return out;
+    for (const Part& part : parts) {
+        Held one{ part.id, 0 };
+        bool there = false;
+        for (const File& file : files) {
+            const std::vector<std::string> of = parts_of(file.name);
+            if (std::find(of.begin(), of.end(), part.id) == of.end()) continue;
+            there = true;
+            one.bytes += file.size;
+        }
+        if (there) out.push_back(std::move(one));
+    }
+    return out;
+}
+
+std::set<std::string> wanted(const std::vector<File>& files, const PartsOf& parts_of, const std::vector<std::string>& left_out)
+{
+    std::set<std::string> out;
+    for (const File& file : files) {
+        const std::vector<std::string> of = parts_of ? parts_of(file.name) : std::vector<std::string>{};
+        const bool left = !of.empty() && std::all_of(of.begin(), of.end(), [&](const std::string& id) {
+            return std::find(left_out.begin(), left_out.end(), id) != left_out.end();
+        });
+        if (!left) out.insert(file.name);
+    }
+    return out;
+}
+
 Asks asks_of(const std::string& text)
 {
     for (const Asks a : { Asks::OPTIONAL, Asks::PROPOSED, Asks::REQUIRED })

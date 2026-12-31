@@ -8,6 +8,17 @@ The kit's own texts are in `resources/i18n/<lang>/kit.json`, which the app copie
 
 For the screen of the Boréale universe (`UniverseActivity`), the app copies `library/boreale-site/simulator/sites.json` to `resources/boreale/sites.json` and pushes the activity from a line titled `kit/universe/title`.
 
+## The linked apps (`bl:link`)
+
+`LinkedAppsActivity` shows the apps of other authors that use the console's link, or ask to (boreale-link's `docs/reference.md`, "Who may relay"). The agent writes the requests; this screen alone writes the decisions (`config/boreale/relay-grants.json`).
+
+1. Compile `action/linked_apps_logic`, `action/linked_apps_flow`, `activity/linked_apps_activity` and boreale-link's `bl_grants.c`; the layout `resources/xml/activity/linked_apps.xml` is the kit's.
+2. Push the activity from a line of the Preferences or the connections titled `kit/linked/title`, with `LinkedAppsActivity::summary()` beside it.
+3. An app with a parental code asks it before pushing the screen, and fills `LinkedAppsActivity::hooks().allowed`, asked before every change.
+4. `hooks().open_agent` opens the app's page of the agent: offered when the agent is missing, stopped or too old.
+
+On the desktop, `<APP>_SIM_AGENT_OLD=1` stands for an agent from before the agreement. The two files of `<APP>`'s simulated SD card (`config/boreale/relay-requests.json`, `relay-grants.json`) fill the screen.
+
 ## The C files the agent shares
 
 `core/sealed_box` opens what `util/secret_box` sealed, and `core/outbox` reads and writes a backup waiting to be sent (`sd:/config/boreale/outbox/`): both in C, for the console's agent too. `util/secret_box.cpp` opens through `core/sealed_box.c`, so an app that lists the kit's `core/` files one by one (a desktop build, a host test) adds it wherever it builds `secret_box.cpp`. The agent gives it `core/sealed_box_nx.c`'s AES and HMAC.

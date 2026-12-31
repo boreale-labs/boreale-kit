@@ -6,6 +6,10 @@ The others are the apps', shared here: an app runs them from its own folder, out
 
 | Tool | What it does | What it reads in the app |
 |---|---|---|
+| `carry_agent.py` | The agent the `.nro` carries (`--switch2`: the kaiHEN plugin) and its `version.txt` | `library/boreale-link`; `CARRY_RELEASE_ONLY=1` for a release |
+| `pack_catalogs.py` | The string catalogs of the assembled resources, compressed (Switch build) | The folder given |
+| `next_version.py` | The release a development build leads to | `CMakeLists.txt`, the open release pull request |
+| `boreale_shot.py` | A release's screenshot offered to boreale.dev, as a pull request there | The screenshot given; `--name`, `--tag` |
 | `check_nro.py` | The Switch binaries carry libnx's 21.0.0 marker, and their RomFS | The files given |
 | `visual_check.py` | The smoke test's screenshots against the reference ones | `library/aurore` (the footer's font) |
 | `visual_refs.py` | Those references: kept, fetched, zipped for a release, compared between two | `tests/visual/<scenario>/SCREENS`, `.visual-refs/` |

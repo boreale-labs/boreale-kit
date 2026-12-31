@@ -89,6 +89,30 @@ class Collect final : public lantern::DownloadSink
     }
 };
 
+app_backup::Asks asks_of(const lantern::Client& client)
+{
+    switch (client.app_backup_parts()) {
+        case lantern::AppBackupParts::none:     return app_backup::Asks::NONE;
+        case lantern::AppBackupParts::optional: return app_backup::Asks::OPTIONAL;
+        case lantern::AppBackupParts::proposed: return app_backup::Asks::PROPOSED;
+        case lantern::AppBackupParts::required: return app_backup::Asks::REQUIRED;
+    }
+    return app_backup::Asks::NONE;
+}
+
+// What goes with the bytes.
+struct Holds
+{
+    std::vector<std::string> parts{};
+    std::string              version{};
+};
+
+app_backup::Question question(const lantern::Client& client, const BackupChoice& choice, const Holds& holds)
+{
+    return app_backup::question_of(asks_of(client), app_backup::asks_of(choice.answered), choice.tell,
+                                   !holds.parts.empty() && !holds.version.empty());
+}
+
 Got got_of(const lantern::Error& e)
 {
     if (suspended(e)) return Got::SUSPENDED;
@@ -157,7 +181,7 @@ struct Line
 };
 // What is checked before anything leaves: the server the person said yes to,
 // and that it still takes this app's backups.
-std::optional<SentReply> refused(Line& line)
+std::optional<SentReply> refused(Line& line, const Holds& holds)
 {
     if (line.got != Got::OK) {
         klog::warn("backup", "send: not connected: {}", server_space::name(line.got));
@@ -173,21 +197,44 @@ std::optional<SentReply> refused(Line& line)
         klog::warn("backup", "send: refused: {}", app_backup::name(offer));
         return SentReply{ offer == Offer::CLOSED ? Sent::CLOSED : Sent::NOT_ALLOWED, "" };
     }
+    switch (question(*line.to.client, choice, holds)) {
+        case app_backup::Question::NONE: break;
+        case app_backup::Question::ASK:
+            klog::info("backup", "send: the server asks what it holds ({}), no answer yet", app_backup::name(asks_of(*line.to.client)));
+            return SentReply{ Sent::PARTS_ASK, "" };
+        case app_backup::Question::REFUSED:
+            klog::info("backup", "send: the server keeps none that does not say what it holds");
+            return SentReply{ Sent::PARTS_REQUIRED, "" };
+    }
     return std::nullopt;
 }
 
 // The bytes to the server, then the choice noted. `later`: the same bytes may
 // still pass another time.
 SentReply upload(Line& line, const std::string& homebrew, lantern::UploadSource& source, uint64_t size,
-                 const std::string& print, bool* later)
+                 const std::string& print, const Holds& holds, bool* later)
 {
-    *later            = false;
-    const auto   kept = line.to.client->send_app_backup(homebrew, source, size);
+    *later = false;
+    // Told only where the server asks, to a person who said yes for this one.
+    const BackupChoice            agreed = load_choice();
+    std::vector<std::string_view> ids(holds.parts.begin(), holds.parts.end());
+    lantern::AppBackupTold        told;
+    if (agreed.tell && !agreed.answered.empty() && !ids.empty() && !holds.version.empty() &&
+        asks_of(*line.to.client) != app_backup::Asks::NONE)
+        told = { ids, holds.version };
+    klog::debug("backup", "send: {} part(s) told", told.parts.size());
+    const auto kept = line.to.client->send_app_backup(homebrew, source, size, {}, told);
     if (!kept) {
         const lantern::Error& e = kept.error();
         Sent                  how = sent_of(got_of(e));
         if (e.category() == lantern::Category::limit) how = Sent::TOO_LARGE;
         else if (e.status() == 413) how = Sent::FULL;   // its size was within the limit it gives
+        // The server may ask more since the handshake: the client read it again.
+        if (e.status() == 403 && how == Sent::NOT_ALLOWED) {
+            const auto now = question(*line.to.client, agreed, holds);
+            if (now == app_backup::Question::ASK) how = Sent::PARTS_ASK;
+            if (now == app_backup::Question::REFUSED) how = Sent::PARTS_REQUIRED;
+        }
         *later = how == Sent::UNREACHABLE || how == Sent::MAINTENANCE ||
                  (how == Sent::FAILED && (e.status() == 408 || e.status() == 429 || e.status() >= 500));
         klog::warn("backup", "send: {}: {}", app_backup::name(how), plain(e));
@@ -299,6 +346,12 @@ app_backup::State AppBackups::load()
     const BackupChoice choice = load_choice();
     state.agreed = !line.to.uid.empty() && choice.server == line.to.uid;
     state.last   = state.agreed ? choice.sent : 0;
+    state.left_out = choice.left_out;
+    if (state.offer == Offer::OPEN) state.asks = asks_of(client);
+    if (state.agreed) {
+        state.answered = app_backup::asks_of(choice.answered);
+        state.tell     = choice.tell;
+    }
     klog::debug("backup", "list: {}, key {}, agreed {}", app_backup::name(state.offer), app_backup::name(state.key), state.agreed);
     std::map<std::string, lantern::AppBackup> listed;
     if (state.offer == Offer::OPEN || state.offer == Offer::CLOSED) {
@@ -346,6 +399,7 @@ app_backup::State AppBackups::load()
     const std::lock_guard hold(lock_);
     listed_ = std::move(listed);
     uid_    = line.to.uid;
+    asks_   = state.asks;
     return state;
 }
 
@@ -360,7 +414,31 @@ bool AppBackups::agree(std::string* why)
         *why = "the server is not known yet";
         return false;
     }
+    const BackupChoice had = load_choice();
+    choice.left_out        = had.left_out;
+    if (had.server == choice.server) {
+        choice.answered = had.answered;
+        choice.tell     = had.tell;
+    }
     klog::info("backup", "the person agreed to this server");
+    return save_choice(choice, why);
+}
+
+bool AppBackups::choose(const std::vector<std::string>& left_out, std::optional<bool> tell, std::string* why)
+{
+    BackupChoice choice = load_choice();
+    choice.left_out     = left_out;
+    if (tell) {
+        const std::lock_guard hold(lock_);
+        if (choice.server.empty() || choice.server != uid_ || asks_ == app_backup::Asks::NONE) {
+            *why = "this server was not agreed to";
+            return false;
+        }
+        choice.answered = app_backup::name(asks_);
+        choice.tell     = *tell;
+        klog::info("backup", "what backups hold: {} at {}", *tell ? "told" : "not told", choice.answered);
+    }
+    klog::info("backup", "{} part(s) left out of the backups", left_out.size());
     return save_choice(choice, why);
 }
 
@@ -372,7 +450,8 @@ SentReply AppBackups::send(Parcel& parcel, const std::function<void(const app_ba
         return { Sent::FAILED, "no recovery phrase was checked on this console" };
     }
     Line line(server_, make_world_);
-    if (auto no = refused(line)) return *no;
+    const Holds holds{ parcel.parts, parcel.version };
+    if (auto no = refused(line, holds)) return *no;
 
     // The same header again gives the same bytes: a second copy is never made
     // of a backup whose answer was lost.
@@ -401,7 +480,8 @@ SentReply AppBackups::send(Parcel& parcel, const std::function<void(const app_ba
     // is closed. Without an agent, or when the card fails, it goes from memory.
     const std::lock_guard one(outbox_box::lock());
     outbox_box::Hold      hold(courier_, homebrew_);
-    if (hold.held() == Held::YES && agent_can(line)) {
+    // Where it is required, the agent could only send it without: from memory, with what it holds.
+    if (hold.held() == Held::YES && agent_can(line) && asks_of(*line.to.client) != app_backup::Asks::REQUIRED) {
         Outbox                     box;
         std::string                why;
         app_backup::Progress       progress;
@@ -414,9 +494,15 @@ SentReply AppBackups::send(Parcel& parcel, const std::function<void(const app_ba
         if (describe(&box, server_, line.to.uid, homebrew_, line.world.env->platform, key_id, parcel.print,
                      line.world.env->clock.unix_seconds()) &&
             outbox_box::write(box, *sealed, size, written, &why)) {
+            BackupChoice noted  = load_choice();
+            noted.boxed         = box.created;
+            noted.boxed_parts   = holds.parts;
+            noted.boxed_version = holds.version;
+            std::string unsaid;
+            if (!save_choice(noted, &unsaid)) klog::warn("backup", "send: what the waiting backup holds not noted: {}", unsaid);
             outbox_box::Payload payload(homebrew_);
             FromBox             from(payload, size, watch, true);
-            const SentReply     reply = upload(line, homebrew_, from, size, parcel.print, &later);
+            const SentReply     reply = upload(line, homebrew_, from, size, parcel.print, holds, &later);
             if (!later) outbox_box::erase(homebrew_);
             else klog::info("backup", "send: left for the agent");
             return reply;
@@ -424,7 +510,7 @@ SentReply AppBackups::send(Parcel& parcel, const std::function<void(const app_ba
         klog::warn("backup", "send: not left for the agent: {}", why);
     }
     Counted         counted(*sealed, size, watch);
-    const SentReply reply = upload(line, homebrew_, counted, size, parcel.print, &later);
+    const SentReply reply = upload(line, homebrew_, counted, size, parcel.print, holds, &later);
     // Sent: an older one still waiting is not to follow it.
     if (reply.how == Sent::OK && hold.held() != Held::BUSY && outbox_box::read(homebrew_).how != OUTBOX_NEWER)
         outbox_box::erase(homebrew_);
@@ -440,12 +526,15 @@ SentReply AppBackups::send_waiting(const std::function<void(const app_backup::Pr
     if (found.how != OUTBOX_READ || found.box.state != OUTBOX_PENDING || !found.payload)
         return { Sent::FAILED, "no backup is waiting" };
     Line line(server_, make_world_);
-    if (auto no = refused(line)) return *no;
+    const BackupChoice choice = load_choice();
+    Holds              holds;
+    if (choice.boxed == found.box.created) holds = { choice.boxed_parts, choice.boxed_version };
+    if (auto no = refused(line, holds)) return *no;
     if (line.to.uid != found.box.uid) return { Sent::FAILED, "the waiting backup is another server's" };
     outbox_box::Payload payload(homebrew_);
     FromBox             from(payload, found.box.size, watch, hold.held() == Held::YES);
     bool                later = false;
-    const SentReply     reply = upload(line, homebrew_, from, found.box.size, found.box.print, &later);
+    const SentReply     reply = upload(line, homebrew_, from, found.box.size, found.box.print, holds, &later);
     if (!later) outbox_box::erase(homebrew_);
     return reply;
 }
@@ -557,7 +646,9 @@ ErasedReply AppBackups::stop(bool erase)
 {
     std::string why;
     // First, whatever the server answers: nothing more is sent.
-    if (!save_choice({}, &why)) return { Got::FAILED, why };
+    BackupChoice none;
+    none.left_out = load_choice().left_out;
+    if (!save_choice(none, &why)) return { Got::FAILED, why };
     if (outbox_box::there(homebrew_)) {
         const std::lock_guard one(outbox_box::lock());
         outbox_box::Hold      hold(courier_, homebrew_);

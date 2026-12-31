@@ -38,6 +38,55 @@ const char* name(Key key)
     return "?";
 }
 
+std::vector<std::string> chosen(const std::vector<Part>& parts, const std::vector<std::string>& left_out)
+{
+    std::vector<std::string> kept, all;
+    for (const Part& p : parts) {
+        all.push_back(p.id);
+        if (std::ranges::find(left_out, p.id) == left_out.end()) kept.push_back(p.id);
+    }
+    return kept.empty() ? all : kept;
+}
+
+std::string names_of(const std::vector<Part>& parts, const std::vector<std::string>& ids, const std::string& between)
+{
+    std::string out;
+    for (const Part& p : parts) {
+        if (std::ranges::find(ids, p.id) == ids.end()) continue;
+        if (!out.empty()) out += between;
+        out += p.name;
+    }
+    return out;
+}
+
+const char* name(Asks asks)
+{
+    switch (asks) {
+        case Asks::NONE:     return "";
+        case Asks::OPTIONAL: return "optional";
+        case Asks::PROPOSED: return "proposed";
+        case Asks::REQUIRED: return "required";
+    }
+    return "";
+}
+
+Asks asks_of(const std::string& text)
+{
+    for (const Asks a : { Asks::OPTIONAL, Asks::PROPOSED, Asks::REQUIRED })
+        if (text == name(a)) return a;
+    return Asks::NONE;
+}
+
+Question question_of(Asks asks, Asks answered, bool tell, bool can_say)
+{
+    if (asks == Asks::NONE) return Question::NONE;
+    if (!can_say) return asks == Asks::REQUIRED ? Question::REFUSED : Question::NONE;
+    // Never answered: nothing is told, and only a server that requires it stops the backup.
+    if (answered == Asks::NONE) return asks == Asks::REQUIRED ? Question::ASK : Question::NONE;
+    if (answered < asks) return Question::ASK;
+    return asks == Asks::REQUIRED && !tell ? Question::REFUSED : Question::NONE;
+}
+
 void sanitize(State* state)
 {
     std::vector<Entry>& all = state->entries;
@@ -95,6 +144,9 @@ const char* name(Sent sent)
         case Sent::TERMS:       return "waiting for agreement";
         case Sent::SUSPENDED:   return "access suspended";
         case Sent::FAILED:      return "failed";
+        case Sent::NOT_MADE:    return "a part not read";
+        case Sent::PARTS_ASK:   return "waiting for an answer on what it holds";
+        case Sent::PARTS_REQUIRED: return "what it holds is required";
     }
     return "?";
 }

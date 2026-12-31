@@ -55,6 +55,39 @@ enum class Key
 };
 const char* name(Key key);
 
+// A kind of data a backup holds, as the app declares it (SPEC.md § 9.5).
+struct Part
+{
+    std::string id{};     // "activity": `[a-z][a-z0-9_]{0,31}`, never changed, never the name of a game or a person
+    std::string name{};   // in the person's language, for the middle of a sentence: "play history"
+    std::string icon{};   // of its line on the screen, "" for none
+};
+// The ids of `parts` the person has not left out; all of them when that would be none.
+std::vector<std::string> chosen(const std::vector<Part>& parts, const std::vector<std::string>& left_out);
+// Their names, `between` them.
+std::string names_of(const std::vector<Part>& parts, const std::vector<std::string>& ids, const std::string& between);
+
+// How the server asks to be told what a backup holds, each stricter than the one before.
+enum class Asks
+{
+    NONE,       // it takes none of it
+    OPTIONAL,   // offered, nothing ticked
+    PROPOSED,   // ticked, saying that the server proposes it
+    REQUIRED,   // without it, no new backup
+};
+const char* name(Asks asks);   // for the journal and backups.json; "" for NONE
+Asks        asks_of(const std::string& name);
+
+// What stands between the person and the next backup.
+enum class Question
+{
+    NONE,      // send it
+    ASK,       // the server asks more than when they answered: ask before sending
+    REFUSED,   // they will not say, or the app cannot: nothing new goes there
+};
+// `answered`: what the server asked when they answered, NONE: never. `can_say`: the app declares its parts.
+Question question_of(Asks asks, Asks answered, bool tell, bool can_say);
+
 struct State
 {
     server_space::Got  got = server_space::Got::FAILED;
@@ -69,6 +102,10 @@ struct State
     uint64_t           max_size = 0;      // the server's limits, 0: not said
     uint64_t           kept = 0;          // per console
     int64_t            waiting = 0;       // when the backup the agent is to send was made, 0: none
+    Asks               asks = Asks::NONE;       // only where a new backup is taken
+    Asks               answered = Asks::NONE;   // what it asked when the person answered, NONE: never
+    bool               tell = false;            // their answer
+    std::vector<std::string> left_out{};        // the parts their backups do not hold
 };
 
 // What the outbox says at a start or when the screen opens (lantern_kit/outbox_box).
@@ -136,6 +173,9 @@ enum class Sent
     TERMS,       // the server waits for the person's agreement
     SUSPENDED,   // the access is suspended on the server
     FAILED,
+    NOT_MADE,         // a part of the app's data could not be read
+    PARTS_ASK,        // the person is to answer whether the server is told what it holds
+    PARTS_REQUIRED,   // the server keeps none that does not say what it holds, and this one would not
 };
 const char* name(Sent sent);
 

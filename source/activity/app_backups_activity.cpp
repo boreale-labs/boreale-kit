@@ -7,6 +7,7 @@
 #include <utility>
 
 #include <aurore/cadran/ui/cadran_kit.hpp>
+#include <aurore/cadran/ui/cadran_list.hpp>
 
 #include "kit_text.hpp"
 #include "ui/haptics.hpp"
@@ -15,6 +16,7 @@
 #include "util/klog.hpp"
 #include "view/fact_rows.hpp"
 #include "view/server_card.hpp"
+#include "view/sharing_lines.hpp"
 
 using namespace aurore::literals;
 
@@ -40,6 +42,9 @@ std::string words_of(Sent how, const std::string& server, const std::string& why
         case Sent::NOT_ALLOWED: return kit_text::str("account/not_allowed");
         case Sent::TERMS:       return kit_text::str("terms/held");
         case Sent::SUSPENDED:   return kit_text::str("account/suspended_text", server);
+        case Sent::NOT_MADE:    return kit_text::str("backup/not_read") + (why.empty() ? "" : "\n\n" + why);
+        case Sent::PARTS_ASK:   return kit_text::str("backup/parts_ask", server);
+        case Sent::PARTS_REQUIRED: return kit_text::str("backup/parts_required", server);
         default:                return why;
     }
 }
@@ -213,7 +218,11 @@ void AppBackupsActivity::fill_main()
         if (e.here) last = std::max(last, e.created);
     server_card::add_label(card, last > 0 ? kit_text::str("backup/last", server_card::ago(last)) : kit_text::str("backup/never"),
                            cadran::kit::TEXT_TITLE, "cadran/text");
-    server_card::add_label(card, kit_text::str("backup/about", service.what, name), cadran::kit::TEXT_BODY, "cadran/text2", 10);
+    server_card::add_label(card, kit_text::str("backup/about", this->what(), name), cadran::kit::TEXT_BODY, "cadran/text2", 10);
+    if (const std::string line = this->parts_line(); !line.empty())
+        server_card::add_label(card, line, cadran::kit::TEXT_NOTE,
+                               app_backup::question_of(state.asks, state.answered, state.tell, !service.parts.empty()) == app_backup::Question::NONE
+                                   ? "cadran/text2" : "cadran/amber", 12);
     if (state.waiting > 0)
         server_card::add_label(card, kit_text::str("backup/waiting", server_card::ago(state.waiting)), cadran::kit::TEXT_NOTE,
                                "cadran/amber", 12);
@@ -386,6 +395,8 @@ void AppBackupsActivity::fill_side()
             this->add_action("upload", kit_text::str("backup/send_waiting"), "", [this]() { this->send(true); });
         if (ok && state.offer == Offer::OPEN && state.key != Key::NEWER)
             this->add_action("upload", kit_text::str("backup/now"), "", [this]() { this->back_up(); });
+        if (ok && state.offer == Offer::OPEN && !service.parts.empty())
+            this->add_action("list", kit_text::str("backup/parts_title"), "", [this]() { this->choose_parts(false); });
         const bool again = state.got == Got::SIGNED_OUT || state.got == Got::NOT_ALLOWED || (ok && (state.offer == Offer::PAIR_AGAIN || state.offer == Offer::OLD_ACCESS));
         if (again && service.sign_in_again)
             this->add_action("key", kit_text::str("account/again"), "",
@@ -420,7 +431,7 @@ void AppBackupsActivity::back_up()
 {
     if (ui::refuse_read_only()) return;
     if (state.agreed) return this->after_key();
-    ui::confirm(kit_text::str("backup/ask", service.server.name) + "\n\n" + kit_text::str("backup/about", service.what, service.server.name),
+    ui::confirm(kit_text::str("backup/ask", service.server.name) + "\n\n" + kit_text::str("backup/about", this->what(), service.server.name),
                 kit_text::str("backup/ask_yes"), ui::guarded(this->alive, [this]() {
                     std::string why;
                     if (!service.agree(&why)) return ui::error(kit_text::str("backup/not_sent"), why);
@@ -478,6 +489,11 @@ void AppBackupsActivity::send(bool waiting)
 {
     if (!working.empty() || this->on_its_way()) return;
     if (waiting && ui::refuse_read_only()) return;
+    // Before the first one where the server asks, and again once it asks more.
+    if (!service.parts.empty() && state.asks != app_backup::Asks::NONE &&
+        (state.answered == app_backup::Asks::NONE ||
+         app_backup::question_of(state.asks, state.answered, state.tell, true) != app_backup::Question::NONE))
+        return this->choose_parts(true, [this, waiting]() { this->send(waiting); });
     klog::info("backup", "backing up");
     send_asked = true;
     this->busy("backup/sending");
@@ -529,7 +545,7 @@ void AppBackupsActivity::restore(const app_backup::Entry& e)
 void AppBackupsActivity::ask_restore(const app_backup::Entry& e)
 {
     ui::confirm_danger(
-        kit_text::str("backup/restore_ask", date_of(e)) + "\n\n" + kit_text::str("backup/restore_text", service.what), kit_text::str("backup/restore_yes"),
+        kit_text::str("backup/restore_ask", date_of(e)) + "\n\n" + kit_text::str(service.parts.empty() ? "backup/restore_text" : "backup/restore_parts_text", service.what), kit_text::str("backup/restore_yes"),
         ui::guarded(this->alive, [this, id = e.id]() { this->restore_id(id); }));
 }
 
@@ -639,3 +655,132 @@ void AppBackupsActivity::stop(bool erase)
         });
     });
 }
+
+// ----------------------------------------------------------- what they hold
+std::string AppBackupsActivity::what() const
+{
+    if (service.parts.empty()) return service.what;
+    return app_backup::names_of(service.parts, app_backup::chosen(service.parts, state.left_out), kit_text::str("backup/list_sep"));
+}
+
+// What this server is told of them, "" where it asks nothing or was not yet agreed to.
+std::string AppBackupsActivity::parts_line() const
+{
+    const std::string& name = service.server.name;
+    switch (app_backup::question_of(state.asks, state.answered, state.tell, !service.parts.empty())) {
+        case app_backup::Question::REFUSED: return kit_text::str("backup/parts_required", name);
+        case app_backup::Question::ASK:     return state.agreed ? kit_text::str("backup/parts_ask", name) : "";
+        case app_backup::Question::NONE:    break;
+    }
+    if (service.parts.empty() || state.asks == app_backup::Asks::NONE || state.answered == app_backup::Asks::NONE) return "";
+    return kit_text::str(state.tell ? "backup/told" : "backup/not_told", name);
+}
+
+void AppBackupsActivity::choose_parts(bool asking, std::function<void()> then)
+{
+    if (!service.choose || ui::refuse_read_only()) return;
+    BackupPartsActivity::Ask a;
+    a.server   = service.server;
+    a.parts    = service.parts;
+    a.left_out = state.left_out;
+    // Its box only once the person agreed to send to this server.
+    a.asks   = state.agreed ? state.asks : app_backup::Asks::NONE;
+    a.tell   = state.answered != app_backup::Asks::NONE ? state.tell : state.asks >= app_backup::Asks::PROPOSED;
+    a.asking = asking;
+    a.kept   = state.kept;
+    a.choose = service.choose;
+    a.done   = [this, weak = ui::Weak(alive), then](const std::vector<std::string>& left_out, std::optional<bool> tell) {
+        if (weak.expired()) return;
+        state.left_out = left_out;
+        if (tell) {
+            state.answered = state.asks;
+            state.tell     = *tell;
+        }
+        this->fill();
+        if (!then) return ui::notify(kit_text::str("backup/parts_saved"), ui::Toast::Done);
+        if (tell && !*tell && state.asks == app_backup::Asks::REQUIRED)
+            return ui::error(kit_text::str("backup/not_sent"), kit_text::str("backup/parts_required", service.server.name));
+        then();
+    };
+    aurore::Application::pushActivity(new BackupPartsActivity(std::move(a)));
+}
+
+BackupPartsActivity::BackupPartsActivity(Ask a) : ask(std::move(a)), left_out(ask.left_out), tell(ask.tell)
+{
+    server_space::sanitize(&ask.server);
+}
+
+void BackupPartsActivity::onContentAvailable()
+{
+    klog::info("backup", "parts of a backup shown ({})", ask.asking ? "a question" : "the setting");
+    server_card::fill_head(head, ask.server);
+    this->fill();
+}
+
+std::vector<std::string> BackupPartsActivity::ticked() const { return app_backup::chosen(ask.parts, left_out); }
+
+void BackupPartsActivity::fill()
+{
+    auto* kicker = new aurore::Label();
+    cadran::kit::set_kicker(kicker, kit_text::str("backup/parts_title"));
+    kicker->setMarginBottom(14);
+    kicker->setMarginLeft(4);
+    main->addView(kicker);
+    auto* card = new cadran::Card();
+    for (const app_backup::Part& part : ask.parts) {
+        const bool on = std::ranges::find(left_out, part.id) == left_out.end();
+        auto*      cell = new aurore::BooleanCell();
+        cell->init(part.name, on, [this, id = part.id, cell](bool yes) {
+            if (yes) std::erase(left_out, id);
+            else if (this->ticked().size() > 1) left_out.push_back(id);
+            else {   // a backup of nothing is none
+                cell->setOn(true);
+                return ui::notify(kit_text::str("backup/part_last"));
+            }
+            klog::debug("backup", "part {}: {}", id, yes);
+            this->fill_note();
+        });
+        cadran::List::row(cell, part.icon.empty() ? "file" : part.icon.c_str());
+        card->addView(cell);
+    }
+    main->addView(card);
+    if (ask.asks != app_backup::Asks::NONE) {
+        const char* asked = ask.asks == app_backup::Asks::REQUIRED ? "backup/tell_required"
+                            : ask.asks == app_backup::Asks::PROPOSED ? "backup/tell_proposed" : "backup/tell_optional";
+        auto* server = new cadran::Card();
+        server->setMarginTop(16);
+        server->addView(sharing_lines::choice(
+            "server", kit_text::str("backup/tell", ask.server.name),
+            kit_text::str("backup/tell_text") + " " + kit_text::str(asked), tell, [this](bool on) {
+                tell = on;
+                klog::debug("backup", "tell what they hold: {}", on);
+            }));
+        main->addView(server);
+    }
+    note = server_card::add_label(main, "", cadran::kit::TEXT_NOTE, "cadran/amber", 14);
+    note->setMarginLeft(4);
+    this->fill_note();
+    side->addView(server_card::action(
+        { "check", kit_text::str(ask.asking ? "backup/parts_continue" : "backup/parts_save"), "", [this]() { this->confirm(); } }, alive));
+    aurore::Application::giveFocus(side->getChildren()[0]);
+}
+
+// Said when something is left out: the server drops the older ones, which held it.
+void BackupPartsActivity::fill_note()
+{
+    if (!note) return;
+    const bool fewer = ask.kept > 0 && this->ticked().size() < ask.parts.size();
+    note->setText(fewer ? kit_text::str("backup/parts_fewer", std::to_string(ask.kept)) : "");
+    note->setVisibility(fewer ? aurore::Visibility::VISIBLE : aurore::Visibility::GONE);
+}
+
+void BackupPartsActivity::confirm()
+{
+    // Those of parts a later version of the app knows are kept as they were.
+    const std::optional<bool> answer = ask.asks != app_backup::Asks::NONE ? std::optional<bool>(tell) : std::nullopt;
+    std::string               why;
+    if (!ask.choose(left_out, answer, &why)) return ui::error(kit_text::str("backup/parts_not_saved"), why);
+    aurore::Application::popActivity(aurore::TransitionAnimation::FADE,
+                                     [done = ask.done, left = left_out, answer]() { if (done) done(left, answer); });
+}
+

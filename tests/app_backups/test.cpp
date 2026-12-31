@@ -55,6 +55,9 @@ struct Shelf final : lantern::Transport
     std::vector<Kept> kept;
     int               made = 0;
     bool              paged = false;
+    std::string       asks;          // limits.app_backup_parts, "": not given
+    std::string       parts_sent;    // Lantern-App-Backup-Parts and Lantern-App-Version of the last POST
+    std::string       version_sent;
     // Answers a request of the backups' in the server's place: a status, 0 for
     // the server's own, 1 for one it took but whose answer was lost.
     std::function<int(const std::string& method, const std::string& url)> instead;
@@ -76,7 +79,8 @@ struct Shelf final : lantern::Transport
             return { 200, R"({"schema":1,"uid":")" + uid + R"(","name":"Living room shelf","base":"/api/lantern","versions":[1],"platforms":["switch"],
                 "account":{"state":"active","scopes":[)" + token_scopes + R"(],"bound":false},"features":{"library":1,"account":)" + (account ? "1" : "0") +
                 R"(,"app_backups":)" + (family ? "1" : "0") + R"(},"limits":{"page_size":500,"app_backup_size":)" + std::to_string(size) +
-                R"(,"app_backups_kept":10)" + (open ? "" : R"(,"app_backups_new":false)") + "}}" };
+                R"(,"app_backups_kept":10)" + (open ? "" : R"(,"app_backups_new":false)") +
+                (asks.empty() ? "" : R"(,"app_backup_parts":")" + asks + "\"") + "}}" };
         if (has("/v1/account"))
             return { 200, R"({"schema":1,"name":"lea","state":"active","created":"2026-10-01T08:00:00Z","scopes":[)" + account_scopes +
                 R"(],"device":{"id":"d_here","device":"Living room Switch","created":"2026-10-01T08:00:00Z","bound":false,"scopes":[)" + token_scopes +
@@ -131,8 +135,12 @@ struct Shelf final : lantern::Transport
         if (down) return lantern::fail(lantern::Category::transport, "connection refused");
         const std::string method = r.method == lantern::Method::get ? "GET " : r.method == lantern::Method::post ? "POST " : "DELETE ";
         std::string       encryption;
-        for (const auto& hd : r.headers)
+        if (r.method == lantern::Method::post) parts_sent.clear(), version_sent.clear();
+        for (const auto& hd : r.headers) {
             if (hd.name == "Lantern-Save-Encryption") encryption = std::string(hd.value);
+            if (hd.name == "Lantern-App-Backup-Parts") parts_sent = std::string(hd.value);
+            if (hd.name == "Lantern-App-Version") version_sent = std::string(hd.value);
+        }
         if (r.source) {
             sent.assign((size_t)r.source_size, '\0');
             if (auto read = r.source->read(0, std::as_writable_bytes(std::span(sent))); !read) return read;
@@ -618,8 +626,80 @@ void test_no_transport()
 }
 }   // namespace
 
+// What a backup holds, told only once said yes to, and asked again once the server asks more.
+void test_parts()
+{
+    World      w;
+    const auto held = [&](const std::string& content) {
+        Parcel p  = w.parcel(content);
+        p.parts   = { "activity", "settings" };
+        p.version = "1.5.0";
+        return p;
+    };
+    // A server that takes none of it: nothing to answer, nothing told.
+    w.ready();
+    CHECK(w.backups.load().asks == app_backup::Asks::NONE);
+    CHECK(!w.backups.choose({}, true, &w.why));
+    auto a = held("a");
+    CHECK(w.backups.send(a).how == Sent::OK && w.shelf.parts_sent.empty());
+
+    // Offered: not told until the person says so.
+    w.shelf.asks = "optional";
+    CHECK(w.backups.load().asks == app_backup::Asks::OPTIONAL);
+    auto b = held("b");
+    CHECK(w.backups.send(b).how == Sent::OK && w.shelf.parts_sent.empty());
+    CHECK(w.backups.choose({ "settings" }, true, &w.why));
+    auto c = held("c");
+    CHECK(w.backups.send(c).how == Sent::OK && w.shelf.parts_sent == "activity, settings" && w.shelf.version_sent == "1.5.0");
+    auto state = w.backups.load();
+    CHECK(state.tell && state.answered == app_backup::Asks::OPTIONAL && state.left_out == std::vector<std::string>{ "settings" });
+
+    // It asks more: nothing goes until answered again; a no at `required` sends nothing.
+    w.shelf.asks = "required";
+    auto d = held("d");
+    w.shelf.sent.clear();
+    CHECK(w.backups.send(d).how == Sent::PARTS_ASK && w.shelf.sent.empty());
+    CHECK(w.backups.load().asks == app_backup::Asks::REQUIRED);
+    CHECK(w.backups.choose({}, false, &w.why));
+    CHECK(w.backups.send(d).how == Sent::PARTS_REQUIRED && w.shelf.sent.empty());
+    // An app that declares no parts cannot say: the same.
+    auto bare = w.parcel("e");
+    CHECK(w.backups.send(bare).how == Sent::PARTS_REQUIRED);
+    CHECK(w.backups.choose({}, true, &w.why));
+    // Required: the agent, which cannot say, is left nothing.
+    w.agent = Held::YES;
+    w.shelf.instead = [](const std::string&, const std::string&) { return 1; };
+    CHECK(w.backups.send(d).how == Sent::UNREACHABLE && !Box().there);
+
+    // Stopped: the answer goes, what is left out stays.
+    CHECK(w.backups.choose({ "settings" }, std::nullopt, &w.why));
+    CHECK(w.backups.stop(false).got == Got::OK);
+    CHECK(load_choice().answered.empty() && load_choice().left_out == std::vector<std::string>{ "settings" });
+}
+
+// A backup left on the card is sent with what it held then.
+void test_parts_of_the_waiting_one()
+{
+    World w;
+    w.shelf.asks = "proposed";
+    w.ready();
+    w.agent = Held::YES;
+    w.backups.load();
+    CHECK(w.backups.choose({}, true, &w.why));
+    w.shelf.instead = [](const std::string&, const std::string&) { return 1; };
+    auto p    = w.parcel();
+    p.parts   = { "activity" };
+    p.version = "1.5.0";
+    REQUIRE(w.backups.send(p).how == Sent::UNREACHABLE && Box().there);
+    w.shelf.instead = nullptr;
+    CHECK(w.backups.send_waiting().how == Sent::OK);
+    CHECK(w.shelf.parts_sent == "activity" && w.shelf.version_sent == "1.5.0");
+}
+
 int main()
 {
+    test_parts();
+    test_parts_of_the_waiting_one();
     test_offer();
     test_round_trip();
     test_sent_again();

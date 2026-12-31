@@ -757,11 +757,12 @@ void BackupPartsActivity::fill()
             }));
         main->addView(server);
     }
-    note = server_card::add_label(main, "", cadran::kit::TEXT_NOTE, "cadran/amber", 14);
-    note->setMarginLeft(4);
-    this->fill_note();
     side->addView(server_card::action(
         { "check", kit_text::str(ask.asking ? "backup/parts_continue" : "backup/parts_save"), "", [this]() { this->confirm(); } }, alive));
+    // Beside the boxes: under them it would be below the screen, with nothing there to scroll to it.
+    note = server_card::add_label(side, "", cadran::kit::TEXT_NOTE, "cadran/amber", 16);
+    note->setMarginLeft(4);
+    this->fill_note();
     aurore::Application::giveFocus(side->getChildren()[0]);
 }
 

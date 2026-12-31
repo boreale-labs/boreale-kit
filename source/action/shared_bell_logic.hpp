@@ -27,9 +27,16 @@ constexpr const char* MODULE = APP_ID;
 // (the SD card is not written at each start) or when a newer version wrote
 // it. `publish` is the app's setting that lets the shared agent carry its
 // module: 1 writes `publish=1`, 0 writes `publish=0`, -1 keeps what `previous`
-// says (absent: not published).
+// says (absent: not published). `reads_sealed` says this version opens
+// link.conf's sealed password wherever it reads it (link_conf_logic::key()):
+// said for this version only, never inherited from `previous`. Without it, the
+// password stays, or goes back, in clear.
 std::string app_file(const std::string& sd_root);
-std::string app_text(const std::string& version, const std::string& nro, const std::string& previous, int publish = -1);
+std::string app_text(const std::string& version, const std::string& nro, const std::string& previous, int publish = -1,
+                     bool reads_sealed = false);
+// The registry's file without that declaration, before another build takes
+// the .nro's place: "" when there is nothing to take back or it cannot be written.
+std::string without_reads_sealed(const std::string& previous);
 
 struct Entry
 {

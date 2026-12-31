@@ -455,15 +455,18 @@
         "none": "Geen",
         "password": "Wachtwoord",
         "password_enter": "Een wachtwoord invoeren",
+        "password_locked": "Het opgeslagen wachtwoord kan op deze console niet worden gelezen. Voer het opnieuw in.",
         "password_none": "Geen wachtwoord",
         "password_prompt": "Wachtwoord",
         "password_set": "Ingesteld",
+        "password_retype": "Opnieuw invoeren",
         "port": "Poort",
         "port_prompt": "Poort van de broker",
         "summary": {
             "not_set": "Nog geen adres",
             "off": "Uit",
-            "on": "{2}"
+            "on": "{2}",
+            "password": "Wachtwoord opnieuw invoeren"
         },
         "title": "Home Assistant-verbinding",
         "tls": "Beveiligde verbinding (TLS)",

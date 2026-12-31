@@ -116,6 +116,7 @@ CONSOLE_ONLY = {
     "local_time.c": "sim_local_time.c",
     "platform.c": "sim_platform.cpp",
     "sealed_box_nx.c": "util/secret_box gives sealed_box its own",
+    "sealed_link_nx.c": "sim_sealed_link.c",
     "startup_hook.c": "libnx's userAppInit",
     "sysinfo.c": "sim_sysinfo.c",
     "sysmodule_nx.c": "sim_sysmodule.c",

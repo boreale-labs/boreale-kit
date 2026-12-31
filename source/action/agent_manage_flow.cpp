@@ -5,6 +5,7 @@
 #include <memory>
 #include <utility>
 
+#include "action/link_seal_flow.hpp"
 #include "action/sysmodule_flow.hpp"
 #include "bl_relay.h"
 #include "bl_relay_nx.h"
@@ -137,6 +138,18 @@ void tell(const sysmodule_flow::Outcome& o)
     }
 }
 
+// Every install goes through here: the agent put in place may be older than
+// the one that opened link.conf's sealed password, so it is written in clear
+// first, and sealed again once the agent there answers that it reads it.
+void place(const sysmodule::Bundle& bundle, std::function<void(const sysmodule_flow::Outcome&)> done)
+{
+    link_seal_flow::before_agent();
+    sysmodule_flow::run(host(), module(), bundle, [done = std::move(done)](const sysmodule_flow::Outcome& o) {
+        link_seal_flow::settle();
+        done(o);
+    });
+}
+
 // One operation at a time, with `done` called whatever happens.
 bool begin(bool ask = true)
 {
@@ -204,7 +217,7 @@ bool put(const sysmodule::Bundle& bundle, std::function<void(const sysmodule_flo
 {
     if (!begin(false)) return false;
     klog::debug("agent", "put: {} (channel \"{}\")", bundle.version, bundle.channel);
-    sysmodule_flow::run(host(), module(), bundle, [done = std::move(done)](const sysmodule_flow::Outcome& o) {
+    place(bundle, [done = std::move(done)](const sysmodule_flow::Outcome& o) {
         s_busy = false;
         if (done) done(o);
     });
@@ -222,7 +235,7 @@ void install(std::function<void()> done)
         return;
     }
     ui::notify(kit_text::str(s.state.installed ? "agent/updating" : "agent/installing"));
-    sysmodule_flow::run(host(), module(), s.bundle, [end](const sysmodule_flow::Outcome& o) {
+    place(s.bundle, [end](const sysmodule_flow::Outcome& o) {
         tell(o);
         end();
     });
@@ -322,7 +335,7 @@ void install_release(const agent_release::Manifest& release, std::function<void(
                 return;
             }
             ui::notify(kit_text::str(s.state.installed ? "agent/updating" : "agent/installing"));
-            sysmodule_flow::run(host(), module(), bundle, [end](const sysmodule_flow::Outcome& o) {
+            place(bundle, [end](const sysmodule_flow::Outcome& o) {
                 tell(o);
                 end();
             });

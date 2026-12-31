@@ -16,6 +16,7 @@
 #include <aurore/cadran/util/text.hpp>
 
 #include "action/github_login_flow.hpp"
+#include "action/link_seal_flow.hpp"
 #include "action/rollback_flow.hpp"
 #include "activity/dev_build_activity.hpp"
 #include "activity/dev_builds_activity.hpp"
@@ -191,6 +192,7 @@ void install(const dev_builds::Build& b)
                 // released for the two renames, here on the UI thread so that
                 // nothing reads romfs:/ meanwhile, then mounted again.
                 critical_section::Guard critical("build swap");   // not cut halfway through the two renames
+                link_seal_flow::before_other_build();
                 platform_romfs_release();
                 const auto replaced = dev_builds::replace(target, fresh, rollback::previous_file(target));
                 platform_romfs_mount();

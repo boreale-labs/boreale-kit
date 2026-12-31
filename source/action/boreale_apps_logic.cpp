@@ -58,6 +58,7 @@ std::vector<App> installed(const std::string& sd_root)
         app.repo = a.repo;
         if (nro[0]) app.nro = std::string("/") + nro;
         app.self = !std::strcmp(module, shared_bell_logic::MODULE);
+        app.reads_sealed = a.reads_sealed;
         out.push_back(std::move(app));
     }
     closedir(dir);

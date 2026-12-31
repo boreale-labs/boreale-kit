@@ -455,15 +455,18 @@
         "none": "なし",
         "password": "パスワード",
         "password_enter": "パスワードを入力",
+        "password_locked": "保存されたパスワードはこの本体では読み取れません。もう一度入力してください。",
         "password_none": "パスワードなし",
         "password_prompt": "パスワード",
         "password_set": "設定済み",
+        "password_retype": "再入力が必要",
         "port": "ポート",
         "port_prompt": "ブローカーのポート",
         "summary": {
             "not_set": "アドレス未設定",
             "off": "オフ",
-            "on": "{2}"
+            "on": "{2}",
+            "password": "パスワードの再入力が必要"
         },
         "title": "Home Assistant 接続",
         "tls": "安全な接続（TLS）",

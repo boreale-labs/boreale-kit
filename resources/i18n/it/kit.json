@@ -455,15 +455,18 @@
         "none": "Assente",
         "password": "Password",
         "password_enter": "Inserisci una password",
+        "password_locked": "La password salvata non può essere letta su questa console. Inseriscila di nuovo.",
         "password_none": "Nessuna password",
         "password_prompt": "Password",
         "password_set": "Impostata",
+        "password_retype": "Da reinserire",
         "port": "Porta",
         "port_prompt": "Porta del broker",
         "summary": {
             "not_set": "Ancora nessun indirizzo",
             "off": "Disattivato",
-            "on": "{2}"
+            "on": "{2}",
+            "password": "Password da reinserire"
         },
         "title": "Collegamento Home Assistant",
         "tls": "Connessione sicura (TLS)",

@@ -455,15 +455,18 @@
         "none": "None",
         "password": "Password",
         "password_enter": "Enter a password",
+        "password_locked": "The saved password cannot be read on this console. Enter it again.",
         "password_none": "No password",
         "password_prompt": "Password",
         "password_set": "Set",
+        "password_retype": "To enter again",
         "port": "Port",
         "port_prompt": "Broker port",
         "summary": {
             "not_set": "No address yet",
             "off": "Off",
-            "on": "{2}"
+            "on": "{2}",
+            "password": "Password to enter again"
         },
         "title": "Home Assistant link",
         "tls": "Secure connection (TLS)",

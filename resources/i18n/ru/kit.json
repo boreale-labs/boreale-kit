@@ -455,15 +455,18 @@
         "none": "Нет",
         "password": "Пароль",
         "password_enter": "Ввести пароль",
+        "password_locked": "Сохранённый пароль не читается на этой консоли. Введите его снова.",
         "password_none": "Без пароля",
         "password_prompt": "Пароль",
         "password_set": "Задан",
+        "password_retype": "Нужно ввести снова",
         "port": "Порт",
         "port_prompt": "Порт брокера",
         "summary": {
             "not_set": "Адрес ещё не указан",
             "off": "Выкл.",
-            "on": "{2}"
+            "on": "{2}",
+            "password": "Введите пароль снова"
         },
         "title": "Связь с Home Assistant",
         "tls": "Защищённое соединение (TLS)",

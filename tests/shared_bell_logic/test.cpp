@@ -172,6 +172,17 @@ static void test_app()
     CHECK(shared_bell_logic::app_text("1.4.0", "", on).empty());          // kept
     CHECK(shared_bell_logic::app_text("1.4.0", "", on, 1).empty());       // already so: not written
     CHECK(!has(shared_bell_logic::app_text("1.4.0", "", on, 0), "publish=1\n"));
+    // Reads a sealed password: said for this version, never inherited by another.
+    CHECK(!has(t, "link_sealed="));
+    const std::string sealed = shared_bell_logic::app_text("1.4.0", "", t, -1, true);
+    CHECK(has(sealed, "link_sealed=1.4.0\n"));
+    CHECK(shared_bell_logic::app_text("1.4.0", "", sealed, -1, true).empty());
+    CHECK(!has(shared_bell_logic::app_text("1.5.0", "", sealed), "link_sealed="));
+    // Withdrawn before another build takes the .nro's place.
+    const std::string withdrawn = shared_bell_logic::without_reads_sealed(sealed);
+    CHECK(has(withdrawn, "version=1.4.0\n") && !has(withdrawn, "link_sealed="));
+    CHECK(shared_bell_logic::without_reads_sealed(t).empty());                      // nothing to take back
+    CHECK(shared_bell_logic::without_reads_sealed("schema=2\nlink_sealed=1\n").empty());   // a newer file
 }
 
 int main()

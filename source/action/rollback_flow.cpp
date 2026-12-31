@@ -5,6 +5,7 @@
 #include <cstdio>
 
 #include "action/dev_build_flow.hpp"
+#include "action/link_seal_flow.hpp"
 #include "action/notices.hpp"
 #include "action/upload_flow.hpp"
 #include "kit_app.hpp"
@@ -85,6 +86,7 @@ bool swap(const std::string& nro, std::string* error, bool crashed)
     if (hooks().going_back) hooks().going_back(previous_level(), log_migration);
     else migrations::earlier_build_next(paths::migrations_file(), log_migration);
     klog::debug("rollback", "swap: {} (crashed: {}), previous level {}", nro, crashed, previous_level());
+    link_seal_flow::before_other_build();
     platform_romfs_release();
     critical_section::Guard critical("rollback swap");   // not cut halfway through the renames
     const bool ok = rollback::swap(nro, error);

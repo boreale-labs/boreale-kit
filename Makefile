@@ -86,7 +86,7 @@ component_logic_SRC := source/action/component_logic.cpp source/util/paths.cpp s
 component_install_SRC := source/util/paths.cpp source/util/sha256.cpp source/util/date.cpp source/util/update.cpp source/util/sysmodule.cpp library/aurore/library/lib/cadran/util/safe_text.cpp source/util/dev_builds.cpp source/util/component.cpp source/util/compat.cpp source/util/component_install.cpp source/util/component_install_net.cpp source/util/agent_release.cpp source/util/agent_release_net.cpp source/util/dev_builds_net.cpp source/util/zip_read.cpp source/util/zip_write.cpp source/util/github_auth.cpp source/util/secret_box.cpp source/util/aes.cpp source/sim/sim_device_key.cpp source/util/http_logic.cpp source/util/http_cache.cpp source/sim/sim_net.cpp source/sim/sim_env.cpp source/util/worker_threads.cpp tests/component_install/test.cpp
 component_install_LIBS := -lz -pthread
 agent_manage_logic_SRC := source/util/paths.cpp source/util/sha256.cpp source/util/sysmodule.cpp source/util/update.cpp source/util/date.cpp source/action/agent_manage_logic.cpp tests/agent_manage_logic/test.cpp
-link_conf_logic_SRC := source/util/paths.cpp source/action/link_conf_logic.cpp tests/link_conf_logic/test.cpp
+link_conf_logic_SRC := source/util/paths.cpp source/util/secret_box.cpp source/util/aes.cpp source/util/sha256.cpp source/action/link_conf_logic.cpp tests/link_conf_logic/test.cpp
 link_conf_logic_CSRC := library/boreale-link/source/bl_kv.c library/boreale-link/source/bl_link_conf.c
 link_conf_logic_CFLAGS := -std=gnu11 -Ilibrary/boreale-link/source
 sysmodule_nx_SRC := tests/sysmodule_nx/test.cpp source/sim/sim_env.cpp

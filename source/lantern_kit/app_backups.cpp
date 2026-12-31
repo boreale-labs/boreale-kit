@@ -343,6 +343,8 @@ app_backup::State AppBackups::load()
     }
     lantern::Client& client = *line.to.client;
     state.offer = offer_of(client);
+    if (const auto* asks = client.asks(); asks && asks->services)
+        state.required = std::ranges::any_of(asks->services->required, [](const auto& word) { return std::string_view(word) == "app_backups"; });
     if (const auto* server = client.server(); server && server->limits) {
         state.max_size = server->limits->app_backup_size.value_or(0);
         state.kept     = server->limits->app_backups_kept.value_or(0);

@@ -489,6 +489,11 @@ void look(const Server& server, std::function<void()> changed)
     if (s.asking && s.changed.empty()) s.changed.push_back(std::move(changed));
 }
 
+void settings(const lantern_kit::Server& server)
+{
+    guarded([server]() { open_settings(server); });
+}
+
 void open(const Server& server, std::function<void()> changed)
 {
     guarded([server, changed = std::move(changed)]() { open_conversation(server, changed); });

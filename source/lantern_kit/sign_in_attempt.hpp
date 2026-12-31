@@ -69,12 +69,22 @@ class SignIn
     };
     std::optional<Agreed> take_agreed();
 
+    // The services accepted on that screen (§ 5.12) and those of them the server
+    // requires, once, for the access just kept. On the UI thread.
+    struct Pledge
+    {
+        services::Set accepted;
+        services::Set required;
+    };
+    std::optional<Pledge> take_pledge();
+
   private:
     Server                        server_;
     std::function<SignInWorld()>           make_world_;
     std::optional<lantern::Companion>      companion_;
     sharing::Items                         reads_;
     std::shared_ptr<std::optional<Agreed>> agreed_ = std::make_shared<std::optional<Agreed>>();   // the UI thread's
+    std::shared_ptr<std::optional<Pledge>> pledge_ = std::make_shared<std::optional<Pledge>>();   // the UI thread's
     std::mutex                             lock_;
     std::map<std::string, lantern::Digest> shown_;   // by address: the key shown with a code
     std::shared_ptr<std::optional<Replaced>> replaced_ = std::make_shared<std::optional<Replaced>>();   // the UI thread's

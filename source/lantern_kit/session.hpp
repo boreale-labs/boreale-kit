@@ -15,6 +15,7 @@
 #include <lantern/lantern.hpp>
 
 #include "lantern_kit/servers.hpp"
+#include "util/services.hpp"
 #include "util/suspension.hpp"
 
 namespace lantern_kit
@@ -35,6 +36,8 @@ struct Env
     // found): asked when the one saved does not answer (a router gave the server another address).
     // Left empty where nothing can be asked (the simulator, the tests).
     std::function<std::string(const std::string& uid)> relocate = nullptr;
+    // The services of § 5.12 this app offers: it has them and asks for their scope.
+    services::Set offers = {};
 };
 
 // Accept-Language for strings in `locale` ("fr-CA"): it, its language alone, then
@@ -129,6 +132,9 @@ struct Pairing
     std::optional<lantern::PairingScreen> ask_first = {};
     // …or it requires one this app does not know: it is to be updated.
     bool                             older = false;
+    // With or without `ask_first`: it requires a service this app offers (§ 5.12),
+    // to be answered first (PairingAsk::services).
+    std::optional<services::Ask>     ask_services = {};
 };
 
 struct PairingAsk
@@ -143,6 +149,9 @@ struct PairingAsk
     // on the screen of Pairing::ask_first; nothing before they answered.
     lantern::TelemetrySections              reads = {};
     std::optional<lantern::TelemetryChoices> answer = {};
+    // The services the person accepted on the screen of Pairing::ask_services;
+    // nothing before they answered.
+    std::optional<services::Set> services = {};
     // Where the credentials are kept: the device key held there for this server is sent again, so that pairing
     // again does not lift a suspension (§ 5.11). Null: a new key.
     lantern::CredentialStore* store = nullptr;
@@ -157,6 +166,10 @@ lantern::Result<Pairing> begin_pairing(const std::string& endpoint, bool on_lan,
 // until they agree again. Kept by lantern_kit/sharing, in memory here. Any thread.
 void stay_away(const std::string& uid, bool away);
 bool stays_away(const std::string& uid);
+// The same for a required service that was turned off (§ 5.12, L-5.12-12),
+// kept by util/services. Either reason keeps the app away. Any thread.
+void stay_away_for_service(const std::string& uid, bool away);
+bool away_for_service(const std::string& uid);
 // While one lives on this thread, connect() goes to such a server all the same:
 // for what shows and changes the agreement, which a server answers even then.
 struct AgreementCalls

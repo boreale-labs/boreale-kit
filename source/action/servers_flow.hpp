@@ -16,6 +16,7 @@
 #include <optional>
 #include <string>
 
+#include "action/app_backup_flow.hpp"
 #include "lantern_kit/servers.hpp"
 #include "util/server_list.hpp"
 #include "util/settings_lines.hpp"
@@ -51,6 +52,23 @@ struct App
     std::function<void(const lantern_kit::Server&)> removed;
     // servers.json changed, or what is read of a server did.
     std::function<void()> changed;
+
+    // The "Services" of a server's page (SPEC.md § 5.12): one line each, on or
+    // off, proposed or required, opening what turns it on and off. None of the
+    // three set: no such section, the app keeps lines of its own. What shared
+    // lantern_kit::set_up() says the app has is shown with it.
+    struct Services
+    {
+        // Its backups (lantern_kit::Setup::services has BACKUPS). Unset: no line.
+        std::function<app_backup_flow::App(const lantern_kit::Server&)> backups;
+        // Its saves (SAVES): what manages them, once they are on. Unset: the line
+        // turns them on and off alone.
+        std::function<void(const lantern_kit::Server&)> saves;
+        // It shows the messages: their settings, server by server.
+        bool messages = false;
+        bool any() const { return backups || saves || messages; }
+    };
+    Services services;
 
     // The app honours lantern_kit::may_help(): "Also download elsewhere" is offered.
     bool elsewhere = false;

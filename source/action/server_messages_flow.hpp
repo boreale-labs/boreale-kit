@@ -77,6 +77,8 @@ void look(const lantern_kit::Server& server, std::function<void()> changed);
 // Reads them again now, whatever was read before; `done` once answered, at
 // once when there is nothing to ask.
 void refresh(const lantern_kit::Server& server, std::function<void()> done);
+// Its settings on this console: whether it tells of its messages, how and when.
+void settings(const lantern_kit::Server& server);
 // The conversation. `changed`: after signing in again there.
 void open(const lantern_kit::Server& server, std::function<void()> changed = nullptr);
 

@@ -1209,6 +1209,28 @@
         "unreachable": "{2} ne répond pas. Réessayez : la même sauvegarde est envoyée, pas une seconde.",
         "waiting": "En attente depuis {2} : l'agent de la console l'enverra dès qu'il le pourra."
     },
+    "services": {
+        "title": "Services",
+        "backups": "Sauvegardes chiffrées",
+        "saves": "Parties de jeux",
+        "messages": "Messages",
+        "on": "Activé",
+        "off": "Désactivé",
+        "proposed": "Proposé par le serveur",
+        "required": "Requis",
+        "backups_text": "Ce que {0} garde, chiffré sur cette console avant l'envoi.",
+        "saves_text": "Les sauvegardes de vos jeux que vous envoyez à ce serveur.",
+        "moves": "Vos sauvegardes iront sur ce serveur au lieu de {2}.",
+        "stop_required": "{2} exige « {3} ». Si vous le désactivez, {0} n'utilisera plus ce serveur.",
+        "stop_required_yes": "Désactiver et ne plus l'utiliser",
+        "resume_ask": "{2} exige « {3} ». L'activer de nouveau pour utiliser ce serveur ?",
+        "turn_on": "Activer",
+        "turn_off": "Désactiver",
+        "manage": "Gérer",
+        "saves_ask": "Envoyer les sauvegardes de vos jeux à {2} ?",
+        "away": "Vous avez désactivé un service que {2} exige : {0} ne l'utilise plus. Réactivez-le sous Services.",
+        "not_kept": "Votre réponse n'a pas pu être enregistrée."
+    },
     "sharing": {
         "again_line": "Le serveur a changé ce qu'il demande. Le reste continue comme avant.",
         "agreed": "Comme vous l'avez déjà accepté : {2}.",

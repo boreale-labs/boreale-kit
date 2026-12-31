@@ -3,6 +3,7 @@
 
 #include "lantern_kit/server_probe.hpp"
 
+#include <algorithm>
 #include <string>
 
 namespace lantern_kit
@@ -21,6 +22,15 @@ server_list::Seen probe(const Server& server, Env& env, lantern::CredentialStore
     if (to.status == Status::Ok) {
         seen.reach = Reach::ONLINE;
         if (const lantern::Handshake* hello = to.client->server()) seen.account = std::string(hello->account.name);
+        seen.offered.set(services::Service::BACKUPS, to.client->offers(lantern::Family::app_backups) > 0);
+        seen.offered.set(services::Service::SAVES, to.client->offers(lantern::Family::saves) > 0);
+        seen.messages = to.client->offers(lantern::Family::messages) > 0;
+        if (const auto* asks = to.client->asks(); asks && asks->services)
+            for (const services::Service one : services::ALL) {
+                const auto is = [&](const auto& word) { return std::string_view(word) == services::name(one); };
+                seen.required.set(one, std::ranges::any_of(asks->services->required, is));
+                seen.proposed.set(one, std::ranges::any_of(asks->services->proposed, is));
+            }
     } else if (to.suspended) {
         seen.reach      = Reach::SUSPENDED;
         seen.suspension = to.suspension;

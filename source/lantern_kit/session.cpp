@@ -286,6 +286,7 @@ namespace
 {
 std::mutex            away_lock;
 std::set<std::string> away_uids;
+std::set<std::string> service_away_uids;
 thread_local int      agreement_calls = 0;
 }   // namespace
 
@@ -299,7 +300,21 @@ void stay_away(const std::string& uid, bool away)
 bool stays_away(const std::string& uid)
 {
     const std::lock_guard hold(away_lock);
-    return !uid.empty() && away_uids.contains(uid);
+    return !uid.empty() && (away_uids.contains(uid) || service_away_uids.contains(uid));
+}
+
+void stay_away_for_service(const std::string& uid, bool away)
+{
+    if (uid.empty()) return;
+    const std::lock_guard hold(away_lock);
+    const bool            changed = away ? service_away_uids.insert(uid).second : service_away_uids.erase(uid) > 0;
+    if (changed) klog::info("lantern", "{}", away ? "a server is called no more: a service it requires was turned off" : "a server's required service is on again");
+}
+
+bool away_for_service(const std::string& uid)
+{
+    const std::lock_guard hold(away_lock);
+    return service_away_uids.contains(uid);
 }
 
 AgreementCalls::AgreementCalls() { agreement_calls++; }
@@ -311,7 +326,7 @@ Connected connect(const Server& server, Env& env, lantern::CredentialStore& stor
         klog::debug("lantern", "connect: not called, what this server requires was refused");
         Connected c;
         c.away = true;
-        c.why  = "what this server requires was refused";
+        c.why  = away_for_service(server.uid) ? "a service this server requires was turned off" : "what this server requires was refused";
         return c;
     }
     const auto t0 = std::chrono::steady_clock::now();
@@ -376,6 +391,30 @@ SignedOut sign_out(const Server& server, Env& env, lantern::CredentialStore& sto
     return everywhere ? SignedOut::Everywhere : SignedOut::HereOnly;
 }
 
+namespace
+{
+lantern::Services services_of(services::Set set)
+{
+    lantern::Services out;
+    if (set.has(services::Service::BACKUPS)) out.insert(lantern::Service::app_backups);
+    if (set.has(services::Service::SAVES)) out.insert(lantern::Service::saves);
+    return out;
+}
+
+services::Set set_of(const lantern::Services& list)
+{
+    services::Set out;
+    if (list.contains(lantern::Service::app_backups)) out.add(services::Service::BACKUPS);
+    if (list.contains(lantern::Service::saves)) out.add(services::Service::SAVES);
+    return out;
+}
+
+services::Ask ask_of(const lantern::ServicesScreen& screen)
+{
+    return { set_of(screen.required), set_of(screen.proposed), set_of(screen.optional) };
+}
+}   // namespace
+
 lantern::Result<Pairing> begin_pairing(const std::string& endpoint, bool on_lan, const PairingAsk& ask, Env& env)
 {
     // A LAN server vouched for by no authority: its key is taken, shown
@@ -423,14 +462,43 @@ lantern::Result<Pairing> begin_pairing(const std::string& endpoint, bool on_lan,
         p.older = true;
         return p;
     }
-    if (plan->screen && (!ask.answer || !plan->pair)) {
-        klog::info("lantern", "pairing: the server requires choices: {}", ask.answer ? "refused, no code asked for" : "to be answered first");
+    // Likewise the services it requires among those this app offers (§ 5.12).
+    const lantern::Services offered = services_of(env.offers);
+    const auto services_plan        = p.client->plan_services(offered, ask.services ? std::optional(services_of(*ask.services)) : std::nullopt);
+    if (!services_plan) {
+        klog::warn("lantern", "pairing: the services the server asks for are not understood: {}", plain(services_plan.error()));
+        return std::unexpected(services_plan.error());
+    }
+    if (services_plan->why == lantern::PairingRefusal::older) {
+        klog::warn("lantern", "pairing: the server requires a service this app does not know: no code asked for");
+        p.older = true;
+        return p;
+    }
+    const bool choices_due  = plan->screen && (!ask.answer || !plan->pair);
+    const bool services_due = services_plan->screen && (!ask.services || !services_plan->pair);
+    if (choices_due || services_due) {
+        klog::info("lantern", "pairing: the server requires {}{}: {}", plan->screen ? "choices" : "", services_plan->screen ? " services" : "",
+                   ask.answer || ask.services ? "refused, no code asked for" : "to be answered first");
         p.ask_first = plan->screen;
+        if (services_plan->screen) p.ask_services = ask_of(*services_plan->screen);
         return p;
     }
     klog::debug("lantern", "pairing: {}", plan->agreed ? "what is required was agreed to" : "nothing is required");
 
-    const std::vector<std::string_view> scopes(env.scopes.begin(), env.scopes.end());
+    // The scope of a required service this app does not offer is not asked for:
+    // the server would give no code without an agreement nobody can give here.
+    std::vector<std::string_view> scopes;
+    const auto*                   asks = p.client->asks();
+    for (const std::string& scope : env.scopes) {
+        const auto service  = lantern::find_service(scope);
+        const bool required = service && asks && asks->services &&
+                              std::ranges::any_of(asks->services->required, [&](const auto& word) { return std::string_view(word) == scope; });
+        if (required && !offered.contains(*service)) {
+            klog::debug("lantern", "pairing: {} is required and not offered here: its right is not asked for", scope);
+            continue;
+        }
+        scopes.push_back(scope);
+    }
     // "<app>/<version>": the app beside the console's name in the server's lists.
     lantern::ClientApp app;
     const size_t       slash = env.user_agent.find('/');
@@ -442,15 +510,20 @@ lantern::Result<Pairing> begin_pairing(const std::string& endpoint, bool on_lan,
     opt.scopes = scopes;
     opt.app    = &app;
     opt.agreed = plan->agreed;
+    opt.agreed_services = services_plan->agreed_services;
     opt.store  = ask.store;
     auto started = p.client->start_pairing(opt);
     if (!started && agreement_required(started.error())) {
         // What it requires changed since its handshake: its problem says what now.
         klog::info("lantern", "pairing: the server requires more than was agreed to: asked again");
-        if (const auto again = p.client->plan_pairing(ask.reads); again && again->screen) {
-            p.ask_first = again->screen;
+        const auto again_services = p.client->plan_services(offered);
+        if (again_services && again_services->why == lantern::PairingRefusal::older) {
+            p.older = true;
             return p;
         }
+        if (again_services && again_services->screen) p.ask_services = ask_of(*again_services->screen);
+        if (const auto again = p.client->plan_pairing(ask.reads); again && again->screen) p.ask_first = again->screen;
+        if (p.ask_first || p.ask_services) return p;
         if (const auto again = p.client->plan_pairing(ask.reads); again && again->why == lantern::PairingRefusal::older) {
             p.older = true;
             return p;

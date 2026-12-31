@@ -72,6 +72,12 @@ class AppBackupsActivity : public aurore::Activity
         // agreement (server_space::owes, Sent::TERMS, Opened::TERMS): then what
         // was asked is done again. Unset: said, without a way from here.
         server_space::Agreement agreement;
+        // What to warn of before they are turned off, "" for nothing: the server
+        // requires them and this app will no longer use it (SPEC.md § 5.12).
+        // Asked with what load() last said the server requires.
+        std::function<std::string(bool required)>  stop_warning;
+        // They were turned off past that warning, what was to be erased is.
+        std::function<void()>                      left;
         // A backup was put back: the app reads its files again.
         std::function<void()> restored;
     };
@@ -119,6 +125,7 @@ class AppBackupsActivity : public aurore::Activity
     void restore_id(const std::string& id, const std::vector<std::string>& left_out = {});
     void erase_id(const std::string& id);
     void ask_stop();
+    void choose_stop(bool required);   // `required`: by the server, which stopping then leaves
     void ask_erase_all();
     void stop(bool erase);
 
@@ -128,6 +135,7 @@ class AppBackupsActivity : public aurore::Activity
     bool              loaded = false;
     std::string       working;   // what is under way, "" when nothing is
     ui::Alive         alive = ui::make_alive();
+    bool              leaving = false;   // stopping them leaves the server
     bool              send_asked = false;   // this screen's own, until its answer is back
     // The progress card as it is shown: its step and what it names, then what
     // moves within a step (null without a card).

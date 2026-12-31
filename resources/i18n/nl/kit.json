@@ -1209,6 +1209,28 @@
         "unreachable": "{2} antwoordt niet. Probeer het opnieuw: dezelfde back-up wordt verzonden, geen tweede.",
         "waiting": "Wacht sinds {2}: de agent van de console verstuurt hem zodra het kan."
     },
+    "services": {
+        "title": "Diensten",
+        "backups": "Versleutelde back-ups",
+        "saves": "Opgeslagen spellen",
+        "messages": "Berichten",
+        "on": "Aan",
+        "off": "Uit",
+        "proposed": "Voorgesteld door de server",
+        "required": "Verplicht",
+        "backups_text": "Wat {0} bewaart, op deze console versleuteld voor het wordt verzonden.",
+        "saves_text": "De opgeslagen spellen die je naar deze server stuurt.",
+        "moves": "Je back-ups gaan naar deze server in plaats van {2}.",
+        "stop_required": "{2} vereist ‘{3}’. Als je dit uitzet, gebruikt {0} deze server niet meer.",
+        "stop_required_yes": "Uitzetten en stoppen",
+        "resume_ask": "{2} vereist ‘{3}’. Weer aanzetten om deze server te gebruiken?",
+        "turn_on": "Aanzetten",
+        "turn_off": "Uitzetten",
+        "manage": "Beheren",
+        "saves_ask": "Je opgeslagen spellen naar {2} sturen?",
+        "away": "Je hebt een dienst uitgezet die {2} vereist: {0} gebruikt de server niet meer. Zet die weer aan onder Diensten.",
+        "not_kept": "Je antwoord kon niet worden opgeslagen."
+    },
     "sharing": {
         "again_line": "De server vraagt nu iets anders. De rest gaat door zoals eerst.",
         "agreed": "Zoals je al hebt geaccepteerd: {2}.",

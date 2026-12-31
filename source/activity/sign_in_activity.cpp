@@ -100,19 +100,20 @@ void SignInActivity::onContentAvailable()
 
 // A new attempt; the one under way, if any, is given up. A new code keeps what
 // was agreed to for the one before: the person is not asked twice.
-void SignInActivity::begin(const std::string& code, std::optional<sharing::Items> yes)
+void SignInActivity::begin(const std::string& code, std::optional<sharing::Items> yes, std::optional<services::Set> accepted)
 {
     if (given_up) *given_up = true;
     given_up = std::make_shared<std::atomic<bool>>(false);
     this->invitation = code;
     this->agreed     = yes;
+    this->services   = accepted;
 
     sign_in::State first;
     first.phase = code.empty() ? Phase::CONNECTING : Phase::CHECKING_INVITATION;
     this->update(first);
 
     ui::in_background("Sign-in", [this, weak = ui::Weak(alive), stop = given_up, start = service.start,
-                                  request = sign_in::Request{ service.device, code, yes }]() {
+                                  request = sign_in::Request{ service.device, code, yes, accepted }]() {
         const sign_in::Clock ticks{ now, [stop](int seconds) {
                                        for (int i = 0; i < seconds * 10 && !*stop && !ui::quitting(); i++)
                                            std::this_thread::sleep_for(std::chrono::milliseconds(100));
@@ -247,11 +248,16 @@ void SignInActivity::show_terms()
     s.server.address = service.address;
     s.server.logo    = service.logo;
     s.asked          = *this->state.terms;
+    s.services       = this->state.services;
     s.terms          = SharingChoicesActivity::Service::Asks::BEFORE_CODE;
     s.allowed        = service.allowed;
-    s.picked         = ui::guarded(this->alive, [this](sharing::Items yes) {
-        klog::info("sign-in", "terms agreed to: [{}], a code is asked for", sharing::names(yes));
-        this->begin(this->invitation, yes);
+    // Told just before picked(), by the same answer.
+    auto accepted      = std::make_shared<services::Set>();
+    s.picked_services  = [accepted](services::Set yes) { *accepted = yes; };
+    s.backups_elsewhere = service.backups_elsewhere;
+    s.picked            = ui::guarded(this->alive, [this, accepted](sharing::Items yes) {
+        klog::info("sign-in", "terms agreed to: [{}], services [{}], a code is asked for", sharing::names(yes), services::names(*accepted));
+        this->begin(this->invitation, yes, *accepted);
     });
     s.refused = ui::guarded(this->alive, [this]() {
         klog::info("sign-in", "terms refused: no code asked for, nothing sent");
@@ -352,10 +358,10 @@ void SignInActivity::build_side()
     } else {
         if (phase == Phase::INVITATION_REFUSED) {
             this->add_row("key", kit_text::str("signin/invitation_again"), "", [this]() { this->ask_invitation(); });
-            this->add_row("phone", kit_text::str("signin/use_code"), "", [this]() { this->begin({}, this->agreed); });
+            this->add_row("phone", kit_text::str("signin/use_code"), "", [this]() { this->begin({}, this->agreed, this->services); });
         } else if (over && phase != Phase::INSECURE) {
             const bool fresh = phase == Phase::DENIED || phase == Phase::EXPIRED;
-            this->add_row("refresh", kit_text::str(fresh ? "signin/new_code" : "signin/retry"), "", [this]() { this->begin({}, this->agreed); });
+            this->add_row("refresh", kit_text::str(fresh ? "signin/new_code" : "signin/retry"), "", [this]() { this->begin({}, this->agreed, this->services); });
         }
         const bool reachable = phase == Phase::WAITING || phase == Phase::DENIED || phase == Phase::EXPIRED;
         if (service.invitation && reachable)
@@ -389,7 +395,7 @@ void SignInActivity::ask_invitation()
                         const std::string code = sign_in::invitation_code(typed);
                         klog::debug("sign-in", "invitation typed: {} character(s), {}", typed.size(), code.empty() ? "no code" : "a code");
                         if (code.empty()) return ui::error(kit_text::str("signin/invitation_bad"));
-                        this->begin(code, this->agreed);
+                        this->begin(code, this->agreed, this->services);
                     }));
 }
 
@@ -402,7 +408,7 @@ void SignInActivity::ask_device()
                         klog::info("sign-in", "console renamed, asking for a new code");
                         service.device = name;
                         service.rename(name);
-                        this->begin({}, this->agreed);   // the server was told the old one
+                        this->begin({}, this->agreed, this->services);   // the server was told the old one
                     }));
 }
 

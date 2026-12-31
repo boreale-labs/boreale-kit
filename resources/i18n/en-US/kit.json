@@ -1209,6 +1209,28 @@
         "unreachable": "{2} does not answer. Try again: the same backup is sent, not a second one.",
         "waiting": "Waiting since {2}: the console's agent sends it when it can."
     },
+    "services": {
+        "title": "Services",
+        "backups": "Encrypted backups",
+        "saves": "Game saves",
+        "messages": "Messages",
+        "on": "On",
+        "off": "Off",
+        "proposed": "Proposed by the server",
+        "required": "Required",
+        "backups_text": "What {0} keeps, encrypted on this console before it leaves.",
+        "saves_text": "The saves of your games that you send to this server.",
+        "moves": "Your backups will go to this server instead of {2}.",
+        "stop_required": "{2} requires “{3}”. If you turn it off, {0} will no longer use this server.",
+        "stop_required_yes": "Turn off and leave",
+        "resume_ask": "{2} requires “{3}”. Turn it on again to use this server?",
+        "turn_on": "Turn on",
+        "turn_off": "Turn off",
+        "manage": "Manage",
+        "saves_ask": "Send your game saves to {2}?",
+        "away": "You turned off a service that {2} requires: {0} no longer uses it. Turn it on again under Services.",
+        "not_kept": "Your answer could not be saved."
+    },
     "sharing": {
         "again_line": "The server changed what it asks for. The rest goes on as before.",
         "agreed": "As you already agreed: {2}.",

@@ -32,10 +32,13 @@ class ServerPageActivity : public aurore::Activity
     void                               hold_focus();
     void                               fill_state(const lantern_kit::Server& s);
     settings_lines::Lines              offers(const lantern_kit::Server& s);
+    settings_lines::Lines              services(const lantern_kit::Server& s);
+    settings_lines::Line               sharing_line();
     settings_lines::Lines              settings();
 
     std::string                          id;
     std::unique_ptr<settings_rows::Rows> own;    // what the app has, and what is shared
+    std::unique_ptr<settings_rows::Rows> turned; // the services, when the app declares them
     std::unique_ptr<settings_rows::Rows> set;    // what is set of it
     std::string                          said;   // what the state card says
     int                                  listener = 0;
@@ -45,6 +48,8 @@ class ServerPageActivity : public aurore::Activity
 
     AURORE_BIND(aurore::Box, state_box, "pg_state");
     AURORE_BIND(aurore::Box, offers_box, "pg_offers");
+    AURORE_BIND(aurore::Label, services_kicker, "pg_services_kicker");
+    AURORE_BIND(aurore::Box, services_box, "pg_services");
     AURORE_BIND(aurore::Label, kicker, "pg_kicker");
     AURORE_BIND(aurore::Box, settings_box, "pg_settings");
     AURORE_BIND(aurore::Box, root, "pg_root");

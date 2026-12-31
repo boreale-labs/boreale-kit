@@ -15,6 +15,7 @@
 #include <optional>
 #include <string>
 
+#include "util/services.hpp"
 #include "util/sharing.hpp"
 
 namespace sign_in
@@ -87,6 +88,9 @@ struct Started
     // AGREEMENT: what the server asks for, to be shown before a code. Its `ask`
     // holds the lines, `required`, `proposed` and `unread` how each starts.
     std::optional<sharing::State> terms{};
+    // AGREEMENT: the services it requires, or those beside (§ 5.12); empty when
+    // none is required.
+    services::Ask services{};
 };
 
 struct Request
@@ -96,6 +100,8 @@ struct Request
     // What the person accepted on the screen of Started::terms; nothing before
     // they answered. Only what the server requires is sent with the request.
     std::optional<sharing::Items> agreed{};
+    // With it, the services accepted on that screen.
+    std::optional<services::Set> services{};
 };
 
 enum class Phase
@@ -130,6 +136,7 @@ struct State
     bool        seen = false;      // WAITING: the code was given on the server's side
     bool        counted = false;   // WAITING: the server itself says the time left
     std::optional<sharing::State> terms{};   // AGREEMENT
+    services::Ask                 services{};   // AGREEMENT
     std::string detail{}, known_key{}, seen_key{};
     Keep        keep{};            // APPROVED: the attempt's
 };

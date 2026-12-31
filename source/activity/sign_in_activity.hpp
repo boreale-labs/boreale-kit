@@ -58,6 +58,9 @@ class SignInActivity : public aurore::Activity
         // Whether the person may agree to what a server requires before its code
         // (a parent's code); on the UI thread. Unset: yes. Refusing never asks.
         std::function<bool()> allowed;
+        // The server this app's backups go to now, when it is another one than
+        // this: a yes to them here moves them. "" else.
+        std::string backups_elsewhere;
         // Once the screen has closed: signed in (the access is kept) or not.
         std::function<void(bool signed_in)> done;
     };
@@ -72,7 +75,7 @@ class SignInActivity : public aurore::Activity
   private:
     explicit SignInActivity(Service s);
 
-    void begin(const std::string& invitation = "", std::optional<sharing::Items> agreed = {});
+    void begin(const std::string& invitation = "", std::optional<sharing::Items> agreed = {}, std::optional<services::Set> services = {});
     void show_terms();
     void build_status(aurore::Box* into);
     void update(sign_in::State next);
@@ -96,6 +99,7 @@ class SignInActivity : public aurore::Activity
     PairingClock*                      clock = nullptr;
     std::string                        invitation;           // the attempt under way's
     std::optional<sharing::Items>      agreed;               // what was accepted of the server's terms
+    std::optional<services::Set>       services;             // and of its services
     bool                               closing = false;
     ui::Alive                          alive = ui::make_alive();
 

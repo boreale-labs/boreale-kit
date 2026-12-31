@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <string>
 
+#include "util/services.hpp"
 #include "util/suspension.hpp"
 
 namespace server_list
@@ -44,6 +45,11 @@ struct Seen
     bool        owes = false;   // it requires more than was agreed to
     bool        held = false;   // and answers nothing but that until then
     int64_t     held_from = 0;  // POSIX: from when it counts; 0: now
+    // ONLINE: the services it offers, and what it asks of them (SPEC.md § 5.12).
+    services::Set offered{}, required{}, proposed{};
+    bool        messages = false;           // it has messages for this console
+    bool        sharing_required = false;   // it requires a choice of what is shared
+    bool        sharing_proposed = false;
 };
 
 // What the screen says of a server.

@@ -1209,6 +1209,28 @@
         "unreachable": "{2} antwortet nicht. Versuchen Sie es erneut: Es wird dieselbe Sicherung gesendet, keine zweite.",
         "waiting": "Wartet seit {2}: Der Agent der Konsole sendet sie, sobald er kann."
     },
+    "services": {
+        "title": "Dienste",
+        "backups": "Verschlüsselte Sicherungen",
+        "saves": "Spielstände",
+        "messages": "Nachrichten",
+        "on": "Ein",
+        "off": "Aus",
+        "proposed": "Vom Server vorgeschlagen",
+        "required": "Erforderlich",
+        "backups_text": "Was {0} speichert, vor dem Senden auf dieser Konsole verschlüsselt.",
+        "saves_text": "Die Spielstände, die du an diesen Server sendest.",
+        "moves": "Deine Sicherungen gehen an diesen Server statt an {2}.",
+        "stop_required": "{2} verlangt „{3}“. Wenn du es ausschaltest, nutzt {0} diesen Server nicht mehr.",
+        "stop_required_yes": "Ausschalten und trennen",
+        "resume_ask": "{2} verlangt „{3}“. Wieder einschalten, um diesen Server zu nutzen?",
+        "turn_on": "Einschalten",
+        "turn_off": "Ausschalten",
+        "manage": "Verwalten",
+        "saves_ask": "Deine Spielstände an {2} senden?",
+        "away": "Du hast einen Dienst ausgeschaltet, den {2} verlangt: {0} nutzt den Server nicht mehr. Schalte ihn unter Dienste wieder ein.",
+        "not_kept": "Deine Antwort konnte nicht gespeichert werden."
+    },
     "sharing": {
         "again_line": "Der Server fragt jetzt nach etwas anderem. Der Rest läuft weiter wie bisher.",
         "agreed": "Wie Sie bereits zugestimmt haben: {2}.",

@@ -106,6 +106,8 @@
   "prefs/screen_notices": ["fr", "fr-CA"],
   "server/software": ["de", "es", "es-419", "it", "nl", "pt", "pt-BR"],
   "server/title": ["de", "it", "nl"],
+  "services/messages": ["fr", "fr-CA"],
+  "services/title": ["fr", "fr-CA"],
   "sharing/speeds/count": ["de", "nl", "pt-BR"],
   "sharing/speeds/wifi": ["es", "es-419", "fr", "fr-CA", "it", "ja", "ko", "pt", "pt-BR", "ru", "zh-Hans", "zh-Hant"],
   "sharing/speeds/wired": ["es", "es-419"],

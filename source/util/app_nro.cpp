@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -80,8 +81,11 @@ bool same(const std::string& a, const std::string& b)
 // `from` written to `to`, on the card before this returns.
 bool copy(const std::string& from, const std::string& to)
 {
-    FILE* in  = std::fopen(from.c_str(), "rb");
-    FILE* out = in ? std::fopen(to.c_str(), "wb") : nullptr;
+    FILE* in = std::fopen(from.c_str(), "rb");
+    // Created 0644 (as paths::atomic_write), not fopen's 0666.
+    const int fd  = in ? ::open(to.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644) : -1;
+    FILE*     out = fd >= 0 ? ::fdopen(fd, "wb") : nullptr;
+    if (fd >= 0 && !out) ::close(fd);
     bool  ok  = out != nullptr;
     std::vector<char> buf(64 * 1024);
     for (size_t n; ok && (n = std::fread(buf.data(), 1, buf.size(), in)) > 0;) ok = std::fwrite(buf.data(), 1, n, out) == n;

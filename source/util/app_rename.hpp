@@ -1,4 +1,14 @@
-// app_rename — an app that changed its name (APP_ID) takes over what it kept
+// app_rename — the app's files follow it to data_dir().
+//
+// relocate(): sd:/config/<app> moved to sd:/config/boreale/<app>, the whole
+// folder in one rename, so a cut leaves it at one place or the other. Where
+// the new one is there already, each entry it lacks is moved and the others
+// stay; a file that will not move and is not a log or a cache stops the app
+// (State::Stopped). A card that refuses the rename keeps the earlier folder
+// for this run (State::Waiting). This goes with the first release after
+// PlayGuard 1.6.0 and Pulka 1.0.0 (workbench plans/*/suivi.md).
+//
+// run(): an app that changed its name (APP_ID) takes over what it kept
 // under the earlier one: its files, moved from the earlier data folder to
 // data_dir(), and its secrets, sealed again under the new id
 // (util/secret_box). The app gives the earlier id and the closed list of
@@ -23,11 +33,11 @@
 // - no room to seal a secret again: it stays as it was, and still opens
 //   (secret_box::add_former_id, called here), until a later start.
 //
-// Called at every start for as long as the app keeps this code (once
-// everything is taken, it costs a look for the earlier folder and the reading
-// of the files in Plan::sealed), before anything reads or writes the data
-// folder: migrations::run, the configuration, the session journal, and the
-// desktop's device_key().
+// Both are called at every start, relocate() first, for as long as the app
+// keeps this code (once everything is taken, it costs a look for the earlier
+// folder and, for run(), the reading of the files in Plan::sealed), before
+// anything reads or writes the data folder: migrations::run, the
+// configuration, the session journal, and the desktop's device_key().
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
@@ -95,6 +105,8 @@ struct Report
     // The journal is in the folder being moved: its lines wait here for log().
     std::vector<std::pair<char, std::string>> lines;
 };
+
+Report relocate();
 
 Report run(const Plan& plan);
 

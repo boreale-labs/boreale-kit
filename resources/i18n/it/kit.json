@@ -693,7 +693,7 @@
         "later_done": "Promemoria rimandato al {2}",
         "later_title": "Ricordamelo tra",
         "later_week": "1 settimana",
-        "manual_body": "Per aggiornare, apri sphaira (il suo menu GitHub conosce già {0}) o l'Homebrew App Store, oppure scarica {1}.nro da {2} e copialo in /switch/{1}/ sulla scheda SD.",
+        "manual_body": "Per aggiornare, apri sphaira (il suo menu GitHub conosce già {0}) o l'Homebrew App Store, oppure scarica {1}.nro da {2} e copialo in /switch/boreale/ sulla scheda SD.",
         "method_title": "Come deve aggiornarsi {0}?",
         "no_release": "Nessuna versione di {0} è ancora stata pubblicata: {2} è una versione di sviluppo.",
         "notes_none": "Impossibile leggere le note di questa versione. Tutte le versioni: {2}",

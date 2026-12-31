@@ -31,9 +31,9 @@ std::string sd_path();
 // its first start) or its .nro where it is put.
 bool tool_found();
 
-// What every app keeps besides its modules: the folder all Boréale apps share,
-// its own settings and its own folder in /switch.
-std::vector<std::string> own_paths(const std::string& app_id);
+// What every app keeps besides its modules: the folders all Boréale apps
+// share in /config and /switch, their own settings and .nro inside.
+std::vector<std::string> own_paths();
 
 // A path as the readers compare it: slashes one way and single, one in front,
 // none at the end, lower case (the card's file system does not tell cases).

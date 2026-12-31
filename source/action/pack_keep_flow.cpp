@@ -41,7 +41,7 @@ void sync()
         // One at a time: two changes of a component in a row read and write the same file.
         static std::mutex one;
         const std::lock_guard<std::mutex> lock(one);
-        std::vector<std::string> wanted = pack_keep::own_paths(APP_ID);
+        std::vector<std::string> wanted = pack_keep::own_paths();
         std::string base = root;
         if (!base.empty() && base.back() == '/') base.pop_back();
         // A module that is not installed has nothing to keep: its line goes with it.

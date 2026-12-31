@@ -389,6 +389,140 @@ void test_nothing()
     });
 }
 
+// --- relocate(): the app's own folder into the shared one --------------------
+
+const std::string FLAT = "./" APP_ID "_flat";
+
+void write_flat()
+{
+    fs::write(FLAT + "/config.json", CONFIG);
+    fs::write(FLAT + "/config.json.bad", "{damaged");
+    fs::write(FLAT + "/lantern.json.tmp", "only copy");
+    fs::write(FLAT + "/nand/a/state.json", "state");
+    fs::write(FLAT + "/nand/a/history.json.tmp", "history");
+    fs::write(FLAT + "/logs/sessions/session_1.txt", "one");
+    fs::write(FLAT + "/gate-1234.nro", "gate");
+}
+
+void check_relocated()
+{
+    CHECK(fs::content_of(NEW + "/config.json") == CONFIG);
+    CHECK(fs::content_of(NEW + "/config.json.bad") == "{damaged");
+    CHECK(fs::content_of(NEW + "/lantern.json") == "only copy");
+    CHECK(fs::content_of(NEW + "/nand/a/state.json") == "state");
+    CHECK(fs::content_of(NEW + "/nand/a/history.json") == "history");
+    CHECK(fs::content_of(NEW + "/logs/sessions/session_1.txt") == "one");
+    CHECK(fs::content_of(NEW + "/gate-1234.nro") == "gate");   // nothing is listed: all of it goes
+    CHECK(!fs::exists(FLAT));
+}
+
+void test_relocate()
+{
+    {
+        TempDir tmp("relocate", TempDir::Enter);
+        start([]() {
+            const auto r = app_rename::relocate();
+            CHECK(r.state == app_rename::State::Nothing && r.moved == 0 && !fs::exists(NEW));
+        });
+        write_flat();
+        start([]() {
+            const auto r = app_rename::relocate();
+            CHECK(r.state == app_rename::State::Done && r.moved == 1 && paths::data_dir() == NEW);
+            check_relocated();
+        });
+        start([]() { CHECK(app_rename::relocate().state == app_rename::State::Nothing); });
+    }
+    // The card refuses: the earlier folder for this run, moved at a later one.
+    for (const bool full : { false, true }) {
+        TempDir tmp("relocate", TempDir::Enter);
+        write_flat();
+        start([full]() {
+            if (full)
+                s_no_mkdir = true;   // no effect on ".": the rename is refused instead
+            s_no_rename  = FLAT;
+            const auto r = app_rename::relocate();
+            CHECK(r.state == app_rename::State::Waiting && paths::data_dir() == FLAT && paths::sd_root() == FLAT + "/sd");
+            CHECK(!fs::exists(NEW) && fs::content_of(FLAT + "/config.json") == CONFIG);
+            check_no_secret(r);
+        });
+        start([]() {
+            CHECK(app_rename::relocate().state == app_rename::State::Done);
+            check_relocated();
+        });
+    }
+    // The new folder there already: what it lacks is taken, nothing written over.
+    {
+        TempDir tmp("relocate", TempDir::Enter);
+        write_flat();
+        fs::write(NEW + "/config.json", "newer");
+        fs::write(NEW + "/nand/a/other.json", "other");
+        start([]() {
+            const auto r = app_rename::relocate();
+            CHECK(r.state == app_rename::State::Done && r.failed.empty());
+            CHECK(r.kept == std::vector<std::string>{ "config.json" });
+            CHECK(fs::content_of(NEW + "/config.json") == "newer" && fs::content_of(FLAT + "/config.json") == CONFIG);
+            CHECK(fs::content_of(NEW + "/nand/a/state.json") == "state" && fs::content_of(NEW + "/nand/a/other.json") == "other");
+            CHECK(fs::content_of(NEW + "/gate-1234.nro") == "gate");
+        });
+    }
+    // A file that will not move stops the app; a log does not.
+    {
+        TempDir tmp("relocate", TempDir::Enter);
+        write_flat();
+        fs::make_dirs(NEW);
+        fs::write(FLAT + "/agent.log", "log");
+        start([]() {
+            s_no_rename  = FLAT + "/agent.log";
+            const auto r = app_rename::relocate();
+            CHECK(r.state == app_rename::State::Done && r.failed == std::vector<std::string>{ "agent.log" });
+        });
+        fs::write(FLAT + "/profiles.json", "kept settings");
+        start([]() {
+            s_no_rename  = FLAT + "/profiles.json";
+            const auto r = app_rename::relocate();
+            CHECK(r.state == app_rename::State::Stopped);
+            CHECK(fs::content_of(FLAT + "/profiles.json") == "kept settings" && !fs::exists(NEW + "/profiles.json"));
+        });
+    }
+    // Cut before each change, with the new folder absent and there already.
+    for (const bool there : { false, true }) {
+        int cuts = 0;
+        for (int n = 1;; n++) {
+            TempDir tmp("relocate", TempDir::Enter);
+            write_flat();
+            if (there) fs::write(NEW + "/cache/x", "x");
+            const int how = start([n]() {
+                s_cut_at = n;
+                app_rename::relocate();
+                s_cut_at = 0;
+            });
+            if (how != CUT) break;
+            cuts++;
+            CHECK((fs::content_of(FLAT + "/config.json") == CONFIG) != (fs::content_of(NEW + "/config.json") == CONFIG));
+            start([]() {
+                const auto r = app_rename::relocate();
+                CHECK(r.state != app_rename::State::Stopped && r.state != app_rename::State::Waiting && r.failed.empty());
+                check_relocated();
+            });
+        }
+        CHECK(cuts >= (there ? 6 : 1));
+    }
+    // An app that changed its name finds the earlier one's folder beside the
+    // shared one too, after its own has moved.
+    {
+        TempDir tmp("relocate", TempDir::Enter);
+        fs::write("./" + FORMER + "_flat/config.json", CONFIG);
+        fs::write(FLAT + "/synced.json", "mine");
+        start([]() {
+            CHECK(app_rename::relocate().state == app_rename::State::Done);
+            const auto r = app_rename::run(plan());
+            CHECK(r.state == app_rename::State::Done && r.moved == 1);
+            CHECK(fs::content_of(NEW + "/config.json") == CONFIG && fs::content_of(NEW + "/synced.json") == "mine");
+            CHECK(!fs::exists("./" + FORMER + "_flat"));
+        });
+    }
+}
+
 void test_log()
 {
     static std::string seen;
@@ -413,6 +547,7 @@ int main()
     test_refused();
     test_not_ours();
     test_nothing();
+    test_relocate();
     test_log();
     return CHECK_DONE("app rename: shared folder, each cut, full card, refused, not ours, second start passed");
 }

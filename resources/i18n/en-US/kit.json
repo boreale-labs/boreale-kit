@@ -693,7 +693,7 @@
         "later_done": "Reminder postponed to {2}",
         "later_title": "Remind me in",
         "later_week": "1 week",
-        "manual_body": "To update, open sphaira (its GitHub menu already knows {0}) or the Homebrew App Store, or download {1}.nro from {2} and copy it to /switch/{1}/ on the SD card.",
+        "manual_body": "To update, open sphaira (its GitHub menu already knows {0}) or the Homebrew App Store, or download {1}.nro from {2} and copy it to /switch/boreale/ on the SD card.",
         "method_title": "How should {0} update?",
         "no_release": "No {0} release is published yet: {2} is a development build.",
         "notes_none": "No notes could be read for this version. All versions: {2}",

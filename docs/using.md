@@ -56,6 +56,16 @@ It is saved once for every Boréale app (`util/developer_mode`), no longer in th
 
 The GitHub sign-in needs nothing: `github_auth::token()` hands the app's own token over the first time.
 
+## Where the app lives on the card
+
+`paths::data_dir()` is `sd:/config/boreale/<app>/` and `app_nro::place_of(APP_ID)` is `sd:/switch/boreale/<app>.nro` (never `boreale.nro`: sphaira would list that one alone). An app released before at `sd:/switch/<app>/` and `sd:/config/<app>/` adds `util/app_nro.cpp` to its build and, at start-up:
+
+1. First of all, `app_rename::relocate()`, before anything reads or writes the data folder (and before `app_rename::run()`, for an app that also changed its name). Anything that keeps a file of that folder open, such as a sysmodule, has to be stopped or replaced first, else the folder stays where it is for this run (`State::Waiting`). On `State::Stopped`, say so and quit without writing anything. Once the journal is open, `app_rename::log()`.
+2. Then `app_nro::take(paths::sd_root(), app::self_path(), app::version())`. When `Report::launch` is set, `launcher::launch_nro()` it and quit; where nothing can be launched, go on.
+3. `app_nro::remove_earlier(…)` with the same arguments, once nothing needs the earlier `.nro` any more (HOME shortcuts that point at it are the app's to make again). Then `app_nro::log()`.
+
+What the app itself keeps as a full path (in its data, in a HOME shortcut, in a module) is the app's to rewrite. Its release zip, its `packaging/sphaira/<app>.json` and its store entry name the new place. The desktop keeps `./<app>_data`; `./<app>_flat` stands for the earlier folder.
+
 ## With a Lantern server
 
 An app that talks to a Lantern server also links the C++ client of [lantern-sdk](https://github.com/boreale-labs/lantern-sdk) and its transport:

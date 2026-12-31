@@ -10,6 +10,7 @@
 
 #include "app_id.h"
 #include "kit_app.hpp"
+#include "util/app_nro.hpp"
 #include "util/paths.hpp"
 
 namespace sphaira_entry
@@ -58,7 +59,7 @@ nlohmann::ordered_json ours(const std::string& name, const std::string& repo_url
     j["name"]   = name;
     j["url"]    = repo_url;
     j["assets"] = nlohmann::ordered_json::array(
-        { { { "name", app_id + ".nro" }, { "path", "/switch/" + app_id + "/" + app_id + ".nro" } } });
+        { { { "name", app_id + ".nro" }, { "path", app_nro::place_of(app_id) } } });
     return j;
 }
 

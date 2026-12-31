@@ -21,7 +21,7 @@ bool sphaira_found();
 // The file's text. `existing` is the file as it is now ("" when there is
 // none): its other keys (a "tag", messages the user added) are kept; the app
 // sets "name", "url" and "assets" (the release's <APP_ID>.nro, put in
-// /switch/<APP_ID>/), as the file each app ships in its release zip
+// /switch/boreale/), as the file each app ships in its release zip
 // (packaging/sphaira/<APP_ID>.json), so the two never undo each other.
 std::string text(const std::string& existing, const std::string& name, const std::string& repo_url,
                  const std::string& app_id);

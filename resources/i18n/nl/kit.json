@@ -693,7 +693,7 @@
         "later_done": "Herinnering uitgesteld tot {2}",
         "later_title": "Herinner me over",
         "later_week": "1 week",
-        "manual_body": "Om bij te werken open je sphaira (het GitHub-menu daarvan kent {0} al) of de Homebrew App Store, of download je {1}.nro van {2} en kopieer je het naar /switch/{1}/ op de SD-kaart.",
+        "manual_body": "Om bij te werken open je sphaira (het GitHub-menu daarvan kent {0} al) of de Homebrew App Store, of download je {1}.nro van {2} en kopieer je het naar /switch/boreale/ op de SD-kaart.",
         "method_title": "Hoe moet {0} worden bijgewerkt?",
         "no_release": "Er is nog geen {0}-versie gepubliceerd: {2} is een ontwikkelversie.",
         "notes_none": "De notities van deze versie konden niet worden gelezen. Alle versies: {2}",

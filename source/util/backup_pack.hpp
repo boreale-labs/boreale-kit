@@ -1,5 +1,6 @@
 // backup_pack — one file that holds many: a zip archive whose first entry,
-// manifest.json, names every other one with its size and SHA-256. Read back
+// manifest.json, names every other one with its size and SHA-256. Each JSON
+// entry is deflated on its own (the rules: docs/formats.md). Read back
 // whole or not at all: a file cut short, changed or missing an entry is
 // Damaged, one of a newer schema Newer, and neither gives anything. What the
 // entries are is the caller's (util/full_backup). Plain C++ (zlib): nothing

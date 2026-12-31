@@ -36,7 +36,7 @@ struct Bytes
     uint32_t u32(size_t at) const { return u16(at) | u16(at + 2) << 16; }
 };
 
-// One entry's bytes, stored or deflated (another tool packed it again).
+// One entry's bytes, stored or deflated.
 bool content(const std::string& packed, uint32_t method, size_t size, uint32_t crc, std::string* out)
 {
     if (method == 0) {
@@ -136,7 +136,7 @@ std::string write(const std::tm& now, const Pack& pack)
     std::vector<std::pair<std::string, std::string>> entries;
     entries.emplace_back(MANIFEST, manifest.dump(2, ' ', false, nlohmann::json::error_handler_t::replace) + "\n");
     for (const auto& file : pack.files) entries.push_back(file);
-    return zip_write::stored(now, entries);
+    return zip_write::json_deflated(now, entries);
 }
 
 Status read(const std::string& bytes, const std::string& app, Pack* out)

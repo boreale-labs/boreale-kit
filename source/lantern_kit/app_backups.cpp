@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <ctime>
 #include <span>
 #include <utility>
 
@@ -24,6 +25,9 @@ using app_backup::Opened;
 using app_backup::Sent;
 using recovery_phrase::Answer;
 using server_space::Got;
+
+// How long a waiting backup is tried: the next one is worth more after that.
+constexpr int64_t OUTBOX_KEPT = 3 * 24 * 3600;
 
 class Content final : public lantern::UploadSource
 {
@@ -151,6 +155,127 @@ struct Line
     Got         got = Got::FAILED;
     std::string why;
 };
+// What is checked before anything leaves: the server the person said yes to,
+// and that it still takes this app's backups.
+std::optional<SentReply> refused(Line& line)
+{
+    if (line.got != Got::OK) {
+        klog::warn("backup", "send: not connected: {}", server_space::name(line.got));
+        return SentReply{ sent_of(line.got), line.why };
+    }
+    const BackupChoice choice = load_choice();
+    if (choice.server.empty() || choice.server != line.to.uid) {
+        klog::warn("backup", "send: refused, the person did not agree to this server");
+        return SentReply{ Sent::FAILED, "this server was not agreed to" };
+    }
+    const Offer offer = offer_of(*line.to.client);
+    if (offer != Offer::OPEN) {
+        klog::warn("backup", "send: refused: {}", app_backup::name(offer));
+        return SentReply{ offer == Offer::CLOSED ? Sent::CLOSED : Sent::NOT_ALLOWED, "" };
+    }
+    return std::nullopt;
+}
+
+// The bytes to the server, then the choice noted. `later`: the same bytes may
+// still pass another time.
+SentReply upload(Line& line, const std::string& homebrew, lantern::UploadSource& source, uint64_t size,
+                 const std::string& print, bool* later)
+{
+    *later            = false;
+    const auto   kept = line.to.client->send_app_backup(homebrew, source, size);
+    if (!kept) {
+        const lantern::Error& e = kept.error();
+        Sent                  how = sent_of(got_of(e));
+        if (e.category() == lantern::Category::limit) how = Sent::TOO_LARGE;
+        else if (e.status() == 413) how = Sent::FULL;   // its size was within the limit it gives
+        *later = how == Sent::UNREACHABLE || how == Sent::MAINTENANCE ||
+                 (how == Sent::FAILED && (e.status() == 408 || e.status() == 429 || e.status() >= 500));
+        klog::warn("backup", "send: {}: {}", app_backup::name(how), plain(e));
+        return { how, maintenance::reason(*line.to.client, e) };
+    }
+    BackupChoice choice = load_choice();
+    choice.sent         = line.world.env->clock.unix_seconds();
+    choice.print        = print;
+    std::string why;
+    if (!save_choice(choice, &why)) klog::warn("backup", "send: sent, but not noted: {}", why);
+    klog::info("backup", "sent: {} bytes", size);
+    return { Sent::OK, "" };
+}
+
+// From the card: what is read for the digest is not told as a step.
+class FromBox final : public lantern::UploadSource
+{
+  public:
+    // `handed`: an agent holds the box, so it finishes what the app does not.
+    FromBox(lantern::UploadSource& under, uint64_t total, const std::function<void(const app_backup::Progress&)>& watch,
+            bool handed)
+        : under_(under), total_(total), watch_(watch), handed_(handed)
+    {
+    }
+    lantern::Result<void> read(std::uint64_t offset, std::span<std::byte> out) override
+    {
+        const std::uint64_t size = out.size();
+        auto                done = under_.read(offset, out);
+        if (done && watch_) {
+            meter_.read(&progress_, offset, size, total_);
+            progress_.handed = handed_;
+            if (progress_.step != app_backup::Step::ENCRYPT) watch_(progress_);
+        }
+        return done;
+    }
+
+  private:
+    lantern::UploadSource&                                  under_;
+    uint64_t                                                total_;
+    const std::function<void(const app_backup::Progress&)>& watch_;
+    bool                                                    handed_;
+    app_backup::Meter                                       meter_;
+    app_backup::Progress                                    progress_;
+};
+
+// Whether the agent could send to this server: it cannot check a pinned key.
+bool agent_can(Line& line)
+{
+    if (line.to.uid.empty() || !line.world.store) return false;
+    const auto found = line.world.store->load(line.to.uid, {});
+    return found && *found && !(*found)->spki;
+}
+
+// Where and what, for the agent. False for a server that does not fit the box.
+bool describe(Outbox* box, const Server& server, const std::string& uid, const std::string& homebrew,
+              const std::string& platform, const std::string& key_id, const std::string& print, int64_t now)
+{
+    std::string lan = server.lan_url, wan = server.wan_url;
+    if (server.connection == Connection::Lan && !lan.empty()) wan.clear();
+    if (server.connection == Connection::Wan && !wan.empty()) lan.clear();
+    const auto put = [](char* to, size_t cap, const std::string& from) {
+        if (from.size() >= cap) return false;
+        std::memcpy(to, from.c_str(), from.size() + 1);
+        return true;
+    };
+    *box         = {};
+    box->created = now;
+    box->expires = now + OUTBOX_KEPT;
+    put(box->print, sizeof(box->print), print);   // too long: none, so never "the same"
+    return put(box->uid, sizeof(box->uid), uid) && put(box->lan_url, sizeof(box->lan_url), lan) &&
+           put(box->wan_url, sizeof(box->wan_url), wan) && put(box->homebrew, sizeof(box->homebrew), homebrew) &&
+           put(box->platform, sizeof(box->platform), platform) && put(box->key_id, sizeof(box->key_id), key_id);
+}
+
+app_backup::Waiting::Reason reason_of(OutboxReason reason)
+{
+    using Reason = app_backup::Waiting::Reason;
+    switch (reason) {
+        case OUTBOX_EXPIRED:      return Reason::EXPIRED;
+        case OUTBOX_TERMS:        return Reason::TERMS;
+        case OUTBOX_SIGNED_OUT:   return Reason::SIGNED_OUT;
+        case OUTBOX_CLOSED:       return Reason::CLOSED;
+        case OUTBOX_TOO_LARGE:    return Reason::TOO_LARGE;
+        case OUTBOX_FULL:         return Reason::FULL;
+        case OUTBOX_OTHER_SERVER: return Reason::OTHER_SERVER;
+        default:                  return Reason::REFUSED;
+    }
+}
 }   // namespace
 
 app_backup::State AppBackups::load()
@@ -246,21 +371,7 @@ SentReply AppBackups::send(Parcel& parcel, const std::function<void(const app_ba
         return { Sent::FAILED, "no recovery phrase was checked on this console" };
     }
     Line line(server_, make_world_);
-    if (line.got != Got::OK) {
-        klog::warn("backup", "send: not connected: {}", server_space::name(line.got));
-        return { sent_of(line.got), line.why };
-    }
-    BackupChoice choice = load_choice();
-    if (choice.server.empty() || choice.server != line.to.uid) {
-        klog::warn("backup", "send: refused, the person did not agree to this server");
-        return { Sent::FAILED, "this server was not agreed to" };
-    }
-    lantern::Client& client = *line.to.client;
-    const Offer      offer = offer_of(client);
-    if (offer != Offer::OPEN) {
-        klog::warn("backup", "send: refused: {}", app_backup::name(offer));
-        return { offer == Offer::CLOSED ? Sent::CLOSED : Sent::NOT_ALLOWED, "" };
-    }
+    if (auto no = refused(line)) return *no;
 
     // The same header again gives the same bytes: a second copy is never made
     // of a backup whose answer was lost.
@@ -282,22 +393,113 @@ SentReply AppBackups::send(Parcel& parcel, const std::function<void(const app_ba
         return { Sent::FAILED, plain(sealed.error()) };
     }
     klog::debug("backup", "send: {} bytes, {} encrypted", parcel.content.size(), sealed->size());
-    Counted    counted(*sealed, sealed->size(), watch);
-    const auto kept = client.send_app_backup(homebrew_, counted, sealed->size());
-    if (!kept) {
-        const lantern::Error& e = kept.error();
-        Sent                  how = sent_of(got_of(e));
-        if (e.category() == lantern::Category::limit) how = Sent::TOO_LARGE;
-        else if (e.status() == 413) how = Sent::FULL;   // its size was within the limit it gives
-        klog::warn("backup", "send: {}: {}", app_backup::name(how), plain(e));
-        return { how, maintenance::reason(*line.to.client, e) };
+    const uint64_t size = sealed->size();
+    bool           later = false;
+
+    // Left on the card first, held, so that the agent finishes it if the app
+    // is closed. Without an agent, or when the card fails, it goes from memory.
+    const std::lock_guard one(outbox_box::lock());
+    outbox_box::Hold      hold(courier_, homebrew_);
+    if (hold.held() == Held::YES && agent_can(line)) {
+        Outbox                     box;
+        std::string                why;
+        app_backup::Progress       progress;
+        progress.step  = app_backup::Step::ENCRYPT;
+        progress.total = size;
+        const auto written = [&](uint64_t done) {
+            progress.done = done;
+            if (watch) watch(progress);
+        };
+        if (describe(&box, server_, line.to.uid, homebrew_, line.world.env->platform, key_id, parcel.print,
+                     line.world.env->clock.unix_seconds()) &&
+            outbox_box::write(box, *sealed, size, written, &why)) {
+            outbox_box::Payload payload(homebrew_);
+            FromBox             from(payload, size, watch, true);
+            const SentReply     reply = upload(line, homebrew_, from, size, parcel.print, &later);
+            if (!later) outbox_box::erase(homebrew_);
+            else klog::info("backup", "send: left for the agent");
+            return reply;
+        }
+        klog::warn("backup", "send: not left for the agent: {}", why);
     }
-    choice.sent  = line.world.env->clock.unix_seconds();
-    choice.print = parcel.print;
-    std::string why;
-    if (!save_choice(choice, &why)) klog::warn("backup", "send: sent, but not noted: {}", why);
-    klog::info("backup", "sent: {} bytes", sealed->size());
-    return { Sent::OK, "" };
+    Counted         counted(*sealed, size, watch);
+    const SentReply reply = upload(line, homebrew_, counted, size, parcel.print, &later);
+    // Sent: an older one still waiting is not to follow it.
+    if (reply.how == Sent::OK && hold.held() != Held::BUSY && outbox_box::read(homebrew_).how != OUTBOX_NEWER)
+        outbox_box::erase(homebrew_);
+    return reply;
+}
+
+SentReply AppBackups::send_waiting(const std::function<void(const app_backup::Progress&)>& watch)
+{
+    const std::lock_guard one(outbox_box::lock());
+    outbox_box::Hold      hold(courier_, homebrew_);
+    if (hold.held() == Held::BUSY) return { Sent::FAILED, "the agent is sending it" };
+    const outbox_box::Read found = outbox_box::read(homebrew_);
+    if (found.how != OUTBOX_READ || found.box.state != OUTBOX_PENDING || !found.payload)
+        return { Sent::FAILED, "no backup is waiting" };
+    Line line(server_, make_world_);
+    if (auto no = refused(line)) return *no;
+    if (line.to.uid != found.box.uid) return { Sent::FAILED, "the waiting backup is another server's" };
+    outbox_box::Payload payload(homebrew_);
+    FromBox             from(payload, found.box.size, watch, hold.held() == Held::YES);
+    bool                later = false;
+    const SentReply     reply = upload(line, homebrew_, from, found.box.size, found.box.print, &later);
+    if (!later) outbox_box::erase(homebrew_);
+    return reply;
+}
+
+app_backup::Waiting AppBackups::collect()
+{
+    using How = app_backup::Waiting::How;
+    app_backup::Waiting out;
+    if (!outbox_box::there(homebrew_)) return out;
+    const std::unique_lock one(outbox_box::lock(), std::try_to_lock);
+    if (!one.owns_lock()) return out;   // being sent
+    outbox_box::Hold hold(courier_, homebrew_);
+    if (hold.held() == Held::BUSY) return out;
+    const outbox_box::Read found = outbox_box::read(homebrew_);
+    if (found.how == OUTBOX_NEWER) return out;
+    if (found.how != OUTBOX_READ) {
+        outbox_box::erase(homebrew_);   // a write cut short
+        return out;
+    }
+    const Outbox& box = found.box;
+    BackupChoice  choice = load_choice();
+    out.server           = box.uid;
+    if (box.state == OUTBOX_SENT) {
+        if (choice.server == box.uid && box.done > choice.sent) {
+            choice.sent  = box.done;
+            choice.print = box.print;
+            std::string why;
+            if (!save_choice(choice, &why)) klog::warn("backup", "outbox: sent, but not noted: {}", why);
+        }
+        klog::info("backup", "outbox: the agent sent the waiting backup");
+        out.how = How::SENT;
+        out.at  = box.done;
+    } else if (box.state == OUTBOX_FAILED) {
+        klog::warn("backup", "outbox: the agent gave up");
+        out.how    = How::FAILED;
+        out.reason = reason_of(box.reason);
+    } else {
+        const SignInWorld world = make_world_();
+        const int64_t     now = world.env ? world.env->clock.unix_seconds() : (int64_t)std::time(nullptr);
+        const auto        key = vault_.current();
+        const auto        id = key ? std::optional(key->id_text()) : std::nullopt;
+        if (choice.server != box.uid || (id && std::string_view(id->data(), id->size()) != box.key_id)) {
+            klog::info("backup", "outbox: the waiting backup is not wanted any more");
+        } else if (now >= box.expires) {
+            out.how    = How::FAILED;
+            out.reason = app_backup::Waiting::Reason::EXPIRED;
+        } else if (hold.held() == Held::YES && found.payload) {
+            out.how   = How::WAITING;
+            out.at    = box.created;
+            out.print = box.print;
+            return out;
+        }
+    }
+    outbox_box::erase(homebrew_);
+    return out;
 }
 
 OpenedReply AppBackups::open(const std::string& backup_id)
@@ -355,6 +557,11 @@ ErasedReply AppBackups::stop(bool erase)
     std::string why;
     // First, whatever the server answers: nothing more is sent.
     if (!save_choice({}, &why)) return { Got::FAILED, why };
+    if (outbox_box::there(homebrew_)) {
+        const std::lock_guard one(outbox_box::lock());
+        outbox_box::Hold      hold(courier_, homebrew_);
+        if (hold.held() != Held::BUSY && outbox_box::read(homebrew_).how != OUTBOX_NEWER) outbox_box::erase(homebrew_);
+    }
     klog::info("backup", "stopped, erase {}", erase);
     if (!erase) return { Got::OK, "" };
     Line line(server_, make_world_);

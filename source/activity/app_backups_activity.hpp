@@ -39,6 +39,9 @@ class AppBackupsActivity : public aurore::Activity
         // secret.
         std::function<app_backup::State()>                                     load;
         std::function<app_backup::Sent(std::string* why)>                      send;   // makes it too; after UNREACHABLE, the same again
+        // The one left for the console's agent (State::waiting), sent now.
+        // Unset: not offered.
+        std::function<app_backup::Sent(std::string* why)>                      send_waiting;
         std::function<app_backup::Opened(const std::string& id, std::string* why)> restore;
         std::function<server_space::Got(const std::string& id, std::string* why)>  erase;
         std::function<server_space::Got(bool erase, std::string* why)>             stop;
@@ -88,7 +91,7 @@ class AppBackupsActivity : public aurore::Activity
     void after_key();
     void write_down();
     void enter(const std::string& key_id, std::function<void()> then, std::function<void()> lost = nullptr);
-    void send();
+    void send(bool waiting = false);
     void open_entry(const app_backup::Entry& entry);
     void restore(const app_backup::Entry& entry);
     void ask_restore(const app_backup::Entry& entry);

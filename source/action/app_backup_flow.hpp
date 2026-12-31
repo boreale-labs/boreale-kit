@@ -58,7 +58,9 @@ app_backup::Offer offer(const lantern_kit::Server& server);
 // The backup of the day: sent when the person agreed to this server, a day
 // passed and something changed; nothing, and no question, otherwise. Blocking,
 // off the UI thread.
-std::optional<app_backup::Sent> send_if_due(const lantern_kit::Server& server, const App& app);
+// First, what became of a backup left for the console's agent, in `found`.
+std::optional<app_backup::Sent> send_if_due(const lantern_kit::Server& server, const App& app,
+                                            app_backup::Waiting* found = nullptr);
 
 // The same from the UI thread, once the first screen is there: in the
 // background, and what the next start would not mend by itself goes to the

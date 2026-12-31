@@ -1079,6 +1079,9 @@
         "about": "Uma cópia dos seus dados ({2}), criptografada neste console e guardada em {3}. O servidor não consegue lê-la. Sem a sua frase de recuperação, ninguém consegue.",
         "again": "Entre de novo para usar os backups",
         "again_text": "{2} agora pode guardar os seus backups de {0}. Este console entrou antes de {0} pedir essa permissão, e um acesso não pode ganhar uma depois. Entre de novo para obter um novo acesso: nada se perde no console. Na página de aprovação, deixe os backups dos apps permitidos.",
+        "agent_expired": "O agente do console não conseguiu enviar o backup em três dias.",
+        "agent_refused": "O servidor não aceitou o backup enviado pelo agente do console.",
+        "agent_sent": "O agente do console enviou o backup que estava aguardando.",
         "ask": "Enviar backups de {0} para {2}?",
         "ask_yes": "Aceitar e continuar",
         "closed": "Este servidor não aceita novos backups. Os que ele tem ainda podem ser restaurados ou apagados.",
@@ -1115,6 +1118,7 @@
         "old": "Entre de novo para saber",
         "old_text": "Este console entrou com uma versão anterior, e o acesso dele não diz se {2} pode guardar os seus backups de {0}. Entre de novo para saber: nada se perde no console.",
         "other_key": "precisa da sua frase",
+        "other_server": "Outro servidor responde neste endereço: o backup aguardando não foi enviado.",
         "read_failed": "O backup não foi lido",
         "reading": "Lendo o backup…",
         "restore": "Restaurar este backup",
@@ -1126,6 +1130,7 @@
         "restored": "Backup restaurado.",
         "restoring": "Restaurando…",
         "see_contents": "Ver o conteúdo",
+        "send_waiting": "Enviar agora",
         "sending": "Enviando o seu backup…",
         "sent": "Backup enviado.",
         "sent_of": "{2} de {3}",
@@ -1133,6 +1138,7 @@
         "show_phrase": "Mostrar minha frase de recuperação",
         "show_yes": "Mostrar",
         "stay": "O envio continua se você sair desta tela. Não feche {0} antes de terminar.",
+        "stay_agent": "Você pode fechar o {0}: o agente do console termina o envio.",
         "step_confirm": "Confirmação",
         "step_encrypt": "Criptografia",
         "step_prepare": "Preparação",
@@ -1149,7 +1155,8 @@
         "title": "Meus backups",
         "too_large": "Ele é maior do que este servidor aceita.",
         "underway": "Backup em andamento",
-        "unreachable": "{2} não responde. Tente de novo: o mesmo backup é enviado, não um segundo."
+        "unreachable": "{2} não responde. Tente de novo: o mesmo backup é enviado, não um segundo.",
+        "waiting": "Aguardando desde {2}: o agente do console vai enviá-lo quando puder."
     },
     "sharing": {
         "again_line": "O servidor mudou o que pede. O resto continua como antes.",

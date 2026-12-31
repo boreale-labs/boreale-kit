@@ -24,6 +24,7 @@
 
 #include "lantern_kit/backup_offer.hpp"
 #include "lantern_kit/key_vault.hpp"
+#include "lantern_kit/outbox_box.hpp"
 #include "lantern_kit/servers.hpp"
 #include "lantern_kit/sign_in_attempt.hpp"
 #include "util/app_backup.hpp"
@@ -64,8 +65,12 @@ class AppBackups
   public:
     // `homebrew`: the app's id on every server ("dev.boreale.playguard"), which
     // never changes: it is part of what its backups are encrypted with.
-    AppBackups(Server server, std::string homebrew, std::function<SignInWorld()> make_world, KeyVault vault = KeyVault())
-        : server_(std::move(server)), homebrew_(std::move(homebrew)), make_world_(std::move(make_world)), vault_(std::move(vault))
+    // `courier`: how a backup is left for the console's agent to finish
+    // (outbox_box); empty, it is sent from memory alone.
+    AppBackups(Server server, std::string homebrew, std::function<SignInWorld()> make_world, KeyVault vault = KeyVault(),
+               Courier courier = {})
+        : server_(std::move(server)), homebrew_(std::move(homebrew)), make_world_(std::move(make_world)), vault_(std::move(vault)),
+          courier_(std::move(courier))
     {
     }
 
@@ -74,6 +79,11 @@ class AppBackups
     bool        agree(std::string* why);
     // `watch`: told, on this thread, how far it is (ENCRYPT, SEND, CONFIRM).
     SentReply   send(Parcel& parcel, const std::function<void(const app_backup::Progress&)>& watch = {});
+    // The waiting backup, as it is on the card, sent now.
+    SentReply   send_waiting(const std::function<void(const app_backup::Progress&)>& watch = {});
+    // What became of the waiting backup: notes one the agent sent, and drops
+    // one that is not to be sent any more. Not while one is being sent.
+    app_backup::Waiting collect();
     OpenedReply open(const std::string& backup_id);   // one load() listed
     ErasedReply erase(const std::string& backup_id);
     // No more backups from this app to this server, said or not; then, when
@@ -93,6 +103,7 @@ class AppBackups
     std::string                             homebrew_;
     std::function<SignInWorld()>            make_world_;
     KeyVault                                vault_;
+    Courier                                 courier_;
     std::mutex                              lock_;
     std::map<std::string, lantern::AppBackup> listed_;
     std::string                             uid_;

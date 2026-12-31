@@ -1079,6 +1079,9 @@
         "about": "A copy of your data ({2}), encrypted on this console and kept on {3}. The server cannot read it. Without your recovery phrase, nobody can.",
         "again": "Sign in again to use the backups",
         "again_text": "{2} can now keep your backups of {0}. This console signed in before {0} asked for that right, and an access cannot gain one later. Sign in again to get a new access: nothing on the console is lost. On the approval page, leave the app backups allowed.",
+        "agent_expired": "The console's agent could not send the waiting backup in three days.",
+        "agent_refused": "The server did not take the backup the console's agent sent.",
+        "agent_sent": "The console's agent sent the waiting backup.",
         "ask": "Send backups of {0} to {2}?",
         "ask_yes": "Agree and continue",
         "closed": "This server takes no new backups. Those it has can still be restored or erased.",
@@ -1115,6 +1118,7 @@
         "old": "Sign in again to find out",
         "old_text": "This console signed in with an earlier version, and its access does not say whether {2} can keep your backups of {0}. Sign in again to find out: nothing on the console is lost.",
         "other_key": "needs its phrase",
+        "other_server": "Another server answers at this address, so the waiting backup was not sent.",
         "read_failed": "The backup was not read",
         "reading": "Reading the backup…",
         "restore": "Restore this backup",
@@ -1126,6 +1130,7 @@
         "restored": "Backup restored.",
         "restoring": "Restoring…",
         "see_contents": "See what it holds",
+        "send_waiting": "Send it now",
         "sending": "Sending your backup…",
         "sent": "Backup sent.",
         "sent_of": "{2} of {3}",
@@ -1133,6 +1138,7 @@
         "show_phrase": "Show my recovery phrase",
         "show_yes": "Show it",
         "stay": "Sending goes on if you leave this screen. Do not close {0} until it is done.",
+        "stay_agent": "You can close {0}: the console's agent finishes sending it.",
         "step_confirm": "Confirming",
         "step_encrypt": "Encrypting",
         "step_prepare": "Preparing",
@@ -1149,7 +1155,8 @@
         "title": "My backups",
         "too_large": "It is larger than this server takes.",
         "underway": "Backup in progress",
-        "unreachable": "{2} does not answer. Try again: the same backup is sent, not a second one."
+        "unreachable": "{2} does not answer. Try again: the same backup is sent, not a second one.",
+        "waiting": "Waiting since {2}: the console's agent sends it when it can."
     },
     "sharing": {
         "again_line": "The server changed what it asks for. The rest goes on as before.",

@@ -451,6 +451,14 @@ void tick()
     }
 }
 
+void refresh(const Server& server, std::function<void()> done)
+{
+    const auto all = servers();
+    if (!s_started || server.uid.empty() || !lantern_kit::find_server(all, server.id)) return done();
+    state_of(server.id).changed.push_back(std::move(done));
+    ask(server);
+}
+
 bool shown(const Server& server)
 {
     const auto it = s_states.find(server.id);
@@ -490,8 +498,12 @@ void forget(const Server& server)
 {
     klog::debug("messages", "all of a server forgotten: it or its access changed");
     const bool line = shown(server);
+    // Whoever waits for the look under way is answered: its answer is dropped.
+    const auto waiting = std::exchange(state_of(server.id).changed, {});
     s_states.erase(server.id);
     state_of(server.id).asked = line;
+    for (const auto& fn : waiting)
+        if (fn) fn();
     take_back();
     tell_bell(server);
     if (!server.uid.empty())

@@ -11,6 +11,7 @@
 #include "ui/haptics.hpp"
 #include "ui/ui.hpp"
 #include "util/klog.hpp"
+#include "util/synced.hpp"
 #include "view/server_card.hpp"
 
 using server_space::Got;
@@ -41,6 +42,20 @@ std::string words_of(server_space::Activity::Kind kind)
     }
 }
 
+// A right in words, by its key of server_space::right_keys.
+std::string right_of(const std::string& key)
+{
+    if (key == "library") return kit_text::str("account/right_library");
+    if (key == "saves") return kit_text::str("account/right_saves");
+    if (key == "cheats") return kit_text::str("account/right_cheats");
+    if (key == "requests") return kit_text::str("account/right_requests");
+    if (key == "account") return kit_text::str("account/right_account");
+    if (key == "messages") return kit_text::str("account/right_messages");
+    if (key == "pickups") return kit_text::str("account/right_pickups");
+    if (key == "sync") return kit_text::str("account/right_sync");
+    return kit_text::str("account/right_app_backups");
+}
+
 std::string joined(const std::string& a, const std::string& b) { return a.empty() ? b : b.empty() ? a : a + " · " + b; }
 
 aurore::Label* section(aurore::Box* box, const std::string& title, float top)
@@ -66,6 +81,7 @@ ServerAccountActivity::ServerAccountActivity(Service s) : service(std::move(s)) 
 void ServerAccountActivity::onContentAvailable()
 {
     klog::info("account", "account screen opened: messages {}, sign-out {}", (bool)service.open_messages, (bool)service.sign_out);
+    if (service.sync && !service.uid.empty()) this->updated = synced::load(service.uid);
     this->fill();
     this->load();
     this->watch();
@@ -83,7 +99,7 @@ void ServerAccountActivity::watch()
 void ServerAccountActivity::onResume()
 {
     aurore::Activity::onResume();
-    if (!this->stale) return;
+    if (!this->stale || this->syncing) return;   // synchronising reads it anyway
     this->stale = false;
     this->load();
 }
@@ -103,6 +119,8 @@ void ServerAccountActivity::load(bool quiet)
         aurore::sync(ui::guarded(weak, [this, answer = std::move(answer), quiet]() {
             this->loading = false;
             if (this->leaving) return;
+            if (this->syncing && this->sync_done) this->synced_now(answer);
+            else if (!service.sync && answer.got == Got::OK) this->updated = ui::now_stamp();
             const bool had = this->loaded && this->reply.got == Got::OK;
             if (answer.got == Got::OK)
                 klog::debug("account", "account read: {} device(s), {} line(s) of activity, {} unread, limited {}",
@@ -112,7 +130,7 @@ void ServerAccountActivity::load(bool quiet)
             // Refreshed behind the person's back: an answer that failed for a
             // moment takes nothing away; a closed session does.
             const bool held = quiet && this->loaded && this->reply.got == Got::SUSPENDED;
-            if ((had || held) && server_space::may_pass(answer.got)) return;
+            if ((had || held) && server_space::may_pass(answer.got)) return this->fill_side();
             this->reply  = answer;
             this->loaded = true;
             this->fill();
@@ -163,7 +181,11 @@ void ServerAccountActivity::fill_account()
     head->addView(server_card::logo(service.server.logo, service.server.name, 44));
 
     if (a.limited) {
-        aurore::Label* l = server_card::add_label(main, kit_text::str("account/limited"), cadran::kit::TEXT_NOTE, "cadran/amber");
+        std::string rights;
+        for (const std::string& key : server_space::right_keys(a.missing))
+            rights += (rights.empty() ? "" : ", ") + right_of(key);
+        aurore::Label* l = server_card::add_label(main, rights.empty() ? kit_text::str("account/limited") : kit_text::str("account/missing", rights),
+                                                  cadran::kit::TEXT_NOTE, "cadran/amber");
         l->setMarginBottom(14);
         l->setMarginLeft(4);
     }
@@ -221,6 +243,14 @@ void ServerAccountActivity::fill_side()
             this->add_action("refresh", kit_text::str("signin/retry"), "", [this]() { this->load(); });
         if (this->loaded && server_space::owes(this->reply.got) && service.agreement)
             this->add_action("shield", kit_text::str("terms/see"), "", [this]() { this->agree(); });
+        // While there is an access to read with: a closed session has nothing to synchronise.
+        if (ok || this->syncing) {
+            const char* title = this->syncing ? (service.sync ? "account/syncing" : "account/refreshing")
+                                              : (service.sync ? "account/sync" : "account/refresh");
+            this->add_action("refresh", kit_text::str(title),
+                             this->updated.empty() ? "" : kit_text::str("account/updated", ui::moment_text(this->updated)),
+                             [this]() { this->synchronise(); });
+        }
         if (ok && service.open_messages)
             this->add_action("bell", kit_text::str("messages/title"),
                              a.unread > 0 ? kit_text::str("messages/unread", a.unread) : kit_text::str("messages/none_new"), [this]() {
@@ -311,6 +341,40 @@ void ServerAccountActivity::ask_clear()
                 });
             });
         }));
+}
+
+void ServerAccountActivity::synchronise()
+{
+    if (this->syncing || this->loading || this->leaving) return;
+    this->syncing   = true;
+    this->sync_done = false;
+    this->sync_ok   = true;
+    klog::info("account", "{} asked", service.sync ? "synchronising" : "refreshing");
+    this->fill_side();
+    if (!service.sync) {
+        this->sync_done = true;
+        return this->load();
+    }
+    service.sync(ui::guarded(this->alive, [this](bool ok) {
+        this->sync_done = true;
+        this->sync_ok   = ok;
+        // A read started meanwhile may answer with what was there before.
+        this->loading = false;
+        this->load();
+    }));
+}
+
+void ServerAccountActivity::synced_now(const server_space::AccountReply& answer)
+{
+    this->syncing = false;
+    if (answer.got != Got::OK || !this->sync_ok) {
+        klog::warn("account", "not all synchronised: account {}, the rest {}", server_space::name(answer.got), this->sync_ok);
+        ui::haptic(haptics::Event::ERROR);
+        return ui::notify(kit_text::str(service.sync ? "account/sync_partial" : "account/refresh_failed"), ui::Toast::Refused);
+    }
+    this->updated = ui::now_stamp();
+    if (service.sync && !service.uid.empty()) synced::save(service.uid, this->updated);
+    ui::notify(kit_text::str(service.sync ? "account/synced" : "account/refreshed"), ui::Toast::Done);
 }
 
 void ServerAccountActivity::sign_in_again()

@@ -63,7 +63,8 @@ bool data_layout_newer()
     const int known = previous_level();
     // A cache that is read again, or steps that undo, are no loss.
     const auto& undoable = hooks().undoable;
-    const bool newer = rollback::layout_newer(state.level, known) && !(undoable && undoable(state.level, known));
+    const bool newer = (rollback::layout_newer(state.level, known) && !(undoable && undoable(state.level, known))) ||
+                       (hooks().moved && hooks().moved(known));
     klog::debug("rollback", "data layout: level {}, the previous build knows {}, newer without loss: {}", state.level, known, newer);
     return newer;
 }

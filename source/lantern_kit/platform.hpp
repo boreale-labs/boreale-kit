@@ -44,6 +44,10 @@ struct Setup
     // one is told it agreed to, and what its pages offer. One it does not list
     // is not asked for when a server requires it.
     services::Set services{};
+    // The switches of SPEC.md § 5.12 this app has: a server's page offers each
+    // one the server offers, on until the person says otherwise. The app asks
+    // services::on() before it calls a family's routes.
+    services::Extras extras{};
     // The console's certificate authorities (PEM): the app ships the file.
     std::string authorities = "romfs:/data/ca-bundle.pem";
     // The connections a console keeps open between requests, about 40 KB each:
@@ -53,6 +57,7 @@ struct Setup
 void                     set_up(Setup setup);
 std::vector<std::string> scopes();
 services::Set            offers();   // Setup::services
+services::Extras         extras();   // Setup::extras
 
 // The language of the app's strings ("fr-CA"), told to every server from then
 // on: some of what they write is in it. Given by server_messages_flow, which

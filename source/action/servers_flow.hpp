@@ -66,6 +66,13 @@ struct App
         std::function<void(const lantern_kit::Server&)> saves;
         // It shows the messages: their settings, server by server.
         bool messages = false;
+        // The person turns one of the switches (lantern_kit::Setup::extras) off
+        // or on again. The app calls `apply` once it may be kept: at once, or,
+        // for games left for this console, after telling the server that it
+        // accepts none (§ 23.1); not calling it leaves the switch as it was.
+        // Unset: kept at once.
+        std::function<void(const lantern_kit::Server&, services::Extra, bool on, std::function<void()> apply)> switching;
+        // The section is shown for any of these, and for any switch.
         bool any() const { return backups || saves || messages; }
     };
     Services services;

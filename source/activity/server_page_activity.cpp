@@ -9,6 +9,7 @@
 #include <aurore/cadran/ui/cadran_list.hpp>
 
 #include "action/clear_warning.hpp"
+#include "action/companion_flow.hpp"
 #include "action/lantern_find_flow.hpp"
 #include "action/lantern_sign_in_flow.hpp"
 #include "action/maintenance_flow.hpp"
@@ -129,6 +130,84 @@ std::optional<ServiceNow> read_service(const std::string& id, services::Service 
     now.on  = !now.record.stopped.has(one) &&
              (one == services::Service::BACKUPS ? lantern_kit::load_choice().server == server->uid : now.record.saves);
     return now;
+}
+
+// Whether the page has its "Services" section.
+bool has_services() { return servers_flow::app().services.any() || !lantern_kit::extras().empty(); }
+
+const char* extra_icon(services::Extra extra)
+{
+    using services::Extra;
+    switch (extra) {
+        case Extra::GAMES:      return "gamepad";
+        case Extra::TITLES:     return "tag";
+        case Extra::HOMEBREW:   return "code";
+        case Extra::CHEATS:     return "bolt";
+        case Extra::REQUESTS:   return "plus";
+        case Extra::PICKUPS:    return "download";
+        case Extra::WISHES:     return "heart";
+        case Extra::RANKINGS:   return "list";
+        case Extra::MIRRORS:    return "globe";
+        case Extra::OFFLINE:    return "pause";
+        case Extra::COMPANIONS: return "users";
+    }
+    return "server";
+}
+
+// What a switch is called.
+std::string extra_name(services::Extra extra)
+{
+    using services::Extra;
+    switch (extra) {
+        case Extra::GAMES: return kit_text::str("services/extra_library");
+        case Extra::TITLES: return kit_text::str("services/extra_titles");
+        case Extra::HOMEBREW: return kit_text::str("services/extra_homebrew");
+        case Extra::CHEATS: return kit_text::str("services/extra_cheats");
+        case Extra::REQUESTS: return kit_text::str("services/extra_requests");
+        case Extra::PICKUPS: return kit_text::str("services/extra_pickups");
+        case Extra::WISHES: return kit_text::str("services/extra_sync");
+        case Extra::RANKINGS: return kit_text::str("services/extra_sections");
+        case Extra::MIRRORS: return kit_text::str("services/extra_peers");
+        case Extra::OFFLINE: return kit_text::str("services/extra_offline");
+        case Extra::COMPANIONS: return kit_text::str("services/extra_companions");
+    }
+    return "";
+}
+
+// One switch of § 5.12: on until the person says otherwise.
+Line switch_line(const std::string& at, services::Extra extra)
+{
+    const std::string word = services::name(extra);
+    Line out = settings_lines::toggle("pg_extra_" + word, extra_icon(extra), extra_name(extra), [at, extra]() {
+        const auto server = find(at);
+        return server && services::on(server->uid, extra);
+    }, [at, extra](bool on) {
+        const auto server = find(at);
+        if (!server || server->uid.empty() || ui::refuse_read_only() || !servers_flow::allowed()) return;
+        const auto apply = [server = *server, extra, on]() {
+            std::string why;
+            if (!services::turn(server.uid, extra, on, &why)) {
+                klog::error("services", "not kept: {}", why);
+                return ui::error(kit_text::str("services/not_kept"), why);
+            }
+            klog::info("services", "{} turned {}", services::name(extra), on ? "on" : "off");
+            // What the app and the lists show follows.
+            servers_flow::ask_again(server.id);
+            servers_flow::look();
+            if (extra == services::Extra::COMPANIONS) companion_flow::say_again();
+            if (servers_flow::app().changed) servers_flow::app().changed();
+        };
+        if (const auto& ask = servers_flow::app().services.switching) ask(*server, extra, on, apply);
+        else apply();
+    });
+    // One line each for what this app has and the server offers; one turned off
+    // stays, so that it can be turned on again.
+    out.applies = [at, extra]() {
+        const auto server = find(at);
+        if (!server || server->uid.empty()) return false;
+        return servers_flow::seen(*server).families.has(extra) || !services::on(server->uid, extra);
+    };
+    return out;
 }
 
 std::string connection_text(Connection c)
@@ -284,7 +363,7 @@ Lines ServerPageActivity::offers(const Server& s)
     if (servers_flow::app().offers) lines = settings_lines::join(std::move(lines), servers_flow::app().offers(s));
 
     // With the services, among them.
-    if (!servers_flow::app().services.any()) lines.push_back(this->sharing_line());
+    if (!has_services()) lines.push_back(this->sharing_line());
     return lines;
 }
 
@@ -383,6 +462,8 @@ Lines ServerPageActivity::services(const Server&)
         };
         lines.push_back(messages);
     }
+    for (const services::Extra extra : services::EXTRAS)
+        if (lantern_kit::extras().has(extra)) lines.push_back(switch_line(at, extra));
     return lines;
 }
 
@@ -500,7 +581,7 @@ void ServerPageActivity::onContentAvailable()
     klog::info("servers", "a server's page opened: {}", server_list::name(servers_flow::state(*s)));
     cadran::kit::set_kicker(this->kicker.getView(), kit_text::str("servers/this_server"));
     this->own = std::make_unique<settings_rows::Rows>(this->offers_box.getView(), this->offers(*s));
-    if (servers_flow::app().services.any()) {
+    if (has_services()) {
         cadran::kit::set_kicker(this->services_kicker.getView(), kit_text::str("services/title"));
         this->turned = std::make_unique<settings_rows::Rows>(this->services_box.getView(), this->services(*s));
         cadran::List(this->root, this->services_box.getView()).apply(this->turned->icons());

@@ -1229,7 +1229,18 @@
         "manage": "Beheren",
         "saves_ask": "Je opgeslagen spellen naar {2} sturen?",
         "away": "Je hebt een dienst uitgezet die {2} vereist: {0} gebruikt de server niet meer. Zet die weer aan onder Diensten.",
-        "not_kept": "Je antwoord kon niet worden opgeslagen."
+        "not_kept": "Je antwoord kon niet worden opgeslagen.",
+        "extra_library": "Games",
+        "extra_titles": "Gamegegevens en afbeeldingen",
+        "extra_homebrew": "Homebrew",
+        "extra_cheats": "Cheats",
+        "extra_requests": "Gameverzoeken",
+        "extra_pickups": "Games klaargezet voor deze console",
+        "extra_sync": "Wensen en gevolgde games",
+        "extra_sections": "Ranglijsten",
+        "extra_peers": "Mirrors en consoles in de buurt",
+        "extra_offline": "Doorgaan zonder de server",
+        "extra_companions": "Partnerservers"
     },
     "sharing": {
         "again_line": "De server vraagt nu iets anders. De rest gaat door zoals eerst.",

@@ -408,12 +408,35 @@ void test_probe_backups_to_sign_in_again()
         CHECK(seen.offered.has(services::Service::BACKUPS) == account_has_it);
     }
 }
+// A server with no library (§ 6) is no error and no limit, and the switches the
+// server's page offers are the families it gives this console (§ 5.12).
+void test_probe_families()
+{
+    const Server paired = server("", "https://wan.example.org", "u-1");
+    struct Case { const char* scopes; int library; bool none; };
+    for (const Case c : { Case{ R"(["library"])", 1, false }, Case{ R"(["library"])", 0, true }, Case{ R"(["account"])", 0, false } }) {
+        World w;
+        w.net.respond = [c](const std::string& url) {
+            if (!url.ends_with("/.well-known/lantern")) return lantern_server(url, "u-1", "wan.example.org");
+            return Reply{ 200, std::string(R"({"schema":1,"uid":"u-1","name":"Living room shelf","base":"/api/lantern","versions":[1],"platforms":["switch"],
+                "account":{"state":"active","scopes":)") + c.scopes + R"(},"features":{"library":)" + std::to_string(c.library) +
+                                   R"(,"homebrew":1,"cheats":0}})" };
+        };
+        w.store.kept["u-1"].token = "et_fictional";
+        const server_list::Seen seen = probe(paired, w.env, w.store);
+        CHECK(seen.reach == server_list::Reach::ONLINE);
+        CHECK(seen.no_library == c.none);
+        CHECK(seen.families.has(services::Extra::GAMES) == (c.library > 0));
+        CHECK(seen.families.has(services::Extra::HOMEBREW) && !seen.families.has(services::Extra::CHEATS));
+    }
+}
 }   // namespace
 
 int main()
 {
     test_probe();
     test_probe_backups_to_sign_in_again();
+    test_probe_families();
     test_language();
     test_choose();
     test_not_paired();

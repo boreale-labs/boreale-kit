@@ -1229,7 +1229,18 @@
         "manage": "Gerenciar",
         "saves_ask": "Enviar os dados salvos dos jogos para {2}?",
         "away": "Você desativou um serviço que {2} exige: {0} não o usa mais. Ative-o de novo em Serviços.",
-        "not_kept": "Não foi possível salvar sua resposta."
+        "not_kept": "Não foi possível salvar sua resposta.",
+        "extra_library": "Jogos",
+        "extra_titles": "Fichas e imagens dos jogos",
+        "extra_homebrew": "Homebrew",
+        "extra_cheats": "Trapaças",
+        "extra_requests": "Pedidos de jogos",
+        "extra_pickups": "Jogos deixados para este console",
+        "extra_sync": "Desejos e jogos seguidos",
+        "extra_sections": "Classificações",
+        "extra_peers": "Espelhos e consoles próximos",
+        "extra_offline": "Continuar sem o servidor",
+        "extra_companions": "Servidores parceiros"
     },
     "sharing": {
         "again_line": "O servidor mudou o que pede. O resto continua como antes.",

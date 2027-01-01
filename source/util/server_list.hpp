@@ -47,6 +47,8 @@ struct Seen
     int64_t     held_from = 0;  // POSIX: from when it counts; 0: now
     // ONLINE: the services it offers, and what it asks of them (SPEC.md § 5.12).
     services::Set offered{}, required{}, proposed{};
+    services::Extras families{};                // ONLINE: the other families it offers this console
+    bool        no_library = false;         // it holds no game (§ 6): not an error, nor a limit
     bool        messages = false;           // it has messages for this console
     bool        sharing_required = false;   // it requires a choice of what is shared
     bool        sharing_proposed = false;

@@ -45,6 +45,20 @@ int main()
     const std::string text = fs::read(file());
     CHECK(text.find("\"later\"") != std::string::npos && text.find("\"extra\"") != std::string::npos && text.find("\"time\"") != std::string::npos);
 
+    // The switches (§ 5.12): all on until turned off, server by server.
+    CHECK(Extras{}.empty() && names({ Extra::GAMES, Extra::COMPANIONS }) == "library,companions");
+    CHECK(on("u-4", Extra::GAMES) && on("u-4", Extra::OFFLINE));
+    CHECK(turn("u-4", Extra::GAMES, false, &why) && turn("u-4", Extra::MIRRORS, false, &why));
+    CHECK(!on("u-4", Extra::GAMES) && !on("u-4", Extra::MIRRORS) && on("u-4", Extra::HOMEBREW) && on("u-5", Extra::GAMES));
+    CHECK(fs::read(file()).find("\"peers\"") != std::string::npos);
+    CHECK(load("u-4").saves == false && stopped_servers().empty());   // a switch is no required service
+    CHECK(turn("u-4", Extra::GAMES, true, &why) && turn("u-4", Extra::MIRRORS, true, &why));
+    CHECK(load("u-4") == Record{} && fs::read(file()).find("u-4") == std::string::npos);
+    // A switch of a later build is kept.
+    fs::write(file(), R"({"servers":{"u-6":{"off":["cheats","radio"]}}})");
+    CHECK(!on("u-6", Extra::CHEATS) && turn("u-6", Extra::CHEATS, true, &why));
+    CHECK(fs::read(file()).find("\"radio\"") != std::string::npos);
+
     // A newer one: no yes as far as this build knows, never written over.
     const std::string newer = R"({"schema":2,"servers":{"u-1":{"saves":true}}})";
     fs::write(file(), newer);

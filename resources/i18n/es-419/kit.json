@@ -1229,7 +1229,18 @@
         "manage": "Gestionar",
         "saves_ask": "¿Enviar tus partidas guardadas a {2}?",
         "away": "Has desactivado un servicio que {2} exige: {0} ya no lo usa. Actívalo de nuevo en Servicios.",
-        "not_kept": "No se ha podido guardar tu respuesta."
+        "not_kept": "No se ha podido guardar tu respuesta.",
+        "extra_library": "Juegos",
+        "extra_titles": "Fichas e imágenes de juegos",
+        "extra_homebrew": "Homebrew",
+        "extra_cheats": "Trucos",
+        "extra_requests": "Solicitudes de juegos",
+        "extra_pickups": "Juegos dejados para esta consola",
+        "extra_sync": "Deseos y seguimientos",
+        "extra_sections": "Clasificaciones",
+        "extra_peers": "Espejos y consolas cercanas",
+        "extra_offline": "Seguir sin el servidor",
+        "extra_companions": "Servidores asociados"
     },
     "sharing": {
         "again_line": "El servidor cambió lo que pide. Lo demás sigue como antes.",

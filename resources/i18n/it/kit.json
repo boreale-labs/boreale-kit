@@ -1229,7 +1229,18 @@
         "manage": "Gestisci",
         "saves_ask": "Inviare i salvataggi dei giochi a {2}?",
         "away": "Hai disattivato un servizio richiesto da {2}: {0} non lo usa più. Riattivalo in Servizi.",
-        "not_kept": "Impossibile salvare la tua risposta."
+        "not_kept": "Impossibile salvare la tua risposta.",
+        "extra_library": "Giochi",
+        "extra_titles": "Schede e immagini dei giochi",
+        "extra_homebrew": "Homebrew",
+        "extra_cheats": "Trucchi",
+        "extra_requests": "Richieste di giochi",
+        "extra_pickups": "Giochi lasciati per questa console",
+        "extra_sync": "Desideri e giochi seguiti",
+        "extra_sections": "Classifiche",
+        "extra_peers": "Mirror e console vicine",
+        "extra_offline": "Continuare senza il server",
+        "extra_companions": "Server associati"
     },
     "sharing": {
         "again_line": "Il server ha cambiato ciò che chiede. Il resto continua come prima.",

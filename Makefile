@@ -242,7 +242,7 @@ lantern_companions_SRC := source/lantern_kit/companions.cpp source/lantern_kit/s
 lantern_companions_CSRC := library/boreale-link/source/bl_kv.c library/boreale-link/source/bl_link_conf.c source/core/calendar.c
 lantern_companions_CFLAGS := -std=gnu11 -Ilibrary/boreale-link/source -Isource/core
 # The flow alone, its screens and servers faked by the suite (tests/companion_flow/stub).
-companion_flow_SRC   := source/action/companion_flow.cpp source/util/settings_lines.cpp tests/companion_flow/test.cpp
+companion_flow_SRC   := source/action/companion_flow.cpp source/util/services.cpp source/util/paths.cpp source/util/settings_lines.cpp tests/companion_flow/test.cpp
 companion_flow_FLAGS := -Itests/companion_flow/stub $(TEST_CXXFLAGS) $(LANTERN_INC)
 lantern_system_SRC    := source/lantern_kit/system.cpp tests/lantern_system/test.cpp
 lantern_discovery_SRC := source/lantern_kit/discovery.cpp $(SAFE_TEXT) tests/lantern_discovery/test.cpp

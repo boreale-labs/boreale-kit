@@ -1229,7 +1229,18 @@
         "manage": "Verwalten",
         "saves_ask": "Deine Spielstände an {2} senden?",
         "away": "Du hast einen Dienst ausgeschaltet, den {2} verlangt: {0} nutzt den Server nicht mehr. Schalte ihn unter Dienste wieder ein.",
-        "not_kept": "Deine Antwort konnte nicht gespeichert werden."
+        "not_kept": "Deine Antwort konnte nicht gespeichert werden.",
+        "extra_library": "Spiele",
+        "extra_titles": "Spielinfos und Bilder",
+        "extra_homebrew": "Homebrew",
+        "extra_cheats": "Cheats",
+        "extra_requests": "Spielewünsche",
+        "extra_pickups": "Für diese Konsole bereitgelegte Spiele",
+        "extra_sync": "Wunschliste und Abos",
+        "extra_sections": "Ranglisten",
+        "extra_peers": "Spiegelserver und Konsolen in der Nähe",
+        "extra_offline": "Ohne den Server weitermachen",
+        "extra_companions": "Partnerserver"
     },
     "sharing": {
         "again_line": "Der Server fragt jetzt nach etwas anderem. Der Rest läuft weiter wie bisher.",

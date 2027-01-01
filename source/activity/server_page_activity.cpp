@@ -448,17 +448,26 @@ Lines ServerPageActivity::services(const Server&)
                              }));
     lines.push_back(this->sharing_line());
     if (app.messages) {
+        // The conversation when the app reads this server's messages (its settings
+        // are one button away in it), else the settings alone.
         Line messages = settings_lines::value("pg_messages", "bell", kit_text::str("services/messages"), [at]() {
             const auto server = find(at);
             if (!server) return std::string();
+            if (server_messages_flow::again(*server)) return kit_text::str("servers/state_signed_out");
+            if (const int unread = server_messages_flow::unread(*server)) return kit_text::str("messages/unread", unread);
             const bool told = message_settings::read(message_settings::file()).of(server->uid).allowed;
             return status_text(told ? services::Status::ON : services::Status::OFF);
         }, [at](std::function<void()>) {
-            if (const auto server = find(at)) server_messages_flow::settings(*server);
+            const auto server = find(at);
+            if (!server) return;
+            if (server_messages_flow::shown(*server)) return server_messages_flow::open(*server);
+            server_messages_flow::settings(*server);
         });
         messages.applies = [at]() {
             const auto server = find(at);
-            return server && !server->uid.empty() && servers_flow::seen(*server).messages;
+            // A server that waits for an agreement, or for a sign-in, answers no probe:
+            // its conversation still says so and leads there.
+            return server && !server->uid.empty() && (servers_flow::seen(*server).messages || server_messages_flow::shown(*server));
         };
         lines.push_back(messages);
     }

@@ -8,12 +8,14 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <utility>
 
 #include <aurore.hpp>
 #include <aurore/cadran/util/text.hpp>
 
 #include "action/lantern_sign_in_flow.hpp"
+#include "action/notices.hpp"
 #include "action/servers_flow.hpp"
 #include "activity/sharing_ask_activity.hpp"
 #include "activity/sharing_choices_activity.hpp"
@@ -26,6 +28,7 @@
 #include "lantern_kit/sharing.hpp"
 #include "ui/haptics.hpp"
 #include "view/server_card.hpp"
+#include "view/sharing_lines.hpp"
 #include "ui/ui.hpp"
 #include "util/klog.hpp"
 
@@ -98,6 +101,7 @@ void show_now(const lantern_kit::Server& server, const App& app, std::shared_ptr
                     ui::haptic(haptics::Event::DONE);
                     ui::notify(kit_text::str(state.held ? "terms/back" : "sharing/saved", name), ui::Toast::Done);
                 }
+                if (reply.kept) tell_stopped();
                 if (reply.kept && app.answered) app.answered(server);
                 over();
             });
@@ -206,7 +210,34 @@ void ask(const lantern_kit::Server& server, App app, std::function<void()> done)
 
 void ask_at_start(const lantern_kit::Server& server, App app, aurore::Activity* main)
 {
+    tell_stopped();
     ask_when(server, std::move(app), [main]() { return ui::on_top(main) && ui::claim_start_screen("what a server asks"); }, nullptr);
+}
+
+void tell_stopped()
+{
+    if (!s_app) return;
+    static std::set<std::string> told;
+    std::set<std::string>        now;
+    for (const auto& server : lantern_kit::load_servers()) {
+        if (server.uid.empty()) continue;
+        const Items off = Sharing::stopped(server.uid);
+        if (off.empty()) continue;
+        const std::string id = "sharing_stopped." + server.uid;
+        now.insert(id);
+        notices::set(id, notices::Level::Info, kit_text::str("sharing/notice"),
+                     kit_text::str("sharing/notice_text", shown_as(server).name, sharing_lines::titles(off)),
+                     notices::open_label(kit_text::str("sharing/title")),
+                     [uid = server.uid]() {
+                         const auto all = lantern_kit::load_servers();
+                         for (const auto& fresh : all)
+                             if (fresh.uid == uid && s_app) return open(fresh, *s_app);
+                     },
+                     sharing::names(off));
+    }
+    for (const std::string& id : told)
+        if (!now.contains(id)) notices::resolved(id);
+    told = std::move(now);
 }
 
 void open(const lantern_kit::Server& server, App app)
@@ -217,7 +248,10 @@ void open(const lantern_kit::Server& server, App app)
     s.server        = shown_as(server);
     s.load          = [sharing]() { return sharing->load(); };
     s.change        = [sharing](const State& shown, Items yes) { return sharing->change(shown, yes); };
-    s.changed       = [server, app]() { send_soon(server, app); };
+    s.changed       = [server, app]() {
+        tell_stopped();
+        send_soon(server, app);
+    };
     s.allowed       = app.allowed;
     s.sign_in_again = [server, app]() {
         if (!servers_flow::allowed()) {

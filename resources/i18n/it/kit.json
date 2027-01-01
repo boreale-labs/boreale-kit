@@ -1322,6 +1322,8 @@
         "stop_ask": "Smettere di condividere questo?",
         "stop_text": "{2} cancella ciò che conservava di questa console a questo scopo. I totali senza nomi e le liste già fatte possono restare.",
         "stop_yes": "Interrompi e cancella",
+        "notice": "Condivisione interrotta",
+        "notice_text": "Non più condiviso con {0}: {1}",
         "stopped": "Interrotto e cancellato dal server.",
         "system": "Il sistema",
         "system_text": "La versione, il modello della console, Atmosphère e i suoi moduli.",

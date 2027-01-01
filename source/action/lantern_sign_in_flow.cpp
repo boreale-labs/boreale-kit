@@ -251,6 +251,7 @@ void leave(const lantern_kit::Server& server, std::function<void(bool)> done)
                 return;
             }
             forget(server);
+            sharing_flow::tell_stopped();
             companion_flow::removed(server);   // another server that names it does not offer it again
             if (how == lantern_kit::SignedOut::Later)
                 ui::notice("tools", ui::Check::Ok, kit_text::str("account/signed_out"), kit_text::str("maintenance/signed_out"));

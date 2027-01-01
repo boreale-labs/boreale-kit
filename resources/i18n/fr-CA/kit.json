@@ -1322,6 +1322,8 @@
         "stop_ask": "Arrêter ce partage ?",
         "stop_text": "{2} efface ce qu'il gardait de cette console pour cela. Des totaux sans nom et des listes déjà faites peuvent rester.",
         "stop_yes": "Arrêter et effacer",
+        "notice": "Partage arrêté",
+        "notice_text": "N’est plus partagé avec {0} : {1}",
         "stopped": "Arrêté, et effacé du serveur.",
         "system": "Le système",
         "system_text": "Sa version, le modèle de la console, Atmosphère et ses modules.",

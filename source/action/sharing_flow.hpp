@@ -81,6 +81,10 @@ server_space::Agreement agreement_of(const lantern_kit::Server& server);
 // once it was shown twice without an answer. `done` in any case, on the UI
 // thread. To call after a sign-in.
 void ask(const lantern_kit::Server& server, App app, std::function<void()> done = nullptr);
+// What was turned off here (no PIN is asked for it), said by the bell, one
+// entry per server; it goes when all is on again. ask_at_start() and every
+// change call it. UI thread.
+void tell_stopped();
 // The same when the app starts, over its `main` screen, in the turn of the
 // screens of their own at start-up (ui::claim_start_screen).
 void ask_at_start(const lantern_kit::Server& server, App app, aurore::Activity* main);

@@ -1322,6 +1322,8 @@
         "stop_ask": "¿Dejar de compartir esto?",
         "stop_text": "{2} borra lo que guardaba de esta consola para ello. Los totales sin nombres y las listas ya hechas pueden quedar.",
         "stop_yes": "Detener y borrar",
+        "notice": "Se dejó de compartir",
+        "notice_text": "Ya no se comparte con {0}: {1}",
         "stopped": "Detenido y borrado del servidor.",
         "system": "El sistema",
         "system_text": "Su versión, el modelo de la consola, Atmosphère y sus módulos.",

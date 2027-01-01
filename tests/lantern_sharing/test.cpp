@@ -258,6 +258,7 @@ void test_stop()
     keep.remove(Item::MESSAGES);
     auto reply = w.sharing.change(s, keep);
     CHECK(reply.kept && reply.told == Got::OK && w.asked("DELETE messages"));
+    CHECK(Sharing::stopped("u-1") == Items{ Item::MESSAGES });
     s = w.sharing.load();
     CHECK(!s.on.has(Item::MESSAGES) && s.on.has(Item::VIEW) && s.ask.empty());
     REQUIRE(w.send() == SharingSent::OK);   // at once after a change
@@ -266,7 +267,7 @@ void test_stop()
     // Taken up again: the server's memory of the stop does not undo it.
     keep.add(Item::MESSAGES);
     CHECK(w.sharing.change(w.sharing.load(), keep).kept);
-    CHECK(w.sharing.load().on.has(Item::MESSAGES));
+    CHECK(w.sharing.load().on.has(Item::MESSAGES) && Sharing::stopped("u-1").empty());
     REQUIRE(w.send() == SharingSent::OK);
     CHECK(w.sharing.load().on.has(Item::MESSAGES) && w.shelf.document["uses"].size() == 6);
 
@@ -358,6 +359,8 @@ void test_required()
     // A required choice turned off in the setting: stopped and erased as always, then the server is called no more.
     CHECK(w.sharing.change(s, { Item::SYSTEM, Item::PLAY, Item::STATISTICS }).kept);
     CHECK(stays_away("u-1") && w.asked("DELETE view"));
+    // Nothing goes to a server no longer called, what stayed on included.
+    CHECK(Sharing::stopped("u-1").has(Item::VIEW) && Sharing::stopped("u-1").has(Item::PLAY));
     Server shelf;
     shelf.id      = "0123456789abcdef";
     shelf.wan_url = "https://shelf.example.org";
@@ -375,6 +378,7 @@ void test_required()
     CHECK(w.sharing.answer(s, { Item::VIEW }).kept);
     s = w.sharing.load();
     CHECK(!stays_away("u-1") && !s.away && sharing::owed(s).empty() && Sharing::restore_away() == 0);
+    CHECK(!Sharing::stopped("u-1").has(Item::VIEW));
 
     // A required section this app does not read is no refusal.
     Sharing other = w.app("dev.boreale.other", { Item::GAMES });

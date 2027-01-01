@@ -83,6 +83,13 @@ bool parse_set_cookie(const std::string& line, std::string* cookie)
     return true;
 }
 
+const char* const PIN_UNCHECKED = "this console cannot check a pinned key here";
+
+const char* pin_refusal(const std::string& pinned_key, bool curl_compares)
+{
+    return pinned_key.empty() || curl_compares ? nullptr : PIN_UNCHECKED;
+}
+
 bool parse_content_range(const std::string& line, ContentRange* out)
 {
     const size_t colon = line.find(':');

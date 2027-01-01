@@ -270,6 +270,17 @@ bool perform(const std::string& url, const Extra& x, std::string* body, std::str
         if (error) *error = APP_NAME " is quitting";
         return false;
     }
+#ifdef __SWITCH__
+    constexpr bool CURL_COMPARES_PINS = false;
+#else
+    constexpr bool CURL_COMPARES_PINS = true;
+#endif
+    if (x.pinned_key)
+        if (const char* refused = http_logic::pin_refusal(*x.pinned_key, CURL_COMPARES_PINS)) {
+            klog::warn("net", "{} {}: refused, {}", verb, klog::url_label(url), refused);
+            if (error) *error = refused;
+            return false;
+        }
     if (!ready()) {
         klog::error("net", "{} {}: libcurl initialisation failed", verb, label);
         if (error) *error = "libcurl initialisation failed";

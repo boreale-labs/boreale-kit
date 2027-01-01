@@ -91,4 +91,14 @@ bool parse_etag(const std::string& line, std::string* etag);
 // What a range() answer may be: a 206 for exactly the range asked.
 [[nodiscard]] bool range_ok(long status, const ContentRange* got, uint64_t first, uint64_t length, std::string* error);
 
+// Whether a request with a pinned key (http::range()'s) may be made: nullptr,
+// or PIN_UNCHECKED, its error. `curl_compares` is false on the console, whose
+// libcurl does not compare the key: switch-curl's libnx backend (7.69.1)
+// reports the handshake done before it gets there, so any certificate would be
+// accepted, or, when the ssl service hands it none, refuses every server.
+// Nothing is sent there; a pinned server is talked to through the Lantern
+// client (mbedTLS).
+extern const char* const PIN_UNCHECKED;
+const char* pin_refusal(const std::string& pinned_key, bool curl_compares);
+
 }   // namespace http_logic

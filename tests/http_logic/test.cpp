@@ -187,8 +187,19 @@ static void test_etag()
     CHECK(http_logic::parse_etag("ETag: \"a\"", nullptr));
 }
 
+static void test_pin()
+{
+    // The console's libcurl does not compare a pinned key (http_logic::pin_refusal): nothing is sent there.
+    CHECK(http_logic::pin_refusal("sha256//abc", false) == http_logic::PIN_UNCHECKED);
+    CHECK(http_logic::pin_refusal("", false) == nullptr);   // the CA store vouches: as ever
+    // A desktop's libcurl compares it.
+    CHECK(http_logic::pin_refusal("sha256//abc", true) == nullptr);
+    CHECK(http_logic::pin_refusal("", true) == nullptr);
+}
+
 int main()
 {
+    test_pin();
     test_fits();
     test_headers();
     test_outcome();
@@ -197,5 +208,5 @@ int main()
     test_content_range();
     test_set_cookie();
     test_etag();
-    return CHECK_DONE("http_logic size limit, headers, outcome, download start, redirect, content range, cookie and ETag tests passed");
+    return CHECK_DONE("http_logic size limit, headers, outcome, download start, redirect, content range, cookie, ETag and pinned key tests passed");
 }

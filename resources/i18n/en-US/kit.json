@@ -1229,7 +1229,18 @@
         "manage": "Manage",
         "saves_ask": "Send your game saves to {2}?",
         "away": "You turned off a service that {2} requires: {0} no longer uses it. Turn it on again under Services.",
-        "not_kept": "Your answer could not be saved."
+        "not_kept": "Your answer could not be saved.",
+        "extra_library": "Games",
+        "extra_titles": "Game details and images",
+        "extra_homebrew": "Homebrew",
+        "extra_cheats": "Cheats",
+        "extra_requests": "Game requests",
+        "extra_pickups": "Games left for this console",
+        "extra_sync": "Wishes and follows",
+        "extra_sections": "Rankings",
+        "extra_peers": "Mirrors and consoles nearby",
+        "extra_offline": "Going on without the server",
+        "extra_companions": "Companion servers"
     },
     "sharing": {
         "again_line": "The server changed what it asks for. The rest goes on as before.",

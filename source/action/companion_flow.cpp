@@ -23,6 +23,7 @@
 #include "lantern_kit/platform.hpp"
 #include "ui/ui.hpp"
 #include "util/klog.hpp"
+#include "util/services.hpp"
 
 namespace companion_flow
 {
@@ -121,12 +122,16 @@ void ask_moved(const std::string& uid)
     });
 }
 
+// The person left the switch on for this server's companions (SPEC.md § 5.12).
+bool listened(const std::string& uid) { return services::on(uid, services::Extra::COMPANIONS); }
+
 void tell_bell()
 {
     if (!s_started) return;
     std::set<std::string> told;
     const auto            servers = lantern_kit::load_servers();
     for (const Offer& o : companions::offers(companions::load(), servers)) {
+        if (!listened(o.by.uid)) continue;
         const std::string id = NOTICE + o.there.uid;
         told.insert(id);
         notices::set(id, notices::Level::Info, kit_text::str("companion/title", o.there.name),
@@ -134,6 +139,7 @@ void tell_bell()
                      [o]() { question(o); }, companions::host(o.there));
     }
     for (const auto& [uid, m] : s_moved) {
+        if (!listened(m.server.named_by)) continue;
         const std::string id = NOTICE_MOVED + uid;
         told.insert(id);
         notices::set(id, notices::Level::Info, kit_text::str("companion/moved_title", name_of(m.server)),
@@ -275,7 +281,7 @@ void tick()
     std::vector<Server> from;
     for (const Server& s : lantern_kit::load_servers()) {
         const auto failed = s_failed.find(s.uid);
-        if (companions::due(book, s, at) && (failed == s_failed.end() || Clock::now() - failed->second >= AGAIN)) from.push_back(s);
+        if (listened(s.uid) && companions::due(book, s, at) && (failed == s_failed.end() || Clock::now() - failed->second >= AGAIN)) from.push_back(s);
     }
     if (!from.empty()) read(std::move(from), nullptr);
 }
@@ -287,7 +293,7 @@ void ask(const Server& server, std::function<void()> done)
     const auto over = [done]() {
         if (done) done();
     };
-    if (app::read_only() || server.uid.empty() || !server.named_by.empty() || s_reading || s_adding) return over();
+    if (app::read_only() || server.uid.empty() || !server.named_by.empty() || s_reading || s_adding || !listened(server.uid)) return over();
     read({ server }, [uid = server.uid, done, over]() {
         for (const Offer& o : companions::offers(companions::load(), lantern_kit::load_servers()))
             if (o.by.uid == uid) return question(o, done);

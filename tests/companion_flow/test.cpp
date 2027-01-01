@@ -16,6 +16,8 @@
 #include "kit_app.hpp"
 #include "lantern_kit/companions.hpp"
 #include "lantern_kit/platform.hpp"
+#include "temp_dir.hpp"
+#include "util/services.hpp"
 #include "ui/ui.hpp"
 
 using lantern_kit::Server;
@@ -231,11 +233,32 @@ static void test_new_address()
     CHECK(!s_bell.contains(id));
 }
 
+// Companions turned off for the server that names them (§ 5.12): nothing is read
+// of its list or offered from it; on again, it is.
+static void test_switched_off()
+{
+    std::string why;
+    CHECK(services::turn("uid-main", services::Extra::COMPANIONS, false, &why));
+    s_offer     = true;
+    s_has_moved = false;
+    reset(true);
+    companion_flow::say_again();
+    CHECK(!s_bell.contains(std::string(companion_flow::NOTICE) + "uid-holiday"));
+    companion_flow::ask(main_server(), []() { s_done++; });
+    CHECK(s_done == 1 && s_dialog.buttons.empty());
+
+    CHECK(services::turn("uid-main", services::Extra::COMPANIONS, true, &why));
+    companion_flow::say_again();
+    CHECK(s_bell.contains(std::string(companion_flow::NOTICE) + "uid-holiday"));
+}
+
 int main()
 {
+    TempDir tmp("companion_flow", TempDir::Enter);
     test_add_from_the_bell();
     test_refusing_needs_no_code();
     test_add_after_a_sign_in();
     test_new_address();
+    test_switched_off();
     return CHECK_DONE("companion_flow: all tests passed");
 }

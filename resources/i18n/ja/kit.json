@@ -1229,7 +1229,18 @@
         "manage": "管理",
         "saves_ask": "ゲームのセーブデータを{2}に送りますか？",
         "away": "{2}が必須とするサービスをオフにしたため、{0}はこのサーバーを使いません。「サービス」で再びオンにできます。",
-        "not_kept": "回答を保存できませんでした。"
+        "not_kept": "回答を保存できませんでした。",
+        "extra_library": "ゲーム",
+        "extra_titles": "ゲーム情報と画像",
+        "extra_homebrew": "Homebrew",
+        "extra_cheats": "チート",
+        "extra_requests": "ゲームのリクエスト",
+        "extra_pickups": "この本体向けに届いたゲーム",
+        "extra_sync": "ウィッシュリストとフォロー",
+        "extra_sections": "ランキング",
+        "extra_peers": "ミラーと近くの本体",
+        "extra_offline": "サーバーなしで続ける",
+        "extra_companions": "連携サーバー"
     },
     "sharing": {
         "again_line": "サーバーのお願いの内容が変わりました。ほかはこれまでどおりです。",

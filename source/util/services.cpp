@@ -1,6 +1,8 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "util/services.hpp"
 
+#include <algorithm>
+
 #include "util/klog.hpp"
 #include "util/paths.hpp"
 #include "util/shared_json.hpp"
@@ -11,26 +13,29 @@ namespace
 {
 constexpr int SCHEMA = 1;
 
-Set set_at(const nlohmann::json& entry, const char* key)
+// The words of `ALL` found in the entry's list.
+template <class E, size_t N>
+Bits<E> set_at(const nlohmann::json& entry, const char* key, const std::array<E, N>& all)
 {
-    Set        out;
+    Bits<E>    out;
     const auto found = entry.find(key);
     if (found == entry.end() || !found->is_array()) return out;
     for (const auto& word : *found)
-        for (const Service s : ALL)
-            if (word == name(s)) out.add(s);
+        for (const E e : all)
+            if (word == name(e)) out.add(e);
     return out;
 }
 
 // The words this build does not know are written back.
-void put(nlohmann::json& entry, const char* key, Set set)
+template <class E, size_t N>
+void put(nlohmann::json& entry, const char* key, Bits<E> set, const std::array<E, N>& all)
 {
     nlohmann::json words = nlohmann::json::array();
     if (const auto found = entry.find(key); found != entry.end() && found->is_array())
         for (const auto& word : *found)
-            if (word != name(Service::BACKUPS) && word != name(Service::SAVES)) words.push_back(word);
-    for (const Service s : ALL)
-        if (set.has(s)) words.push_back(name(s));
+            if (std::ranges::none_of(all, [&](E e) { return word == name(e); })) words.push_back(word);
+    for (const E e : all)
+        if (set.has(e)) words.push_back(name(e));
     if (words.empty()) entry.erase(key);
     else entry[key] = std::move(words);
 }
@@ -47,8 +52,9 @@ Record record_of(const nlohmann::json& entry)
 {
     Record r;
     r.saves   = entry.value("saves", nlohmann::json()) == true;
-    r.pledged = set_at(entry, "pledged");
-    r.stopped = set_at(entry, "stopped");
+    r.pledged = set_at(entry, "pledged", ALL);
+    r.stopped = set_at(entry, "stopped", ALL);
+    r.off     = set_at(entry, "off", EXTRAS);
     return r;
 }
 }   // namespace
@@ -72,7 +78,7 @@ Record load(const std::string& uid)
     const auto entry = servers->find(uid);
     if (entry == servers->end() || !entry->is_object()) return {};
     const Record r = record_of(*entry);
-    klog::verbose("services", "read: saves {}, pledged [{}], stopped [{}]", r.saves, names(r.pledged), names(r.stopped));
+    klog::verbose("services", "read: saves {}, pledged [{}], stopped [{}], off [{}]", r.saves, names(r.pledged), names(r.stopped), names(r.off));
     return r;
 }
 
@@ -88,16 +94,27 @@ bool save(const std::string& uid, const Record& record, std::string* why)
     nlohmann::json entry = servers.contains(uid) && servers[uid].is_object() ? servers[uid] : nlohmann::json::object();
     if (record.saves) entry["saves"] = true;
     else entry.erase("saves");
-    put(entry, "pledged", record.pledged);
-    put(entry, "stopped", record.stopped);
+    put(entry, "pledged", record.pledged, ALL);
+    put(entry, "stopped", record.stopped, ALL);
+    put(entry, "off", record.off, EXTRAS);
     if (entry.empty()) servers.erase(uid);
     else servers[uid] = std::move(entry);
     if (!shared_json::write(file(), std::move(f), SCHEMA, why)) {
         klog::warn("services", "services.json not written: {}", *why);
         return false;
     }
-    klog::debug("services", "saved: saves {}, pledged [{}], stopped [{}]", record.saves, names(record.pledged), names(record.stopped));
+    klog::debug("services", "saved: saves {}, pledged [{}], stopped [{}], off [{}]", record.saves, names(record.pledged), names(record.stopped),
+                names(record.off));
     return true;
+}
+
+bool on(const std::string& uid, Extra extra) { return !load(uid).off.has(extra); }
+
+bool turn(const std::string& uid, Extra extra, bool on, std::string* why)
+{
+    Record record = load(uid);
+    record.off.set(extra, !on);
+    return save(uid, record, why);
 }
 
 std::vector<std::string> stopped_servers()

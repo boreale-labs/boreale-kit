@@ -89,6 +89,7 @@ void set_language(const std::string& locale)
 
 void set_up(Setup setup) { s_setup = std::move(setup); }
 services::Set offers() { return s_setup.services; }
+services::Extras extras() { return s_setup.extras; }
 
 std::vector<std::string> scopes()
 {

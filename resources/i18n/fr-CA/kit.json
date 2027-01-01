@@ -1229,7 +1229,18 @@
         "manage": "Gérer",
         "saves_ask": "Envoyer les sauvegardes de vos jeux à {2} ?",
         "away": "Vous avez désactivé un service que {2} exige : {0} ne l'utilise plus. Réactivez-le sous Services.",
-        "not_kept": "Votre réponse n'a pas pu être enregistrée."
+        "not_kept": "Votre réponse n'a pas pu être enregistrée.",
+        "extra_library": "Jeux",
+        "extra_titles": "Fiches et images des jeux",
+        "extra_homebrew": "Homebrew",
+        "extra_cheats": "Triche",
+        "extra_requests": "Demandes de jeux",
+        "extra_pickups": "Jeux envoyés à cette console",
+        "extra_sync": "Souhaits et suivis",
+        "extra_sections": "Classements",
+        "extra_peers": "Miroirs et consoles proches",
+        "extra_offline": "Continuer sans le serveur",
+        "extra_companions": "Serveurs compagnons"
     },
     "sharing": {
         "again_line": "Le serveur a changé ce qu'il demande. Le reste continue comme avant.",

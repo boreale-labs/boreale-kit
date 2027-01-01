@@ -1229,7 +1229,18 @@
         "manage": "관리",
         "saves_ask": "게임 세이브 데이터를 {2}(으)로 보낼까요?",
         "away": "{2}이(가) 요구하는 서비스를 꺼서 {0}이(가) 이 서버를 사용하지 않습니다. ‘서비스’에서 다시 켜세요.",
-        "not_kept": "답변을 저장할 수 없습니다."
+        "not_kept": "답변을 저장할 수 없습니다.",
+        "extra_library": "게임",
+        "extra_titles": "게임 정보 및 이미지",
+        "extra_homebrew": "홈브루",
+        "extra_cheats": "치트",
+        "extra_requests": "게임 요청",
+        "extra_pickups": "이 본체에 보낸 게임",
+        "extra_sync": "찜 목록 및 팔로우",
+        "extra_sections": "순위",
+        "extra_peers": "미러 및 주변 본체",
+        "extra_offline": "서버 없이 계속하기",
+        "extra_companions": "협력 서버"
     },
     "sharing": {
         "again_line": "서버의 요청 내용이 바뀌었습니다. 나머지는 그대로 계속됩니다.",

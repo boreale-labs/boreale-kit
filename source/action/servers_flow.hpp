@@ -64,7 +64,8 @@ struct App
         // Its saves (SAVES): what manages them, once they are on. Unset: the line
         // turns them on and off alone.
         std::function<void(const lantern_kit::Server&)> saves;
-        // It shows the messages: their settings, server by server.
+        // It shows the messages: the conversation of a server whose messages the
+        // app reads (server_messages_flow), else its settings.
         bool messages = false;
         // The person turns one of the switches (lantern_kit::Setup::extras) off
         // or on again. The app calls `apply` once it may be kept: at once, or,

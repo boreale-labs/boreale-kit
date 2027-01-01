@@ -1322,6 +1322,8 @@
         "stop_ask": "Dit niet meer delen?",
         "stop_text": "{2} wist wat er hiervoor van deze console werd bewaard. Totalen zonder namen en lijsten die al gemaakt zijn, kunnen blijven.",
         "stop_yes": "Stoppen en wissen",
+        "notice": "Delen gestopt",
+        "notice_text": "Niet meer gedeeld met {0}: {1}",
         "stopped": "Gestopt, en gewist van de server.",
         "system": "Het systeem",
         "system_text": "De versie, het model van de console, Atmosphère en de modules ervan.",

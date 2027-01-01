@@ -1322,6 +1322,8 @@
         "stop_ask": "Das nicht mehr teilen?",
         "stop_text": "{2} löscht, was dafür von dieser Konsole aufbewahrt wurde. Summen ohne Namen und fertige Listen können bleiben.",
         "stop_yes": "Beenden und löschen",
+        "notice": "Teilen beendet",
+        "notice_text": "Wird nicht mehr mit {0} geteilt: {1}",
         "stopped": "Beendet und auf dem Server gelöscht.",
         "system": "Das System",
         "system_text": "Version, Modell der Konsole, Atmosphère und seine Module.",

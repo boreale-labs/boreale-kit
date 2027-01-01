@@ -90,6 +90,10 @@ class Sharing
     // person refused, as kept in sharing.json: once at start-up. How many.
     static size_t restore_away();
 
+    // What the person turned off here for the server of this uid, and has not
+    // turned on again.
+    static sharing::Items stopped(const std::string& uid);
+
     // Whether this question may still be shown by itself, and that it was.
     bool may_show(const std::string& print) const;
     void shown(const std::string& print);

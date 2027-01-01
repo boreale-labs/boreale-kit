@@ -1322,6 +1322,8 @@
         "stop_ask": "Parar de compartilhar isto?",
         "stop_text": "{2} apaga o que guardava deste console para isso. Totais sem nomes e listas já feitas podem ficar.",
         "stop_yes": "Parar e apagar",
+        "notice": "Compartilhamento interrompido",
+        "notice_text": "Não é mais compartilhado com {0}: {1}",
         "stopped": "Parado, e apagado do servidor.",
         "system": "O sistema",
         "system_text": "A versão, o modelo do console, o Atmosphère e seus módulos.",

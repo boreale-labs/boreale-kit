@@ -1322,6 +1322,8 @@
         "stop_ask": "Stop sharing this?",
         "stop_text": "{2} erases what it kept of this console for it. Totals without names and lists already made may stay.",
         "stop_yes": "Stop and erase",
+        "notice": "Sharing stopped",
+        "notice_text": "No longer shared with {0}: {1}",
         "stopped": "Stopped, and erased from the server.",
         "system": "The system",
         "system_text": "Its version, the console's model, Atmosphère and its modules.",

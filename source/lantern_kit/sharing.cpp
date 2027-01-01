@@ -167,6 +167,7 @@ struct Record
     int64_t                    times = 0;
     std::vector<Download>      downloads{};     // what TRANSFERS is made of, while it is on
     bool                       away = false;    // the person refused what the server requires: this app calls it no more
+    Items                      stopped{};       // turned off here and not on again
 
     std::string consent() const { return std::string(agreement.consent_view()); }
     Items       on() const { return items_of(agreement.accepted.sections, agreement.accepted.uses); }
@@ -194,6 +195,9 @@ Record record_in(const json& root, const std::string& uid)
     r.print     = json_util::string_at(*e, "print");
     r.times     = json_util::integer_or(*e, "times");
     r.away      = json_util::flag_at(*e, "away");
+    if (const json* off = json_util::array_at(*e, "stopped"))
+        for (const Item i : sharing::ITEMS)
+            if (std::ranges::find(*off, json(sharing::name(i))) != off->end()) r.stopped.add(i);
     if (const json* tell = json_util::array_at(*e, "tell"))
         for (const json& t : *tell)
             if (const std::string stop = json_util::string_at(t, "stop"); !stop.empty()) r.tell.push_back({ json_util::string_at(t, "console"), stop });
@@ -227,6 +231,9 @@ void put_record(json* root, const std::string& uid, const Record& r)
     e["times"]     = r.times;
     e.erase("away");
     if (r.away) e["away"] = true;
+    e.erase("stopped");
+    for (const Item i : sharing::ITEMS)
+        if (r.stopped.has(i)) e["stopped"].push_back(sharing::name(i));
     e["tell"]      = json::array();
     for (const Owed& o : r.tell) e["tell"].push_back({ { "console", o.console }, { "stop", o.stop } });
     // They go with the yes, however it was taken back.
@@ -638,6 +645,10 @@ sharing::Reply Sharing::apply(const sharing::State& shown, Items told, Items sta
         // Without what the server requires, their choice is not to use it from this app.
         r.away = !(shown.required - want).empty();
         away   = r.away;
+        // Said by the bell until it is on again; a server no longer called gets none of it.
+        r.stopped = r.away ? r.stopped | cut | r.on() : r.stopped | cut;
+        if (!r.away) r.stopped = r.stopped - r.on();
+        r.stopped = r.stopped - start;
         klog::info("sharing", "choices kept: on [{}], started [{}], stopped [{}]", sharing::names(want), sharing::names(starts), sharing::names(stops));
         return true;
     }, &reply.detail);
@@ -784,6 +795,8 @@ size_t Sharing::restore_away()
     klog::debug("sharing", "{} server(s) this app stays away from", count);
     return count;
 }
+
+Items Sharing::stopped(const std::string& uid) { return read_record(uid).stopped; }
 
 bool Sharing::may_show(const std::string& print) const
 {

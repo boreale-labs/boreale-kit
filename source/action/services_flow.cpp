@@ -75,10 +75,15 @@ void forget(const std::string& uid)
 {
     if (uid.empty()) return;
     lantern_kit::stay_away_for_service(uid, false);
-    if (services::load(uid) == services::Record{}) return;
+    const services::Record record = services::load(uid);
+    // The switches the person turned off stay off: they say what this console
+    // asks of that server, whatever access it does it with.
+    services::Record left;
+    left.off = record.off;
+    if (record == left) return;
     klog::debug("services", "a server's answers forgotten");
     std::string why;
-    if (!services::save(uid, {}, &why)) klog::warn("services", "answers not forgotten: {}", why);
+    if (!services::save(uid, left, &why)) klog::warn("services", "answers not forgotten: {}", why);
 }
 
 bool may_send_save(const lantern::Client& client, const std::string& uid)

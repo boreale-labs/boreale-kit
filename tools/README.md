@@ -37,3 +37,7 @@ The page counts on the assets `<app id>.zip`, `<app id>.nro`, `SHA256SUMS.txt` w
 `python3 -m unittest discover -s tests/tools` tests them on a made-up app (ImageMagick for the visual ones).
 
 The apps' host tests share `tests/check.h`, `tests/fs.hpp`, `tests/temp_dir.hpp` and `tests/fake_switch_base.h` the same way, with `-Ilibrary/boreale-kit/tests`.
+
+## The kit's own CI
+
+`ci_summary.py` writes the job summaries of `.github/workflows/ci.yml`, and `compile_each.sh` runs its compile-only passes, one file at a time on every core, keeping each failure apart for the summary. Compilations go through ccache (`.github/actions/ccache`): main's runs write the caches, pull requests only read them.

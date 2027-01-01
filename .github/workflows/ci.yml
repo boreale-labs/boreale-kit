@@ -50,17 +50,24 @@ jobs:
           filters: |
             tests:
               - '.github/workflows/ci.yml'
+              - '.github/actions/**'
+              - 'tools/ci_summary.py'
+              - 'tools/compile_each.sh'
               - 'source/**'
               - 'tests/**'
               - 'Makefile'
               - 'library/**'
             screens:
               - '.github/workflows/ci.yml'
+              - '.github/actions/**'
+              - 'tools/ci_summary.py'
+              - 'tools/compile_each.sh'
               - 'source/**'
               - 'tests/stub/**'
               - 'library/**'
             sources:
               - '.github/workflows/ci.yml'
+              - '.github/actions/**'
               - 'source/**'
               - 'resources/**'
               - 'tools/**'
@@ -68,6 +75,7 @@ jobs:
               - 'library/**'
             tools:
               - '.github/workflows/ci.yml'
+              - '.github/actions/**'
               - 'tools/**'
               - 'tests/tools/**'
               - 'web/**'
@@ -77,6 +85,9 @@ jobs:
               - 'library/aurore'
             switch:
               - '.github/workflows/ci.yml'
+              - '.github/actions/**'
+              - 'tools/ci_summary.py'
+              - 'tools/compile_each.sh'
               - 'source/**'
               - 'tests/stub/**'
               - 'library/**'
@@ -137,18 +148,23 @@ jobs:
           submodules: true
       - name: nanovg and its stb (Aurore's nested submodules, for their headers)
         run: git -C library/aurore submodule update --init --recursive --depth 1 library/lib/extern/nanovg
-      # The Lantern SDK's library is a third of the run's compile time and only
-      # changes with the SDK's commit, the compiler or the way it is built.
-      - name: What the Lantern library is built from
-        id: lantern
-        run: |
-          echo "key=$(git rev-parse HEAD:library/lantern-sdk)-$(${{ matrix.cc }} --version | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Every object, the Lantern SDK's included, comes from ccache: a run only
+      # compiles what changed since main's last one, then links and runs.
+      - uses: ./.github/actions/ccache
         with:
-          path: build/lantern-host/liblantern.a
-          key: lantern-host-${{ matrix.cc }}-${{ steps.lantern.outputs.key }}-${{ hashFiles('Makefile') }}
+          mode: restore
+          name: host-${{ matrix.cc }}
       - name: make test (${{ matrix.cc }})
-        run: make test CC=${{ matrix.cc }} CXX=${{ matrix.cc == 'gcc' && 'g++' || 'clang++' }}
+        run: make test CC="ccache ${{ matrix.cc }}" CXX="ccache ${{ matrix.cc == 'gcc' && 'g++' || 'clang++' }}"
+      - name: Summary
+        if: always()
+        run: |
+          ccache --print-stats > ccache.stats || true
+          python3 tools/ci_summary.py host-tests build/host-tests --compiler ${{ matrix.cc }} --ccache ccache.stats >> "$GITHUB_STEP_SUMMARY"
+      - uses: ./.github/actions/ccache
+        with:
+          mode: save
+          name: host-${{ matrix.cc }}
 
   screens:
     # The screens (source/activity, view, ui) are not built by the host tests, but
@@ -172,30 +188,45 @@ jobs:
           submodules: true
       - name: nanovg and its stb (Aurore's nested submodules, for their headers)
         run: git -C library/aurore submodule update --init --recursive --depth 1 library/lib/extern/nanovg
+      - uses: ./.github/actions/ccache
+        with:
+          mode: restore
+          name: screens-${{ matrix.cxx }}
       - name: Compile the screens (${{ matrix.cxx }}, -Werror)
         run: |
           set -e
           export CXX=${{ matrix.cxx }}
           # As many at once as the runner has cores: xargs fails when one does
           ls source/activity/*.cpp source/view/*.cpp source/ui/*.cpp source/action/*_flow.cpp source/action/notices.cpp source/lantern_kit/*.cpp |
-          xargs -P "$(nproc)" -n 1 sh -c '
-            "$CXX" -std=c++23 -fsyntax-only -Wall -Wextra -Wshadow -Wunused-but-set-variable -Werror \
+          sh tools/compile_each.sh build/compile sh -c '
+            ccache "$CXX" -std=c++23 -fsyntax-only -Wall -Wextra -Wshadow -Wunused-but-set-variable -Werror \
               -DAURORE_RESOURCES="\"resources\"" \
               -Isource -Itests/stub -Ilibrary/boreale-link/source \
               -isystem library/aurore/library/include -isystem library/aurore/library/include/aurore/extern \
               -isystem library/aurore/library/lib/extern/nanovg/src -isystem library/aurore/library/lib/extern/nanovg/extern/stb \
               -isystem library/aurore/library/lib/extern/yoga \
               -isystem library/lantern-sdk/cpp/include -isystem library/lantern-sdk/cpp/adapters/curl \
-              "$0"'
+              -c "$0"'
       - name: The Lantern files without the SDK (${{ matrix.cxx }}), as an app that does not have it builds them
+        if: '!cancelled()'
         run: |
           set -e
-          for f in $(grep -l '__has_include(<lantern/' source/*/*.cpp); do
-            ${{ matrix.cxx }} -std=c++23 -fsyntax-only -Wall -Wextra -Werror \
-              -Isource -Itests/stub -Ilibrary/boreale-link/source \
-              -isystem library/aurore/library/include -isystem library/aurore/library/include/aurore/extern \
-              -isystem library/aurore/library/lib/extern/nanovg/src -isystem library/aurore/library/lib/extern/nanovg/extern/stb -isystem library/aurore/library/lib/extern/yoga "$f"
-          done
+          grep -l '__has_include(<lantern/' source/*/*.cpp |
+          sh tools/compile_each.sh build/compile-nosdk ccache ${{ matrix.cxx }} -std=c++23 -fsyntax-only -Wall -Wextra -Werror \
+            -Isource -Itests/stub -Ilibrary/boreale-link/source \
+            -isystem library/aurore/library/include -isystem library/aurore/library/include/aurore/extern \
+            -isystem library/aurore/library/lib/extern/nanovg/src -isystem library/aurore/library/lib/extern/nanovg/extern/stb -isystem library/aurore/library/lib/extern/yoga \
+            -c
+      - name: Summary
+        if: always()
+        run: |
+          ccache --print-stats > ccache.stats || true
+          python3 tools/ci_summary.py compile build/compile --title "🖼️ Screens and flows (${{ matrix.cxx }})" --ccache ccache.stats >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/ci_summary.py compile build/compile-nosdk --title "🔌 Without the Lantern SDK (${{ matrix.cxx }})" >> "$GITHUB_STEP_SUMMARY"
+      - uses: ./.github/actions/ccache
+        with:
+          mode: save
+          name: screens-${{ matrix.cxx }}
 
   sources:
     needs: changes
@@ -211,12 +242,28 @@ jobs:
       # `chore(main): release` title) must
       # follow vX.Y.Z tags, so the versions can be tried before it merges.
       - name: Layer rules
+        id: layers
+        shell: bash
         run: |
-          python3 tools/check_sources.py ${{ !(startsWith(github.head_ref, 'release-please--') || startsWith(github.event.pull_request.title, 'chore(main): release')) && '--allow-unreleased' || '' }} .
+          python3 tools/check_sources.py ${{ !(startsWith(github.head_ref, 'release-please--') || startsWith(github.event.pull_request.title, 'chore(main): release')) && '--allow-unreleased' || '' }} . 2>&1 | tee layers.log
       - name: String catalogs
-        run: python3 tools/check_resources.py .
+        id: strings
+        if: '!cancelled()'
+        shell: bash
+        run: python3 tools/check_resources.py . 2>&1 | tee strings.log
       - name: Every icon has a drawing
-        run: python3 tools/check_icons.py .
+        id: icons
+        if: '!cancelled()'
+        shell: bash
+        run: python3 tools/check_icons.py . 2>&1 | tee icons.log
+      - name: Summary
+        if: always()
+        run: >-
+          python3 tools/ci_summary.py checks --title "📐 Sources"
+          --check "Layer rules=layers.log=${{ steps.layers.outcome }}"
+          --check "String catalogs=strings.log=${{ steps.strings.outcome }}"
+          --check "Icons=icons.log=${{ steps.icons.outcome }}"
+          >> "$GITHUB_STEP_SUMMARY"
 
   # The tools the apps share (tools/README.md), on a made-up app.
   tools:
@@ -228,13 +275,27 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
+      # apt's own lines (Debian's alternatives warnings) would bury the tests'.
       - name: ImageMagick, for the visual check
         run: |
-          command -v convert magick || { sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick; }
+          command -v convert magick || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends imagemagick > /dev/null 2>&1; }
+          command -v convert magick
       - name: The shared tools' tests
-        run: python3 -m unittest discover -v -s tests/tools
+        id: python
+        shell: bash
+        run: python3 -m unittest discover -v -s tests/tools 2>&1 | tee python.log
       - name: The web simulators' page logic and service worker
-        run: node --test tests/web/*.test.js
+        id: web
+        if: '!cancelled()'
+        shell: bash
+        run: node --test --test-reporter=tap tests/web/*.test.js 2>&1 | tee web.log
+      - name: Summary
+        if: always()
+        run: >-
+          python3 tools/ci_summary.py checks --title "🧰 Shared tools"
+          --check "Python tools=python.log=${{ steps.python.outcome }}"
+          --check "Web pages=web.log=${{ steps.web.outcome }}"
+          >> "$GITHUB_STEP_SUMMARY"
 
   switch:
     needs: changes
@@ -250,28 +311,32 @@ jobs:
           submodules: true
       - name: nanovg and its stb (Aurore's nested submodules, for their headers)
         run: git -C library/aurore submodule update --init --recursive --depth 1 library/lib/extern/nanovg
+      - uses: ./.github/actions/ccache
+        with:
+          mode: restore
+          name: switch
       - name: Build the console's C for the Switch
         run: |
           set -e
-          CC="$DEVKITPRO/devkitA64/bin/aarch64-none-elf-gcc"
+          export CC="$DEVKITPRO/devkitA64/bin/aarch64-none-elf-gcc"
           mkdir -p build/switch
-          for f in source/core/*.c; do
-            "$CC" -std=gnu11 -Wall -Wextra -Wshadow -Werror -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft \
+          ls source/core/*.c |
+          sh tools/compile_each.sh build/compile sh -c '
+            ccache "$CC" -std=gnu11 -Wall -Wextra -Wshadow -Werror -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft \
               -fPIE -ffunction-sections -fdata-sections -D__SWITCH__ -I"$DEVKITPRO/libnx/include" -I"$DEVKITPRO/portlibs/switch/include" \
               -Isource -Isource/core -Itests/stub -Ilibrary/boreale-link/source \
-              -c "$f" -o "build/switch/$(basename "$f" .c).o"
-          done
-          ls -l build/switch
+              -c "$0" -o "build/switch/$(basename "$0" .c).o"'
       # The kit's C++ as the console's compiler reads it, under __SWITCH__: the screens
       # and the flows, and the Lantern client, whose transport (mbedTLS), random bytes
       # and clock are no other platform's. No object files: the apps' builds make them.
       - name: Compile the screens and the Lantern client's side for the Switch
+        if: '!cancelled()'
         run: |
           set -e
           export CXX="$DEVKITPRO/devkitA64/bin/aarch64-none-elf-g++"
           ls source/activity/*.cpp source/view/*.cpp source/ui/*.cpp source/action/*.cpp source/lantern_kit/*.cpp |
-          xargs -P "$(nproc)" -n 1 sh -c '
-            "$CXX" -std=gnu++23 -fsyntax-only -Wall -Wextra -Wshadow -Werror \
+          sh tools/compile_each.sh build/compile sh -c '
+            ccache "$CXX" -std=gnu++23 -fsyntax-only -Wall -Wextra -Wshadow -Werror \
               -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE -D__SWITCH__ \
               -DAURORE_RESOURCES="\"romfs:/\"" \
               -isystem "$DEVKITPRO/libnx/include" -isystem "$DEVKITPRO/portlibs/switch/include" \
@@ -280,7 +345,18 @@ jobs:
               -isystem library/aurore/library/lib/extern/nanovg/src -isystem library/aurore/library/lib/extern/nanovg/extern/stb \
               -isystem library/aurore/library/lib/extern/yoga \
               -isystem library/lantern-sdk/cpp/include -isystem library/lantern-sdk/cpp/adapters/mbedtls \
-              "$0"'
+              -c "$0"'
+      - name: Summary
+        if: always()
+        run: |
+          ccache --print-stats > ccache.stats || true
+          if command -v python3 > /dev/null; then
+            python3 tools/ci_summary.py compile build/compile --title "🎮 Switch compile" --ccache ccache.stats >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: ./.github/actions/ccache
+        with:
+          mode: save
+          name: switch
 
   # The one required check: red if a job that ran failed or was cancelled, green
   # when the jobs the diff does not touch were skipped.
@@ -293,8 +369,28 @@ jobs:
       - name: Every job that ran passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          NAMES: changes host-tests screens sources tools switch
+          COMPILERS: ${{ needs.changes.outputs.cc }}
         run: |
           echo "results: $RESULTS"
-          case " $RESULTS " in
-            *" failure "*|*" cancelled "*) exit 1 ;;
-          esac
+          # join() follows the order of `needs`.
+          failed='' skipped='' passed=''
+          set -- $RESULTS
+          for name in $NAMES; do
+            case "$1" in
+              success) passed="$passed $name" ;;
+              skipped) skipped="$skipped $name" ;;
+              *) failed="$failed- ❌ \`$name\`: $1"$'\n' ;;
+            esac
+            shift
+          done
+          {
+            if [ -n "$failed" ]; then echo '## ❌ CI failed'; echo; printf '%s' "$failed"; else echo '## ✅ CI passed'; fi
+            echo
+            [ -z "$passed" ] || echo "Passed:$passed"
+            echo
+            [ -z "$skipped" ] || echo "Not needed by this change:$skipped"
+            echo
+            echo "<sub>Compilers: $(echo "$COMPILERS" | tr -d '[]"' | sed 's/,/ and /g')</sub>"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ -z "$failed" ]

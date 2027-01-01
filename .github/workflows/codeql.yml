@@ -35,6 +35,9 @@ jobs:
         with:
           languages: c-cpp, actions
           build-mode: none
+          # One 50 MB cache per push of main (6 GB in a week) for no gain worth
+          # it: they pushed everything else out of the repository's 10 GB.
+          trap-caching: false
           queries: security-extended
           config: |
             paths-ignore:

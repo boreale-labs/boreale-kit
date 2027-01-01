@@ -1,0 +1,56 @@
+name: ccache
+description: >
+  ccache for one job. `restore` (before the compilations) installs it and takes
+  main's last cache; `save` (after them) keeps what this run used and, on main
+  only, writes it back: a cache a pull request writes is read by itself alone
+  and would only fill the repository's 10 GB.
+
+inputs:
+  mode:
+    description: restore or save
+    required: true
+  name:
+    description: One cache per job and compiler, e.g. host-gcc
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install ccache
+      if: inputs.mode == 'restore'
+      shell: sh
+      run: |
+        run=$(command -v sudo || true)
+        command -v ccache > /dev/null && exit 0
+        $run apt-get install -y -qq --no-install-recommends ccache > /dev/null 2>&1 ||
+          { $run apt-get update -qq && $run apt-get install -y -qq --no-install-recommends ccache > /dev/null; }
+    - name: Settings
+      if: inputs.mode == 'restore'
+      shell: sh
+      run: |
+        {
+          echo "CCACHE_DIR=$PWD/.ccache"
+          echo "CCACHE_BASEDIR=$PWD"
+          echo "CCACHE_COMPRESS=1"
+          # A new runner image rewrites the compiler's date, not the compiler.
+          echo "CCACHE_COMPILERCHECK=content"
+          echo "CCACHE_MAXSIZE=400M"
+          echo "CCACHE_START=$(date +%s)"
+        } >> "$GITHUB_ENV"
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: inputs.mode == 'restore'
+      with:
+        path: .ccache
+        key: ccache-${{ inputs.name }}-${{ github.sha }}
+        restore-keys: ccache-${{ inputs.name }}-
+    # Entries this run did not read are from older sources: they would grow the
+    # cache for ever.
+    - name: Drop what this run did not use
+      if: inputs.mode == 'save' && github.ref == 'refs/heads/main'
+      shell: sh
+      run: ccache --evict-older-than "$(( $(date +%s) - CCACHE_START + 60 ))s" > /dev/null
+    - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: inputs.mode == 'save' && github.ref == 'refs/heads/main'
+      with:
+        path: .ccache
+        key: ccache-${{ inputs.name }}-${{ github.sha }}

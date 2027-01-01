@@ -302,8 +302,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     container:
-      # The image boreale-link builds with (its ci.yml), pinned by digest.
-      image: devkitpro/devkita64@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282
+      # Aurore's GCC 16 image (its platforms/switch/scripts), as the apps, pinned by digest.
+      image: ghcr.io/boreale-labs/aurore-devkita64-r30@sha256:000fb6e7b702d1360c5062b7dc64249aa9582328686b584554bd044445333a23
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

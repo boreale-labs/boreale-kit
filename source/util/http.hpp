@@ -79,6 +79,8 @@ template <class T> using Result = std::expected<T, Failure>;
 // `pinned_key` ("sha256//<base64>", as CURLOPT_PINNEDPUBLICKEY takes it): the
 // server must hold that public key, which vouches for it in place of the CA
 // store (a LAN server's own certificate); empty, the CA store does.
+// On the console a pinned key fails at once, nothing sent: its libcurl does
+// not compare it (http_logic::pin_refusal).
 Result<void> range(const std::string& url, uint64_t offset, uint64_t length,
                    const std::function<bool(const uint8_t*, size_t)>& sink, const Headers& headers = {},
                    const std::atomic<bool>* cancel = nullptr, const std::string& pinned_key = "");

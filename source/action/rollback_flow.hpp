@@ -24,6 +24,9 @@ struct Hooks
     // Steps that undo (or a cache that is read again) between the data's
     // level and the previous build's: no loss to warn about.
     std::function<bool(int level, int previous_level)> undoable;
+    // Data moved to where a build of that level does not look: warned about
+    // even when no step recorded it yet (a crash before the first screen).
+    std::function<bool(int previous_level)> moved;
     // In place of migrations::earlier_build_next, when the app runs the
     // previous build's migrations again its own way.
     std::function<void(int previous_level, const std::function<void(bool warning, const std::string& line)>& log)> going_back;

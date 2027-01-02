@@ -84,7 +84,11 @@ struct Component
     bool at_boot = false;
 };
 
-// The running app: "<app>.nro", its own repository's build.yml.
+// The app as built for one console: "<app>.nro" and its "-nro" artifact for
+// the Switch, "<app>-switch2.nro" and "-switch2-nro" for the Switch 2.
+Component app_for(bool switch2);
+// The running app: the one of the console this build is for (never the other's,
+// which would replace the running .nro with one that cannot start).
 const Component& app();
 // The shared agent, for an app that speaks `relay` (BL_RELAY_PROTOCOL) and, with
 // a session of its own, `ipc` (AGENT_PROTOCOL; 0 without one).

@@ -7,6 +7,7 @@
 #include <aurore/cadran/util/text.hpp>
 
 #include "app_id.h"
+#include "util/app_nro.hpp"
 #include "util/json_util.hpp"
 #include "util/title_id.hpp"
 #include "util/update.hpp"
@@ -29,20 +30,23 @@ bool is_sha256(const std::string& s)
 }
 }   // namespace
 
+Component app_for(bool switch2)
+{
+    Component a;
+    a.id = "app";
+    a.workflow = "build.yml";
+    a.artifact_head = APP_ID;
+    a.artifact_tail = switch2 ? "switch2-nro" : "nro";
+    a.file = app_nro::asset_of(APP_ID, switch2);
+    a.max_size = 64 * MIB;   // a .nro is about 5 MB, its artifact a little less
+    a.source = APP_ID;
+    a.test_builds = true;
+    return a;
+}
+
 const Component& app()
 {
-    static const Component c = []() {
-        Component a;
-        a.id = "app";
-        a.workflow = "build.yml";
-        a.artifact_head = APP_ID;
-        a.artifact_tail = "nro";
-        a.file = APP_ID ".nro";
-        a.max_size = 64 * MIB;   // a .nro is about 5 MB, its artifact a little less
-        a.source = APP_ID;
-        a.test_builds = true;
-        return a;
-    }();
+    static const Component c = app_for(app_nro::SWITCH2_BUILD);
     return c;
 }
 
@@ -98,10 +102,10 @@ bool is_artifact(const std::string& name, const Component& c)
     // artifacts expire 90 days later (GitHub's default; the -nro upload sets
     // no retention-days). This line can go in the first release after
     // 2027-01-10, its test with it.
-    if (c.place == Place::Self && name == APP_ID "_release") return true;
+    if (c.place == Place::Self && c.artifact_tail == "nro" && name == APP_ID "_release") return true;
     const std::string head = c.artifact_head + "-", tail = "-" + c.artifact_tail;
     if (name.size() <= head.size() + tail.size() || !text::starts_with(name, head) || !text::ends_with(name, tail)) return false;
-    // "…-switch2-nro" is the app built for the other console: its zip holds no <app>.nro.
+    // "…-switch2-nro" ends in "-nro" too: the app built for the other console.
     return c.place != Place::Self || !text::ends_with(name, "-switch2" + tail);
 }
 

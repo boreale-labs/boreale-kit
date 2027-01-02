@@ -18,7 +18,8 @@ the first only. Run from the app: library/boreale-link and the build folders are
 the app's (app_identity.py).
 
 `--switch2` carries the same agent as a kaiHEN plugin instead (boreale-link.nso,
-toolbox.json and version.txt), always compiled: no release publishes it yet.
+toolbox.json and version.txt), always compiled: no release publishes it yet. Compiled
+from a release's tag, it says that release (channel=release).
 When boreale-link names one (agent/NOTIFY_REF), sw2-notify-lib is fetched at
 that commit into build-sw2-notify-lib/ so that the plugin can show its cards on
 the screen, and its licences travel with the plugin.
@@ -153,6 +154,9 @@ def carry_switch2(dest):
     shutil.rmtree(dest, ignore_errors=True)
     version, commit = version_of(LINK), git(LINK, "rev-parse", "HEAD")
     channel = "commit" if git(LINK, "status", "--porcelain", "--untracked-files=no") else "main"
+    # On a release's tag it is that release, compiled here: said as such.
+    if channel == "main" and is_release(version, commit):
+        channel = "release"
     notify = fetch_notify(LINK, NOTIFY_DIR)
     subprocess.run([os.environ.get("MAKE", "make"), "--no-print-directory", "-C", os.path.join(LINK, "agent"), "-f", "switch2.mk",
                     f"AGENT_VERSION={version}", f"AGENT_BUILD={version}-{channel}+{commit[:7]}",

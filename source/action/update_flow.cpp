@@ -1,6 +1,7 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "action/update_flow.hpp"
 
+#include <algorithm>
 #include <iterator>
 #include <chrono>
 #include <string_view>
@@ -17,6 +18,7 @@
 #include "util/date.hpp"
 #include "util/klog.hpp"
 #include "util/launcher.hpp"
+#include "util/app_nro.hpp"
 #include "util/sphaira_entry.hpp"
 
 using namespace aurore::literals;
@@ -40,6 +42,20 @@ bool  s_checked = false;    // s_offer is this session's, from the server
 Offer s_offer;              // the last check's, for update_now()
 // Those waiting for the check under way: each told its result.
 std::vector<std::function<void(const Offer&)>> s_waiting;
+
+// A Switch 2 updates in place or by hand: the stores' listings download the
+// release zip, which is the Switch's.
+bool offered(std::string_view method)
+{
+    return !app_nro::SWITCH2_BUILD || method == "inplace" || method == "manual";
+}
+
+// The way chosen, as this console can follow it ("" when none was chosen).
+std::string chosen_method()
+{
+    const std::string& via = kit_settings::get().update_via;
+    return via.empty() || offered(via) ? via : "inplace";
+}
 
 bool busy()
 {
@@ -253,8 +269,8 @@ void hand_over(const launcher::Target& target, const std::string& manual)
 // nothing to update. Then the app offers to update itself instead.
 void open_store()
 {
-    const launcher::Target target = launcher::find(kit_settings::get().update_via);
-    klog::debug("update", "store route: via '{}', store {}, can launch {}, installed by a store {}", kit_settings::get().update_via,
+    const launcher::Target target = launcher::find(chosen_method());
+    klog::debug("update", "store route: via '{}', store {}, can launch {}, installed by a store {}", chosen_method(),
                 store_name(target.store), launcher::can_launch(), launcher::installed_by_store());
     const std::string manual = kit_text::str("update/manual_body", std::string(app::repo_url()) + "/releases");
     if (target.store == launcher::Store::None || !launcher::can_launch()) {
@@ -343,7 +359,7 @@ void at_start(aurore::Activity* main)
 
 void update_now()
 {
-    const std::string& via = kit_settings::get().update_via;
+    const std::string via = chosen_method();
     klog::debug("update", "update now via '{}'", via);
     if (via.empty()) choose_method([]() { update_now(); }, true);
     else if (via == "inplace") update_in_place();
@@ -354,20 +370,23 @@ void choose_method(std::function<void()> then, bool first)
 {
     // Installed by the App Store: updated where it came from, so the store's
     // record follows (sphaira, else the App Store: both read its catalogue).
-    const std::string_view recommended = launcher::installed_by_store() ? "auto" : METHODS[0];
+    const std::string_view recommended = launcher::installed_by_store() && offered("auto") ? "auto" : METHODS[0];
+    std::vector<std::string_view> methods;
+    std::copy_if(std::begin(METHODS), std::end(METHODS), std::back_inserter(methods), offered);
     std::vector<std::string> labels;
-    for (const std::string_view m : METHODS) {
+    for (const std::string_view m : methods) {
         std::string label = kit_text::str("tools/update_via_values/" + std::string(m));
         if (first && m == recommended) label = kit_text::str("update/recommended", label);
         labels.push_back(label);
     }
     int selected = 0;
-    for (size_t i = 0; i < std::size(METHODS); i++)
-        if (METHODS[i] == (kit_settings::get().update_via.empty() ? recommended : kit_settings::get().update_via)) selected = (int)i;
+    const std::string via = chosen_method();
+    for (size_t i = 0; i < methods.size(); i++)
+        if (methods[i] == (via.empty() ? recommended : std::string_view(via))) selected = (int)i;
     ui::pick(first ? kit_text::str("update/method_title") : kit_text::str("tools/update_via"), labels, selected,
-             [then](int i) {
-                 kit_settings::get().update_via = METHODS[i];
-                 klog::info("update", "method chosen: {}", METHODS[i]);
+             [then, methods](int i) {
+                 kit_settings::get().update_via = methods[i];
+                 klog::info("update", "method chosen: {}", methods[i]);
                  ui::save_config();
                  if (then) then();
              });
@@ -375,7 +394,7 @@ void choose_method(std::function<void()> then, bool first)
 
 std::string method_text()
 {
-    const std::string& via = kit_settings::get().update_via;
+    const std::string via = chosen_method();
     return via.empty() ? kit_text::str("tools/update_via_values/unset")
                        : kit_text::str("tools/update_via_values/" + via);
 }
@@ -414,7 +433,7 @@ std::string status_text(const update::Result& r, const std::string& firmware)
 
 std::string update_label()
 {
-    const std::string& via = kit_settings::get().update_via;
+    const std::string via = chosen_method();
     if (via.empty()) return kit_text::str("update/update");
     if (via == "inplace") return kit_text::str("update/update_now");
     const launcher::Target target = launcher::find(via);

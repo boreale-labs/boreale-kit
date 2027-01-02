@@ -152,6 +152,21 @@ static std::string release_json(const std::string& tag, bool prerelease, bool dr
            tag + R"(/kittest.nro"}]})";
 }
 
+// A release with both consoles' files: each build takes its own.
+static void test_release_per_console()
+{
+    const char* both = R"({"tag_name": "v1.5.0", "draft": false, "prerelease": false, "assets": [
+        {"name": "kittest.nro", "browser_download_url": "https://github.com/x/kittest.nro", "size": 10},
+        {"name": "kittest-switch2.nro", "browser_download_url": "https://github.com/x/kittest-switch2.nro", "size": 12}]})";
+    dev_builds::Build sw1, sw2;
+    CHECK(dev_builds::parse_release(both, &sw1, component::app_for(false)) && sw1.size == 10);
+    CHECK(dev_builds::parse_release(both, &sw2, component::app_for(true)) && sw2.size == 12);
+    // The Switch's file alone is nothing for a Switch 2.
+    CHECK(!dev_builds::parse_release(R"({"tag_name": "v1.4.0", "draft": false, "prerelease": false, "assets": [
+        {"name": "kittest.nro", "browser_download_url": "https://github.com/x/kittest.nro", "size": 10}]})",
+                                     &sw2, component::app_for(true)));
+}
+
 static void test_releases()
 {
     std::vector<Build> out;
@@ -652,6 +667,7 @@ int main()
     test_hmac_sha256();
     test_names();
     test_release();
+    test_release_per_console();
     test_releases();
     test_find_and_runs();
     test_artifacts();

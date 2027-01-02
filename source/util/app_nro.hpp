@@ -28,6 +28,15 @@ namespace app_nro
 
 // From the SD card root: "/switch/boreale/<id>.nro".
 inline std::string place_of(const std::string& id) { return "/switch/boreale/" + id + ".nro"; }
+// Whether this .nro is the one compiled for the Switch 2 (`make switch2`).
+#ifdef __SWITCH2__
+inline constexpr bool SWITCH2_BUILD = true;
+#else
+inline constexpr bool SWITCH2_BUILD = false;
+#endif
+// The file a release and an artifact hold it under, one per console:
+// "<id>.nro", "<id>-switch2.nro". On the SD card both are place_of()'s.
+inline std::string asset_of(const std::string& id, bool switch2) { return id + (switch2 ? "-switch2.nro" : ".nro"); }
 // Where the releases before put it, the usual one first.
 inline std::vector<std::string> earlier_places(const std::string& id)
 {

@@ -64,6 +64,19 @@ static void test_artifacts()
             if (!CHECK(component::is_artifact(n.name, *c) == (c == n.of))) fprintf(stderr, "  %s / %s\n", n.name, c->id.c_str());
 }
 
+// Each console's build takes its own file: a Switch 2 must never put the
+// Switch's .nro over itself, nor the reverse.
+static void test_app_per_console()
+{
+    const Component sw1 = component::app_for(false), sw2 = component::app_for(true);
+    CHECK(sw1.file == "kittest.nro" && sw2.file == "kittest-switch2.nro");
+    CHECK(component::is_artifact("kittest-1.4.0-pr92-1f0a059-nro", sw1) && !component::is_artifact("kittest-1.4.0-pr92-1f0a059-switch2-nro", sw1));
+    CHECK(component::is_artifact("kittest-1.4.0-pr92-1f0a059-switch2-nro", sw2) && !component::is_artifact("kittest-1.4.0-pr92-1f0a059-nro", sw2));
+    CHECK(!component::is_artifact("kittest_release", sw2));
+    // A host build is the Switch's.
+    CHECK(component::app().file == sw1.file);
+}
+
 static void test_channels()
 {
     const Component agent = component::agent(1), probe = component::probe(false);
@@ -205,6 +218,7 @@ int main()
     test_console_switch1();
     test_console_switch2();
     test_artifacts();
+    test_app_per_console();
     test_names();
     test_channels();
     test_manifest();

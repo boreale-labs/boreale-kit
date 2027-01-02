@@ -59,7 +59,7 @@ nlohmann::ordered_json ours(const std::string& name, const std::string& repo_url
     j["name"]   = name;
     j["url"]    = repo_url;
     j["assets"] = nlohmann::ordered_json::array(
-        { { { "name", app_id + ".nro" }, { "path", app_nro::place_of(app_id) } } });
+        { { { "name", app_nro::asset_of(app_id, app_nro::SWITCH2_BUILD) }, { "path", app_nro::place_of(app_id) } } });
     return j;
 }
 
